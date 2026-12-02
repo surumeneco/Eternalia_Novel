@@ -9,6 +9,8 @@ source_refs:
   - https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view
   - https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view
   - https://github.com/surumeneco/Eternalia_Novel/issues/165
+  - https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view
+  - https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
 refs: []
 base_revision: 961d291f493df219ac36cf88108d302d680c51ef
 semantic_contract: markdown-v2
@@ -34,6 +36,8 @@ language: ja
 | 出力.背景操作可 | 送信 | boolean | 必須 |
 | 出力.フォーカス領域 | 送信 | enum{主領域,副領域,主起点,副起点,本文} | 任意 |
 
+| 出力.焦点対象ID | 送信 | string | 任意 |
+
 ## 操作
 | ID | 方向 | 起点 |
 | --- | --- | --- |
@@ -58,4 +62,4 @@ language: ja
 | 式 |
 | --- |
 
-フォーカス領域は実DOMフォーカス先の所属を示す。正確な対象の同一性・循環順序、寸法および実際の操作遮断はDomainSpecの規則を併せて適用する。適合/不適合はPIの値でない。
+フォーカス領域は実DOMフォーカス先の所属を示す。焦点対象IDはフォーカス移動直後の実対象の同一性であり、DOMの実ID属性の強制ではない。開いている場合の循環順序はTCEで指定し、開始焦点・起点・前後列と実対象の対応、寸法、操作遮断はDomainSpecで検査する。適合/不適合はPIの値でない。
