@@ -1,0 +1,168 @@
+name: Redesign candidate CAT revalidation (temporary)
+on:
+  push:
+    branches: ['infra/w04-w05-integration-source-20261203']
+    paths: ['.github/workflows/redesign-integration-validation.yml']
+permissions:
+  contents: read
+jobs:
+  cat-revalidation:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [pure, public, chapter, pager, metadata, author, db, http]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_locale
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_locale"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_locale
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e0eacd301802f3d4a94b1abe499bf43426b468da
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify target and CAT source
+        run: |
+          test "$(git rev-parse HEAD)" = e0eacd301802f3d4a94b1abe499bf43426b468da
+          test "$(git rev-parse HEAD^{tree})" = db4b5e9536a9d98ab89d370f4d1cdf40d21f2a6c
+          git checkout -b feature/integration-validation-local
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
+          git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
+          test "$(git -C "$RUNNER_TEMP/cat" rev-parse HEAD:.cat-system)" = 71f8d239489dd891af0f026c83dc021de0a506ed
+          echo "CAT=$RUNNER_TEMP/cat/.cat-system/scripts/cat_flow.py" >> "$GITHUB_ENV"
+      - name: Install isolated test tools and build
+        run: |
+          npm ci
+          mkdir -p "$RUNNER_TEMP/cat-tools"
+          npm install --prefix "$RUNNER_TEMP/cat-tools" --no-save --package-lock=false --ignore-scripts vitest@3.2.4 playwright@1.56.1
+          for p in vitest playwright playwright-core; do ln -s "$RUNNER_TEMP/cat-tools/node_modules/$p" node_modules/"$p"; done
+          if [[ "$GROUP" != pure && "$GROUP" != db && "$GROUP" != http ]]; then node node_modules/playwright/cli.js install --with-deps chromium; fi
+          npm run build
+          if [ "$GROUP" != pure ]; then npm run db:migrate; fi
+      - name: Execute declared Green checks and regenerate conformance
+        run: |
+          mkdir -p "$RUNNER_TEMP/cat-results"
+          if [ "$GROUP" != pure ]; then
+            if [[ "$GROUP" = author || "$GROUP" = http || "$GROUP" = db ]]; then
+              export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+              node scripts/seed-http-acceptance.mjs
+            fi
+            node apps/api/dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+            api_pid=$!
+            node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web.log" 2>&1 &
+            web_pid=$!
+            trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true; rm -f "$RUNNER_TEMP/fixture.json"' EXIT
+            for url in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+              for attempt in $(seq 1 60); do if curl --fail --silent "$url" >/dev/null; then break; fi; sleep 1; done
+              curl --fail --silent "$url" >/dev/null
+            done
+          fi
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess, sys
+          root = pathlib.Path("Lifecycle/Works/InProgress")
+          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "cat-results"
+          groups = {
+            "pure": ["publication.jst-zero-second-normalization", "web.admin-ssr-cache", "w04.append-order", "w04.structured-capacity"],
+            "public": ["w05.action-controls", "w05.card-link", "w05.locale-dropdown", "w05.recent-status", "w05.reduced-motion"],
+            "author": ["w04.master-row-buffer", "w04.publication-row-buffer", "w04.oauth-recovery", "w05.page-frame"],
+            "chapter": ["w05.chapter-navigation-placement"],
+            "pager": ["w05.reading-page-controls"],
+            "metadata": ["w05.recent-metadata"],
+            "db": ["w04.move-order"],
+            "http": ["w04.http-capacity"],
+          }
+          results = []
+          for suffix in groups[os.environ["GROUP"]]:
+            folder = root / ("eternalia." + suffix)
+            work = folder / "work.json"
+            entry = {"work": folder.name, "steps": [], "head": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()}
+            def call(*args, allowed=(0,)):
+              command = ["python3", os.environ["CAT"], *args, "--work", str(work)]
+              p = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+              name = folder.name + "." + str(len(entry["steps"]))
+              (out / (name + ".log")).write_text(p.stdout)
+              print(name, args, p.returncode, p.stdout[-1800:], flush=True)
+              entry["steps"].append({"args": args, "exit": p.returncode})
+              if p.returncode not in allowed: raise RuntimeError(str(args) + " exit " + str(p.returncode))
+            try:
+              call("conformance", "--kind", "process-closure")
+              call("compile", "--kind", "model", "--check")
+              call("conformance", "--kind", "model-conformance")
+              call("compile", "--kind", "vectors", "--check")
+              call("compile", "--kind", "queue")
+              spec = json.loads(work.read_text())
+              queue = folder / "CAT/Generated/Queue.json"
+              while True:
+                items = json.loads(queue.read_text())["items"]
+                current = [x for x in items if x["status"] == "current"]
+                if not current:
+                  assert all(x["status"] == "done" for x in items)
+                  break
+                assert len(current) == 1
+                target = current[0]["id"]
+                checks = [c for c in spec["checks"] if c["stage"] == "green" and any(t.endswith(" > " + target) for t in c["test_ids"])]
+                assert len(checks) == 1
+                check = checks[0]["id"]
+                call("compile", "--kind", "tests")
+                call("run", "--id", check, "--execute")
+                evidence = folder / ".cat-flow/evidence" / (check + ".json")
+                assert json.loads(evidence.read_text())["verdict"] == "passed"
+                call("queue-state", "--evidence", str(evidence))
+              for c in spec["checks"]:
+                if c["stage"] == "implementation-conformance":
+                  call("run", "--id", c["id"], "--execute")
+              call("obligations")
+              call("conformance", "--kind", "implementation-conformance", allowed=(0,2))
+              report = json.loads((folder / ".cat-flow/conformance/implementation-conformance.json").read_text())
+              entry["implementation_verdict"] = report["verdict"]
+              entry["tce_test_evidence"] = report["tce_test_evidence"]["status"]
+              entry["queue_done"] = len(items)
+              assert entry["tce_test_evidence"] == "passed"
+            except Exception as e:
+              entry["error"] = str(e)
+            results.append(entry)
+            (out / "summary.json").write_text(json.dumps(results, ensure_ascii=False, indent=2))
+          print(json.dumps(results, ensure_ascii=False), flush=True)
+          sys.exit(1 if any("error" in x for x in results) else 0)
+          PY
+      - name: Preserve scoped evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redesign-cat-${{ matrix.group }}
+          include-hidden-files: true
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/cat-results/
+            Lifecycle/Works/InProgress/*/.cat-flow/
+            Lifecycle/Works/InProgress/*/CAT/Generated/Queue.json
+            Lifecycle/Works/InProgress/*/CAT/Generated/ImplementationObligations.json
+          if-no-files-found: warn
