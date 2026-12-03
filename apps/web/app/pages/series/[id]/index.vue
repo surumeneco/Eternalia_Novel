@@ -15,19 +15,20 @@ const areas=computed(()=>[
 ]);
 </script>
 <template>
-  <div><TopicPath :items="[{label:t('home'),to:'/'},{label:series?.content.title??t('readerKindSeries')}]" />
-    <ReaderPanel>
+  <PageFrame :items="[{label:t('home'),to:'/'},{label:series?.content.title??t('readerKindSeries')}]">
       <ReadingSkeleton v-if="revalidating||pending" :label="t('readerLoadingSeries')" />
       <div v-else-if="error||!series" role="alert"><h1>{{ t('readerErrorNotPublic') }}</h1>
         <button class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button></div>
-      <template v-else><h1>{{ series.content.title }}</h1><AuthorEditLink :item-id="series.id" item-kind="series" :series-id="id" />
+      <template v-else>
+        <PageTitle :title="series.content.title">
+          <template #actions><AuthorEditLink :item-id="series.id" item-kind="series" :series-id="id" /></template>
+        </PageTitle>
         <RichContent v-if="series.content.body" :source="series.content.body" />
         <nav class="series-areas card-grid row row-cols-1 row-cols-md-2" :aria-label="t('readerSeriesAreas')">
           <div v-for="area in areas" :key="area.to" class="col"><CardLink :to="area.to" :title="area.label" /></div>
         </nav>
       </template>
-    </ReaderPanel>
-  </div>
+  </PageFrame>
 </template>
 <style scoped>
 .series-areas { margin-top:1rem; }

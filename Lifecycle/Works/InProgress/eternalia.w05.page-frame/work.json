@@ -59,7 +59,9 @@
         "apps/web/browser-acceptance/series-page-context.test.mjs",
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.w05.page-frame/**",
-        "Lifecycle/CAT/Confirmed/eternalia.ui.series-management-context/**"
+        "Lifecycle/CAT/Confirmed/eternalia.ui.series-management-context/**",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "apps/preview/tests/visual-heritage.test.mjs"
       ],
       "production_paths": [
         "apps/web/app/components/PageFrame.vue",
@@ -81,7 +83,9 @@
         "apps/web/browser-acceptance/series-page-context.test.mjs",
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.w05.page-frame/**",
-        "Lifecycle/CAT/Confirmed/eternalia.ui.series-management-context/**"
+        "Lifecycle/CAT/Confirmed/eternalia.ui.series-management-context/**",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "apps/preview/tests/visual-heritage.test.mjs"
       ]
     }
   ],

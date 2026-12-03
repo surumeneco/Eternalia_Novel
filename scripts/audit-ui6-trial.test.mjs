@@ -6,13 +6,13 @@ import { describeUi6Trial, UI6_ROLES, UI6_TRIAL_ASSIGNMENTS } from './audit-ui6-
 test('UI6-TRIAL-01: real Vue components have an explicit, source-reviewed candidate role each', async () => {
   const graph = await inspectComponentDirectory('apps/web/app/components');
   const report = describeUi6Trial(graph);
-  assert.equal(report.componentCount, 27);
+  assert.equal(report.componentCount, 29);
   assert.deepEqual(report.unclassified, []);
   assert.deepEqual(report.staleAssignments, []);
   assert.deepEqual(report.invalidAssignments, []);
   assert.equal(report.candidateCoverage, 'complete-in-trial');
   assert.deepEqual(report.roleCounts, {
-    room: 9, furniture: 12, partition: 1, equipment: 3, structure: 1, decor: 1,
+    room: 9, furniture: 13, partition: 1, equipment: 3, structure: 2, decor: 1,
   });
   const roles = new Map(report.assignments.map(item => [item.name, item.role]));
   assert.equal(roles.get('PublicCollectionPage'), 'room');
@@ -20,6 +20,10 @@ test('UI6-TRIAL-01: real Vue components have an explicit, source-reviewed candid
   assert.equal(roles.get('AppDialogHost'), 'partition');
   assert.equal(roles.get('ReaderDomainDetail'), 'room');
   assert.equal(roles.get('ReaderPanel'), 'structure');
+  assert.equal(roles.get('PageFrame'), 'structure');
+  assert.equal(roles.get('PageTitle'), 'furniture');
+  assert.ok(report.observedEdges.some(edge => edge.from === 'PageFrame' && edge.to === 'TopicPath'));
+  assert.ok(report.observedEdges.some(edge => edge.from === 'PageFrame' && edge.to === 'ReaderPanel'));
   assert.equal(roles.get('ReadingSkeleton'), 'decor');
   assert.equal(roles.get('RichContent'), 'furniture');
   assert.equal(roles.get('RecentUpdateDates'), 'furniture');
@@ -54,7 +58,7 @@ test('UI6-TRIAL-02: new, invalid and removed candidate entries remain visible in
   assert.deepEqual(report.staleAssignments, ['RetiredPanel']);
   assert.equal(report.assignments.find(x => x.name === 'FutureDialog')?.role, null);
   assert.equal(UI6_ROLES.length, 6);
-  assert.equal(Object.keys(UI6_TRIAL_ASSIGNMENTS).length, 27);
+  assert.equal(Object.keys(UI6_TRIAL_ASSIGNMENTS).length, 29);
 });
 
 test('UI6-TRIAL-03: candidate reverse dependencies require review, not automatic normative rejection', () => {
@@ -94,7 +98,7 @@ test('UI6-TRIAL-05: CLI coverage check reports observed current roles and fails 
   const current = spawnSync(process.execPath, args, { encoding: 'utf8' });
   assert.equal(current.status, 0, current.stderr);
   const report = JSON.parse(current.stdout);
-  assert.equal(report.componentCount, 27);
+  assert.equal(report.componentCount, 29);
   assert.equal(report.candidateCoverage, 'complete-in-trial');
   assert.equal(report.normativeClassification, 'not-run');
 
@@ -116,7 +120,7 @@ test('UI6-TRIAL-06: composition evidence is observable, not an approved dependen
   const graph = await inspectComponentDirectory('apps/web/app/components');
   const report = describeUi6Trial(graph);
   assert.equal(report.compositionObservationStatus, 'lexical-partial');
-  assert.equal(report.compositionEvidence.length, 27);
+  assert.equal(report.compositionEvidence.length, 29);
   assert.deepEqual(report.compositionEvidence.find(x => x.name === 'ReaderPanel')?.slotOutlets,
     ['default']);
   assert.equal(report.candidateCoverage, 'complete-in-trial');

@@ -107,6 +107,7 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .note { color: var(--color-text-note); }
 .topic-path { margin: 0 0 1rem; font-size: var(--font-size-s); padding:.6rem 1rem; background:var(--color-background-base); border:1px solid var(--color-border-base); border-radius:var(--radius-panel); }
 .topic-path ol { list-style: none; display: flex; flex-wrap: wrap; padding: 0; margin: 0; gap: .5rem; }
+.topic-path li { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .topic-path li + li::before { content: "›"; padding-right: .5rem; color: var(--color-text-note); }
 .reader-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .75rem; }
 .reader-list a { display: block; padding: .8rem 1rem; background: var(--color-background-soft); border: 1px solid var(--color-border-base); text-decoration: none; border-radius: var(--radius-input); }
