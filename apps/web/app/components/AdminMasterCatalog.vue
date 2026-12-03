@@ -11,6 +11,46 @@ const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const { data: auth, refresh: refreshAuth } = await useFetch<{authenticated:boolean}>('/api/auth/me');
 const rows = ref<MasterRow[]>([]);
+const baseline = reactive<Record<string, MasterRow>>({});
+const latest = reactive<Record<string, MasterRow>>({});
+const removingId = ref<string | null>(null);
+function dirty(row: MasterRow): boolean {
+  const saved = baseline[row.id];
+  return !!saved && (row.group !== saved.group || row.kind !== saved.kind ||
+    row.name !== saved.name || row.value !== saved.value || row.order !== saved.order);
+}
+function conflicted(row: MasterRow): boolean {
+  return !!baseline[row.id] && (!latest[row.id] || baseline[row.id]!.revision !== latest[row.id]!.revision);
+}
+function reconcile(incoming: MasterRow[]) {
+  const existing = new Map(rows.value.map(row => [row.id, row]));
+  const ids = new Set(incoming.map(row => row.id));
+  const next = incoming.map(item => {
+    latest[item.id] = {...item};
+    const row = existing.get(item.id);
+    if (row && dirty(row)) return row;
+    baseline[item.id] = {...item};
+    return {...item};
+  });
+  for (const row of rows.value) {
+    if (ids.has(row.id)) continue;
+    delete latest[row.id];
+    if (dirty(row)) next.push(row);
+    else delete baseline[row.id];
+  }
+  rows.value = next;
+}
+async function discard(row: MasterRow) {
+  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'))) return;
+  const saved = latest[row.id];
+  if (saved) {
+    baseline[row.id] = {...saved};
+    Object.assign(row, saved);
+  } else {
+    rows.value = rows.value.filter(item => item.id !== row.id);
+    delete baseline[row.id];
+  }
+}
 const newRow = reactive({ group:'', kind:'', name:'', value:'', order:0 });
 const pending = ref(false);
 const errorText = ref('');
@@ -19,57 +59,78 @@ const isTag = computed(() => props.type === 'tags');
 const title = computed(() => t(isTag.value ? 'tagMaster' : 'classificationMaster'));
 const wording = (ja: string, en: string) => language.value === 'en' ? en : ja;
 const api = computed(() => '/api/admin/masters/' + props.type);
-async function load() {
-  if (!auth.value?.authenticated) return;
+async function load(): Promise<boolean> {
+  if (!auth.value?.authenticated) return false;
   pending.value = true;
   errorText.value = '';
-  try { rows.value = (await $fetch<MasterRow[]>(api.value)).map(item => ({ ...item })); }
-  catch (error: unknown) { errorText.value = localizeApiError(error, language.value, t, t('studioLibraryLoadError')); }
-  finally { pending.value = false; }
+  try {
+    reconcile(await $fetch<MasterRow[]>(api.value));
+    return true;
+  } catch (error: unknown) {
+    errorText.value = localizeApiError(error, language.value, t, t('studioLibraryLoadError'));
+    return false;
+  } finally { pending.value = false; }
 }
 async function create() {
   if (pending.value) return;
   pending.value = true;
   errorText.value = ''; statusText.value = '';
+  const sent = {...newRow};
   try {
-    await $fetch(api.value, {method:'POST',body:{...newRow}});
-    newRow.name = ''; newRow.value = ''; newRow.order = 0;
-    statusText.value = wording('項目を追加しました。','Entry created.');
+    await $fetch(api.value, {method:'POST',body:sent});
+    if (newRow.name === sent.name && newRow.value === sent.value && newRow.order === sent.order &&
+        newRow.group === sent.group && newRow.kind === sent.kind) {
+      newRow.name = ''; newRow.value = ''; newRow.order = 0;
+    }
+    if (await load()) statusText.value = wording('項目を追加しました。','Entry created.');
   } catch (error: unknown) {
     errorText.value = localizeApiError(error, language.value, t, t('studioSaveError'));
   } finally { pending.value = false; }
-  if (!errorText.value) await load();
 }
 async function save(row: MasterRow) {
-  if (pending.value) return;
+  if (pending.value || conflicted(row)) return;
   pending.value = true;
   errorText.value = ''; statusText.value = '';
+  const sent = {...row};
   try {
-    await $fetch(api.value + '/' + encodeURIComponent(row.id), {
-      method:'PATCH',body:{ ...row, expectedRevision:row.revision },
+    const saved = await $fetch<MasterRow>(api.value + '/' + encodeURIComponent(row.id), {
+      method:'PATCH',body:{ ...sent, expectedRevision:sent.revision },
     });
-    statusText.value = wording('更新しました。','Updated.');
+    // The response acknowledges only this submitted generation. Preserve later typing.
+    const working = {...saved,
+      group:row.group !== sent.group ? row.group : saved.group,
+      kind:row.kind !== sent.kind ? row.kind : saved.kind,
+      name:row.name !== sent.name ? row.name : saved.name,
+      value:row.value !== sent.value ? row.value : saved.value,
+      order:row.order !== sent.order ? row.order : saved.order,
+    };
+    baseline[row.id] = {...saved};
+    latest[row.id] = {...saved};
+    Object.assign(row, working);
+    if (await load()) statusText.value = wording('更新しました。','Updated.');
   } catch (error: unknown) {
     errorText.value = localizeApiError(error, language.value, t, t('studioSaveError'));
   } finally { pending.value = false; }
-  if (!errorText.value) await load();
 }
 async function remove(row: MasterRow) {
-  if (pending.value || !await showConfirmation(wording(
+  if (pending.value || conflicted(row) || !await showConfirmation(wording(
     '「' + row.name + '」を削除しますか？使用中のタグは削除できません。',
     'Delete "' + row.name + '"? Tags in use cannot be deleted.',
   ))) return;
+  if (pending.value || conflicted(row)) return;
   pending.value = true;
+  removingId.value = row.id;
   errorText.value = ''; statusText.value = '';
   try {
     await $fetch(api.value + '/' + encodeURIComponent(row.id), {
       method:'DELETE',body:{expectedRevision:row.revision},
     });
-    statusText.value = wording('削除しました。','Deleted.');
+    rows.value = rows.value.filter(item => item.id !== row.id);
+    delete baseline[row.id]; delete latest[row.id];
+    if (await load()) statusText.value = wording('削除しました。','Deleted.');
   } catch (error: unknown) {
     errorText.value = localizeApiError(error, language.value, t, t('studioSaveError'));
-  } finally { pending.value = false; }
-  if (!errorText.value) await load();
+  } finally { pending.value = false; removingId.value = null; }
 }
 onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) await load(); });
 </script>
@@ -95,14 +156,17 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
           </tr></thead>
           <tbody>
             <tr v-for="row in rows" :key="row.id">
-              <td><input v-if="isTag" v-model="row.group" maxlength="100" :aria-label="wording('タググループ','Tag group')" />
-                  <input v-else v-model="row.kind" maxlength="100" :aria-label="wording('区分種別','Division kind')" /></td>
-              <td><input v-model="row.name" maxlength="100" :aria-label="wording('名称','Name')" /></td>
-              <td v-if="!isTag"><input v-model="row.value" maxlength="500" :aria-label="wording('値','Value')" /></td>
-              <td><input v-model.number="row.order" type="number" min="0" max="1000000" step="1" :aria-label="wording('表示順','Order')" /></td>
+              <td><input v-if="isTag" v-model="row.group" :disabled="removingId === row.id" maxlength="100" :aria-label="wording('タググループ','Tag group')" />
+                  <input v-else v-model="row.kind" :disabled="removingId === row.id" maxlength="100" :aria-label="wording('区分種別','Division kind')" /></td>
+              <td><input v-model="row.name" :disabled="removingId === row.id" maxlength="100" :aria-label="wording('名称','Name')" /></td>
+              <td v-if="!isTag"><input v-model="row.value" :disabled="removingId === row.id" maxlength="500" :aria-label="wording('値','Value')" /></td>
+              <td><input v-model.number="row.order" :disabled="removingId === row.id" type="number" min="0" max="1000000" step="1" :aria-label="wording('表示順','Order')" /></td>
               <td class="master-actions">
-                <button class="inline-action" type="button" :disabled="pending" @click="save(row)">{{ wording('保存','Save') }}</button>
-                <button class="inline-action" type="button" :disabled="pending" @click="remove(row)">{{ wording('削除','Delete') }}</button>
+                <button class="inline-action action-primary" type="button" :disabled="pending || conflicted(row)" @click="save(row)">{{ wording('保存','Save') }}</button>
+                <button class="inline-action action-danger" type="button" :disabled="pending || conflicted(row)" @click="remove(row)"><i class="bi bi-trash" aria-hidden="true" />{{ wording('削除','Delete') }}</button>
+                <span v-if="conflicted(row)" role="alert">{{ wording('保存版が変更・削除されました。未保存入力を保持しています。','Saved version changed or was deleted. Unsaved edits retained.') }}</span>
+                <span v-else-if="dirty(row)">{{ wording('未保存','Unsaved') }}</span>
+                <button v-if="dirty(row) || conflicted(row)" class="inline-action" type="button" :disabled="pending" @click="discard(row)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
               </td>
             </tr>
             <tr>
@@ -111,7 +175,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
               <td><input v-model="newRow.name" maxlength="100" :aria-label="wording('新規名称','New name')" required /></td>
               <td v-if="!isTag"><input v-model="newRow.value" maxlength="500" :aria-label="wording('新規区分値','New division value')" /></td>
               <td><input v-model.number="newRow.order" type="number" min="0" max="1000000" step="1" :aria-label="wording('新規表示順','New order')" /></td>
-              <td><button class="inline-action" type="button" :disabled="pending || !newRow.name.trim() || !(isTag ? newRow.group.trim() : newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
+              <td><button class="inline-action action-primary" type="button" :disabled="pending || !newRow.name.trim() || !(isTag ? newRow.group.trim() : newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
             </tr>
           </tbody>
         </table>

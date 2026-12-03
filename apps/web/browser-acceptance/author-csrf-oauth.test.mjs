@@ -136,9 +136,16 @@ test('Discord authorization starts with PKCE/state and rejects malformed callbac
           redirect: 'manual',
           headers: item.cookie ? { Cookie: item.cookie } : {},
         });
-        assert.equal(response.status, 401, root + ' must reject ' + item.reason);
-        assert.ok(!(response.headers.get('set-cookie') ?? '').includes('eternalia_author='),
-          'invalid OAuth must not mint an author cookie');
+        assert.equal(response.status, 302, root + ' must reject and recover ' + item.reason);
+        assert.equal(response.headers.get('location'), '/login?failure=invalid',
+          'malformed callbacks must not reach token exchange or an external URL');
+        assert.match(response.headers.get('cache-control') ?? '', /no-store/i);
+        assert.match(response.headers.get('referrer-policy') ?? '', /no-referrer/i);
+        const failureCookie = response.headers.get('set-cookie') ?? '';
+        assert.match(failureCookie, /^eternalia_oauth_state=;/,
+          'invalid OAuth must clear only the failed attempt cookie');
+        assert.ok(!failureCookie.includes('eternalia_author='),
+          'invalid OAuth must not mint or clear an author cookie');
       }
     }
     const unauthenticated = await fetch(api + '/api/auth/me');

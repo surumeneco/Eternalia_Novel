@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "case.row.save-other",
+      "input": {},
+      "state": {},
+      "trigger": "別行保存"
+    }
+  ],
+  "process": "eternalia.author.publication-row-edit",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

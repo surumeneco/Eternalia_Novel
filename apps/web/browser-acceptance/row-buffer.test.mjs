@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {observeMaster,observePublication} from './row-buffer-driver.mjs';
+test('A-MT01/02: saving a master row preserves other unsaved inputs', {timeout:90000}, async()=>{
+  const result=await observeMaster();assert.ok(Object.values(result).every(Boolean),JSON.stringify(result));
+});
+test('A-PB05: saving a schedule preserves another unsaved schedule', {timeout:90000}, async()=>{
+  const result=await observePublication();assert.ok(Object.values(result).every(Boolean),JSON.stringify(result));
+});
+
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {chromium} from 'playwright';
+async function authorScenario(fn) {
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB, '1');
+  assert.notEqual(process.env.NODE_ENV, 'production');
+  const fixture=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
+  const base=process.env.HTTP_BASE_URL;
+  assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
+  const browser=await chromium.launch({headless:true});
+  try {
+    const context=await browser.newContext({locale:'ja-JP'});
+    await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await context.newPage(); page.setDefaultTimeout(10000);
+    const request=async(method,path,data)=>{
+      const r=await context.request.fetch(base+path,{method,headers:{Origin:base},...(data===undefined?{}:{data})});
+      assert.ok(r.ok(),`${method} ${path}: ${r.status()}`); return r.json();
+    };
+    async function reload(path, trigger) {
+      const result=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET');
+      await trigger(); assert.ok((await result).ok());
+      await page.getByRole('button',{name:'再読込',exact:true}).filter({visible:true}).waitFor();
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent?.trim()==='再読込'&&!b.disabled));
+    }
+    async function confirm() { await page.locator('dialog[open] .dialog-confirm').click(); }
+    await fn({fixture,base,page,request,reload,confirm});
+  } finally {await browser.close();}
+}
+
+test('master: create, delete, reload, concurrent revision and typing during save retain unsaved data', {timeout:90000}, async()=>{
+  await authorScenario(async ({base,page,request,reload,confirm})=>{
+    const path='/api/admin/masters/tags', scope='buffer-'+randomUUID();
+    const a=await request('POST',path,{group:scope+'-A',name:'A',order:0});
+    const b=await request('POST',path,{group:scope+'-B',name:'B',order:1});
+    const read=async id=>(await request('GET',path)).find(x=>x.id===id);
+    await page.goto(base+'/admin/masters/tags');
+    async function row(group) {
+      const inputs=page.getByLabel('タググループ',{exact:true}); await inputs.first().waitFor();
+      const index=await inputs.evaluateAll((nodes,group)=>nodes.findIndex(n=>n.value===group),group);
+      assert.ok(index>=0); return inputs.nth(index).locator('xpath=ancestor::tr');
+    }
+    const rb=await row(b.group); const nameB=rb.getByLabel('名称',{exact:true}); await nameB.fill('未保存B');
+    await page.getByLabel('新規タググループ',{exact:true}).fill(scope+'-C');
+    await page.getByLabel('新規名称',{exact:true}).fill('C');
+    await reload(path,()=>page.getByRole('button',{name:'追加',exact:true}).click());
+    assert.equal(await nameB.inputValue(),'未保存B');
+    const rc=await row(scope+'-C');
+    await reload(path,async()=>{await rc.getByRole('button',{name:'削除',exact:true}).click();await confirm();});
+    assert.equal(await nameB.inputValue(),'未保存B');
+    assert.equal((await read(b.id)).name,'B');
+    await request('PATCH',path+'/'+b.id,{...b,name:'外部変更B',expectedRevision:b.revision});
+    await reload(path,()=>page.getByRole('button',{name:'再読込',exact:true}).click());
+    assert.equal(await nameB.inputValue(),'未保存B');
+    assert.ok(await rb.getByRole('button',{name:'保存',exact:true}).isDisabled());
+    await rb.getByRole('button',{name:'未保存入力を破棄',exact:true}).click();await confirm();
+    await page.waitForFunction(el=>el.value==='外部変更B',await nameB.elementHandle());
+    const ra=await row(a.group),nameA=ra.getByLabel('名称',{exact:true}); await nameA.fill('送信A');
+    let release; const hold=new Promise(resolve=>{release=resolve;});
+    let received; const started=new Promise(resolve=>{received=resolve;});
+    await page.route('**'+path+'/'+a.id,async route=>{if(route.request().method()==='PATCH'){received();await hold;}await route.continue();});
+    const readback=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET');
+    await ra.getByRole('button',{name:'保存',exact:true}).click();
+    try {await started; await nameA.fill('送信後入力A');}finally {release();}
+    assert.ok((await readback).ok());
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent?.trim()==='再読込'&&!b.disabled));
+    assert.equal(await nameA.inputValue(),'送信後入力A'); assert.equal((await read(a.id)).name,'送信A');
+    await reload(path,()=>ra.getByRole('button',{name:'保存',exact:true}).click());
+    assert.equal((await read(a.id)).name,'送信後入力A');
+  });
+});
+
+test('publication: reload after external revision retains unsaved date and prevents stale overwrite', {timeout:90000}, async()=>{
+  await authorScenario(async({fixture,base,page,request,reload,confirm})=>{
+    const path='/api/admin/nodes', title='buffer-'+randomUUID();
+    const created=await request('POST',path,{kind:'chapter',parentId:fixture.part,content:{title,body:'公開稿',details:{},pages:['公開稿']}});
+    const read=async()=>(await request('GET',path)).find(n=>n.id===created.id);
+    await request('POST',path+'/'+created.id+'/publish',{expectedRevision:(await read()).revision});
+    const before=await read();
+    await page.goto(base+'/studio/publication?series='+fixture.seriesA);
+    await page.getByLabel('シリーズを選択').selectOption(fixture.seriesA);
+    await page.getByLabel('領域').selectOption('stories');
+    const row=page.locator('.publication-row').filter({has:page.getByRole('heading',{name:title,exact:true})});
+    const date=row.locator('input[type="datetime-local"]');await date.fill('2032-03-04T21:30');
+    const remote=Date.parse('2033-04-05T06:00:00Z');
+    await request('POST',path+'/'+created.id+'/visibility',{expectedRevision:before.revision,isPublic:before.isPublic,publicSince:remote});
+    await reload(path,()=>page.getByRole('button',{name:'再読込',exact:true}).click());
+    assert.equal(await date.inputValue(),'2032-03-04T21:30');
+    assert.ok(await row.getByRole('button',{name:'日時を保存',exact:true}).isDisabled());
+    assert.equal((await read()).publicSince,remote);
+    await row.getByRole('button',{name:'未保存入力を破棄',exact:true}).click();await confirm();
+    await page.waitForFunction(el=>el.value==='2033-04-05T15:00',await date.elementHandle());
+    assert.equal((await read()).publicSince,remote);
+    await date.fill('2034-05-06T10:00');
+    await reload(path,()=>row.getByRole('button',{name:'日時を保存',exact:true}).click());
+    assert.equal((await read()).publicSince,Date.parse('2034-05-06T01:00:00Z'));
+  });
+});

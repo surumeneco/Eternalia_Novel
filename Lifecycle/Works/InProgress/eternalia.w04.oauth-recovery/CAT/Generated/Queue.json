@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.oauth.callback-failure",
+      "model_ref": "oauth.callback-failure",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.oauth.callback-failure"
+    }
+  ],
+  "model_sha256": "c97239cede9e178ac467e818d60a47a52878a4dd3732b7f3831b7e174a07df76",
+  "process": "eternalia.author.oauth-recovery",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "b7c94c2c5b906f259f0441f57e44fe21b49ebc3f44d57273c5df66b330181e54"
+}

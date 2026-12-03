@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { createNode, editNode, publishNode, setVisibility, publicSeries, publicTree, toReader, reorderSiblings } from '@eternalia/contracts';
+import { createNode, editNode, moveTip, publishNode, setVisibility, publicSeries, publicTree, toReader, reorderSiblings } from '@eternalia/contracts';
 
 const require = createRequire(import.meta.url);
 require('reflect-metadata');
@@ -185,5 +185,107 @@ test('PostgreSQL keeps homographic words distinct across languages and series', 
       .filter(node => node.kind === 'word').map(node => node.id)), new Set([wordA1, wordA2]));
   } finally {
     await repository.onModuleDestroy();
+  }
+});
+
+
+test('A-BE08: PostgreSQL reload preserves independent Tip draft and public order across move/reorder/publish', async () => {
+  const repository = new PostgresLibraryService();
+  const [series, a, b, x, y, z] = Array.from({length:6}, () => randomUUID());
+  const now=Date.UTC(2026,9,29);
+  const row=(db,id)=>db.nodes.find(n=>n.id===id);
+  try {
+    await repository.mutate(db=>{
+      let next=db;
+      for (const [id,kind,parentId] of [[series,'series',null],[a,'category',series],[b,'category',series],[x,'tip',a],[y,'tip',a],[z,'tip',b]]) {
+        next=createNode(next,{id,kind,parentId,content:{title:id,body:'',details:{}},now});
+        next=publishNode(next,id,1,now);
+      }
+      return next;
+    });
+    await repository.mutate(db=>moveTip(db,y,row(db,y).revision,b,now+1));
+    let loaded=await repository.read();
+    assert.equal(row(loaded,y).order,1);
+    assert.equal(row(loaded,y).published.order,1);
+    assert.equal(toReader(loaded,y,now+2).parentId,a);
+    await repository.mutate(db=>reorderSiblings(db,{parentId:b,kind:'tip',orderedIds:[y,z],expectedRevisions:{[y]:row(db,y).revision,[z]:row(db,z).revision}},now+2));
+    loaded=await repository.read();
+    assert.equal(row(loaded,y).order,0);
+    assert.equal(toReader(loaded,y,now+3).order,1);
+    assert.equal(toReader(loaded,y,now+3).parentId,a);
+    await repository.mutate(db=>publishNode(db,y,row(db,y).revision,now+3));
+    loaded=await repository.read();
+    assert.equal(toReader(loaded,y,now+4).parentId,b);
+    assert.deepEqual(publicTree(loaded,series,now+4).filter(n=>n.kind==='tip'&&n.parentId===b).map(n=>[n.id,n.order]),[[z,1],[y,2]]);
+    assert.equal(toReader(loaded,x,now+4).order,0);
+  } finally { await repository.onModuleDestroy(); }
+});
+
+test('A-BE08: migration 007 backfills existing published ranks without changing legacy data', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { Client } = require('pg');
+  assert.ok(process.env.DATABASE_URL, 'disposable PostgreSQL test database required');
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  const schema = 'migration_test_' + randomUUID().replaceAll('-', '');
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    // An isolated, transactional schema recreates the pre-007 storage.
+    // No application tables, existing user records, or migration ledger are touched.
+    await client.query('CREATE SCHEMA ' + schema);
+    await client.query('SET LOCAL search_path TO ' + schema);
+    for (const file of ['001_library.sql', '002_auth.sql', '003_author_memos.sql',
+      '004_published_parent.sql', '005_soft_delete.sql', '006_common_masters.sql']) {
+      await client.query(await readFile(new URL('../../../db/migrations/' + file, import.meta.url), 'utf8'));
+    }
+    const [series, oldCategory, newCategory, moved, deleted, hidden, unpublished] =
+      Array.from({ length: 7 }, () => randomUUID());
+    const data = (title) => ({ title, body: '本文', details: {} });
+    for (const [id, kind, parent, rank, visible, deletedAt] of [
+      [series, 'series', null, 0, true, null],
+      [oldCategory, 'category', series, 0, true, null],
+      [newCategory, 'category', series, 1, true, null],
+      [moved, 'tip', newCategory, 9, true, null],
+      [deleted, 'tip', oldCategory, 9, false, '2026-10-29T00:00:00Z'],
+      [hidden, 'tip', newCategory, 2147483647, false, null],
+      [unpublished, 'tip', newCategory, 0, false, null],
+    ]) {
+      await client.query(
+        'INSERT INTO content_nodes(id,kind,parent_id,sort_order,draft_content,draft_revision,is_public,public_since,deleted_at) VALUES($1,$2,$3,$4,$5,3,$6,$7,$8)',
+        [id, kind, parent, rank, data('下書き ' + id), visible, visible ? '2026-10-28T00:00:00Z' : null, deletedAt],
+      );
+    }
+    for (const [id, parent] of [[series, null], [oldCategory, series], [newCategory, series],
+      [moved, oldCategory], [deleted, oldCategory], [hidden, newCategory]]) {
+      await client.query(
+        'INSERT INTO published_snapshots(node_id,source_draft_revision,snapshot,published_at,parent_id) VALUES($1,2,$2,$3,$4)',
+        [id, data('公開版 ' + id), '2026-10-28T00:00:00Z', parent],
+      );
+    }
+    // The real migration starts after earlier writes have committed. Flush the
+    // fixture's deferred FK checks before DDL while retaining rollback isolation.
+    await client.query('SET CONSTRAINTS ALL IMMEDIATE');
+    const draftsBefore = (await client.query('SELECT to_jsonb(n) AS value FROM content_nodes n ORDER BY id')).rows;
+    const publishedBefore = (await client.query('SELECT to_jsonb(p) AS value FROM published_snapshots p ORDER BY node_id')).rows;
+    await client.query(await readFile(new URL('../../../db/migrations/007_published_order.sql', import.meta.url), 'utf8'));
+    const draftsAfter = (await client.query('SELECT to_jsonb(n) AS value FROM content_nodes n ORDER BY id')).rows;
+    const publishedAfter = (await client.query('SELECT to_jsonb(p) AS value FROM published_snapshots p ORDER BY node_id')).rows;
+    assert.deepEqual(draftsAfter, draftsBefore);
+    assert.deepEqual(publishedAfter.map(({ value: { sort_order, ...value } }) => ({ value })), publishedBefore);
+    const oldRanks = new Map(draftsBefore.map(({ value }) => [value.id, value.sort_order]));
+    for (const { value } of publishedAfter) assert.equal(value.sort_order, oldRanks.get(value.node_id));
+    assert.equal(publishedAfter.find(({ value }) => value.node_id === moved).value.parent_id, oldCategory);
+    assert.equal(publishedAfter.find(({ value }) => value.node_id === hidden).value.sort_order, 2147483647);
+    assert.ok(!publishedAfter.some(({ value }) => value.node_id === unpublished));
+    // The same transaction also checks the installed constraints, without persisting changes.
+    for (const [invalid, sqlState] of [[null, '23502'], [-1, '23514']]) {
+      await client.query('SAVEPOINT rank_constraint');
+      await assert.rejects(client.query('UPDATE published_snapshots SET sort_order=$1 WHERE node_id=$2', [invalid, moved]),
+        error => error.code === sqlState);
+      await client.query('ROLLBACK TO SAVEPOINT rank_constraint');
+      await client.query('RELEASE SAVEPOINT rank_constraint');
+    }
+  } finally {
+    try { await client.query('ROLLBACK'); } finally { await client.end(); }
   }
 });

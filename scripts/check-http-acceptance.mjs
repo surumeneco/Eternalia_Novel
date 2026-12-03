@@ -77,6 +77,18 @@ try {
   server(['apps/web/.output/server/index.mjs']);
   await ready('http://127.0.0.1:' + apiPort + '/api/health');
   await ready('http://127.0.0.1:' + port + '/');
+  if (process.env.HTTP_CAPACITY_CAT_FLOW) {
+    // The selected canonical check uses the same disposable DB and actual servers.
+    const work = 'Lifecycle/Works/InProgress/eternalia.w04.http-capacity/work.json';
+    const stage = process.env.HTTP_CAPACITY_CAT_STAGE;
+    if (!['red', 'green'].includes(stage)) throw new Error('Invalid CAT capacity stage');
+    const child = spawn('python3', [process.env.HTTP_CAPACITY_CAT_FLOW, 'run', '--work', work,
+      '--id', stage + '-chapter', '--execute'], { cwd: process.cwd(), env, stdio: 'inherit' });
+    const code = await new Promise((resolve, reject) => {
+      child.once('error', reject); child.once('exit', resolve);
+    });
+    if (code !== 0) throw new Error('Canonical capacity check exited with code ' + code);
+  } else {
   // Browser interactions use the synthetic author session before HTTP tests
   // revoke that fixture during their logout assertion.
   // Collect all browser failures, run the independent HTTP suites as well,
@@ -125,6 +137,9 @@ try {
     try { await command(['scripts/run-test-junit.mjs', 'browser-language-class-manual-order', 'apps/web/browser-acceptance/language-class-manual-order.test.mjs']); } catch (error) { failures.push({ suite: 'browser-language-class-manual-order', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-word-class-input-master', 'apps/web/browser-acceptance/word-class-input-master.test.mjs']); } catch (error) { failures.push({ suite: 'browser-word-class-input-master', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-word-published-draft-redirect', 'apps/web/browser-acceptance/word-published-draft-redirect.test.mjs']); } catch (error) { failures.push({ suite: 'browser-word-published-draft-redirect', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-row-buffer', 'apps/web/browser-acceptance/row-buffer.test.mjs']); } catch (error) { failures.push({ suite: 'browser-row-buffer', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-series-page-context', 'apps/web/browser-acceptance/series-page-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-series-page-context', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-oauth-recovery', 'apps/web/browser-acceptance/oauth-recovery.test.mjs']); } catch (error) { failures.push({ suite: 'browser-oauth-recovery', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser', 'apps/web/browser-acceptance/browser-acceptance.test.mjs']); } catch (error) { failures.push({ suite: 'browser', error: String(error) }); console.error(String(error)); }
   }  // Run separate boundary tests before the main suite revokes the synthetic author session.
   await command(['scripts/run-test-junit.mjs', 'http-write-boundary', 'apps/api/http-acceptance/author-write-boundary.test.mjs']);
@@ -140,6 +155,7 @@ try {
   if (failures.length > 0) {
     const suites = failures.map(failure => failure.suite).join(', ');
     throw new Error('Browser acceptance suites failed: ' + suites);
+  }
   }
 } finally {
   for (const child of processes) child.kill();

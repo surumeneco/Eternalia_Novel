@@ -138,8 +138,8 @@ function removeRelated(id: string) {
       <li v-for="(node, index) in relatedNodes" :key="node.id">
         <span>{{ node.draft.title }}</span>
         <div class="action-row">
-          <button class="inline-action" type="button" :disabled="index === 0" :aria-label="node.draft.title + t('tipUpSuffix')" @click="moveRelated(index, -1)">↑</button>
-          <button class="inline-action" type="button" :disabled="index === relatedNodes.length - 1" :aria-label="node.draft.title + t('tipDownSuffix')" @click="moveRelated(index, 1)">↓</button>
+          <button class="inline-action action-icon" type="button" :disabled="index === 0" :aria-label="node.draft.title + t('tipUpSuffix')" @click="moveRelated(index, -1)"><i class="bi bi-arrow-up" aria-hidden="true" /></button>
+          <button class="inline-action action-icon" type="button" :disabled="index === relatedNodes.length - 1" :aria-label="node.draft.title + t('tipDownSuffix')" @click="moveRelated(index, 1)"><i class="bi bi-arrow-down" aria-hidden="true" /></button>
           <button class="inline-action" type="button" :aria-label="node.draft.title + t('tipRemoveSuffix')" @click="removeRelated(node.id)">{{ t('tipRemove') }}</button>
         </div>
       </li>
@@ -157,5 +157,5 @@ function removeRelated(id: string) {
 .tag-list li{display:flex;align-items:center;gap:.35rem;}
 .related-list { padding-inline-start:1.5rem; }
 .related-list li { margin-block:.6rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap; }
-.action-row { display:flex;gap:.25rem; }
+.action-row { display:flex;flex-wrap:wrap;gap:.25rem; }
 </style>

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.chapter.placement",
+      "input": {
+        "入力.表示幅": "狭幅"
+      },
+      "state": {},
+      "trigger": "章境界配置確認"
+    }
+  ],
+  "process": "eternalia.ui.chapter-navigation-placement",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

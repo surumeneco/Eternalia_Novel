@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.locale.dismiss.outside",
+      "model_ref": "locale.dismiss.outside",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.locale.dismiss.outside"
+    }
+  ],
+  "model_sha256": "68338543bd0401a40d7eb1578c00585ed083f14da9ee05e86e86dbe56cd1e147",
+  "process": "eternalia.ui.locale-dropdown",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "3f0767aeb16863589145d7e125494914b4a366bb87c56b58d004f8a14e193fc7"
+}

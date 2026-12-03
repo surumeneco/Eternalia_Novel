@@ -17,3 +17,10 @@ export interface ReaderNode {
   /** Present on recent-feed items: already-public ancestor series. */
   seriesId?: string;
 }
+
+/** Public recent-feed metadata, never derived from a draft or its edit time. */
+export interface RecentReaderNode extends ReaderNode {
+  seriesId: string;
+  seriesTitle: string;
+  publicSince: number;
+}

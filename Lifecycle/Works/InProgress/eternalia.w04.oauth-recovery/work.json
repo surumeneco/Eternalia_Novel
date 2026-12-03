@@ -1,0 +1,173 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.w04.oauth-recovery",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/c0f09bdf6dc7ec83a2389b97e5b2e759959948e0/apps/api/src/auth.controller.ts"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "c0f09bdf6dc7ec83a2389b97e5b2e759959948e0",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/web/app/pages/login.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/oauth-recovery-driver.mjs",
+        "apps/web/browser-acceptance/oauth-recovery.test.mjs",
+        "scripts/check-oauth-recovery.mjs",
+        "scripts/check-http-acceptance.mjs",
+        ".github/workflows/cat-oauth-recovery.yml",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/**",
+        "Lifecycle/CAT/Confirmed/eternalia.author.oauth-recovery/**",
+        "apps/web/browser-acceptance/author-csrf-oauth.test.mjs"
+      ],
+      "production_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/web/app/pages/login.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/oauth-recovery-driver.mjs",
+        "apps/web/browser-acceptance/oauth-recovery.test.mjs",
+        "scripts/check-oauth-recovery.mjs",
+        "scripts/check-http-acceptance.mjs",
+        ".github/workflows/cat-oauth-recovery.yml",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/**",
+        "apps/web/browser-acceptance/author-csrf-oauth.test.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.oauth-recovery"
+    ],
+    "changed_ids": [
+      "A-BE06"
+    ],
+    "preserved_ids": [
+      "R02",
+      "AU-01",
+      "AU-03",
+      "AU-04"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/CAT/Confirmed/eternalia.author.oauth-recovery/Process.md",
+      "Lifecycle/CAT/Confirmed/eternalia.author.oauth-recovery/PI.md",
+      "Lifecycle/CAT/Confirmed/eternalia.author.oauth-recovery/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-oauth",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/web/app/pages/login.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/oauth-recovery-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Generated/oauth-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.oauth-recovery CAT symbolic contract > case.oauth.callback-failure"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-oauth",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/web/app/pages/login.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/oauth-recovery-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Generated/oauth-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.oauth-recovery CAT symbolic contract > case.oauth.callback-failure"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "@workspace/Lifecycle/CAT/Confirmed/eternalia.author.oauth-recovery/Process.md",
+    "pi": "@workspace/Lifecycle/CAT/Confirmed/eternalia.author.oauth-recovery/PI.md",
+    "tce": "@workspace/Lifecycle/CAT/Confirmed/eternalia.author.oauth-recovery/TCE.md",
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "allow_draft": false,
+    "allow_partial": false,
+    "binding": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Binding/driver.json",
+    "tests_output": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/ImplementationObligations.json",
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Binding/typecheck.json"
+  }
+}

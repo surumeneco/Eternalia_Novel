@@ -79,7 +79,7 @@ test('LG-07: each public language displays spelling ascending, independent of cr
       await page.goto(base + '/series/' + series + '/dictionaries/' + languageId);
       await page.getByRole('heading', { name: languageName, exact: true }).waitFor();
     };
-    const words = async () => page.locator('.domain-list > li > a').allTextContents();
+    const words = async () => page.locator('.domain-list > li > a .card-link-title').allTextContents();
     await openLanguage(languageA, languageAName);
     assert.deepEqual(await words(), [alpha, beta, zeta]);
     await page.getByLabel('品詞').selectOption('名詞');

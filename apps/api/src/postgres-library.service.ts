@@ -20,6 +20,7 @@ type StorageRow = {
   snapshot: Content | null;
   source_draft_revision: number | null;
   published_parent_id: string | null;
+  published_sort_order: number | null;
   published_at: Date | null;
   deleted_at: Date | null;
 };
@@ -28,7 +29,7 @@ const selectNodes = `
   SELECT n.id, n.kind, n.parent_id, n.sort_order, n.draft_content,
     n.draft_revision, n.is_public, n.public_since, n.updated_at, n.deleted_at,
     p.snapshot, p.source_draft_revision, p.published_at,
-    p.parent_id AS published_parent_id
+    p.parent_id AS published_parent_id, p.sort_order AS published_sort_order
   FROM content_nodes n
   LEFT JOIN published_snapshots p ON p.node_id = n.id
   ORDER BY n.sort_order, n.id`;
@@ -48,6 +49,7 @@ function toNode(row: StorageRow): NovelNode {
           sourceRevision: Number(row.source_draft_revision),
           publishedAt: row.published_at.getTime(),
           parentId: row.published_parent_id,
+          order: Number(row.published_sort_order),
         },
     isPublic: row.is_public,
     publicSince: row.public_since === null ? null : row.public_since.getTime(),
@@ -94,7 +96,14 @@ export class PostgresLibraryService implements OnModuleDestroy {
         if (node.kind !== 'tip' || node.deletedAt != null) continue;
         const prior = before.get(node.id);
         const draftChanged = !prior || JSON.stringify(prior.draft) !== JSON.stringify(node.draft);
-        const publicationChanged = JSON.stringify(prior?.published ?? null) !== JSON.stringify(node.published);
+        // An explicit reorder changes only the snapshot position. It must not
+        // refresh frozen public tag labels from the current catalog.
+        const publicationContent = (snapshot: NovelNode['published']) => snapshot && ({
+          value: snapshot.value, sourceRevision: snapshot.sourceRevision,
+          publishedAt: snapshot.publishedAt, parentId: snapshot.parentId,
+        });
+        const publicationChanged = JSON.stringify(publicationContent(prior?.published ?? null)) !==
+          JSON.stringify(publicationContent(node.published));
         if (!draftChanged && !publicationChanged) continue;
         const draftIds = parseTipTagIds(node.draft.details.tagIds ?? '[]');
         const publishedIds = publicationChanged && node.published
@@ -143,13 +152,13 @@ export class PostgresLibraryService implements OnModuleDestroy {
         if (node.published) {
           const snapshot = node.published;
           await client.query(`
-            INSERT INTO published_snapshots (node_id,source_draft_revision,snapshot,published_at,parent_id)
-            VALUES ($1,$2,$3::jsonb,$4,$5)
+            INSERT INTO published_snapshots (node_id,source_draft_revision,snapshot,published_at,parent_id,sort_order)
+            VALUES ($1,$2,$3::jsonb,$4,$5,$6)
             ON CONFLICT (node_id) DO UPDATE SET
               source_draft_revision=EXCLUDED.source_draft_revision,
               snapshot=EXCLUDED.snapshot,published_at=EXCLUDED.published_at,
-              parent_id=EXCLUDED.parent_id
-          `, [node.id,snapshot.sourceRevision,JSON.stringify(snapshot.value),new Date(snapshot.publishedAt),snapshot.parentId ?? node.parentId]);
+              parent_id=EXCLUDED.parent_id,sort_order=EXCLUDED.sort_order
+          `, [node.id,snapshot.sourceRevision,JSON.stringify(snapshot.value),new Date(snapshot.publishedAt),snapshot.parentId !== undefined ? snapshot.parentId : node.parentId,snapshot.order ?? node.order]);
         } else if (prior?.published) {
           await client.query('DELETE FROM published_snapshots WHERE node_id=$1', [node.id]);
         }

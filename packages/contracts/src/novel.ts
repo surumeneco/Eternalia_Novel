@@ -20,7 +20,7 @@ export const kinds = [
 export type Kind = (typeof kinds)[number];
 export type Details = Record<string, string>;
 export interface Content { title: string; body: string; details: Details; pages?: string[]; }
-export interface Snapshot { value: Content; sourceRevision: number; publishedAt: number; parentId?: string | null; }
+export interface Snapshot { value: Content; sourceRevision: number; publishedAt: number; parentId?: string | null; order?: number; }
 export interface NovelNode {
   id: string;
   kind: Kind;
@@ -36,6 +36,13 @@ export interface NovelNode {
 }
 export interface Library { nodes: NovelNode[]; }
 export interface ReaderNode { id: string; kind: Kind; parentId: string | null; order: number; content: Content; publishedAt: number; seriesId?: string; }
+/** Recent-feed metadata comes only from the effective public path and snapshot. */
+export interface RecentReaderNode extends ReaderNode {
+  seriesId: string;
+  seriesTitle: string;
+  /** Configured own publication start, not an historical first-publication timestamp. */
+  publicSince: number;
+}
 export interface DomainError { code: 'bad-request' | 'not-found' | 'conflict' | 'duplicate-spelling'; message: string; existingWordId?: string; }
 const parentKinds: Record<Kind, Kind | null> = {
   series: null, volume: 'series', part: 'volume', chapter: 'part',
@@ -66,7 +73,12 @@ function normalizeContent(raw: unknown, kind: Kind): Content {
     if (entries.length > 24) domainError('bad-request', '詳細項目が多すぎます。');
     for (const [key, val] of entries) {
       if (!/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(key)) domainError('bad-request', '詳細項目キーが不正です。');
-      details[key] = bounded(val, 10000);
+      // Structured editor payloads are JSON strings. Their individual parsers
+      // enforce semantic counts, per-field lengths, and references. Keep a
+      // separate finite serialized-size ceiling (including JSON escaping).
+      const structured = (kind === 'language' && (key === 'characters' || key === 'wordClasses')) ||
+        (kind === 'word' && key === 'meanings') || (kind === 'category' && key === 'presets');
+      details[key] = bounded(val, structured ? 4_000_000 : 10000);
     }
   }
   // TL-03: preserve unset year values, but reject non-integer values when
@@ -159,6 +171,20 @@ function assertLibrary(library: Library): void {
   if (!library || !Array.isArray(library.nodes)) domainError('bad-request', 'データベース形式が不正です。');
 }
 export function newLibrary(): Library { return { nodes: [] }; }
+/** Reserve active draft and retained snapshot positions independently. */
+function nextSiblingOrder(library: Library, kind: Kind, parentId: string | null, excludedId?: string): number {
+  let max = -1;
+  for (const node of library.nodes) {
+    if (node.deletedAt != null || node.kind !== kind || node.id === excludedId) continue;
+    if (node.parentId === parentId) max = Math.max(max, node.order);
+    if (node.published && (node.published.parentId !== undefined ? node.published.parentId : node.parentId) === parentId) {
+      max = Math.max(max, node.published.order ?? node.order);
+    }
+  }
+  if (max >= 2147483647) domainError('bad-request', '順序の上限に達しました。先に並べ替えを行ってください。');
+  return max + 1;
+}
+
 export function createNode(library: Library, input: { id: string; kind: Kind; parentId?: string | null; content: Content; isPublic?: boolean; now: number }): Library {
   assertLibrary(library);
   if (!isKind(input.kind)) domainError('bad-request', '種類が不正です。');
@@ -190,9 +216,12 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
     }
   }
   const next = clone(library);
-  const siblings = next.nodes.filter(n => n.deletedAt == null && n.parentId === (parent?.id ?? null) && n.kind === input.kind);
-  next.nodes.push({ id: input.id, kind: input.kind, parentId: parent?.id ?? null,
-    order: siblings.length, draft: content, revision: 1, published: null,
+  const parentId = parent?.id ?? null;
+  // Deletion and draft moves can leave gaps. A moved Tip also reserves its
+  // published position in its old category until explicit publication.
+  const order = nextSiblingOrder(next, input.kind, parentId);
+  next.nodes.push({ id: input.id, kind: input.kind, parentId,
+    order, draft: content, revision: 1, published: null,
     deletedAt: null,
     isPublic: input.kind === 'word' ? (input.isPublic ?? true) : false,
     publicSince: null, updatedAt: input.now });
@@ -312,9 +341,12 @@ export function moveTip(library: Library, id: string, expectedRevision: number, 
   const next = clone(library);
   const draft = find(next, id);
   // Backfill legacy snapshot ancestry before changing the draft parent.
-  if (draft.published && draft.published.parentId === undefined) draft.published.parentId = draft.parentId;
-  // Keep the old published list order until explicit publication. A draft Tip
-  // may temporarily share an order value with destination siblings.
+  if (draft.published) {
+    if (draft.published.parentId === undefined) draft.published.parentId = draft.parentId;
+    draft.published.order ??= draft.order;
+  }
+  // Append the draft in its new category without changing the old public list.
+  draft.order = nextSiblingOrder(next, 'tip', categoryId, id);
   draft.parentId = categoryId;
   draft.revision += 1;
   draft.updatedAt = now;
@@ -329,10 +361,9 @@ export function publishNode(library: Library, id: string, expectedRevision: numb
   // the earlier draft move must not change the old public list ordering.
   if (item.kind === 'tip' && item.published && item.published.parentId !== undefined &&
       item.published.parentId !== item.parentId) {
-    const peers = next.nodes.filter(n => n.kind === 'tip' && n.parentId === item.parentId && n.id !== id);
-    item.order = peers.reduce((max,n) => Math.max(max,n.order), -1) + 1;
+    item.order = nextSiblingOrder(next, 'tip', item.parentId, id);
   }
-  item.published = { value: clone(item.draft), sourceRevision: item.revision, publishedAt: now, parentId: item.parentId };
+  item.published = { value: clone(item.draft), sourceRevision: item.revision, publishedAt: now, parentId: item.parentId, order: item.order };
   // Publishing a word snapshot must not override an explicitly private word.
   // Other kinds retain their established publish-to-visible behavior.
   if (item.kind !== 'word') item.isPublic = true;
@@ -462,7 +493,7 @@ function projectReader(library: Library, id: string, now: number,
   }
   if (node.kind === 'event' && published.details.year !== undefined) details.year = published.details.year;
   return { id: node.id, kind: node.kind, parentId: node.published.parentId !== undefined ? node.published.parentId : node.parentId,
-    order: node.order, content: { title: published.title, body: published.body, details,
+    order: node.published.order ?? node.order, content: { title: published.title, body: published.body, details,
       ...(node.kind === 'chapter' ? { pages: pagesForChapter(published) } : {}) },
     publishedAt: node.published.publishedAt };
 }
@@ -510,7 +541,7 @@ export function publicSeries(library: Library, now: number): ReaderNode[] {
  * Recent public content is projected through the same ancestor/snapshot gate as
  * individual item URLs. Never derive it from draft.updatedAt or raw node titles.
  */
-export function publicRecent(library: Library, now: number, limit = 10): ReaderNode[] {
+export function publicRecent(library: Library, now: number, limit = 10): RecentReaderNode[] {
   const recentKinds: ReadonlySet<Kind> = new Set(['chapter', 'tip', 'tipSection', 'word', 'grammar', 'event']);
   const safeLimit = Number.isSafeInteger(limit) ? Math.max(0, Math.min(limit, 50)) : 10;
   if (safeLimit === 0) return [];
@@ -521,14 +552,18 @@ export function publicRecent(library: Library, now: number, limit = 10): ReaderN
   // candidates first rather than projecting every old or unpublished item.
   const candidates = library.nodes.filter(node => recentKinds.has(node.kind) && node.published !== null)
     .sort((a,b) => b.published!.publishedAt - a.published!.publishedAt || a.id.localeCompare(b.id));
-  const recent: ReaderNode[] = [];
+  const recent: RecentReaderNode[] = [];
   for (const candidate of candidates) {
     const node = projectReader(library, candidate.id, now, indexed);
     if (node) {
       // The public ancestry has already passed the effective-publication gate.
-      // Attach only the visible root ID, never unpublished parent metadata.
-      const root = ancestry(library, candidate.id, true, indexed)[0];
-      if (root?.kind === 'series') recent.push({ ...node, seriesId: root.id });
+      // Keep the configured start separate from the public snapshot's update time.
+      const root = ancestry(library, node.id, true, indexed)[0];
+      const source = indexed.get(node.id);
+      if (root?.kind === 'series' && root.published && source?.publicSince != null) {
+        recent.push({ ...node, seriesId: root.id,
+          seriesTitle: root.published.value.title, publicSince: source.publicSince });
+      }
     }
     if (recent.length === safeLimit) break;
   }

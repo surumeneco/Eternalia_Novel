@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/tmp/capacity-ws/Lifecycle/Works/InProgress/eternalia.w04.structured-capacity/.cat-flow/evidence/green-characters.json",
+      "id": "case.capacity.characters",
+      "model_ref": "capacity.characters",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.capacity.characters"
+    },
+    {
+      "evidence_ref": "/tmp/capacity-ws/Lifecycle/Works/InProgress/eternalia.w04.structured-capacity/.cat-flow/evidence/green-wordclasses.json",
+      "id": "case.capacity.wordclasses",
+      "model_ref": "capacity.wordclasses",
+      "order": 2,
+      "status": "done",
+      "vector_ref": "case.capacity.wordclasses"
+    },
+    {
+      "evidence_ref": "/tmp/capacity-ws/Lifecycle/Works/InProgress/eternalia.w04.structured-capacity/.cat-flow/evidence/green-meanings.json",
+      "id": "case.capacity.meanings",
+      "model_ref": "capacity.meanings",
+      "order": 3,
+      "status": "done",
+      "vector_ref": "case.capacity.meanings"
+    },
+    {
+      "evidence_ref": "/tmp/capacity-ws/Lifecycle/Works/InProgress/eternalia.w04.structured-capacity/.cat-flow/evidence/green-presets.json",
+      "id": "case.capacity.presets",
+      "model_ref": "capacity.presets",
+      "order": 4,
+      "status": "done",
+      "vector_ref": "case.capacity.presets"
+    }
+  ],
+  "model_sha256": "dfbb4ffa14cadc1f8de10a0f75e258077d631852180c4cd5f3b57340600bf238",
+  "process": "eternalia.content.structured-capacity",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "29554521317e729694607f463b18ee7afff83557892317f5cfe9ceb5512f7853"
+}
