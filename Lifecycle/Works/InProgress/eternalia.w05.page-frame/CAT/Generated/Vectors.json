@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "case.series.open",
+      "input": {},
+      "state": {},
+      "trigger": "管理ページ表示"
+    }
+  ],
+  "process": "eternalia.ui.series-management-context",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
