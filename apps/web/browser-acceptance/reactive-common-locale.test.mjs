@@ -51,17 +51,19 @@ test('LABEL-01/02/03/04: writer filter/kind labels and public fixed dates follow
     await recentDate.waitFor();
     const iso=await recentDate.getAttribute('datetime');
     const en=await recentDate.innerText();
-    assert.ok(en.includes('2026')||en.includes('2027')||en.includes('2031'),
-      'published timestamp should include a year');
+    const instant=Date.parse(iso);
+    assert.ok(Number.isFinite(instant), 'publication datetime must be a valid instant');
+    const expectedDate=locale=>new Intl.DateTimeFormat(locale,{
+      timeZone:'Asia/Tokyo',year:'numeric',month:'short',day:'numeric',
+      hour:'2-digit',minute:'2-digit',hour12:false,
+    }).format(new Date(instant));
+    assert.equal(en,expectedDate('en-US'),'English publication date must show JST');
     await selectUiLanguage(page, 'ja');
     await page.locator('button.locale-switch:not(:disabled)').waitFor();
     assert.equal(await recentDate.getAttribute('datetime'),iso);
     const ja=await recentDate.innerText();
     assert.notEqual(ja,en,'locale formatting should be reactive');
-    const instant=Date.parse(iso);
-    assert.equal(new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric'}).format(new Date(instant)).replace(/\D/g,''),
-      ja.replace(/\D/g,'').slice(0,8),
-      'publication date must show JST calendar day');
+    assert.equal(ja,expectedDate('ja-JP'),'Japanese publication date must show JST');
     await context.close();
   } finally {await browser.close()}
 });
