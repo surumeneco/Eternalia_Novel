@@ -31,7 +31,7 @@ jobs:
       DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
       NODE_ENV: test
       HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
-      CAT_ROW_BUFFER_STAGE: red
+      CAT_ROW_BUFFER_STAGE: green
       CAT_ROW_BUFFER_FLOW: cat-tdd-runtime/.cat-system/scripts/cat_flow.py
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +54,18 @@ jobs:
       - run: npm run db:migrate
       - name: Run canonical generated tests against actual author UI
         run: node scripts/check-row-buffer.mjs
+      - name: Validate current specs and evaluate implementation conformance
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in master publication; do
+            W=Lifecycle/Works/InProgress/eternalia.w04.$key-row-buffer
+            F="$CAT_ROW_BUFFER_FLOW"
+            python3 "$F" conformance --work "$W/work.json" --kind process-closure
+            python3 "$F" conformance --work "$W/work.json" --kind model-conformance
+            python3 "$F" queue-state --work "$W/work.json" --evidence "$W/.cat-flow/evidence/green-row.json"
+            python3 "$F" conformance --work "$W/work.json" --kind implementation-conformance || test "$?" = 2
+          done
       - name: Upload generated test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -62,5 +74,7 @@ jobs:
           path: |
             Lifecycle/Works/InProgress/eternalia.w04.master-row-buffer/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.w04.master-row-buffer/CAT/Generated/Queue.json
+            Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Generated/Queue.json
           include-hidden-files: true
           if-no-files-found: warn
