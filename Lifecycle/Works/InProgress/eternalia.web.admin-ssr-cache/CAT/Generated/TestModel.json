@@ -1,0 +1,218 @@
+{
+  "coverage_checks": {
+    "管理HTML要求": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.web.admin-ssr-cache.tce#admin.html.no-store:1:1:出力.Cache-Control": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "GET",
+          "HEAD"
+        ]
+      },
+      "id": "入力.方法",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.web.admin-ssr-cache.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "管理ホーム",
+          "管理下位"
+        ]
+      },
+      "id": "入力.経路",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.web.admin-ssr-cache.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.Cache-Control",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.web.admin-ssr-cache.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.web.admin-ssr-cache.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.web.admin-ssr-cache.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.web.admin-ssr-cache.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "request",
+      "source_pi": "eternalia.web.admin-ssr-cache.pi",
+      "trigger": "管理HTML要求"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.web.admin-ssr-cache",
+  "process_interfaces": [
+    "eternalia.web.admin-ssr-cache.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "private, no-store"
+              },
+              "target": "出力.Cache-Control"
+            }
+          ]
+        }
+      ],
+      "id": "admin.html.no-store",
+      "source_artifact": "eternalia.web.admin-ssr-cache.tce",
+      "trigger": "管理HTML要求",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.web.admin-ssr-cache",
+    "eternalia.web.admin-ssr-cache.pi",
+    "eternalia.web.admin-ssr-cache.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.web.admin-ssr-cache",
+      "kind": "process",
+      "sha256": "d4896c0e85c6ddf6b0c27c8c98d72b1a6f8171303cb6e80b6a3b686200450ec7"
+    },
+    {
+      "id": "eternalia.web.admin-ssr-cache.pi",
+      "kind": "pi",
+      "sha256": "f68d78abf068577049ad958ed6e64ef81bee0f11038f84cdbd2bc52cb88c05b6"
+    },
+    {
+      "id": "eternalia.web.admin-ssr-cache.tce",
+      "kind": "tce",
+      "sha256": "a1bbba13d3bd4dc79c052e29c881d15d562f85f2b9b86a19251d1510a7010e28"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.web.admin-ssr-cache.pi",
+      "artifacts": [
+        "eternalia.web.admin-ssr-cache.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.方法",
+        "入力.経路",
+        "出力.Cache-Control"
+      ],
+      "operations": [
+        "request"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.web.admin-ssr-cache",
+      "interfaces": [
+        "eternalia.web.admin-ssr-cache.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "管理HTML要求"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.web.admin-ssr-cache.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "admin.html.no-store"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "f68d78abf068577049ad958ed6e64ef81bee0f11038f84cdbd2bc52cb88c05b6",
+    "process": "d4896c0e85c6ddf6b0c27c8c98d72b1a6f8171303cb6e80b6a3b686200450ec7",
+    "tce": "a1bbba13d3bd4dc79c052e29c881d15d562f85f2b9b86a19251d1510a7010e28"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "管理HTML要求",
+      "origin": "eternalia.web.admin-ssr-cache.pi/request"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}
