@@ -1,0 +1,136 @@
+name: A-X02 CAT browser evidence (temporary)
+on:
+  push:
+    branches: ['feature/w05-recent-status']
+permissions:
+  contents: read
+jobs:
+  actual-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_locale
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_locale"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_locale
+      NODE_ENV: test
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      WORK: Lifecycle/Works/InProgress/eternalia.w05.recent-status/work.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify immutable CAT runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
+          git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
+          test "$(git -C "$RUNNER_TEMP/cat" rev-parse HEAD:.cat-system)" = 71f8d239489dd891af0f026c83dc021de0a506ed
+          echo "CAT=$RUNNER_TEMP/cat/.cat-system/scripts/cat_flow.py" >> "$GITHUB_ENV"
+      - name: Install the locked app and pinned test tools
+        run: |
+          npm ci
+          mkdir -p "$RUNNER_TEMP/cat-tools"
+          npm install --prefix "$RUNNER_TEMP/cat-tools" --no-save --package-lock=false --ignore-scripts vitest@3.2.4 playwright@1.56.1
+          ln -s "$RUNNER_TEMP/cat-tools/node_modules/vitest" node_modules/vitest
+          ln -s "$RUNNER_TEMP/cat-tools/node_modules/playwright" node_modules/playwright
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Build and migrate only the isolated database
+        run: |
+          npm run build
+          npm run db:migrate
+      - name: Run canonical CAT source gates and current-item browser Green
+        run: |
+          python "$CAT" conformance --work "$WORK" --kind process-closure
+          python "$CAT" compile --work "$WORK" --kind model --check
+          python "$CAT" conformance --work "$WORK" --kind model-conformance
+          python "$CAT" compile --work "$WORK" --kind vectors --check
+          python "$CAT" compile --work "$WORK" --kind queue --check
+          python "$CAT" compile --work "$WORK" --kind tests --check
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api-locale.log" 2>&1 &
+          api_pid=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web-locale.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:34111/api/health "$HTTP_BASE_URL/"; do
+            for attempt in $(seq 1 60); do if curl --fail --silent "$url" >/dev/null; then break; fi; sleep 1; done
+            curl --fail --silent "$url" >/dev/null
+          done
+          python "$CAT" run --work "$WORK" --id green-recent-status --execute | tee "$RUNNER_TEMP/cat-recent-green.json"
+          python "$CAT" queue-state --work "$WORK" --evidence "$(dirname "$WORK")/.cat-flow/evidence/green-recent-status.json"
+          cat "$(dirname "$WORK")/.cat-flow/reports/green-recent-status.xml"
+          python "$CAT" obligations --work "$WORK"
+          set +e
+          python "$CAT" conformance --work "$WORK" --kind implementation-conformance | tee "$RUNNER_TEMP/cat-conformance.json"
+          set -e
+          python - <<'PYCODE'
+          import json, os, pathlib
+          r = json.loads((pathlib.Path(os.environ['WORK']).parent / '.cat-flow/conformance/implementation-conformance.json').read_text())
+          print("Implementation verdict:",r["verdict"])
+          assert r["tce_test_evidence"]["status"] == "passed"
+          PYCODE
+          export HTTP_ACCEPTANCE_DISPOSABLE_DB=1
+          export WORK=Lifecycle/Works/InProgress/eternalia.w05.recent-metadata/work.json
+          python "$CAT" conformance --work "$WORK" --kind process-closure
+          python "$CAT" compile --work "$WORK" --kind model --check
+          python "$CAT" conformance --work "$WORK" --kind model-conformance
+          python "$CAT" compile --work "$WORK" --kind vectors --check
+          python "$CAT" compile --work "$WORK" --kind queue --check
+          python "$CAT" compile --work "$WORK" --kind tests --check
+          python "$CAT" run --work "$WORK" --id green-recent-metadata --execute | tee "$RUNNER_TEMP/cat-metadata-green.json"
+          python "$CAT" queue-state --work "$WORK" --evidence "$(dirname "$WORK")/.cat-flow/evidence/green-recent-metadata.json"
+          cat "$(dirname "$WORK")/.cat-flow/reports/green-recent-metadata.xml"
+          python "$CAT" obligations --work "$WORK"
+          set +e
+          python "$CAT" conformance --work "$WORK" --kind implementation-conformance | tee "$RUNNER_TEMP/cat-metadata-conformance.json"
+          set -e
+          python - <<'META_GREEN'
+          import json, os, pathlib
+          r=json.loads((pathlib.Path(os.environ['WORK']).parent / '.cat-flow/conformance/implementation-conformance.json').read_text())
+          print('Metadata implementation verdict:',r['verdict'])
+          assert r['tce_test_evidence']['status']=='passed'
+          META_GREEN
+      - name: Preserve actual CAT and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ax02-green-evidence
+          path: |
+            Lifecycle/Works/InProgress/eternalia.w05.recent-status/.cat-flow/
+            ${{ runner.temp }}/cat-recent-green.json
+            ${{ runner.temp }}/cat-conformance.json
+            ${{ runner.temp }}/api-locale.log
+            ${{ runner.temp }}/web-locale.log
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve metadata Green evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ax02-metadata-green-evidence
+          path: |
+            Lifecycle/Works/InProgress/eternalia.w05.recent-metadata/.cat-flow/
+            ${{ runner.temp }}/cat-metadata-green.json
+            ${{ runner.temp }}/cat-metadata-conformance.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7

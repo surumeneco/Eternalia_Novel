@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.recent.reload.failure",
+      "model_ref": "recent.reload.failure",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.recent.reload.failure"
+    }
+  ],
+  "model_sha256": "73de7883502eea4eebf2314a1dbe419dac717a86047eb6bdf24a93f6a5a33bcb",
+  "process": "eternalia.ui.recent-status",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "95dba8b06f626bfd9ef68ec7b45268ff11ea3b6ae85aebd1b6b04af0f2de78ea"
+}

@@ -1,0 +1,522 @@
+{
+  "coverage_checks": {
+    "公開項目の表示": {
+      "abstract_state_count": 6,
+      "excluded_by_pi_constraints": true,
+      "guard_refs": [
+        "入力.所属名"
+      ],
+      "overlap_count": null,
+      "overlaps": [],
+      "partition_fields": [
+        "入力.所属名"
+      ],
+      "proof_method": "utf16-length-literal-partition/v1",
+      "proof_scope": "local-guard-truth-partition-not-effect-or-implementation",
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": null,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.public.recent-metadata.tce#recent.metadata.read:1:1:出力.API所属名": {
+      "result": "proved"
+    },
+    "eternalia.public.recent-metadata.tce#recent.metadata.read:1:2:出力.API種別": {
+      "result": "proved"
+    },
+    "eternalia.public.recent-metadata.tce#recent.metadata.read:1:3:出力.API公開開始": {
+      "result": "proved"
+    },
+    "eternalia.public.recent-metadata.tce#recent.metadata.read:1:4:出力.API公開版更新": {
+      "result": "proved"
+    },
+    "eternalia.public.recent-metadata.tce#recent.metadata.read:1:5:出力.表示所属名": {
+      "result": "proved"
+    },
+    "eternalia.public.recent-metadata.tce#recent.metadata.read:1:6:出力.表示種別": {
+      "result": "proved"
+    },
+    "eternalia.public.recent-metadata.tce#recent.metadata.read:1:7:出力.表示公開開始": {
+      "result": "proved"
+    },
+    "eternalia.public.recent-metadata.tce#recent.metadata.read:1:8:出力.表示公開版更新": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "string"
+      },
+      "id": "入力.所属名",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "chapter",
+          "tip",
+          "tipSection",
+          "word",
+          "grammar",
+          "event"
+        ]
+      },
+      "id": "入力.種別",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 253402300799999,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.公開開始",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 253402300799999,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.公開版更新",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "type": "string"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.API所属名",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "type": "enum",
+          "values": [
+            "chapter",
+            "tip",
+            "tipSection",
+            "word",
+            "grammar",
+            "event"
+          ]
+        },
+        "type": "nullable"
+      },
+      "id": "出力.API種別",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 253402300799999,
+          "min": 0,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.API公開開始",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 253402300799999,
+          "min": 0,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.API公開版更新",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "type": "string"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.表示所属名",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "type": "enum",
+          "values": [
+            "chapter",
+            "tip",
+            "tipSection",
+            "word",
+            "grammar",
+            "event"
+          ]
+        },
+        "type": "nullable"
+      },
+      "id": "出力.表示種別",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 253402300799999,
+          "min": 0,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.表示公開開始",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 253402300799999,
+          "min": 0,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.表示公開版更新",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.recent-metadata.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.public.recent-metadata.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.public.recent-metadata.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.public.recent-metadata.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.public.recent-reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.public.recent-reader"
+  },
+  "pi_constraint_scopes": [
+    {
+      "expr": {
+        "args": [
+          {
+            "args": [
+              {
+                "args": [
+                  {
+                    "ref": "入力.所属名"
+                  }
+                ],
+                "op": "utf16-length"
+              },
+              {
+                "literal": 1
+              }
+            ],
+            "op": "ge"
+          },
+          {
+            "args": [
+              {
+                "args": [
+                  {
+                    "ref": "入力.所属名"
+                  }
+                ],
+                "op": "utf16-length"
+              },
+              {
+                "literal": 150
+              }
+            ],
+            "op": "le"
+          }
+        ],
+        "op": "and"
+      },
+      "source_pi": "eternalia.public.recent-metadata.pi",
+      "triggers": [
+        "公開項目の表示"
+      ]
+    }
+  ],
+  "pi_constraints": [
+    {
+      "args": [
+        {
+          "args": [
+            {
+              "args": [
+                {
+                  "ref": "入力.所属名"
+                }
+              ],
+              "op": "utf16-length"
+            },
+            {
+              "literal": 1
+            }
+          ],
+          "op": "ge"
+        },
+        {
+          "args": [
+            {
+              "args": [
+                {
+                  "ref": "入力.所属名"
+                }
+              ],
+              "op": "utf16-length"
+            },
+            {
+              "literal": 150
+            }
+          ],
+          "op": "le"
+        }
+      ],
+      "op": "and"
+    }
+  ],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "read-recent",
+      "source_pi": "eternalia.public.recent-metadata.pi",
+      "trigger": "公開項目の表示"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.public.recent-metadata",
+  "process_interfaces": [
+    "eternalia.public.recent-metadata.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.所属名"
+              },
+              "target": "出力.API所属名"
+            },
+            {
+              "expr": {
+                "ref": "入力.種別"
+              },
+              "target": "出力.API種別"
+            },
+            {
+              "expr": {
+                "ref": "入力.公開開始"
+              },
+              "target": "出力.API公開開始"
+            },
+            {
+              "expr": {
+                "ref": "入力.公開版更新"
+              },
+              "target": "出力.API公開版更新"
+            },
+            {
+              "expr": {
+                "ref": "入力.所属名"
+              },
+              "target": "出力.表示所属名"
+            },
+            {
+              "expr": {
+                "ref": "入力.種別"
+              },
+              "target": "出力.表示種別"
+            },
+            {
+              "expr": {
+                "ref": "入力.公開開始"
+              },
+              "target": "出力.表示公開開始"
+            },
+            {
+              "expr": {
+                "ref": "入力.公開版更新"
+              },
+              "target": "出力.表示公開版更新"
+            }
+          ]
+        }
+      ],
+      "id": "recent.metadata.read",
+      "source_artifact": "eternalia.public.recent-metadata.tce",
+      "trigger": "公開項目の表示",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.public.recent-metadata",
+    "eternalia.public.recent-metadata.pi",
+    "eternalia.public.recent-metadata.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.public.recent-metadata",
+      "kind": "process",
+      "sha256": "5c6e168a67872981457fa248ceab4d6f11891a5e43b3d8f8b6bb921f4d6a9fd6"
+    },
+    {
+      "id": "eternalia.public.recent-metadata.pi",
+      "kind": "pi",
+      "sha256": "64e40a798ade6d4f6bb06baec141b609d4d6b76024fdac18435d377941c1c0ca"
+    },
+    {
+      "id": "eternalia.public.recent-metadata.tce",
+      "kind": "tce",
+      "sha256": "a6c90608dfe32dbb22b21e3df3c67bc35d885387cb7719b38b9d6f3af0e6ad73"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.public.recent-metadata.pi",
+      "artifacts": [
+        "eternalia.public.recent-metadata.pi"
+      ],
+      "constraint_count": 1,
+      "fields": [
+        "入力.所属名",
+        "入力.種別",
+        "入力.公開開始",
+        "入力.公開版更新",
+        "出力.API所属名",
+        "出力.API種別",
+        "出力.API公開開始",
+        "出力.API公開版更新",
+        "出力.表示所属名",
+        "出力.表示種別",
+        "出力.表示公開開始",
+        "出力.表示公開版更新"
+      ],
+      "operations": [
+        "read-recent"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.public.recent-metadata",
+      "interfaces": [
+        "eternalia.public.recent-metadata.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "公開項目の表示"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.public.recent-metadata.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "recent.metadata.read"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "64e40a798ade6d4f6bb06baec141b609d4d6b76024fdac18435d377941c1c0ca",
+    "process": "5c6e168a67872981457fa248ceab4d6f11891a5e43b3d8f8b6bb921f4d6a9fd6",
+    "tce": "a6c90608dfe32dbb22b21e3df3c67bc35d885387cb7719b38b9d6f3af0e6ad73"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "公開項目の表示",
+      "origin": "eternalia.public.recent-metadata.pi/read-recent"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

@@ -36,6 +36,13 @@ export interface NovelNode {
 }
 export interface Library { nodes: NovelNode[]; }
 export interface ReaderNode { id: string; kind: Kind; parentId: string | null; order: number; content: Content; publishedAt: number; seriesId?: string; }
+/** Recent-feed metadata comes only from the effective public path and snapshot. */
+export interface RecentReaderNode extends ReaderNode {
+  seriesId: string;
+  seriesTitle: string;
+  /** Configured own publication start, not an historical first-publication timestamp. */
+  publicSince: number;
+}
 export interface DomainError { code: 'bad-request' | 'not-found' | 'conflict' | 'duplicate-spelling'; message: string; existingWordId?: string; }
 const parentKinds: Record<Kind, Kind | null> = {
   series: null, volume: 'series', part: 'volume', chapter: 'part',
@@ -510,7 +517,7 @@ export function publicSeries(library: Library, now: number): ReaderNode[] {
  * Recent public content is projected through the same ancestor/snapshot gate as
  * individual item URLs. Never derive it from draft.updatedAt or raw node titles.
  */
-export function publicRecent(library: Library, now: number, limit = 10): ReaderNode[] {
+export function publicRecent(library: Library, now: number, limit = 10): RecentReaderNode[] {
   const recentKinds: ReadonlySet<Kind> = new Set(['chapter', 'tip', 'tipSection', 'word', 'grammar', 'event']);
   const safeLimit = Number.isSafeInteger(limit) ? Math.max(0, Math.min(limit, 50)) : 10;
   if (safeLimit === 0) return [];
@@ -521,14 +528,18 @@ export function publicRecent(library: Library, now: number, limit = 10): ReaderN
   // candidates first rather than projecting every old or unpublished item.
   const candidates = library.nodes.filter(node => recentKinds.has(node.kind) && node.published !== null)
     .sort((a,b) => b.published!.publishedAt - a.published!.publishedAt || a.id.localeCompare(b.id));
-  const recent: ReaderNode[] = [];
+  const recent: RecentReaderNode[] = [];
   for (const candidate of candidates) {
     const node = projectReader(library, candidate.id, now, indexed);
     if (node) {
       // The public ancestry has already passed the effective-publication gate.
-      // Attach only the visible root ID, never unpublished parent metadata.
-      const root = ancestry(library, candidate.id, true, indexed)[0];
-      if (root?.kind === 'series') recent.push({ ...node, seriesId: root.id });
+      // Keep the configured start separate from the public snapshot's update time.
+      const root = ancestry(library, node.id, true, indexed)[0];
+      const source = indexed.get(node.id);
+      if (root?.kind === 'series' && root.published && source?.publicSince != null) {
+        recent.push({ ...node, seriesId: root.id,
+          seriesTitle: root.published.value.title, publicSince: source.publicSince });
+      }
     }
     if (recent.length === safeLimit) break;
   }
