@@ -3,8 +3,8 @@
   "repository": "eternalia",
   "projects": [
     {
-      "config": "apps/web/tsconfig.json",
-      "compiler": "vue-tsc"
+      "config": "apps/web/.nuxt/tsconfig.server.json",
+      "compiler": "tsc"
     }
   ]
 }
