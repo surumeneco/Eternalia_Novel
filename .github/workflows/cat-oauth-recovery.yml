@@ -33,7 +33,7 @@ jobs:
       DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
       NODE_ENV: test
       HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
-      CAT_OAUTH_RECOVERY_STAGE: red
+      CAT_OAUTH_RECOVERY_STAGE: green
       CAT_OAUTH_RECOVERY_FLOW: cat-tdd-runtime/.cat-system/scripts/cat_flow.py
     steps:
       - uses: actions/checkout@v4
@@ -62,6 +62,16 @@ jobs:
       - run: npm run db:migrate
       - name: Run canonical generated tests against actual author UI
         run: node scripts/check-oauth-recovery.mjs
+      - name: Validate current specs and evaluate implementation conformance
+        shell: bash
+        run: |
+          set -euo pipefail
+          W=Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery
+          F="$CAT_OAUTH_RECOVERY_FLOW"
+          python3 "$F" conformance --work "$W/work.json" --kind process-closure
+          python3 "$F" conformance --work "$W/work.json" --kind model-conformance
+          python3 "$F" queue-state --work "$W/work.json" --evidence "$W/.cat-flow/evidence/green-oauth.json"
+          python3 "$F" conformance --work "$W/work.json" --kind implementation-conformance || test "$?" = 2
       - name: Upload generated test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,5 +79,6 @@ jobs:
           name: cat-author-oauth-recovery
           path: |
             Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/CAT/Generated/Queue.json
           include-hidden-files: true
           if-no-files-found: warn
