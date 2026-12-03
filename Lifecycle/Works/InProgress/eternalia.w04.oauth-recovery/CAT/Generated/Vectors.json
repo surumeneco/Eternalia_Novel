@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "case.oauth.callback-failure",
+      "input": {},
+      "state": {},
+      "trigger": "認可失敗"
+    }
+  ],
+  "process": "eternalia.author.oauth-recovery",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
