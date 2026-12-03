@@ -29,7 +29,7 @@ jobs:
       DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
       NODE_ENV: test
       HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
-      HTTP_CAPACITY_CAT_STAGE: red
+      HTTP_CAPACITY_CAT_STAGE: green
       HTTP_CAPACITY_CAT_FLOW: cat-tdd-runtime/.cat-system/scripts/cat_flow.py
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +51,14 @@ jobs:
       - run: npm run db:migrate
       - name: Run canonical capacity contract with actual HTTP and disposable PostgreSQL
         run: node scripts/check-http-acceptance.mjs
+      - name: Record canonical Green and evaluate implementation obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          W=Lifecycle/Works/InProgress/eternalia.w04.http-capacity
+          F="$HTTP_CAPACITY_CAT_FLOW"
+          python3 "$F" queue-state --work "$W/work.json" --evidence "$W/.cat-flow/evidence/green-chapter.json"
+          python3 "$F" conformance --work "$W/work.json" --kind implementation-conformance || test "$?" = 2
       - name: Upload canonical execution receipt and JUnit (no synthetic session fixture)
         if: always()
         uses: actions/upload-artifact@v4
@@ -59,5 +67,7 @@ jobs:
           path: |
             Lifecycle/Works/InProgress/eternalia.w04.http-capacity/.cat-flow/evidence/
             Lifecycle/Works/InProgress/eternalia.w04.http-capacity/.cat-flow/reports/
+            Lifecycle/Works/InProgress/eternalia.w04.http-capacity/.cat-flow/conformance/
+            Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/Queue.json
           include-hidden-files: true
           if-no-files-found: warn

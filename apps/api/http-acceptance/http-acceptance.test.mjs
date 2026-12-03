@@ -781,6 +781,46 @@ test('maximum legal chapter JSON survives proxy and direct API; oversized chapte
   }
 });
 
+// A-BE04/05: large typed values survive the real HTTP/storage boundary as well.
+test('maximum structured details survive proxy save and reload; transport ceiling remains bounded', { timeout: 60000 }, async () => {
+  const { httpFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
+  const { capacityFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.structured-capacity/CAT/Generated/capacity-driver.mjs');
+  const f = await httpFixture();
+  const series = await f.create(f.web, 'series', null, { title: 'Capacity test world', body: '', details: {} });
+  const details = Object.fromEntries(['characters','wordClasses'].map(key => [key, capacityFixture(key).raw]));
+  const languageContent = { title: 'Capacity language', body: '', details };
+  const language = await f.create(f.web, 'language', series, languageContent);
+  assert.deepEqual((await f.read(language)).draft.details, details);
+  const source = await f.create(f.web, 'word', language, { title: 'source', body: '', details: {} });
+  const pos = JSON.parse(details.wordClasses)[0].id;
+  const meanings = capacityFixture('meanings').entries.map(m => ({ ...m, partOfSpeechId: pos,
+    etymologies: m.etymologies.map(e => ({ ...e, languageId: language, wordId: source })) }));
+  const cases = [
+    [language, languageContent],
+    [await f.create(f.web, 'word', language, { title: 'target', body: '', details: {} }),
+      { title: 'target', body: '', details: { meanings: JSON.stringify(meanings) } }],
+    [await f.create(f.web, 'category', series, { title: 'category', body: '', details: {} }),
+      { title: 'category', body: '', details: { presets: capacityFixture('presets').raw } }],
+  ];
+  for (const [id, content] of cases) {
+    const before = await f.read(id);
+    assert.ok(Buffer.byteLength(JSON.stringify(content)) > 512 * 1024);
+    const result = await f.request(f.web, 'PATCH', `/api/admin/nodes/${id}`, { expectedRevision: before.revision, content });
+    assert.equal(result.status, 200, `structured save: ${result.status}`);
+    const after = await f.read(id);
+    assert.deepEqual(after.draft.details, content.details);
+    assert.deepEqual(after.published, before.published);
+    assert.equal(after.revision, before.revision + 1);
+  }
+  const before = await f.read(language);
+  const tooLarge = await f.request(f.api, 'PATCH', `/api/admin/nodes/${language}`, {
+    expectedRevision: before.revision, content: { ...languageContent, body: 'x'.repeat(8 * 1024 * 1024) },
+  });
+  assert.equal(tooLarge.status, 413);
+  assert.equal(tooLarge.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await f.read(language), before);
+});
+
 test('synthetic author completes four-domain HTTP publication and privacy cycle', async () => {
   const session = fixture.authorToken;
   async function request(method, path, body, token = session, origin = base) {

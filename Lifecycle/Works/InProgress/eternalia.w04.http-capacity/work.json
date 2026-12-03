@@ -73,7 +73,7 @@
   "technologies": [
     "TypeScript",
     "Vitest",
-    "Node.js",
+    "Node",
     "NestJS",
     "PostgreSQL"
   ],
