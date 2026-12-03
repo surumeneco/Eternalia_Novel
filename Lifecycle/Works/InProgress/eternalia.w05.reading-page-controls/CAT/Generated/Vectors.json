@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.reading.page.roundtrip",
+      "input": {
+        "入力.総ページ数": 2
+      },
+      "state": {},
+      "trigger": "本文ページ往復"
+    }
+  ],
+  "process": "eternalia.ui.reading-page-controls",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
