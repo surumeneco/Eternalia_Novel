@@ -77,6 +77,18 @@ try {
   server(['apps/web/.output/server/index.mjs']);
   await ready('http://127.0.0.1:' + apiPort + '/api/health');
   await ready('http://127.0.0.1:' + port + '/');
+  if (process.env.HTTP_CAPACITY_CAT_FLOW) {
+    // The selected canonical check uses the same disposable DB and actual servers.
+    const work = 'Lifecycle/Works/InProgress/eternalia.w04.http-capacity/work.json';
+    const stage = process.env.HTTP_CAPACITY_CAT_STAGE;
+    if (!['red', 'green'].includes(stage)) throw new Error('Invalid CAT capacity stage');
+    const child = spawn('python3', [process.env.HTTP_CAPACITY_CAT_FLOW, 'run', '--work', work,
+      '--id', stage + '-chapter', '--execute'], { cwd: process.cwd(), env, stdio: 'inherit' });
+    const code = await new Promise((resolve, reject) => {
+      child.once('error', reject); child.once('exit', resolve);
+    });
+    if (code !== 0) throw new Error('Canonical capacity check exited with code ' + code);
+  } else {
   // Browser interactions use the synthetic author session before HTTP tests
   // revoke that fixture during their logout assertion.
   // Collect all browser failures, run the independent HTTP suites as well,
@@ -140,6 +152,7 @@ try {
   if (failures.length > 0) {
     const suites = failures.map(failure => failure.suite).join(', ');
     throw new Error('Browser acceptance suites failed: ' + suites);
+  }
   }
 } finally {
   for (const child of processes) child.kill();

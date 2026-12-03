@@ -768,6 +768,19 @@ test('stale publish and visibility writes return 409 without changing public con
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body, '改訂後本文');
 });
 
+// R-08 / A-BE05: actual proxy, API and PostgreSQL save/read boundaries.
+test('maximum legal chapter JSON survives proxy and direct API; oversized chapter rejects atomically', { timeout: 60000 }, async () => {
+  const { observeMaxChapter } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
+  for (const [rootName, character] of [['web', '文'], ['api', '\u0001']]) {
+    const { output, f, id, content, after } = await observeMaxChapter(rootName, character);
+    assert.deepEqual(output, { '出力.保存保持': true, '出力.公開稿維持': true });
+    const invalid = { ...content, body: content.body + '文', pages: [...content.pages.slice(0, -1), content.pages.at(-1) + '文'] };
+    const r = await f.request(f[rootName], 'PATCH', `/api/admin/nodes/${id}`, { expectedRevision: 2, content: invalid });
+    assert.equal(r.status, 400, 'semantic chapter length remains limited');
+    assert.deepEqual(await f.read(id), after);
+  }
+});
+
 test('synthetic author completes four-domain HTTP publication and privacy cycle', async () => {
   const session = fixture.authorToken;
   async function request(method, path, body, token = session, origin = base) {
