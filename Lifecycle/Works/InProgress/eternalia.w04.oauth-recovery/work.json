@@ -43,7 +43,8 @@
         "scripts/check-http-acceptance.mjs",
         ".github/workflows/cat-oauth-recovery.yml",
         "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/**",
-        "Lifecycle/CAT/Confirmed/eternalia.author.oauth-recovery/**"
+        "Lifecycle/CAT/Confirmed/eternalia.author.oauth-recovery/**",
+        "apps/web/browser-acceptance/author-csrf-oauth.test.mjs"
       ],
       "production_paths": [
         "apps/api/src/auth.controller.ts",
@@ -57,7 +58,8 @@
         "scripts/check-oauth-recovery.mjs",
         "scripts/check-http-acceptance.mjs",
         ".github/workflows/cat-oauth-recovery.yml",
-        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/**"
+        "Lifecycle/Works/InProgress/eternalia.w04.oauth-recovery/**",
+        "apps/web/browser-acceptance/author-csrf-oauth.test.mjs"
       ]
     }
   ],
