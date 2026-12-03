@@ -48,11 +48,11 @@
     },
     {
       "category": "implementation-constraint",
-      "id": "implementation-constraint.node-js",
+      "id": "implementation-constraint.node",
       "limitation": "verification has not yet established this obligation",
-      "method": "technology-skill:Node.js",
+      "method": "technology-skill:Node",
       "reason": "verification evidence not collected",
-      "source_ref": "technology:Node.js",
+      "source_ref": "technology:Node",
       "status": "not-run"
     },
     {
