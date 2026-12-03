@@ -58,7 +58,7 @@ jobs:
         run: |
           npm run build
           npm run db:migrate
-      - name: Run canonical CAT source gates and current-item browser Red
+      - name: Run canonical CAT source gates and current-item browser Green
         run: |
           python "$CAT" conformance --work "$WORK" --kind process-closure
           python "$CAT" compile --work "$WORK" --kind model --check
@@ -75,26 +75,29 @@ jobs:
             for attempt in $(seq 1 60); do if curl --fail --silent "$url" >/dev/null; then break; fi; sleep 1; done
             curl --fail --silent "$url" >/dev/null
           done
+          python "$CAT" run --work "$WORK" --id green-chapter-placement --execute | tee "$RUNNER_TEMP/cat-chapter-green.json"
+          python "$CAT" queue-state --work "$WORK" --evidence "$(dirname "$WORK")/.cat-flow/evidence/green-chapter-placement.json"
+          cat "$(dirname "$WORK")/.cat-flow/reports/green-chapter-placement.xml"
+          python "$CAT" obligations --work "$WORK"
           set +e
-          python "$CAT" run --work "$WORK" --id red-chapter-placement --execute | tee "$RUNNER_TEMP/cat-chapter-red.json"
+          python "$CAT" conformance --work "$WORK" --kind implementation-conformance | tee "$RUNNER_TEMP/cat-chapter-conformance.json"
           set -e
           python - <<'PY'
           import json, os, pathlib
-          evidence = pathlib.Path(os.environ['WORK']).parent / '.cat-flow/evidence/red-chapter-placement.json'
-          r = json.loads(evidence.read_text())
-          print(r['verdict'], r['reason'], r['observed_targets'])
-          assert r['verdict'] == 'inconclusive' and r['observed_targets'] and set(r['observed_targets'].values()) == {'failed'}, 'Actual named Red is required; setup failure is not Red'
+          r = json.loads((pathlib.Path(os.environ['WORK']).parent / '.cat-flow/conformance/implementation-conformance.json').read_text())
+          print('Implementation verdict:',r['verdict'])
+          assert r['tce_test_evidence']['status'] == 'passed'
           PY
-          cat "$(dirname "$WORK")/.cat-flow/reports/red-chapter-placement.xml"
-          grep -q 'A-RD08 actual chapter geometry:' "$(dirname "$WORK")/.cat-flow/reports/red-chapter-placement.xml"
       - name: Preserve actual CAT and browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: chapter-placement-red
+          name: chapter-placement-green
           path: |
             Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/.cat-flow/
-            ${{ runner.temp }}/cat-chapter-red.json
+            Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Generated/Queue.json
+            ${{ runner.temp }}/cat-chapter-green.json
+            ${{ runner.temp }}/cat-chapter-conformance.json
             ${{ runner.temp }}/api-locale.log
             ${{ runner.temp }}/web-locale.log
           include-hidden-files: true
