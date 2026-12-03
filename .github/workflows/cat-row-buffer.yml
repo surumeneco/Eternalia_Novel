@@ -1,0 +1,86 @@
+name: CAT author row buffer
+on:
+  push:
+    branches: [feature/w04-row-buffer]
+    paths:
+      - 'apps/web/app/components/AdminMasterCatalog.vue'
+      - 'apps/web/app/pages/studio/publication.vue'
+      - 'apps/web/browser-acceptance/row-buffer*'
+      - 'Lifecycle/Works/InProgress/eternalia.w04.*-row-buffer/**'
+      - '.github/workflows/cat-row-buffer.yml'
+      - 'scripts/check-row-buffer.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  row-buffer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_http
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_http"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      CAT_ROW_BUFFER_STAGE: green
+      CAT_ROW_BUFFER_FLOW: cat-tdd-runtime/.cat-system/scripts/cat_flow.py
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: ba2d2769555ad79d4ee0f07495c6d37b7542f73f
+          path: cat-tdd-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked app and isolated pinned test tools
+        run: |
+          npm ci
+          mkdir -p "$RUNNER_TEMP/cat-tools"
+          npm install --prefix "$RUNNER_TEMP/cat-tools" --no-save --package-lock=false --ignore-scripts vitest@3.2.4 playwright@1.56.1
+          ln -s "$RUNNER_TEMP/cat-tools/node_modules/vitest" node_modules/vitest
+          ln -s "$RUNNER_TEMP/cat-tools/node_modules/playwright" node_modules/playwright
+          ln -s "$RUNNER_TEMP/cat-tools/node_modules/playwright-core" node_modules/playwright-core
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - run: npm run build
+      - run: npm run db:migrate
+      - name: Run canonical generated tests against actual author UI
+        run: node scripts/check-row-buffer.mjs
+      - name: Validate current specs and evaluate implementation conformance
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in master publication; do
+            W=Lifecycle/Works/InProgress/eternalia.w04.$key-row-buffer
+            F="$CAT_ROW_BUFFER_FLOW"
+            python3 "$F" conformance --work "$W/work.json" --kind process-closure
+            python3 "$F" conformance --work "$W/work.json" --kind model-conformance
+            python3 "$F" queue-state --work "$W/work.json" --evidence "$W/.cat-flow/evidence/green-row.json"
+            python3 "$F" conformance --work "$W/work.json" --kind implementation-conformance || test "$?" = 2
+          done
+      - name: Upload generated test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cat-author-row-buffer
+          path: |
+            Lifecycle/Works/InProgress/eternalia.w04.master-row-buffer/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.w04.master-row-buffer/CAT/Generated/Queue.json
+            Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Generated/Queue.json
+          include-hidden-files: true
+          if-no-files-found: warn
