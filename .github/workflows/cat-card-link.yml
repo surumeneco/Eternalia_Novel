@@ -58,7 +58,7 @@ jobs:
         run: |
           npm run build
           npm run db:migrate
-      - name: Run canonical CAT source gates and current-item browser Red
+      - name: Run canonical CAT source gates and current-item browser Green
         run: |
           python "$CAT" conformance --work "$WORK" --kind process-closure
           python "$CAT" compile --work "$WORK" --kind model --check
@@ -75,47 +75,29 @@ jobs:
             for attempt in $(seq 1 60); do if curl --fail --silent "$url" >/dev/null; then break; fi; sleep 1; done
             curl --fail --silent "$url" >/dev/null
           done
+          python "$CAT" run --work "$WORK" --id green-card-link --execute | tee "$RUNNER_TEMP/cat-card-green.json"
+          python "$CAT" queue-state --work "$WORK" --evidence "$(dirname "$WORK")/.cat-flow/evidence/green-card-link.json"
+          cat "$(dirname "$WORK")/.cat-flow/reports/green-card-link.xml"
+          python "$CAT" obligations --work "$WORK"
           set +e
-          python "$CAT" run --work "$WORK" --id red-card-link --execute | tee "$RUNNER_TEMP/cat-card-red.json"
+          python "$CAT" conformance --work "$WORK" --kind implementation-conformance | tee "$RUNNER_TEMP/cat-card-conformance.json"
           set -e
           python - <<'PY'
           import json, os, pathlib
-          evidence = pathlib.Path(os.environ['WORK']).parent / '.cat-flow/evidence/red-card-link.json'
-          r = json.loads(evidence.read_text())
-          print(r['verdict'], r['reason'], r['observed_targets'])
-          assert r['verdict'] == 'inconclusive' and r['observed_targets'] and set(r['observed_targets'].values()) == {'failed'}, 'Actual named Red is required; setup failure is not Red'
+          r = json.loads((pathlib.Path(os.environ['WORK']).parent / '.cat-flow/conformance/implementation-conformance.json').read_text())
+          print('Implementation verdict:',r['verdict'])
+          assert r['tce_test_evidence']['status'] == 'passed'
           PY
-          cat "$(dirname "$WORK")/.cat-flow/reports/red-card-link.xml"
-          grep -q 'A-RD03 actual browser card:' "$(dirname "$WORK")/.cat-flow/reports/red-card-link.xml"
-      - name: Resolve pinned Bootstrap dependency in an isolated manifest copy
-        run: |
-          mkdir -p "$RUNNER_TEMP/bootstrap-lock"
-          cp package.json package-lock.json "$RUNNER_TEMP/bootstrap-lock/"
-          for f in apps/*/package.json packages/*/package.json; do
-            mkdir -p "$RUNNER_TEMP/bootstrap-lock/$(dirname "$f")"
-            cp "$f" "$RUNNER_TEMP/bootstrap-lock/$f"
-          done
-          cd "$RUNNER_TEMP/bootstrap-lock"
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact --workspace @eternalia/web bootstrap@5.3.8
-          npm pack bootstrap@5.3.8 --pack-destination "$RUNNER_TEMP/bootstrap-lock" --json > pack.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bootstrap-lock
-          path: |
-            ${{ runner.temp }}/bootstrap-lock/package-lock.json
-            ${{ runner.temp }}/bootstrap-lock/apps/web/package.json
-            ${{ runner.temp }}/bootstrap-lock/bootstrap-5.3.8.tgz
-            ${{ runner.temp }}/bootstrap-lock/pack.json
-          if-no-files-found: error
-          retention-days: 7
       - name: Preserve actual CAT and browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: card-red-evidence
+          name: card-green-evidence
           path: |
             Lifecycle/Works/InProgress/eternalia.w05.card-link/.cat-flow/
-            ${{ runner.temp }}/cat-card-red.json
+            Lifecycle/Works/InProgress/eternalia.w05.card-link/CAT/Generated/Queue.json
+            ${{ runner.temp }}/cat-card-green.json
+            ${{ runner.temp }}/cat-card-conformance.json
             ${{ runner.temp }}/api-locale.log
             ${{ runner.temp }}/web-locale.log
           include-hidden-files: true

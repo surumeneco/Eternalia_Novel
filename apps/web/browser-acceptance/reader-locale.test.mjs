@@ -32,7 +32,7 @@ test('READER-01/02/03: public series and reader areas localize immediately witho
    assert.ok((await page.locator('.domain-filters label').first().innerText()).includes('Search words'));
    
    await page.getByLabel('Search words').fill(fixture.prefix+'-visible-word');
-   assert.equal(await page.locator('.domain-list li').first().locator('a').innerText(),fixture.prefix+'-visible-word');
+   assert.equal(await page.locator('.domain-list li').first().locator('.card-link-title').innerText(),fixture.prefix+'-visible-word');
 
    await page.goto(base+'/series/'+fixture.seriesA+'/settings/'+fixture.category);
    await page.getByRole('link',{name:fixture.prefix+'-visible-setting',exact:true}).waitFor();

@@ -126,10 +126,11 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
             <option value="recent">{{ t('searchRecent') }}</option>
           </select></label>
         </div>
-        <ul v-if="filtered.length" class="reader-list domain-list">
-          <li v-for="item in filtered" :key="item.id">
-            <NuxtLink :to="publicNodeRoute(tree??[],item.id)??'#'">{{ item.content.title }}</NuxtLink>
-            <p v-if="item.content.body" class="note">{{ item.content.body.slice(0,150) }}</p>
+        <ul v-if="filtered.length" class="reader-list domain-list card-grid row row-cols-1"
+          :class="{ 'row-cols-md-2': !parentId }">
+          <li v-for="item in filtered" :key="item.id" class="col">
+            <CardLink :to="publicNodeRoute(tree??[],item.id)??'#'" :title="item.content.title"
+              :description="item.content.body.slice(0,150)" />
           </li>
         </ul>
         <p v-else class="note">{{ t('studioEmpty') }}</p>
@@ -145,7 +146,6 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
 </template>
 <style scoped>
 .domain-list { margin-top:1rem; }
-.domain-list p { margin:.25rem .5rem 1rem;white-space:pre-wrap; }
 .domain-filters { display:flex;flex-wrap:wrap;gap:1rem; }
 .domain-filters label { flex:1 1 12rem; }
 .domain-filters input,.domain-filters select { display:block;width:100%;padding:.5rem;background:var(--color-background-input);color:var(--color-text-base); }

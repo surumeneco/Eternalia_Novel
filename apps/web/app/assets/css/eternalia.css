@@ -45,6 +45,8 @@
   --space-panel-margin: 10px 15px;
   --space-panel-padding: 10px 20px;
   --space-menu-item-padding: 10px 15px;
+  --space-card-gap: .75rem;
+  --space-card-padding: 1rem;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -98,6 +100,21 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .reader-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .75rem; }
 .reader-list a { display: block; padding: .8rem 1rem; background: var(--color-background-soft); border: 1px solid var(--color-border-base); text-decoration: none; border-radius: var(--radius-input); }
 .reader-list a:hover { background: #35464c; }
+/* Bootstrap 5.3 grid supplies responsive columns and gutters; card links
+ * own the interactive surface. Keep the outer edge aligned to the panel. */
+.card-grid.row {
+  --bs-gutter-x: var(--space-card-gap);
+  --bs-gutter-y: var(--space-card-gap);
+  display: flex;
+  gap: 0;
+  list-style: none;
+  padding: 0;
+  margin: 0 calc(-.5 * var(--bs-gutter-x));
+}
+.card-grid.row > * { min-width: 0; }
+.reader-list a.card-link { display: flex; padding: var(--space-card-padding); }
+.reader-list a.card-link:hover { background: var(--color-background-input); }
+.reader-list a.card-link:active { background: var(--color-background-bold); }
 .section-heading { border-bottom: 1px solid var(--color-border-base); padding-bottom: .3rem; }
 .error-text { color: #ff93ae; }
 .inline-action { border: 1px solid var(--color-border-base); background: var(--color-background-soft); color: var(--color-text-base); padding: .25rem .7rem; }

@@ -1,5 +1,16 @@
-<script setup lang="ts">const route=useRoute();const {t}=useUiLocale();const {data:auth}=await useFetch<{authenticated:boolean}>('/api/auth/me');</script>
-<template><div><ReaderPanel><h1>{{t('adminHome')}}</h1>
-  <nav v-if="auth?.authenticated" class="reader-list"><NuxtLink to="/admin/series">{{t('studioKindSeries')}}</NuxtLink>
-    <NuxtLink to="/admin/masters">{{t('masterMaintenance')}}</NuxtLink>
-    <NuxtLink to="/studio/memos">{{t('studioMemos')}}</NuxtLink></nav></ReaderPanel></div></template>
+<script setup lang="ts">
+const {t}=useUiLocale();
+const {data:auth}=await useFetch<{authenticated:boolean}>('/api/auth/me');
+const areas=computed(()=>[
+  {to:'/admin/series',label:t('studioKindSeries')},
+  {to:'/admin/masters',label:t('masterMaintenance')},
+  {to:'/studio/memos',label:t('studioMemos')},
+]);
+</script>
+<template>
+  <div><ReaderPanel><h1>{{t('adminHome')}}</h1>
+    <nav v-if="auth?.authenticated" class="reader-list card-grid row row-cols-1 row-cols-md-2" :aria-label="t('adminHome')">
+      <div v-for="area in areas" :key="area.to" class="col"><CardLink :to="area.to" :title="area.label" /></div>
+    </nav>
+  </ReaderPanel></div>
+</template>

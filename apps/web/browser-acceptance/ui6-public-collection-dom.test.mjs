@@ -297,3 +297,85 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
       await context.close();
     } finally { await browser.close(); }
   });
+
+
+test('UX-02/A-RD03: native CardLink keeps one operation surface and stable dimensions',
+  { timeout: 120_000 }, async () => {
+    assert.ok(base?.startsWith('http://127.0.0.1:'));
+    const browser = await chromium.launch({ headless: true });
+    const listing = base + '/series/' + fixture.seriesA + '/dictionaries/' + fixture.language;
+    const title = fixture.prefix + '-visible-word';
+    try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await context.newPage();
+      await page.goto(listing);
+      const card = page.locator('main .domain-list').getByRole('link', { name: title, exact: true });
+      await card.waitFor();
+      const href = await card.getAttribute('href');
+      assert.ok(href.endsWith('/'+fixture.word), href);
+      const destination = new URL(href, base).href;
+      assert.equal(await card.locator('.card-link-summary').innerText(), fixture.prefix+'-visible-word-body');
+      assert.equal(await card.locator('a,button,input,select,textarea,[tabindex]').count(), 0);
+      assert.equal(await card.evaluate(el => el.parentElement.querySelectorAll('a[href]').length), 1);
+      for (const width of [320,390,768,1280]) {
+        await page.setViewportSize({width,height:844});
+        await card.scrollIntoViewIfNeeded();
+        await page.mouse.move(0,0);
+        const before = await card.boundingBox();
+        assert.ok(before && before.width >= 44 && before.height >= 48);
+        assert.ok(await card.evaluate(el => {
+          const rect=el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(rect.left+8,rect.top+8)) &&
+            document.documentElement.scrollWidth<=document.documentElement.clientWidth+2 &&
+            getComputedStyle(el).fontFamily===getComputedStyle(document.body).fontFamily;
+        }), 'padding is clickable, text inherits fonts, no horizontal overflow at '+width);
+        await card.hover();
+        assert.deepEqual(await card.boundingBox(),before,'hover must not shift the card');
+        await card.focus();
+        assert.deepEqual(await card.boundingBox(),before,'focus must not shift the card');
+      }
+      for (const action of ['summary','padding','keyboard']) {
+        await page.goto(listing);
+        await card.waitFor();
+        if(action==='summary') await card.locator('.card-link-summary').click();
+        else if(action==='padding') await card.click({position:{x:8,y:8}});
+        else {await card.focus(); await page.keyboard.press('Enter');}
+        await page.waitForURL(destination);
+        assert.equal(page.url(),destination,action);
+      }
+      // Same responsive grid and same native surface for four area links.
+      await page.goto(base+'/series/'+fixture.seriesA);
+      const grid=page.locator('main .series-areas');
+      await grid.waitFor();
+      assert.equal(await grid.locator('a.card-link').count(),4);
+      for(const width of [320,1280]){
+        await page.setViewportSize({width,height:844});
+        const layout=await grid.evaluate(el=>({
+          wrap:getComputedStyle(el).flexWrap,
+          width:el.getBoundingClientRect().width,
+          children:[...el.children].map(child=>child.getBoundingClientRect().width),
+        }));
+        assert.equal(layout.wrap,'wrap');
+        const expected=layout.width/(width<768?1:2);
+        assert.ok(layout.children.every(value=>Math.abs(value-expected)<2),JSON.stringify(layout));
+      }
+      await page.goto(base+'/admin');
+      assert.equal(await page.locator('main a.card-link').count(),0);
+      await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+      await page.goto(base+'/admin');
+      await page.locator('main a.card-link').first().waitFor();
+      assert.equal(await page.locator('main a.card-link').count(),3);
+      await page.goto(base+'/admin/series/'+fixture.seriesA);
+      await page.locator('main .admin-areas a.card-link').first().waitFor();
+      assert.equal(await page.locator('main .admin-areas a.card-link').count(),6);
+      await context.close();
+      const touch=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+      const touchPage=await touch.newPage();await touchPage.goto(listing);
+      await touchPage.locator('main .domain-list').getByRole('link',{name:title,exact:true}).tap({position:{x:8,y:8}});
+      await touchPage.waitForURL(destination);await touch.close();
+      const ssr=await browser.newContext({javaScriptEnabled:false});
+      const ssrPage=await ssr.newPage();await ssrPage.goto(listing);
+      await ssrPage.locator('main .domain-list').getByRole('link',{name:title,exact:true}).locator('.card-link-summary').click();
+      await ssrPage.waitForURL(destination);await ssr.close();
+    } finally {await browser.close();}
+  });
