@@ -1115,7 +1115,7 @@ test('reader renders semantic ruby and keyboard-operable page boundaries', { tim
     await page.locator('ruby rt', { hasText: 'かんじ' }).waitFor();
     assert.ok((await body.innerText()).includes('一頁'));
     assert.ok(!(await body.innerText()).includes('二頁'));
-    const previous = page.getByRole('button', { name: '前のページ' });
+    const previous = page.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '前のページ' });
     const next = page.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '次のページ' });
     assert.equal(await previous.isDisabled(), true);
     await next.focus();
