@@ -66,7 +66,12 @@ function normalizeContent(raw: unknown, kind: Kind): Content {
     if (entries.length > 24) domainError('bad-request', '詳細項目が多すぎます。');
     for (const [key, val] of entries) {
       if (!/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(key)) domainError('bad-request', '詳細項目キーが不正です。');
-      details[key] = bounded(val, 10000);
+      // Structured editor payloads are JSON strings. Their individual parsers
+      // enforce semantic counts, per-field lengths, and references. Keep a
+      // separate finite serialized-size ceiling (including JSON escaping).
+      const structured = (kind === 'language' && (key === 'characters' || key === 'wordClasses')) ||
+        (kind === 'word' && key === 'meanings') || (kind === 'category' && key === 'presets');
+      details[key] = bounded(val, structured ? 4_000_000 : 10000);
     }
   }
   // TL-03: preserve unset year values, but reject non-integer values when
