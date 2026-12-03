@@ -11,7 +11,7 @@ import { canReadPublished } from '../../../../packages/contracts/dist/publicatio
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const here = dirname(fileURLToPath(import.meta.url));
-const component = resolve(here, '../../app/pages/studio/publication.vue');
+const component = resolve(here, '../../app/components/AdminPublicationPage.vue');
 const source = readFileSync(component, 'utf8');
 const start = source.indexOf('const byId = computed(');
 const end = source.indexOf('const filtered = computed(');

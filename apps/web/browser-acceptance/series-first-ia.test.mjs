@@ -39,8 +39,8 @@ test('IA-07: publication routes retain canonical series scope and link to canoni
     const root = '/admin/series/' + fixture.seriesA;
     const missing = '00000000-0000-0000-0000-000000000000';
     await page.goto(base + '/admin/series/' + missing + '/publication?target=' + fixture.word);
-    await page.getByLabel('シリーズを選択').locator('option[value="' + fixture.seriesA + '"]').waitFor({state:'attached'});
-    assert.equal(await page.getByLabel('シリーズを選択').inputValue(), '');
+    await page.getByRole('alert').filter({hasText:'対象が見つかりません。'}).waitFor();
+    assert.equal(await page.getByLabel('シリーズを選択').count(), 0);
     assert.equal(await page.locator('.publication-row').count(), 0);
     await page.goto(base + root + '/publication?target=' + fixture.word);
     const link = page.locator('main a[href="' + root + '/dictionaries/words/' + fixture.word + '/edit"]');
@@ -48,10 +48,18 @@ test('IA-07: publication routes retain canonical series scope and link to canoni
     await link.click();
     await page.waitForURL('**' + root + '/dictionaries/words/' + fixture.word + '/edit');
     await page.goto(base + root + '/publication');
-    await page.getByLabel('シリーズを選択').locator('option[value="' + fixture.seriesB + '"]').waitFor({state:'attached'});
-    await page.getByLabel('シリーズを選択').selectOption(fixture.seriesB);
-    await page.waitForURL('**/admin/series/' + fixture.seriesB + '/publication');
-    await page.waitForFunction(id => document.querySelector('.publication-filters select')?.value === id, fixture.seriesB);
+    await page.locator('.publication-row input[value="' + fixture.word + '"]').waitFor();
+    assert.equal(await page.getByLabel('シリーズを選択').count(), 0);
+    assert.equal(await page.locator('.publication-row input[value="' + fixture.seriesA + '"]').count(), 0);
+    assert.equal(await page.locator('.publication-row input[value="' + fixture.languageB + '"]').count(), 0);
+    await page.locator('main .page-title a[href="' + root + '"]').click();
+    await page.waitForURL('**' + root);
+    await page.locator('main nav.topic-path a[href="/admin/series"]').click();
+    await page.locator('main a[href="/admin/series/' + fixture.seriesB + '"]').click();
+    await page.locator('main a[href="/admin/series/' + fixture.seriesB + '/publication"]').click();
+    await page.locator('.publication-row input[value="' + fixture.languageB + '"]').waitFor();
+    assert.equal(new URL(page.url()).pathname, '/admin/series/' + fixture.seriesB + '/publication');
+    assert.equal(await page.locator('.publication-row input[value="' + fixture.word + '"]').count(), 0);
     await context.close();
   } finally { await browser.close(); }
 });
@@ -268,8 +276,8 @@ test('AC-94: bulk visibility is scoped to one series and reports conflicts and u
     };
 
     await page.goto(base + '/admin/series/' + series + '/publication');
-    await page.getByLabel('シリーズを選択').locator('option[value="' + series + '"]').waitFor({ state: 'attached' });
-    await page.waitForFunction(id => document.querySelector('.publication-filters select')?.value === id, series);
+    await page.locator('.publication-row input[value="' + first + '"]').waitFor();
+    assert.equal(await page.getByLabel('シリーズを選択').count(), 0);
     await page.getByLabel('領域').selectOption('tips');
     const check = id => page.locator('.publication-row input[type="checkbox"][value="' + id + '"]');
     await check(first).waitFor();
