@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [pure, public, author]
+        group: [chapter, pager, metadata]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -90,6 +90,9 @@ jobs:
           root = pathlib.Path("Lifecycle/Works/InProgress")
           out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "cat-results"
           groups = {
+            "chapter": ["w05.chapter-navigation-placement"],
+            "pager": ["w05.reading-page-controls"],
+            "metadata": ["w05.recent-metadata"],
             "pure": ["publication.jst-zero-second-normalization", "web.admin-ssr-cache", "w04.append-order", "w04.move-order", "w04.structured-capacity"],
             "public": ["w05.action-controls", "w05.card-link", "w05.chapter-navigation-placement", "w05.locale-dropdown", "w05.reading-page-controls", "w05.recent-metadata", "w05.recent-status", "w05.reduced-motion"],
             "author": ["w04.http-capacity", "w04.master-row-buffer", "w04.publication-row-buffer", "w04.oauth-recovery"],
