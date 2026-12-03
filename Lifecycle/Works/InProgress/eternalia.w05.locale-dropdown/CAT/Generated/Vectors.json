@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.locale.dismiss.outside",
+      "input": {},
+      "state": {
+        "状態.言語": "ja"
+      },
+      "trigger": "展開中外側クリック"
+    }
+  ],
+  "process": "eternalia.ui.locale-dropdown",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
