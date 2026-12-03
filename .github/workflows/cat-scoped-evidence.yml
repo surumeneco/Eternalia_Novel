@@ -30,7 +30,10 @@ jobs:
           npm ci
           npm run build:contracts
           npm exec -w @eternalia/web -- nuxt prepare
-          npm install --no-save --package-lock=false --ignore-scripts vitest@3.2.4
+          mkdir -p "$RUNNER_TEMP/cat-tools"
+          npm install --prefix "$RUNNER_TEMP/cat-tools" --no-save --package-lock=false --ignore-scripts vitest@3.2.4
+          ln -s "$RUNNER_TEMP/cat-tools/node_modules/vitest" node_modules/vitest
+          node -e 'for (const name of ["vue","vue-tsc","typescript"]) { const lock = require("./package-lock.json").packages["node_modules/"+name].version; const actual = require("./node_modules/"+name+"/package.json").version; console.log(name,lock,actual); if(lock!==actual) process.exitCode=1; }'
       - name: Run fresh CAT source gates and actual Green
         run: |
           python "$CAT" conformance --work "$WORK" --kind process-closure
