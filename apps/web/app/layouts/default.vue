@@ -68,7 +68,7 @@ usePublicReaderRevalidation([{clear:clearAuth,refresh:recheckMenuAuth}]);
 function onAuthFocus() {
   if (document.visibilityState === 'visible') void recheckMenuAuth();
 }
-const { data: recent, error: recentError, clear: clearRecent, refresh: refreshRecent } =
+const { data: recent, pending: recentPending, error: recentError, clear: clearRecent, refresh: refreshRecent } =
   await useFetch<ReaderNode[]>('/api/public/recent');
 const { revalidating: recentRevalidating } = usePublicReaderRevalidation([
   { clear: clearRecent, refresh: refreshRecent },
@@ -176,7 +176,12 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
       <aside ref="asidePanel" id="updates-aside" tabindex="-1" :inert="navOpen" class="site-aside" :class="{ 'is-open': asideOpen }" :aria-label="t('shellAside')">
         <section class="stone-panel">
           <h2>{{ t('recent') }}</h2>
-          <ol v-if="!recentRevalidating && !recentError && recent?.length" class="recent-aside-list">
+          <ReadingSkeleton v-if="recentRevalidating || recentPending" :label="t('readerLoadingRecent')" :lines="2" />
+          <div v-else-if="recentError" role="alert">
+            <p class="error-text">{{ t('recentLoadError') }}</p>
+            <button type="button" class="inline-action" @click="refreshRecent()">{{ t('retry') }}</button>
+          </div>
+          <ol v-else-if="recent?.length" class="recent-aside-list">
             <li v-for="node in recent.slice(0, 10)" :key="node.id"><NuxtLink :to="recentLink(node)" @click="followMobileLink()">{{ node.content.title }}</NuxtLink></li>
           </ol>
           <p v-else>{{ t('noRecent') }}</p>

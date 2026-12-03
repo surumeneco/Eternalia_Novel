@@ -113,3 +113,76 @@ test('AC-55: home recent links navigate for all six published item types',
       await browser.close();
     }
   });
+
+// A-X02: request pending/failure/normal-empty are distinct even on a mobile drawer.
+// Deliberately controlled HTTP responses test the UI boundary, not a backend outage.
+test('A-X02: recent sidebar masks stale links during revalidation and supports retry in ja/en',
+  { timeout: 120_000 }, async () => {
+    const prefix = fixture.prefix + '-aside-status-' + randomUUID().slice(0, 8);
+    const browser = await chromium.launch({headless:true});
+    let seriesId;
+    try {
+      seriesId = await create('series', null, prefix + '-world');
+      const category = await create('category', seriesId, prefix + '-category');
+      const title = prefix + '-tip';
+      const tip = await create('tip', category, title);
+      for (const id of [seriesId,category,tip]) await publish(id);
+      for (const variant of [
+        {locale:'ja',width:1280,loading:'更新情報を読み込んでいます。',error:'更新情報を取得できませんでした。',empty:'新着・更新情報はありません。',retry:'再試行'},
+        {locale:'en',width:390,loading:'Loading recent updates…',error:'Unable to load recent updates.',empty:'No recent updates.',retry:'Retry'},
+      ]) {
+        const context = await browser.newContext({viewport:{width:variant.width,height:900}});
+        try {
+          await context.addCookies([{name:'eternalia-ui-language',value:variant.locale,url:base}]);
+          const page = await context.newPage();
+          await page.goto(base+'/search');
+          await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+          if (variant.width < 1100) await page.locator('button.aside-toggle:not(:disabled)').click();
+          const aside = page.locator('#updates-aside');
+          const link = aside.getByRole('link',{name:title,exact:true});
+          await link.waitFor();
+          assert.equal(await link.getAttribute('href'), '/jump/'+tip);
+          let release;
+          const held = new Promise(resolve => { release = resolve; });
+          try {
+            await page.route('**/api/public/recent', async route => {
+              await held;
+              await route.fulfill({status:503,contentType:'application/json',body:'{"message":"offline"}'});
+            });
+            const request = page.waitForRequest(r => r.url().endsWith('/api/public/recent'));
+            const failed = page.waitForResponse(r => r.url().endsWith('/api/public/recent') && r.status()===503);
+            await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+            await request;
+            await aside.getByRole('status').getByText(variant.loading,{exact:true}).waitFor();
+            assert.equal(await link.isVisible(),false,'stale link must not survive pending');
+            assert.equal(await aside.getByText(variant.empty,{exact:true}).isVisible(),false);
+            release();
+            await failed;
+            await aside.getByRole('alert').getByText(variant.error,{exact:true}).waitFor();
+            assert.equal(await link.isVisible(),false,'stale link must not survive failure');
+            assert.equal(await aside.getByText(variant.empty,{exact:true}).isVisible(),false);
+          } finally { release?.(); }
+          await page.unroute('**/api/public/recent');
+          const restored = page.waitForResponse(r => r.url().endsWith('/api/public/recent') && r.status()===200);
+          await aside.getByRole('button',{name:variant.retry,exact:true}).click();
+          await restored;
+          await link.waitFor();
+          assert.equal(await aside.getByRole('alert').count(),0);
+          await page.route('**/api/public/recent', route => route.fulfill({status:200,contentType:'application/json',body:'[]'}));
+          const empty = page.waitForResponse(r => r.url().endsWith('/api/public/recent') && r.status()===200);
+          await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+          await empty;
+          await aside.getByText(variant.empty,{exact:true}).waitFor();
+          assert.equal(await aside.getByRole('alert').count(),0);
+          assert.equal(await link.isVisible(),false);
+          await page.unroute('**/api/public/recent');
+        } finally { await context.close(); }
+      }
+    } finally {
+      if (seriesId) {
+        try { await author('POST','/api/admin/nodes/'+seriesId+'/visibility',{expectedRevision:await revision(seriesId),isPublic:false,publicSince:null}); }
+        catch { /* preserve primary test failure */ }
+      }
+      await browser.close();
+    }
+  });
