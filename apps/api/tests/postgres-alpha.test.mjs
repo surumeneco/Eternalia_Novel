@@ -262,6 +262,9 @@ test('A-BE08: migration 007 backfills existing published ranks without changing 
         [id, data('公開版 ' + id), '2026-10-28T00:00:00Z', parent],
       );
     }
+    // The real migration starts after earlier writes have committed. Flush the
+    // fixture's deferred FK checks before DDL while retaining rollback isolation.
+    await client.query('SET CONSTRAINTS ALL IMMEDIATE');
     const draftsBefore = (await client.query('SELECT to_jsonb(n) AS value FROM content_nodes n ORDER BY id')).rows;
     const publishedBefore = (await client.query('SELECT to_jsonb(p) AS value FROM published_snapshots p ORDER BY node_id')).rows;
     await client.query(await readFile(new URL('../../../db/migrations/007_published_order.sql', import.meta.url), 'utf8'));
