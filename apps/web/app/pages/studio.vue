@@ -858,7 +858,7 @@ async function logout() {
       </div>
       <div v-else-if="!auth.authenticated">
         <p>{{ t('studioLoginRequired') }}</p>
-        <a class="login-link" href="/api/auth/discord">{{ t('studioDiscordLogin') }}</a>
+        <a class="inline-action action-primary login-link" href="/api/auth/discord">{{ t('studioDiscordLogin') }}</a>
       </div>
       <template v-else>
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
@@ -931,7 +931,7 @@ async function logout() {
                 </label>
               </template>
               <div class="action-row">
-                <button class="primary" type="submit" :disabled="busy">{{ t('studioCreate') }}</button>
+                <button class="inline-action action-primary" type="submit" :disabled="busy">{{ t('studioCreate') }}</button>
                 <button class="inline-action" type="button" :disabled="busy" @click="cancelCreate">{{ t('studioCancel') }}</button>
               </div>
             </form>
@@ -995,7 +995,7 @@ async function logout() {
                 <label v-if="selected.kind === 'event'">{{ t('studioRelativeYear') }}
                   <input v-model="form.details.year" maxlength="10000" />
                 </label>
-                <div class="action-row"><button class="primary" type="submit" :disabled="busy || autosavingChapter">{{ t('studioSaveDraft') }}</button></div>
+                <div class="action-row"><button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter">{{ t('studioSaveDraft') }}</button></div>
               </form>
               <div v-if="selected.kind === 'tip' && movableCategories.length > 1" class="move-category-controls">
                 <label>{{ t('studioCategoryTarget') }}
@@ -1015,7 +1015,7 @@ async function logout() {
                 <p v-if="inheritedPublicationStatus" class="note">{{ inheritedPublicationStatus }}</p>
                 <p class="note">{{ publicationStatus }}</p>
                 <div class="action-row">
-                  <button type="button" class="inline-action" :disabled="busy||autosavingChapter"
+                  <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"
                     @click="updateOwnPublication('snapshot')">{{ t('studioApplyPublishedDraft') }}</button>
                   <button type="button" class="inline-action" :disabled="busy||autosavingChapter||!selected.published"
                     @click="updateOwnPublication('visibility')">{{ selected.isPublic?t('studioHide'):t('studioShow') }}</button>
@@ -1027,8 +1027,8 @@ async function logout() {
                   @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</button>
               </section>
               <div v-if="selected.published && !selected.isPublic" class="action-row">
-                <button class="inline-action" type="button" :disabled="busy || autosavingChapter"
-                  @click="softDeleteSelected">{{ t('studioSoftDelete') }}</button>
+                <button class="inline-action action-danger" type="button" :disabled="busy || autosavingChapter"
+                  @click="softDeleteSelected"><i class="bi bi-trash" aria-hidden="true" />{{ t('studioSoftDelete') }}</button>
               </div>
               <hr />
               <h3>{{ t('studioDraftPreview') }}</h3>
@@ -1081,7 +1081,6 @@ textarea.manuscript-body {
 .manuscript-toolbar { display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 .4rem;align-items:center; }
 .page-controls { display:flex;flex-wrap:wrap;gap:.35rem;align-items:end; }
 .page-controls select { margin-top:.2rem;min-width:5rem; }
-.primary,.login-link { display:inline-block;background:#00698c;border:1px solid var(--color-concept-main);color:#fff;padding:.45rem .8rem;text-decoration:none; }
 .status-success { color:#bfffd4; }
 hr { border:0;border-top:1px solid var(--color-border-base);margin:1.5rem 0; }
 @media (max-width:900px) { .studio-grid { grid-template-columns:minmax(0,1fr); } .studio-title{align-items:flex-start;flex-direction:column;} }

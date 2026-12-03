@@ -35,9 +35,9 @@ const seriesById = computed(() => new Map((series.value ?? []).map(item => [item
         <p class="error-text">{{ t('seriesLoadError') }}</p>
         <button class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button>
       </div>
-      <ul v-else-if="series?.length" class="reader-list">
-        <li v-for="item in series" :key="item.id">
-          <NuxtLink :to="'/series/' + item.id">{{ item.content.title }}</NuxtLink>
+      <ul v-else-if="series?.length" class="reader-list card-grid row row-cols-1 row-cols-md-2">
+        <li v-for="item in series" :key="item.id" class="col">
+          <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="item.content.body.slice(0,150)" />
         </li>
       </ul>
       <p v-else>{{ t('seriesEmpty') }}</p>

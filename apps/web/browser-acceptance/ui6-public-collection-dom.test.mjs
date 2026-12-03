@@ -297,3 +297,155 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
       await context.close();
     } finally { await browser.close(); }
   });
+
+
+test('UX-02/A-RD03: native CardLink keeps one operation surface and stable dimensions',
+  { timeout: 120_000 }, async () => {
+    assert.ok(base?.startsWith('http://127.0.0.1:'));
+    const browser = await chromium.launch({ headless: true });
+    const listing = base + '/series/' + fixture.seriesA + '/dictionaries/' + fixture.language;
+    const title = fixture.prefix + '-visible-word';
+    try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await context.newPage();
+      await page.goto(listing);
+      const card = page.locator('main .domain-list').getByRole('link', { name: title, exact: true });
+      await card.waitFor();
+      const href = await card.getAttribute('href');
+      assert.ok(href.endsWith('/'+fixture.word), href);
+      const destination = new URL(href, base).href;
+      assert.equal(await card.locator('.card-link-summary').innerText(), fixture.prefix+'-visible-word-body');
+      assert.equal(await card.locator('a,button,input,select,textarea,[tabindex]').count(), 0);
+      assert.equal(await card.evaluate(el => el.parentElement.querySelectorAll('a[href]').length), 1);
+      for (const width of [320,390,768,1280]) {
+        await page.setViewportSize({width,height:844});
+        await card.scrollIntoViewIfNeeded();
+        await page.mouse.move(0,0);
+        const before = await card.boundingBox();
+        assert.ok(before && before.width >= 44 && before.height >= 48);
+        assert.ok(await card.evaluate(el => {
+          const rect=el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(rect.left+8,rect.top+8)) &&
+            document.documentElement.scrollWidth<=document.documentElement.clientWidth+2 &&
+            getComputedStyle(el).fontFamily===getComputedStyle(document.body).fontFamily;
+        }), 'padding is clickable, text inherits fonts, no horizontal overflow at '+width);
+        await card.hover();
+        assert.deepEqual(await card.boundingBox(),before,'hover must not shift the card');
+        await card.focus();
+        assert.deepEqual(await card.boundingBox(),before,'focus must not shift the card');
+      }
+      for (const action of ['summary','padding','keyboard']) {
+        await page.goto(listing);
+        await card.waitFor();
+        if(action==='summary') await card.locator('.card-link-summary').click();
+        else if(action==='padding') await card.click({position:{x:8,y:8}});
+        else {await card.focus(); await page.keyboard.press('Enter');}
+        await page.waitForURL(destination);
+        assert.equal(page.url(),destination,action);
+      }
+      // Same responsive grid and same native surface for four area links.
+      await page.goto(base+'/series/'+fixture.seriesA);
+      const grid=page.locator('main .series-areas');
+      await grid.waitFor();
+      assert.equal(await grid.locator('a.card-link').count(),4);
+      for(const width of [320,1280]){
+        await page.setViewportSize({width,height:844});
+        const layout=await grid.evaluate(el=>({
+          wrap:getComputedStyle(el).flexWrap,
+          width:el.getBoundingClientRect().width,
+          children:[...el.children].map(child=>child.getBoundingClientRect().width),
+        }));
+        assert.equal(layout.wrap,'wrap');
+        const expected=layout.width/(width<768?1:2);
+        assert.ok(layout.children.every(value=>Math.abs(value-expected)<2),JSON.stringify(layout));
+      }
+      await page.goto(base+'/admin');
+      assert.equal(await page.locator('main a.card-link').count(),0);
+      await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+      await page.goto(base+'/admin');
+      await page.locator('main a.card-link').first().waitFor();
+      assert.equal(await page.locator('main a.card-link').count(),3);
+      await page.goto(base+'/admin/series/'+fixture.seriesA);
+      await page.locator('main .admin-areas a.card-link').first().waitFor();
+      assert.equal(await page.locator('main .admin-areas a.card-link').count(),6);
+      await context.close();
+      const touch=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+      const touchPage=await touch.newPage();await touchPage.goto(listing);
+      await touchPage.locator('main .domain-list').getByRole('link',{name:title,exact:true}).tap({position:{x:8,y:8}});
+      await touchPage.waitForURL(destination);await touch.close();
+      const ssr=await browser.newContext({javaScriptEnabled:false});
+      const ssrPage=await ssr.newPage();await ssrPage.goto(listing);
+      await ssrPage.locator('main .domain-list').getByRole('link',{name:title,exact:true}).locator('.card-link-summary').click();
+      await ssrPage.waitForURL(destination);await ssr.close();
+    } finally {await browser.close();}
+  });
+
+test('A-DS12: rendered page honors reduced motion while retaining anchor navigation', {timeout: 60000}, async()=>{
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  const browser=await chromium.launch({headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'no-preference'});
+    await page.goto(base+'/');
+    const anchor=page.locator('.page-top-panel a[href="#top"]');
+    await anchor.waitFor();
+    const behavior=()=>page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior);
+    assert.equal(await behavior(),'smooth');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await behavior(),'auto');
+    await anchor.click();
+    assert.equal(new URL(page.url()).hash,'#top');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.equal(await behavior(),'smooth');
+  }finally{await browser.close();}
+});
+
+test('A-DS03/04: actual master action roles retain native behavior and common geometry', {timeout:90000},async()=>{
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  assert.notEqual(process.env.NODE_ENV,'production');
+  const browser=await chromium.launch({headless:true});
+  try{
+    const context=await browser.newContext({viewport:{width:1280,height:844}});
+    await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const {randomUUID}=await import('node:crypto');
+    const group='action-surface-'+randomUUID();
+    const api=base+'/api/admin/masters/tags';
+    const headers={Origin:base};
+    const response=await context.request.post(api,{headers,data:{group,name:'Action surface',order:0}});
+    assert.equal(response.status(),201,await response.text());
+    const created=await response.json();
+    try{
+      const page=await context.newPage();await page.goto(base+'/admin/masters/tags');
+      await page.waitForFunction(group=>[...document.querySelectorAll('.master-table tbody input')].some(el=>el.value===group),group);
+      const row=page.locator('.master-table tbody tr');
+      const index=await row.evaluateAll((rows,g)=>rows.findIndex(el=>[...el.querySelectorAll('input')].some(input=>input.value===g)),group);
+      assert.ok(index>=0);
+      const current=row.nth(index);
+      const save=current.getByRole('button',{name:'保存',exact:true});
+      const remove=current.getByRole('button',{name:'削除',exact:true});
+      const reload=page.getByRole('button',{name:'再読込',exact:true});
+      const add=page.locator('.master-table tbody tr').last().getByRole('button',{name:'追加',exact:true});
+      assert.ok(await add.isDisabled());
+      const style=locator=>locator.evaluate(el=>{const c=getComputedStyle(el),r=el.getBoundingClientRect();return {w:r.width,h:r.height,padding:c.padding,radius:c.borderRadius,border:c.borderWidth,bg:c.backgroundColor,weight:Number(c.fontWeight),font:c.fontFamily,bodyFont:getComputedStyle(document.body).fontFamily};});
+      for(const width of [320,390,768,1280]){
+        await page.setViewportSize({width,height:844});
+        const [a,b,c,d]=await Promise.all([reload,save,remove,add].map(style));
+        for(const s of [a,b,c,d]){
+          assert.ok(s.w>=44&&s.h>=44,JSON.stringify(s));
+          assert.equal(s.h,a.h);assert.equal(s.padding,a.padding);assert.equal(s.radius,a.radius);assert.equal(s.border,a.border);assert.equal(s.font,s.bodyFont);
+        }
+        assert.notEqual(a.bg,b.bg);assert.equal(b.bg,d.bg);assert.ok(b.weight>a.weight);
+        assert.equal(await remove.locator('.bi.bi-trash[aria-hidden="true"]').count(),1);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));
+      }
+      await remove.click();
+      const dialog=page.locator('dialog[open]');await dialog.waitFor();
+      await dialog.locator('.dialog-actions button').first().click();
+      await dialog.waitFor({state:'hidden'});
+      const data=await (await context.request.get(api)).json();assert.ok(data.some(x=>x.id===created.id&&x.revision===created.revision));
+    }finally{
+      const removed=await context.request.delete(api+'/'+created.id,{headers,data:{expectedRevision:created.revision}});
+      assert.equal(removed.status(),200,await removed.text());
+    }
+  }finally{await browser.close();}
+});

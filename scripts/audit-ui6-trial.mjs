@@ -22,6 +22,7 @@ export const UI6_TRIAL_ASSIGNMENTS = Object.freeze({
   ReaderDomainListing: 'room',
   AuthorCreateLink: 'equipment',
   AuthorEditLink: 'equipment',
+  CardLink: 'equipment',
   AuthorReferencePanel: 'furniture',
   CategoryPresetEditor: 'furniture',
   LanguageStructureEditor: 'furniture',
