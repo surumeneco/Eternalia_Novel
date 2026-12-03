@@ -20,7 +20,7 @@ export const kinds = [
 export type Kind = (typeof kinds)[number];
 export type Details = Record<string, string>;
 export interface Content { title: string; body: string; details: Details; pages?: string[]; }
-export interface Snapshot { value: Content; sourceRevision: number; publishedAt: number; parentId?: string | null; }
+export interface Snapshot { value: Content; sourceRevision: number; publishedAt: number; parentId?: string | null; order?: number; }
 export interface NovelNode {
   id: string;
   kind: Kind;
@@ -159,6 +159,20 @@ function assertLibrary(library: Library): void {
   if (!library || !Array.isArray(library.nodes)) domainError('bad-request', 'データベース形式が不正です。');
 }
 export function newLibrary(): Library { return { nodes: [] }; }
+/** Reserve active draft and retained snapshot positions independently. */
+function nextSiblingOrder(library: Library, kind: Kind, parentId: string | null, excludedId?: string): number {
+  let max = -1;
+  for (const node of library.nodes) {
+    if (node.deletedAt != null || node.kind !== kind || node.id === excludedId) continue;
+    if (node.parentId === parentId) max = Math.max(max, node.order);
+    if (node.published && (node.published.parentId !== undefined ? node.published.parentId : node.parentId) === parentId) {
+      max = Math.max(max, node.published.order ?? node.order);
+    }
+  }
+  if (max >= 2147483647) domainError('bad-request', '順序の上限に達しました。先に並べ替えを行ってください。');
+  return max + 1;
+}
+
 export function createNode(library: Library, input: { id: string; kind: Kind; parentId?: string | null; content: Content; isPublic?: boolean; now: number }): Library {
   assertLibrary(library);
   if (!isKind(input.kind)) domainError('bad-request', '種類が不正です。');
@@ -193,9 +207,7 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
   const parentId = parent?.id ?? null;
   // Deletion and draft moves can leave gaps. A moved Tip also reserves its
   // published position in its old category until explicit publication.
-  const siblings = next.nodes.filter(n => n.deletedAt == null && n.kind === input.kind &&
-    (n.parentId === parentId || n.published?.parentId === parentId));
-  const order = siblings.reduce((max, sibling) => Math.max(max, sibling.order), -1) + 1;
+  const order = nextSiblingOrder(next, input.kind, parentId);
   next.nodes.push({ id: input.id, kind: input.kind, parentId,
     order, draft: content, revision: 1, published: null,
     deletedAt: null,
@@ -317,9 +329,12 @@ export function moveTip(library: Library, id: string, expectedRevision: number, 
   const next = clone(library);
   const draft = find(next, id);
   // Backfill legacy snapshot ancestry before changing the draft parent.
-  if (draft.published && draft.published.parentId === undefined) draft.published.parentId = draft.parentId;
-  // Keep the old published list order until explicit publication. A draft Tip
-  // may temporarily share an order value with destination siblings.
+  if (draft.published) {
+    if (draft.published.parentId === undefined) draft.published.parentId = draft.parentId;
+    draft.published.order ??= draft.order;
+  }
+  // Append the draft in its new category without changing the old public list.
+  draft.order = nextSiblingOrder(next, 'tip', categoryId, id);
   draft.parentId = categoryId;
   draft.revision += 1;
   draft.updatedAt = now;
@@ -334,10 +349,9 @@ export function publishNode(library: Library, id: string, expectedRevision: numb
   // the earlier draft move must not change the old public list ordering.
   if (item.kind === 'tip' && item.published && item.published.parentId !== undefined &&
       item.published.parentId !== item.parentId) {
-    const peers = next.nodes.filter(n => n.kind === 'tip' && n.parentId === item.parentId && n.id !== id);
-    item.order = peers.reduce((max,n) => Math.max(max,n.order), -1) + 1;
+    item.order = nextSiblingOrder(next, 'tip', item.parentId, id);
   }
-  item.published = { value: clone(item.draft), sourceRevision: item.revision, publishedAt: now, parentId: item.parentId };
+  item.published = { value: clone(item.draft), sourceRevision: item.revision, publishedAt: now, parentId: item.parentId, order: item.order };
   // Publishing a word snapshot must not override an explicitly private word.
   // Other kinds retain their established publish-to-visible behavior.
   if (item.kind !== 'word') item.isPublic = true;
@@ -467,7 +481,7 @@ function projectReader(library: Library, id: string, now: number,
   }
   if (node.kind === 'event' && published.details.year !== undefined) details.year = published.details.year;
   return { id: node.id, kind: node.kind, parentId: node.published.parentId !== undefined ? node.published.parentId : node.parentId,
-    order: node.order, content: { title: published.title, body: published.body, details,
+    order: node.published.order ?? node.order, content: { title: published.title, body: published.body, details,
       ...(node.kind === 'chapter' ? { pages: pagesForChapter(published) } : {}) },
     publishedAt: node.published.publishedAt };
 }

@@ -56,14 +56,31 @@ export function reorderSiblings(library: Library, request: ReorderRequest, now: 
   for (const node of next.nodes) {
     if (orderedIdSet.has(node.id)) byId.set(node.id, node);
   }
-  for (let index = 0; index < request.orderedIds.length; index++) {
-    const node = byId.get(request.orderedIds[index]!);
+  // Reserve public-only siblings whose drafts have moved elsewhere. Explicit
+  // reorder affects only the requested siblings, not other public categories.
+  const reserved = new Set<number>();
+  for (const node of next.nodes) {
+    if (node.deletedAt == null && node.kind === request.kind && !orderedIdSet.has(node.id) && node.published &&
+        (node.published.parentId !== undefined ? node.published.parentId : node.parentId) === request.parentId) {
+      reserved.add(node.published.order ?? node.order);
+    }
+  }
+  let rank = 0;
+  for (const id of request.orderedIds) {
+    const node = byId.get(id);
     if (!node) domainError('not-found', '項目が見つかりません。');
-    if (node.order !== index) {
-      node.order = index;
+    while (reserved.has(rank)) rank++;
+    if (rank > 2147483647) domainError('bad-request', '順序の上限に達しました。');
+    const publicHere = node.published &&
+      (node.published.parentId !== undefined ? node.published.parentId : node.parentId) === request.parentId;
+    const oldPublicRank = node.published?.order ?? node.order;
+    if (node.order !== rank || (publicHere && oldPublicRank !== rank)) {
+      if (node.published) node.published.order = publicHere ? rank : oldPublicRank;
+      node.order = rank;
       node.revision++;
       node.updatedAt = now;
     }
+    rank++;
   }
   return next;
 }

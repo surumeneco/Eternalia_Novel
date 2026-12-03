@@ -41,7 +41,7 @@ test('A-BE08 / AC-46: reserve old published category position during a draft mov
   assert.deepEqual(get(db,5),get(before,5));
   assert.deepEqual(publicTree(db,id(1),now+2).filter(n=>n.kind==='tip'&&n.parentId===id(2)).map(n=>n.order),[0,1,2]);
   db = add(db,7,'tip',3);
-  assert.equal(get(db,7).order,2);
+  assert.equal(get(db,7).order,1);
   db = pub(db,5);
-  assert.equal(get(db,5).order,3);
+  assert.equal(get(db,5).order,2);
 });

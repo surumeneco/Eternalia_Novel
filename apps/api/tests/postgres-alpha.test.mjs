@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { createNode, editNode, publishNode, setVisibility, publicSeries, publicTree, toReader, reorderSiblings } from '@eternalia/contracts';
+import { createNode, editNode, moveTip, publishNode, setVisibility, publicSeries, publicTree, toReader, reorderSiblings } from '@eternalia/contracts';
 
 const require = createRequire(import.meta.url);
 require('reflect-metadata');
@@ -186,4 +186,37 @@ test('PostgreSQL keeps homographic words distinct across languages and series', 
   } finally {
     await repository.onModuleDestroy();
   }
+});
+
+
+test('A-BE08: PostgreSQL reload preserves independent Tip draft and public order across move/reorder/publish', async () => {
+  const repository = new PostgresLibraryService();
+  const [series, a, b, x, y, z] = Array.from({length:6}, () => randomUUID());
+  const now=Date.UTC(2026,9,29);
+  const row=(db,id)=>db.nodes.find(n=>n.id===id);
+  try {
+    await repository.mutate(db=>{
+      let next=db;
+      for (const [id,kind,parentId] of [[series,'series',null],[a,'category',series],[b,'category',series],[x,'tip',a],[y,'tip',a],[z,'tip',b]]) {
+        next=createNode(next,{id,kind,parentId,content:{title:id,body:'',details:{}},now});
+        next=publishNode(next,id,1,now);
+      }
+      return next;
+    });
+    await repository.mutate(db=>moveTip(db,y,row(db,y).revision,b,now+1));
+    let loaded=await repository.read();
+    assert.equal(row(loaded,y).order,1);
+    assert.equal(row(loaded,y).published.order,1);
+    assert.equal(toReader(loaded,y,now+2).parentId,a);
+    await repository.mutate(db=>reorderSiblings(db,{parentId:b,kind:'tip',orderedIds:[y,z],expectedRevisions:{[y]:row(db,y).revision,[z]:row(db,z).revision}},now+2));
+    loaded=await repository.read();
+    assert.equal(row(loaded,y).order,0);
+    assert.equal(toReader(loaded,y,now+3).order,1);
+    assert.equal(toReader(loaded,y,now+3).parentId,a);
+    await repository.mutate(db=>publishNode(db,y,row(db,y).revision,now+3));
+    loaded=await repository.read();
+    assert.equal(toReader(loaded,y,now+4).parentId,b);
+    assert.deepEqual(publicTree(loaded,series,now+4).filter(n=>n.kind==='tip'&&n.parentId===b).map(n=>[n.id,n.order]),[[z,1],[y,2]]);
+    assert.equal(toReader(loaded,x,now+4).order,0);
+  } finally { await repository.onModuleDestroy(); }
 });

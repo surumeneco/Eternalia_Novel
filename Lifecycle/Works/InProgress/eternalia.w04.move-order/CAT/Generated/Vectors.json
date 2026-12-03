@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "id": "case.move.occupied",
+      "input": {},
+      "state": {
+        "状態.下書き順序": 0,
+        "状態.公開順序": 0,
+        "状態.移動先最大": 0
+      },
+      "trigger": "設定所属移動"
+    }
+  ],
+  "process": "eternalia.node.move-order",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
