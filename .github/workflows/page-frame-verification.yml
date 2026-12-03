@@ -1,4 +1,4 @@
-name: Page context canonical Red
+name: Page context canonical Green
 on:
   push:
     branches: [infra/w04-w05-integration-source-20261203]
@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7c0bc7253b86b367b83e6f4ab09d733cc4d305f9
+          ref: d3511f0f3c1ab05b6a3cb88d252d83eb76dd751d
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -46,8 +46,8 @@ jobs:
           cache: npm
       - name: Verify fixed target and CAT source
         run: |
-          test "$(git rev-parse HEAD)" = 7c0bc7253b86b367b83e6f4ab09d733cc4d305f9
-          test "$(git rev-parse HEAD^{tree})" = 57d57085dda2edf9d7e2eaf117a9d14fe45c2368
+          test "$(git rev-parse HEAD)" = d3511f0f3c1ab05b6a3cb88d252d83eb76dd751d
+          test "$(git rev-parse HEAD^{tree})" = 5254a408ca627563074c2cdd7de366bace7c9c13
           git checkout -b feature/page-frame-validation-local
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
           git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
@@ -62,7 +62,7 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Run canonical Red on real page and isolated DB
+      - name: Run canonical Green on real page and isolated DB
         run: |
           export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
           node scripts/seed-http-acceptance.mjs
@@ -81,24 +81,26 @@ jobs:
           python3 "$CAT" conformance --kind model-conformance --work "$W"
           python3 "$CAT" compile --kind vectors --check --work "$W"
           python3 "$CAT" compile --kind tests --check --work "$W"
-          set +e
-          python3 "$CAT" run --id red-context --execute --work "$W"
-          code=$?
-          set -e
-          echo "canonical Red exit: $code"
-          test "$code" != 0
+          python3 "$CAT" run --id green-context --execute --work "$W"
+          python3 "$CAT" queue-state --work "$W" --evidence "Lifecycle/Works/InProgress/eternalia.w05.page-frame/.cat-flow/evidence/green-context.json"
+          python3 "$CAT" obligations --work "$W" --check
+          python3 "$CAT" conformance --kind implementation-conformance --work "$W"
           python3 - <<'PY'
           import json, pathlib
-          p=pathlib.Path('Lifecycle/Works/InProgress/eternalia.w05.page-frame/.cat-flow/evidence/red-context.json')
+          p=pathlib.Path('Lifecycle/Works/InProgress/eternalia.w05.page-frame/.cat-flow/evidence/green-context.json')
           r=json.loads(p.read_text())
-          print('Red evidence verdict:',r.get('verdict'))
-          assert r.get('verdict') == 'failed'
+          print('Green evidence verdict:',r.get('verdict'))
+          assert r.get('verdict') == 'passed'
           PY
+          node --test --test-reporter=junit --test-reporter-destination=Lifecycle/Works/InProgress/eternalia.w05.page-frame/.cat-flow/reports/series-context-exploratory.xml --test-reporter=spec --test-reporter-destination=stdout apps/web/browser-acceptance/series-page-context.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: page-frame-red-evidence
+          name: page-frame-green-evidence
           include-hidden-files: true
-          path: Lifecycle/Works/InProgress/eternalia.w05.page-frame/.cat-flow/
+          path: |
+            Lifecycle/Works/InProgress/eternalia.w05.page-frame/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.w05.page-frame/CAT/Generated/Queue.json
+            Lifecycle/Works/InProgress/eternalia.w05.page-frame/CAT/Generated/ImplementationObligations.json
           if-no-files-found: warn
           retention-days: 14
