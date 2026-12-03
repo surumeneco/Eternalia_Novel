@@ -1,0 +1,136 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.w04.append-order",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/c0f09bdf6dc7ec83a2389b97e5b2e759959948e0/packages/contracts/src/novel.ts"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "c0f09bdf6dc7ec83a2389b97e5b2e759959948e0",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "packages/contracts/src/novel.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/**",
+        "Lifecycle/CAT/Confirmed/eternalia.node.append-order/**",
+        "packages/contracts/exploratory/append-order.test.mjs"
+      ],
+      "production_paths": [
+        "packages/contracts/src/novel.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/**",
+        "packages/contracts/exploratory/append-order.test.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.node.append-order"
+    ],
+    "changed_ids": [
+      "A-BE08"
+    ],
+    "preserved_ids": [
+      "AC-02",
+      "AC-46"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view",
+    "artifact_refs": [
+      "Lifecycle/CAT/Confirmed/eternalia.node.append-order/Process.md",
+      "Lifecycle/CAT/Confirmed/eternalia.node.append-order/PI.md",
+      "Lifecycle/CAT/Confirmed/eternalia.node.append-order/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vitest"
+  ],
+  "checks": [
+    {
+      "id": "red-append-order",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Generated/append-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.node.append-order CAT symbolic contract > case.append.gap"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-append-order",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Generated/append-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.node.append-order CAT symbolic contract > case.append.gap"
+      ],
+      "timeout_seconds": 60
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "@workspace/Lifecycle/CAT/Confirmed/eternalia.node.append-order/Process.md",
+    "pi": "@workspace/Lifecycle/CAT/Confirmed/eternalia.node.append-order/PI.md",
+    "tce": "@workspace/Lifecycle/CAT/Confirmed/eternalia.node.append-order/TCE.md",
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "allow_draft": false,
+    "allow_partial": false,
+    "binding": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Binding/driver.json",
+    "tests_output": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/ImplementationObligations.json"
+  }
+}

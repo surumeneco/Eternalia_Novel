@@ -190,9 +190,14 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
     }
   }
   const next = clone(library);
-  const siblings = next.nodes.filter(n => n.deletedAt == null && n.parentId === (parent?.id ?? null) && n.kind === input.kind);
-  next.nodes.push({ id: input.id, kind: input.kind, parentId: parent?.id ?? null,
-    order: siblings.length, draft: content, revision: 1, published: null,
+  const parentId = parent?.id ?? null;
+  // Deletion and draft moves can leave gaps. A moved Tip also reserves its
+  // published position in its old category until explicit publication.
+  const siblings = next.nodes.filter(n => n.deletedAt == null && n.kind === input.kind &&
+    (n.parentId === parentId || n.published?.parentId === parentId));
+  const order = siblings.reduce((max, sibling) => Math.max(max, sibling.order), -1) + 1;
+  next.nodes.push({ id: input.id, kind: input.kind, parentId,
+    order, draft: content, revision: 1, published: null,
     deletedAt: null,
     isPublic: input.kind === 'word' ? (input.isPublic ?? true) : false,
     publicSince: null, updatedAt: input.now });
