@@ -135,6 +135,66 @@
         "eternalia.content.http-capacity CAT symbolic contract > case.capacity.chapter"
       ],
       "timeout_seconds": 90
+    },
+    {
+      "id": "runtime-http-capacity",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/api/http-acceptance/http-acceptance.test.mjs"
+      ],
+      "input_paths": [
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Binding/runtime.json",
+        "apps/api/package.json",
+        "package.json",
+        "package-lock.json",
+        "db/migrations/001_library.sql",
+        "db/migrations/002_auth.sql",
+        "db/migrations/003_author_memos.sql",
+        "db/migrations/004_published_parent.sql",
+        "db/migrations/005_soft_delete.sql",
+        "db/migrations/006_common_masters.sql",
+        "db/migrations/007_published_order.sql",
+        "apps/api/http-acceptance/http-acceptance.test.mjs",
+        "apps/api/dist/app.module.js",
+        "apps/api/dist/main.js",
+        "apps/api/dist/health.controller.js",
+        "apps/api/dist/admin-nodes.controller.js",
+        "packages/contracts/dist/novel.js",
+        "packages/contracts/dist/manuscript-pages.js",
+        "apps/web/server/api/[...path].ts",
+        "apps/web/.output/server/index.mjs"
+      ],
+      "test_ids": [
+        "anonymous published series and all four content domains load through Nuxt proxy",
+        "private ancestors, unpublished children and future publications never leak via API or SSR",
+        "published chapter body survives an unpublished draft edit across direct read and Nuxt SSR",
+        "anonymous breadcrumb paths exclude hidden ancestors, drafts and scheduled items",
+        "anonymous requests cannot read or mutate author library or memos",
+        "authenticated non-author session cannot mutate author resources",
+        "SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SSR cannot be cached",
+        "real API returns no-store responses and unauthenticated session",
+        "invalid word meanings reject atomically without changing the published snapshot",
+        "chapter visibility toggle preserves a newer unpublished draft and public sibling",
+        "two published series isolate settings dictionary and timeline descendants",
+        "nested settings category creation is rejected without altering its parent",
+        "invalid category preset edits are atomic and future tips use the latest valid preset",
+        "recent publications retain cross-domain privacy after hiding an ancestor",
+        "AC-06: cross-series related Tip PATCH is rejected atomically at the HTTP boundary",
+        "stale publish and visibility writes return 409 without changing public content",
+        "maximum legal chapter JSON survives proxy and direct API; oversized chapter rejects atomically",
+        "maximum structured details survive proxy save and reload; transport ceiling remains bounded",
+        "synthetic author completes four-domain HTTP publication and privacy cycle"
+      ],
+      "timeout_seconds": 180
     }
   ],
   "depends_on": [],
@@ -151,6 +211,7 @@
     "binding": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Binding/driver.json",
     "tests_output": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/ImplementationObligations.json",
-    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Binding/typecheck.json"
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Binding/typecheck.json",
+    "runtime_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Binding/runtime.json"
   }
 }

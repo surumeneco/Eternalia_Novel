@@ -48,5 +48,10 @@ test('reader structure retains header/navigation/sidebar/main/footer and domain 
   assert.match(layout, /\/dictionaries/);
   assert.match(layout, /\/timeline/);
   assert.match(source('apps/preview/public/index.html'), /class="container site-structure"/);
-  assert.match(source('apps/web/app/pages/series/[id]/index.vue'), /<TopicPath/);
+  const page = source('apps/web/app/pages/series/[id]/index.vue');
+  assert.match(page, /<PageFrame/);
+  assert.match(page, /<PageTitle/);
+  const frame = source('apps/web/app/components/PageFrame.vue');
+  assert.match(frame, /<TopicPath[^>]*>[\s\S]*<ReaderPanel>/);
+  assert.match(frame, /<ReaderPanel><slot \/><\/ReaderPanel>/);
 });

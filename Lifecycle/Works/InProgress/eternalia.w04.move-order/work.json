@@ -139,6 +139,51 @@
         "eternalia.node.move-order CAT symbolic contract > case.move.occupied"
       ],
       "timeout_seconds": 60
+    },
+    {
+      "id": "runtime-move-order",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/api/tests/postgres-alpha.test.mjs"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "db/migrations/007_published_order.sql",
+        "Lifecycle/Works/InProgress/eternalia.w04.move-order/CAT/Binding/runtime.json",
+        "apps/api/package.json",
+        "package.json",
+        "package-lock.json",
+        "db/migrations/001_library.sql",
+        "db/migrations/002_auth.sql",
+        "db/migrations/003_author_memos.sql",
+        "db/migrations/004_published_parent.sql",
+        "db/migrations/005_soft_delete.sql",
+        "db/migrations/006_common_masters.sql",
+        "apps/api/tests/postgres-alpha.test.mjs",
+        "apps/api/dist/postgres-library.service.js",
+        "packages/contracts/dist/novel.js",
+        "packages/contracts/dist/reorder.js"
+      ],
+      "test_ids": [
+        "PostgreSQL persists draft and independent published snapshot across reads",
+        "PostgreSQL advisory lock serializes competing edits of the same draft",
+        "PostgreSQL preserves separate word senses and hides unpublished etymology source references",
+        "PostgreSQL persists explicitly reordered sibling order and detects stale batch revision",
+        "PostgreSQL keeps homographic words distinct across languages and series",
+        "A-BE08: PostgreSQL reload preserves independent Tip draft and public order across move/reorder/publish",
+        "A-BE08: migration 007 backfills existing published ranks without changing legacy data"
+      ],
+      "timeout_seconds": 180
     }
   ],
   "depends_on": [],
@@ -155,6 +200,7 @@
     "binding": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.move-order/CAT/Binding/driver.json",
     "tests_output": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.move-order/CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/ImplementationObligations.json",
-    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.move-order/CAT/Binding/typecheck.json"
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.move-order/CAT/Binding/typecheck.json",
+    "runtime_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.move-order/CAT/Binding/runtime.json"
   }
 }
