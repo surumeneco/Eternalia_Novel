@@ -95,18 +95,19 @@ jobs:
           python "$CAT" compile --work "$WORK" --kind vectors --check
           python "$CAT" compile --work "$WORK" --kind queue --check
           python "$CAT" compile --work "$WORK" --kind tests --check
+          python "$CAT" run --work "$WORK" --id green-recent-metadata --execute | tee "$RUNNER_TEMP/cat-metadata-green.json"
+          python "$CAT" queue-state --work "$WORK" --evidence "$(dirname "$WORK")/.cat-flow/evidence/green-recent-metadata.json"
+          cat "$(dirname "$WORK")/.cat-flow/reports/green-recent-metadata.xml"
+          python "$CAT" obligations --work "$WORK"
           set +e
-          python "$CAT" run --work "$WORK" --id red-recent-metadata --execute | tee "$RUNNER_TEMP/cat-metadata-red.json"
+          python "$CAT" conformance --work "$WORK" --kind implementation-conformance | tee "$RUNNER_TEMP/cat-metadata-conformance.json"
           set -e
-          python - <<'META_RED'
+          python - <<'META_GREEN'
           import json, os, pathlib
-          p=pathlib.Path(os.environ['WORK']).parent / '.cat-flow/evidence/red-recent-metadata.json'
-          r=json.loads(p.read_text())
-          print(r['verdict'],r['reason'],r['observed_targets'])
-          assert r['verdict']=='inconclusive' and r['observed_targets'] and set(r['observed_targets'].values())=={'failed'}
-          META_RED
-          cat "$(dirname "$WORK")/.cat-flow/reports/red-recent-metadata.xml"
-          grep -q 'A-X02 metadata actual API and DOM observation:' "$(dirname "$WORK")/.cat-flow/reports/red-recent-metadata.xml"
+          r=json.loads((pathlib.Path(os.environ['WORK']).parent / '.cat-flow/conformance/implementation-conformance.json').read_text())
+          print('Metadata implementation verdict:',r['verdict'])
+          assert r['tce_test_evidence']['status']=='passed'
+          META_GREEN
       - name: Preserve actual CAT and browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -121,14 +122,15 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
-      - name: Preserve metadata Red evidence
+      - name: Preserve metadata Green evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ax02-metadata-red-evidence
+          name: ax02-metadata-green-evidence
           path: |
             Lifecycle/Works/InProgress/eternalia.w05.recent-metadata/.cat-flow/
-            ${{ runner.temp }}/cat-metadata-red.json
+            ${{ runner.temp }}/cat-metadata-green.json
+            ${{ runner.temp }}/cat-metadata-conformance.json
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7

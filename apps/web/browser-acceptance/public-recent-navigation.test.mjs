@@ -127,6 +127,14 @@ test('A-X02: recent sidebar masks stale links during revalidation and supports r
       const title = prefix + '-tip';
       const tip = await create('tip', category, title);
       for (const id of [seriesId,category,tip]) await publish(id);
+      const publicSince = Date.UTC(2000,0,1);
+      await author('POST','/api/admin/nodes/'+tip+'/visibility',{
+        expectedRevision:await revision(tip),isPublic:true,publicSince,
+      });
+      const publishedAt = (await author('GET','/api/admin/nodes')).find(n=>n.id===tip).published.publishedAt;
+      for (const id of [seriesId,tip]) await author('PATCH','/api/admin/nodes/'+id,{
+        expectedRevision:await revision(id),content:{title:prefix+'-PRIVATE-DRAFT-'+id,body:'PRIVATE-DRAFT',details:{}},
+      });
       for (const variant of [
         {locale:'ja',width:1280,loading:'更新情報を読み込んでいます。',error:'更新情報を取得できませんでした。',empty:'新着・更新情報はありません。',retry:'再試行'},
         {locale:'en',width:390,loading:'Loading recent updates…',error:'Unable to load recent updates.',empty:'No recent updates.',retry:'Retry'},
@@ -142,6 +150,24 @@ test('A-X02: recent sidebar masks stale links during revalidation and supports r
           const link = aside.getByRole('link',{name:title,exact:true});
           await link.waitFor();
           assert.equal(await link.getAttribute('href'), '/jump/'+tip);
+          const row = link.locator('xpath=ancestor::li[1]');
+          assert.equal(await row.locator('a').count(),1,'one interaction surface per sidebar item');
+          assert.equal(await link.locator('.recent-series-name').innerText(),prefix+'-world');
+          assert.equal(await link.locator('.recent-kind').innerText(),variant.locale==='ja'?'設定':'Setting');
+          const format = new Intl.DateTimeFormat(variant.locale==='ja'?'ja-JP':'en-US',{
+            timeZone:'Asia/Tokyo',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,
+          });
+          for (const [selector,epoch] of [['.recent-public-start time',publicSince],['.recent-public-update time',publishedAt]]) {
+            const time = link.locator(selector);
+            assert.equal(await time.getAttribute('datetime'),new Date(epoch).toISOString());
+            assert.equal(await time.innerText(),format.format(new Date(epoch)));
+          }
+          const response = await page.request.get(base+'/api/public/recent');
+          assert.equal(response.status(),200);
+          const item=(await response.json()).find(n=>n.id===tip);
+          assert.deepEqual([item.seriesId,item.seriesTitle,item.kind,item.publicSince,item.publishedAt],
+            [seriesId,prefix+'-world','tip',publicSince,publishedAt]);
+          assert.ok(!JSON.stringify(item).includes('PRIVATE-DRAFT'));
           let release;
           const held = new Promise(resolve => { release = resolve; });
           try {

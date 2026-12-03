@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReaderNode } from '~/types/reader';
+import type { RecentReaderNode } from '~/types/reader';
 import { mobileBackgroundAllowed } from '~/utils/mobile-shell-background';
 const { t, language } = useUiLocale();
 const route = useRoute();
@@ -69,7 +69,7 @@ function onAuthFocus() {
   if (document.visibilityState === 'visible') void recheckMenuAuth();
 }
 const { data: recent, pending: recentPending, error: recentError, clear: clearRecent, refresh: refreshRecent } =
-  await useFetch<ReaderNode[]>('/api/public/recent');
+  await useFetch<RecentReaderNode[]>('/api/public/recent');
 const { revalidating: recentRevalidating } = usePublicReaderRevalidation([
   { clear: clearRecent, refresh: refreshRecent },
 ]);
@@ -128,9 +128,13 @@ const navigation = computed(() => [
   { to: '/search', label: t('shellSearch') },
   ...(auth.value?.authenticated === true ? [{ to: '/admin', label: t('adminHome') }] : []),
 ]);
-function recentLink(node: ReaderNode) {
+function recentLink(node: RecentReaderNode) {
   return '/jump/' + encodeURIComponent(node.id);
 }
+const recentKindNames = computed<Partial<Record<RecentReaderNode['kind'], string>>>(() => ({
+  chapter: t('chapter'), tip: t('tip'), tipSection: t('tipSection'), word: t('word'),
+  grammar: t('grammar'), event: t('event'),
+}));
 function selectLanguage(value: 'ja' | 'en') {
   language.value = value;
   void closeLanguageMenu();
@@ -182,7 +186,18 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
             <button type="button" class="inline-action" @click="refreshRecent()">{{ t('retry') }}</button>
           </div>
           <ol v-else-if="recent?.length" class="recent-aside-list">
-            <li v-for="node in recent.slice(0, 10)" :key="node.id"><NuxtLink :to="recentLink(node)" @click="followMobileLink()">{{ node.content.title }}</NuxtLink></li>
+            <li v-for="node in recent.slice(0, 10)" :key="node.id">
+              <NuxtLink class="recent-aside-item" :to="recentLink(node)"
+                :aria-labelledby="'recent-aside-title-' + node.id" :aria-describedby="'recent-aside-meta-' + node.id"
+                @click="followMobileLink()">
+                <span :id="'recent-aside-title-' + node.id" class="recent-aside-title">{{ node.content.title }}</span>
+                <span :id="'recent-aside-meta-' + node.id" class="recent-aside-meta note">
+                  <span class="recent-series-name">{{ node.seriesTitle }}</span>
+                  <span class="recent-kind">{{ recentKindNames[node.kind] ?? node.kind }}</span>
+                  <RecentUpdateDates :public-since="node.publicSince" :published-at="node.publishedAt" />
+                </span>
+              </NuxtLink>
+            </li>
           </ol>
           <p v-else>{{ t('noRecent') }}</p>
         </section>
@@ -209,7 +224,11 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .language-dropdown button { color:var(--color-text-base);background:transparent;border:0;padding:.6rem;text-align:left; }
 .language-dropdown button:hover,.language-dropdown button[aria-pressed="true"] { background:var(--color-background-soft); }
 .recent-aside-list { list-style:none;padding:0;margin:0;display:grid;gap:.6rem; }
-.recent-aside-list li { border-bottom:1px solid var(--color-border-base);padding-bottom:.5rem;overflow-wrap:anywhere; }
+.recent-aside-list li { border-bottom:1px solid var(--color-border-base);overflow-wrap:anywhere; }
+.recent-aside-item { display:grid;gap:.35rem;padding:.5rem;text-decoration:none; }
+.recent-aside-item:hover,.recent-aside-item:focus-visible { background:var(--color-background-soft); }
+.recent-aside-title { text-decoration:underline; }
+.recent-aside-meta { display:grid;gap:.2rem;font-size:var(--font-size-s); }
 .mobile-login { display:none; }
 .mobile-menu-backdrop { position:fixed;inset:0;z-index:60;background:#0006;touch-action:none; }
 :global(body:has(.mobile-menu-backdrop)) { overflow:hidden; }
