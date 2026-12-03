@@ -1,0 +1,28 @@
+name: Resume fixed product source
+on:
+  push:
+    branches: ['infra/w04-w05-integration-source-20261203']
+    paths: ['.github/workflows/resume-fixed-source.yml']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ea09ce2cea2814c4c5b048d0652d2d57c3741bf2
+          persist-credentials: false
+      - run: |
+          test "$(git rev-parse HEAD)" = ea09ce2cea2814c4c5b048d0652d2d57c3741bf2
+          test "$(git rev-parse HEAD^{tree})" = d1088391704076724e3a9aefcf2c549d65bc382c
+          mkdir -p "$RUNNER_TEMP/fixed"
+          git archive HEAD | gzip -n > "$RUNNER_TEMP/fixed/project.tar.gz"
+          git cat-file commit HEAD > "$RUNNER_TEMP/fixed/commit.raw"
+          (cd "$RUNNER_TEMP/fixed" && sha256sum project.tar.gz commit.raw > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resume-fixed-ea09ce2c
+          path: ${{ runner.temp }}/fixed
+          retention-days: 7
