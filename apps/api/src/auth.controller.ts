@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Req, Res, UnauthorizedException,
+  Controller, Get, HttpException, Post, Req, Res, UnauthorizedException,
 } from '@nestjs/common';
 import { DiscordAuthService } from './discord-auth.service';
 
@@ -24,19 +24,49 @@ export class AuthController {
     };
   }
 
+  private preventAuthResponseCaching(response: HttpResponse) {
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('Referrer-Policy', 'no-referrer');
+  }
+
+  private failure(response: HttpResponse, error: unknown, query?: Record<string, unknown>) {
+    // Only fixed application-owned reason codes leave the API. Never forward
+    // exception messages, provider descriptions, state, code or return URLs.
+    const status = error instanceof HttpException ? error.getStatus() : null;
+    const reason = !this.auth.configured ? 'unavailable'
+      : status === 401 && query?.error === 'access_denied' && !query.code ? 'cancelled'
+      : status === 401 ? 'invalid'
+      : status === 403 ? 'denied'
+      : status === 502 ? 'provider'
+      : 'failed';
+    response.redirect('/login?failure=' + reason);
+  }
+
   @Get('discord')
   async login(@Res() response: HttpResponse) {
-    const { redirect, setCookie } = await this.auth.start();
-    response.setHeader('Set-Cookie', setCookie);
-    response.redirect(redirect);
+    this.preventAuthResponseCaching(response);
+    try {
+      const { redirect, setCookie } = await this.auth.start();
+      response.setHeader('Set-Cookie', setCookie);
+      response.redirect(redirect);
+    } catch (error: unknown) {
+      this.failure(response, error);
+    }
   }
 
   @Get('discord/callback')
   async callback(@Req() request: HttpRequest, @Res() response: HttpResponse) {
-    // OAuth state cookie must match the returned state. Consumed on first use.
-    const { setCookie } = await this.auth.complete(request.headers, request.query);
-    response.setHeader('Set-Cookie', [this.auth.clearOAuthCookie(), setCookie]);
-    response.redirect((process.env.APP_ORIGIN || '') + '/admin');
+    this.preventAuthResponseCaching(response);
+    try {
+      // Preserve the state/PKCE/allowlist checks and one-time redemption.
+      const { setCookie } = await this.auth.complete(request.headers, request.query);
+      response.setHeader('Set-Cookie', [this.auth.clearOAuthCookie(), setCookie]);
+      response.redirect((process.env.APP_ORIGIN || '') + '/admin');
+    } catch (error: unknown) {
+      // Clear only the failed OAuth attempt; an existing author session is untouched.
+      response.setHeader('Set-Cookie', this.auth.clearOAuthCookie());
+      this.failure(response, error, request.query);
+    }
   }
 
   @Post('logout')
