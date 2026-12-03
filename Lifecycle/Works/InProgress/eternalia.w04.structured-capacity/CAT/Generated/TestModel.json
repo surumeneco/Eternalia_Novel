@@ -1,0 +1,364 @@
+{
+  "coverage_checks": {
+    "最大入力登録": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.種類"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.content.structured-capacity.tce#capacity.characters:1:1:出力.作成保持": {
+      "result": "proved"
+    },
+    "eternalia.content.structured-capacity.tce#capacity.characters:1:2:出力.編集保持": {
+      "result": "proved"
+    },
+    "eternalia.content.structured-capacity.tce#capacity.meanings:1:1:出力.作成保持": {
+      "result": "proved"
+    },
+    "eternalia.content.structured-capacity.tce#capacity.meanings:1:2:出力.編集保持": {
+      "result": "proved"
+    },
+    "eternalia.content.structured-capacity.tce#capacity.presets:1:1:出力.作成保持": {
+      "result": "proved"
+    },
+    "eternalia.content.structured-capacity.tce#capacity.presets:1:2:出力.編集保持": {
+      "result": "proved"
+    },
+    "eternalia.content.structured-capacity.tce#capacity.wordclasses:1:1:出力.作成保持": {
+      "result": "proved"
+    },
+    "eternalia.content.structured-capacity.tce#capacity.wordclasses:1:2:出力.編集保持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "characters",
+          "wordClasses",
+          "meanings",
+          "presets"
+        ]
+      },
+      "id": "入力.種類",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.content.structured-capacity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.作成保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.structured-capacity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.編集保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.structured-capacity.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.content.structured-capacity.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.content.structured-capacity.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.content.structured-capacity.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author.content"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author.content"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "save",
+      "source_pi": "eternalia.content.structured-capacity.pi",
+      "trigger": "最大入力登録"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.content.structured-capacity",
+  "process_interfaces": [
+    "eternalia.content.structured-capacity.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.作成保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.編集保持"
+            }
+          ]
+        }
+      ],
+      "id": "capacity.characters",
+      "source_artifact": "eternalia.content.structured-capacity.tce",
+      "trigger": "最大入力登録",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.種類"
+          },
+          {
+            "literal": "characters"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.作成保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.編集保持"
+            }
+          ]
+        }
+      ],
+      "id": "capacity.wordclasses",
+      "source_artifact": "eternalia.content.structured-capacity.tce",
+      "trigger": "最大入力登録",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.種類"
+          },
+          {
+            "literal": "wordClasses"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.作成保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.編集保持"
+            }
+          ]
+        }
+      ],
+      "id": "capacity.meanings",
+      "source_artifact": "eternalia.content.structured-capacity.tce",
+      "trigger": "最大入力登録",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.種類"
+          },
+          {
+            "literal": "meanings"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.作成保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.編集保持"
+            }
+          ]
+        }
+      ],
+      "id": "capacity.presets",
+      "source_artifact": "eternalia.content.structured-capacity.tce",
+      "trigger": "最大入力登録",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.種類"
+          },
+          {
+            "literal": "presets"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.content.structured-capacity",
+    "eternalia.content.structured-capacity.pi",
+    "eternalia.content.structured-capacity.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.content.structured-capacity",
+      "kind": "process",
+      "sha256": "8b8ff11183a38a6a6fd6f36e088d4b1f4a345719b0d34d5c70061c5596a6ad8d"
+    },
+    {
+      "id": "eternalia.content.structured-capacity.pi",
+      "kind": "pi",
+      "sha256": "b1cdf30166a5f5f0d45ecfe7ea05d093624ef93e54a96bcfbd90546d0fc224cc"
+    },
+    {
+      "id": "eternalia.content.structured-capacity.tce",
+      "kind": "tce",
+      "sha256": "5bf3612b18fbb557df0642793b3e7b6d105474a28c2f3f0a0a61dac288a13f47"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.content.structured-capacity.pi",
+      "artifacts": [
+        "eternalia.content.structured-capacity.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.種類",
+        "出力.作成保持",
+        "出力.編集保持"
+      ],
+      "operations": [
+        "save"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.content.structured-capacity",
+      "interfaces": [
+        "eternalia.content.structured-capacity.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "最大入力登録"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.content.structured-capacity.tce",
+        "local_coverage": "closed",
+        "outcome_count": 4,
+        "rules": [
+          "capacity.characters",
+          "capacity.wordclasses",
+          "capacity.meanings",
+          "capacity.presets"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "b1cdf30166a5f5f0d45ecfe7ea05d093624ef93e54a96bcfbd90546d0fc224cc",
+    "process": "8b8ff11183a38a6a6fd6f36e088d4b1f4a345719b0d34d5c70061c5596a6ad8d",
+    "tce": "5bf3612b18fbb557df0642793b3e7b6d105474a28c2f3f0a0a61dac288a13f47"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "最大入力登録",
+      "origin": "eternalia.content.structured-capacity.pi/save"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}
