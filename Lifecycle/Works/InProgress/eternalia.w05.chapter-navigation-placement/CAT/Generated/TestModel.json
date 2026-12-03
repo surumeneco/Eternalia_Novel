@@ -1,0 +1,263 @@
+{
+  "coverage_checks": {
+    "章境界配置確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.chapter-navigation-placement.tce#chapter.placement:1:1:出力.境界リンク適正": {
+      "result": "proved"
+    },
+    "eternalia.ui.chapter-navigation-placement.tce#chapter.placement:1:2:出力.前位置固定": {
+      "result": "proved"
+    },
+    "eternalia.ui.chapter-navigation-placement.tce#chapter.placement:1:3:出力.目次位置固定": {
+      "result": "proved"
+    },
+    "eternalia.ui.chapter-navigation-placement.tce#chapter.placement:1:4:出力.次位置固定": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "狭幅",
+          "広幅"
+        ]
+      },
+      "id": "入力.表示幅",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.ui.chapter-navigation-placement.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.境界リンク適正",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.chapter-navigation-placement.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.前位置固定",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.chapter-navigation-placement.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.目次位置固定",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.chapter-navigation-placement.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.次位置固定",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.chapter-navigation-placement.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.chapter-navigation-placement.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.chapter-navigation-placement.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.chapter-navigation-placement.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "chapter-placement",
+      "source_pi": "eternalia.ui.chapter-navigation-placement.pi",
+      "trigger": "章境界配置確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.chapter-navigation-placement",
+  "process_interfaces": [
+    "eternalia.ui.chapter-navigation-placement.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.境界リンク適正"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.前位置固定"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.目次位置固定"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.次位置固定"
+            }
+          ]
+        }
+      ],
+      "id": "chapter.placement",
+      "source_artifact": "eternalia.ui.chapter-navigation-placement.tce",
+      "trigger": "章境界配置確認",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.chapter-navigation-placement",
+    "eternalia.ui.chapter-navigation-placement.pi",
+    "eternalia.ui.chapter-navigation-placement.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.chapter-navigation-placement",
+      "kind": "process",
+      "sha256": "05a5081a9bd8f14785df84362df5b298370985682c936eefd89a2bf1568f9e2b"
+    },
+    {
+      "id": "eternalia.ui.chapter-navigation-placement.pi",
+      "kind": "pi",
+      "sha256": "ec3b4cf685a57299d74c8a2320fab4040b4f5cd8b44578ade1f7b09ebee12390"
+    },
+    {
+      "id": "eternalia.ui.chapter-navigation-placement.tce",
+      "kind": "tce",
+      "sha256": "4b3fe578cbd5595e70ba081d76b9f8ff9d5b79da958fd54d4c938e70cdadae67"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.chapter-navigation-placement.pi",
+      "artifacts": [
+        "eternalia.ui.chapter-navigation-placement.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.表示幅",
+        "出力.境界リンク適正",
+        "出力.前位置固定",
+        "出力.目次位置固定",
+        "出力.次位置固定"
+      ],
+      "operations": [
+        "chapter-placement"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.chapter-navigation-placement",
+      "interfaces": [
+        "eternalia.ui.chapter-navigation-placement.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "章境界配置確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.chapter-navigation-placement.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "chapter.placement"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "ec3b4cf685a57299d74c8a2320fab4040b4f5cd8b44578ade1f7b09ebee12390",
+    "process": "05a5081a9bd8f14785df84362df5b298370985682c936eefd89a2bf1568f9e2b",
+    "tce": "4b3fe578cbd5595e70ba081d76b9f8ff9d5b79da958fd54d4c938e70cdadae67"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "章境界配置確認",
+      "origin": "eternalia.ui.chapter-navigation-placement.pi/chapter-placement"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

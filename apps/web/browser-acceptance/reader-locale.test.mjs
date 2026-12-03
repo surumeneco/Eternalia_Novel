@@ -49,12 +49,12 @@ test('READER-01/02/03: public series and reader areas localize immediately witho
    const chapterTitle=fixture.prefix+'-chapter-A';
    await page.getByRole('heading',{name:chapterTitle}).waitFor();
    assert.ok((await page.locator('main').innerText()).includes(fixture.prefix+'-published-body'));
-   await page.getByRole('button',{name:'Next page'}).waitFor();
+   await page.locator('.reading-pages[data-position="top"]').getByRole('button',{name:'Next page'}).waitFor();
    await page.getByRole('link',{name:'Back to contents'}).waitFor();
 
    await selectUiLanguage(page, 'ja');
    await page.getByRole('link',{name:'目次へ戻る'}).waitFor();
-   await page.getByRole('button',{name:'次のページ'}).waitFor();
+   await page.locator('.reading-pages[data-position="top"]').getByRole('button',{name:'次のページ'}).waitFor();
    assert.ok((await page.locator('main').innerText()).includes(chapterTitle));
    await page.goto(base+'/series/'+fixture.seriesA+'/dictionaries/'+fixture.language);
    assert.ok((await page.locator('.domain-filters label').first().innerText()).includes('単語を検索'));

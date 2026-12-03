@@ -1,0 +1,157 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.w05.chapter-navigation-placement",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1I7o6XHzRCqDZXxnL265oA1hZ8VifoNrA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/2b94d6f60dc97db6b378a24f5577d1d5ee1c3af9/apps/web/app/components/ReaderDomainDetail.vue"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "2b94d6f60dc97db6b378a24f5577d1d5ee1c3af9",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "apps/web/browser-acceptance/reader-hierarchy.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/**",
+        "Lifecycle/CAT/Confirmed/eternalia.ui.chapter-navigation-placement/**"
+      ],
+      "production_paths": [
+        "apps/web/app/components/ReaderDomainDetail.vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/reader-hierarchy.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Generated/chapter-driver.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.ui.chapter-navigation-placement"
+    ],
+    "changed_ids": [
+      "UX-05",
+      "U11",
+      "A-RD08",
+      "R-10.chapter-placement"
+    ],
+    "preserved_ids": [
+      "reader.chapter-order",
+      "reader.public-only",
+      "reader.canonical-route",
+      "reader.chapter-toc",
+      "AC-33.page-bars"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/CAT/Confirmed/eternalia.ui.chapter-navigation-placement/Process.md",
+      "Lifecycle/CAT/Confirmed/eternalia.ui.chapter-navigation-placement/PI.md",
+      "Lifecycle/CAT/Confirmed/eternalia.ui.chapter-navigation-placement/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Playwright",
+    "Vitest"
+  ],
+  "checks": [
+    {
+      "id": "red-chapter-placement",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Generated/chapter-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.chapter-navigation-placement CAT symbolic contract > case.chapter.placement"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-chapter-placement",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Generated/chapter-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.chapter-navigation-placement CAT symbolic contract > case.chapter.placement"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "@workspace/Lifecycle/CAT/Confirmed/eternalia.ui.chapter-navigation-placement/Process.md",
+    "pi": "@workspace/Lifecycle/CAT/Confirmed/eternalia.ui.chapter-navigation-placement/PI.md",
+    "tce": "@workspace/Lifecycle/CAT/Confirmed/eternalia.ui.chapter-navigation-placement/TCE.md",
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "allow_draft": false,
+    "allow_partial": false,
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/ImplementationObligations.json",
+    "technology_constraints": "CAT/Binding/typecheck.json"
+  }
+}
