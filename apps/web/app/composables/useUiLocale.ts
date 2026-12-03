@@ -389,6 +389,8 @@ export const uiMessages = {
     readerLoadingRecent: "更新情報を読み込んでいます。",
     readerBreadcrumbs: "パンくずリスト",
     readerPagesNav: "本文のページ移動",
+    readerPagesNavTop: "本文のページ移動（上）",
+    readerPagesNavBottom: "本文のページ移動（下）",
     readerPreviousPage: "前のページ",
     readerNextPage: "次のページ",
     readerPage: "ページ",

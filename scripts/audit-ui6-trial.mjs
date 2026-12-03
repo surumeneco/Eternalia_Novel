@@ -29,6 +29,7 @@ export const UI6_TRIAL_ASSIGNMENTS = Object.freeze({
   PublicCollectionPage: 'room',
   ReaderPanel: 'structure',
   ReadingSkeleton: 'decor',
+  ReadingPageControls: 'furniture',
   RichContent: 'furniture',
   TipLinksEditor: 'furniture',
   TipLinksReader: 'furniture',

@@ -436,6 +436,8 @@ export const enUiMessages = {
   "readerLoadingRecent": "Loading recent updates…",
   "readerBreadcrumbs": "Breadcrumbs",
   "readerPagesNav": "Manuscript page navigation",
+  "readerPagesNavTop": "Manuscript page navigation (top)",
+  "readerPagesNavBottom": "Manuscript page navigation (bottom)",
   "readerPreviousPage": "Previous page",
   "readerNextPage": "Next page",
   "readerPage": "Page"
