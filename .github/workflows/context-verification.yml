@@ -1,4 +1,4 @@
-name: Author context Green and row buffer regression
+name: Residual product canonical Red
 on:
   push:
     branches: [infra/w04-w05-integration-source-20261203]
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        work: [w02.header-context, w02.publication-context, w04.publication-row-buffer]
+        work: [w04.publication-clock, w04.publication-batch-selection, w03.setting-sections, w02.grid-parent-scope]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ca37e6a8bc9baf17bffa4cb756a03e5f1c51fa08
+          ref: 60e0283a9400b8091104ca5150cce62d05ddc148
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -50,8 +50,8 @@ jobs:
           cache: npm
       - name: Verify fixed target and CAT source
         run: |
-          test "$(git rev-parse HEAD)" = ca37e6a8bc9baf17bffa4cb756a03e5f1c51fa08
-          test "$(git rev-parse HEAD^{tree})" = 21da06a36a33f90fb3ded952e7d04170e776f3ee
+          test "$(git rev-parse HEAD)" = 60e0283a9400b8091104ca5150cce62d05ddc148
+          test "$(git rev-parse HEAD^{tree})" = 1ab89297b669453a19a0b82f2ba1a8f0cd2e1175
           git checkout -b feature/page-frame-validation-local
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
           git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
@@ -85,18 +85,12 @@ jobs:
           python3 "$CAT" conformance --kind model-conformance --work "$W"
           python3 "$CAT" compile --kind vectors --check --work "$W"
           python3 "$CAT" compile --kind tests --check --work "$W"
-          if [ "${{ matrix.work }}" = w04.publication-row-buffer ]; then CHECK=green-row; else CHECK=green-context; fi
-          python3 "$CAT" compile --kind queue --work "$W"
-          python3 "$CAT" compile --kind tests --work "$W"
-          python3 "$CAT" run --id "$CHECK" --execute --work "$W"
-          python3 "$CAT" queue-state --work "$W" --evidence "$(dirname "$W")/.cat-flow/evidence/$CHECK.json"
-          python3 "$CAT" obligations --work "$W" --check
-          python3 "$CAT" conformance --kind implementation-conformance --work "$W"
-          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["verdict"]=="passed"' "$(dirname "$W")/.cat-flow/evidence/$CHECK.json"
+          python3 "$CAT" run --id red-context --execute --work "$W"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["verdict"]=="inconclusive" and set(r["observed_targets"].values())=={"failed"}' "$(dirname "$W")/.cat-flow/evidence/red-context.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: context-green-${{ matrix.work }}
+          name: residual-red-${{ matrix.work }}
           include-hidden-files: true
           path: Lifecycle/Works/InProgress/eternalia.${{ matrix.work }}/.cat-flow/
           if-no-files-found: warn
