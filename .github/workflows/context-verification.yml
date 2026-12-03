@@ -1,4 +1,4 @@
-name: Author context canonical Red
+name: Author context corrected Red and Green
 on:
   push:
     branches: [infra/w04-w05-integration-source-20261203]
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7b36a4cb5915e1d57f9738427945243dc388c4fe
+          ref: 2f0fd9d350ad1a284910f456b01ca6989640a2d7
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -50,8 +50,8 @@ jobs:
           cache: npm
       - name: Verify fixed target and CAT source
         run: |
-          test "$(git rev-parse HEAD)" = 7b36a4cb5915e1d57f9738427945243dc388c4fe
-          test "$(git rev-parse HEAD^{tree})" = aaa6f3bb5fb1ddc5e5ff50d5cdb51e5ce4b178c3
+          test "$(git rev-parse HEAD)" = 2f0fd9d350ad1a284910f456b01ca6989640a2d7
+          test "$(git rev-parse HEAD^{tree})" = 233e7bf97696df0d40ee17470a526db9caaf85d1
           git checkout -b feature/page-frame-validation-local
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
           git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
@@ -85,24 +85,20 @@ jobs:
           python3 "$CAT" conformance --kind model-conformance --work "$W"
           python3 "$CAT" compile --kind vectors --check --work "$W"
           python3 "$CAT" compile --kind tests --check --work "$W"
-          set +e
-          python3 "$CAT" run --id red-context --execute --work "$W"
-          code=$?
-          set -e
-          echo "canonical Red exit: $code"
-          python3 - <<'PY'
-          import json, pathlib
-          p=pathlib.Path('Lifecycle/Works/InProgress/eternalia.w02.${{ matrix.work }}/.cat-flow/evidence/red-context.json')
-          r=json.loads(p.read_text())
-          print('Red evidence verdict:',r.get('verdict'))
-          assert r.get('verdict') == 'inconclusive'
-          assert set(r.get('observed_targets', {}).values()) == {'failed'}
-          assert 'semantic cause review' in r.get('reason','')
-          PY
+          if [ "${{ matrix.work }}" = header-context ]; then
+            python3 "$CAT" run --id green-context --execute --work "$W"
+            python3 "$CAT" queue-state --work "$W" --evidence "$(dirname "$W")/.cat-flow/evidence/green-context.json"
+            python3 "$CAT" obligations --work "$W" --check
+            python3 "$CAT" conformance --kind implementation-conformance --work "$W"
+            python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["verdict"]=="passed"' "$(dirname "$W")/.cat-flow/evidence/green-context.json"
+          else
+            python3 "$CAT" run --id red-context --execute --work "$W"
+            python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["verdict"]=="inconclusive" and set(r["observed_targets"].values())=={"failed"}' "$(dirname "$W")/.cat-flow/evidence/red-context.json"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: context-red-${{ matrix.work }}
+          name: context-retest-${{ matrix.work }}
           include-hidden-files: true
           path: Lifecycle/Works/InProgress/eternalia.w02.${{ matrix.work }}/.cat-flow/
           if-no-files-found: warn
