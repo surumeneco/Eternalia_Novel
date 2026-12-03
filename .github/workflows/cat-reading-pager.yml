@@ -1,4 +1,4 @@
-name: U11 CAT browser evidence (temporary)
+name: Chapter navigation CAT evidence (temporary)
 on:
   push:
     branches: ['feature/w05-reading-pager']
@@ -31,7 +31,7 @@ jobs:
       DISCORD_CLIENT_ID: '123456789012345678'
       DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
       DISCORD_AUTHOR_USER_ID: '123456789012345678'
-      WORK: Lifecycle/Works/InProgress/eternalia.w05.reading-page-controls/work.json
+      WORK: Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/work.json
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,7 +58,7 @@ jobs:
         run: |
           npm run build
           npm run db:migrate
-      - name: Run canonical CAT source gates and current-item browser Green
+      - name: Run canonical CAT source gates and current-item browser Red
         run: |
           python "$CAT" conformance --work "$WORK" --kind process-closure
           python "$CAT" compile --work "$WORK" --kind model --check
@@ -75,29 +75,26 @@ jobs:
             for attempt in $(seq 1 60); do if curl --fail --silent "$url" >/dev/null; then break; fi; sleep 1; done
             curl --fail --silent "$url" >/dev/null
           done
-          python "$CAT" run --work "$WORK" --id green-reading-pager --execute | tee "$RUNNER_TEMP/cat-pager-green.json"
-          python "$CAT" queue-state --work "$WORK" --evidence "$(dirname "$WORK")/.cat-flow/evidence/green-reading-pager.json"
-          cat "$(dirname "$WORK")/.cat-flow/reports/green-reading-pager.xml"
-          python "$CAT" obligations --work "$WORK"
           set +e
-          python "$CAT" conformance --work "$WORK" --kind implementation-conformance | tee "$RUNNER_TEMP/cat-pager-conformance.json"
+          python "$CAT" run --work "$WORK" --id red-chapter-placement --execute | tee "$RUNNER_TEMP/cat-chapter-red.json"
           set -e
           python - <<'PY'
           import json, os, pathlib
-          r = json.loads((pathlib.Path(os.environ['WORK']).parent / '.cat-flow/conformance/implementation-conformance.json').read_text())
-          print('Implementation verdict:',r['verdict'])
-          assert r['tce_test_evidence']['status'] == 'passed'
+          evidence = pathlib.Path(os.environ['WORK']).parent / '.cat-flow/evidence/red-chapter-placement.json'
+          r = json.loads(evidence.read_text())
+          print(r['verdict'], r['reason'], r['observed_targets'])
+          assert r['verdict'] == 'inconclusive' and r['observed_targets'] and set(r['observed_targets'].values()) == {'failed'}, 'Actual named Red is required; setup failure is not Red'
           PY
+          cat "$(dirname "$WORK")/.cat-flow/reports/red-chapter-placement.xml"
+          grep -q 'A-RD08 actual chapter geometry:' "$(dirname "$WORK")/.cat-flow/reports/red-chapter-placement.xml"
       - name: Preserve actual CAT and browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: u11-green-evidence
+          name: chapter-placement-red
           path: |
-            Lifecycle/Works/InProgress/eternalia.w05.reading-page-controls/.cat-flow/
-            Lifecycle/Works/InProgress/eternalia.w05.reading-page-controls/CAT/Generated/Queue.json
-            ${{ runner.temp }}/cat-pager-green.json
-            ${{ runner.temp }}/cat-pager-conformance.json
+            Lifecycle/Works/InProgress/eternalia.w05.chapter-navigation-placement/.cat-flow/
+            ${{ runner.temp }}/cat-chapter-red.json
             ${{ runner.temp }}/api-locale.log
             ${{ runner.temp }}/web-locale.log
           include-hidden-files: true
