@@ -131,6 +131,7 @@
     "allow_partial": false,
     "binding": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Binding/driver.json",
     "tests_output": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Generated/current.test.ts",
-    "obligations": "CAT/Generated/ImplementationObligations.json"
+    "obligations": "CAT/Generated/ImplementationObligations.json",
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.append-order/CAT/Binding/typecheck.json"
   }
 }
