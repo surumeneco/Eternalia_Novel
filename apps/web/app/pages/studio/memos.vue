@@ -200,7 +200,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
                 </p>
               </div>
               <p v-if="selected && !newMemo" class="note">{{ t('memoRevision') }} {{ selected.revision }}</p>
-              <button type="submit" class="primary" :disabled="busy">{{ t('memoSave') }}</button>
+              <button type="submit" class="inline-action action-primary" :disabled="busy">{{ t('memoSave') }}</button>
             </form>
             <p v-else>{{ t('memoChoose') }}</p>
           </section>
@@ -224,6 +224,5 @@ textarea { min-height:10rem;resize:vertical; }
 .memo-tag-selector{margin-block:1rem;}
 .memo-tag-list{list-style:none;padding:0;display:flex;gap:.5rem;flex-wrap:wrap;}
 .memo-tag-list li{display:flex;align-items:center;gap:.35rem;}
-.primary { padding:.45rem .8rem;background:#00698c;border:1px solid var(--color-concept-main);color:#fff; }
 @media (max-width:800px) { .memo-grid { grid-template-columns:minmax(0,1fr); } }
 </style>

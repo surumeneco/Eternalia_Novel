@@ -53,6 +53,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/cat-tools" --no-save --package-lock=false --ignore-scripts vitest@3.2.4 playwright@1.56.1
           ln -s "$RUNNER_TEMP/cat-tools/node_modules/vitest" node_modules/vitest
           ln -s "$RUNNER_TEMP/cat-tools/node_modules/playwright" node_modules/playwright
+          ln -s "$RUNNER_TEMP/cat-tools/node_modules/playwright-core" node_modules/playwright-core
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Build and migrate only the isolated database
         run: |
@@ -88,6 +89,28 @@ jobs:
           print('Implementation verdict:',r['verdict'])
           assert r['tce_test_evidence']['status'] == 'passed'
           PY
+      - name: Run canonical common action and reduced-motion checks
+        run: |
+          for scope in reduced-motion action-controls; do
+            work="Lifecycle/Works/InProgress/eternalia.w05.$scope/work.json"
+            python "$CAT" conformance --work "$work" --kind process-closure
+            python "$CAT" compile --work "$work" --kind model --check
+            python "$CAT" conformance --work "$work" --kind model-conformance
+            for kind in vectors queue tests; do python "$CAT" compile --work "$work" --kind "$kind" --check; done
+            python "$CAT" run --work "$work" --id "green-$scope" --execute
+            python "$CAT" queue-state --work "$work" --evidence "$(dirname "$work")/.cat-flow/evidence/green-$scope.json"
+            cat "$(dirname "$work")/.cat-flow/reports/green-$scope.xml"
+            python "$CAT" obligations --work "$work"
+            set +e
+            python "$CAT" conformance --work "$work" --kind implementation-conformance
+            set -e
+            python - "$work" <<'PY'
+          import json, pathlib, sys
+          r = json.loads((pathlib.Path(sys.argv[1]).parent / '.cat-flow/conformance/implementation-conformance.json').read_text())
+          print('Implementation verdict:',r['verdict'])
+          assert r['tce_test_evidence']['status'] == 'passed'
+          PY
+          done
       - name: Preserve actual CAT and browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -96,6 +119,10 @@ jobs:
           path: |
             Lifecycle/Works/InProgress/eternalia.w05.card-link/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.w05.card-link/CAT/Generated/Queue.json
+            Lifecycle/Works/InProgress/eternalia.w05.reduced-motion/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.w05.reduced-motion/CAT/Generated/Queue.json
+            Lifecycle/Works/InProgress/eternalia.w05.action-controls/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.w05.action-controls/CAT/Generated/Queue.json
             ${{ runner.temp }}/cat-card-green.json
             ${{ runner.temp }}/cat-card-conformance.json
             ${{ runner.temp }}/api-locale.log

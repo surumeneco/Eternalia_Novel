@@ -101,8 +101,8 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
               <td v-if="!isTag"><input v-model="row.value" maxlength="500" :aria-label="wording('値','Value')" /></td>
               <td><input v-model.number="row.order" type="number" min="0" max="1000000" step="1" :aria-label="wording('表示順','Order')" /></td>
               <td class="master-actions">
-                <button class="inline-action" type="button" :disabled="pending" @click="save(row)">{{ wording('保存','Save') }}</button>
-                <button class="inline-action" type="button" :disabled="pending" @click="remove(row)">{{ wording('削除','Delete') }}</button>
+                <button class="inline-action action-primary" type="button" :disabled="pending" @click="save(row)">{{ wording('保存','Save') }}</button>
+                <button class="inline-action action-danger" type="button" :disabled="pending" @click="remove(row)"><i class="bi bi-trash" aria-hidden="true" />{{ wording('削除','Delete') }}</button>
               </td>
             </tr>
             <tr>
@@ -111,7 +111,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
               <td><input v-model="newRow.name" maxlength="100" :aria-label="wording('新規名称','New name')" required /></td>
               <td v-if="!isTag"><input v-model="newRow.value" maxlength="500" :aria-label="wording('新規区分値','New division value')" /></td>
               <td><input v-model.number="newRow.order" type="number" min="0" max="1000000" step="1" :aria-label="wording('新規表示順','New order')" /></td>
-              <td><button class="inline-action" type="button" :disabled="pending || !newRow.name.trim() || !(isTag ? newRow.group.trim() : newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
+              <td><button class="inline-action action-primary" type="button" :disabled="pending || !newRow.name.trim() || !(isTag ? newRow.group.trim() : newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
             </tr>
           </tbody>
         </table>

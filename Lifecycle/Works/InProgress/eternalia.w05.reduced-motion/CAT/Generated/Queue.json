@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.motion.reduce",
+      "model_ref": "motion.reduce",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.motion.reduce"
+    }
+  ],
+  "model_sha256": "3b27de2d0c410fdaa5c7b3c3cacfa0f554ef62b071168a758c528863df15b867",
+  "process": "eternalia.ui.reduced-motion",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "22f24b05372f4feb273781ce2ecbd335929ca3207102328244fc87940466d5fb"
+}

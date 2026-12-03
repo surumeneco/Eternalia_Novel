@@ -379,3 +379,73 @@ test('UX-02/A-RD03: native CardLink keeps one operation surface and stable dimen
       await ssrPage.waitForURL(destination);await ssr.close();
     } finally {await browser.close();}
   });
+
+test('A-DS12: rendered page honors reduced motion while retaining anchor navigation', {timeout: 60000}, async()=>{
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  const browser=await chromium.launch({headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'no-preference'});
+    await page.goto(base+'/');
+    const anchor=page.locator('.page-top-panel a[href="#top"]');
+    await anchor.waitFor();
+    const behavior=()=>page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior);
+    assert.equal(await behavior(),'smooth');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await behavior(),'auto');
+    await anchor.click();
+    assert.equal(new URL(page.url()).hash,'#top');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.equal(await behavior(),'smooth');
+  }finally{await browser.close();}
+});
+
+test('A-DS03/04: actual master action roles retain native behavior and common geometry', {timeout:90000},async()=>{
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  assert.notEqual(process.env.NODE_ENV,'production');
+  const browser=await chromium.launch({headless:true});
+  try{
+    const context=await browser.newContext({viewport:{width:1280,height:844}});
+    await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const {randomUUID}=await import('node:crypto');
+    const group='action-surface-'+randomUUID();
+    const api=base+'/api/admin/masters/tags';
+    const headers={Origin:base};
+    const response=await context.request.post(api,{headers,data:{group,name:'Action surface',order:0}});
+    assert.equal(response.status(),201,await response.text());
+    const created=await response.json();
+    try{
+      const page=await context.newPage();await page.goto(base+'/admin/masters/tags');
+      await page.waitForFunction(group=>[...document.querySelectorAll('.master-table tbody input')].some(el=>el.value===group),group);
+      const row=page.locator('.master-table tbody tr');
+      const index=await row.evaluateAll((rows,g)=>rows.findIndex(el=>[...el.querySelectorAll('input')].some(input=>input.value===g)),group);
+      assert.ok(index>=0);
+      const current=row.nth(index);
+      const save=current.getByRole('button',{name:'保存',exact:true});
+      const remove=current.getByRole('button',{name:'削除',exact:true});
+      const reload=page.getByRole('button',{name:'再読込',exact:true});
+      const add=page.locator('.master-table tbody tr').last().getByRole('button',{name:'追加',exact:true});
+      assert.ok(await add.isDisabled());
+      const style=locator=>locator.evaluate(el=>{const c=getComputedStyle(el),r=el.getBoundingClientRect();return {w:r.width,h:r.height,padding:c.padding,radius:c.borderRadius,border:c.borderWidth,bg:c.backgroundColor,weight:Number(c.fontWeight),font:c.fontFamily,bodyFont:getComputedStyle(document.body).fontFamily};});
+      for(const width of [320,390,768,1280]){
+        await page.setViewportSize({width,height:844});
+        const [a,b,c,d]=await Promise.all([reload,save,remove,add].map(style));
+        for(const s of [a,b,c,d]){
+          assert.ok(s.w>=44&&s.h>=44,JSON.stringify(s));
+          assert.equal(s.h,a.h);assert.equal(s.padding,a.padding);assert.equal(s.radius,a.radius);assert.equal(s.border,a.border);assert.equal(s.font,s.bodyFont);
+        }
+        assert.notEqual(a.bg,b.bg);assert.equal(b.bg,d.bg);assert.ok(b.weight>a.weight);
+        assert.equal(await remove.locator('.bi.bi-trash[aria-hidden="true"]').count(),1);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));
+      }
+      await remove.click();
+      const dialog=page.locator('dialog[open]');await dialog.waitFor();
+      await dialog.locator('.dialog-actions button').first().click();
+      await dialog.waitFor({state:'hidden'});
+      const data=await (await context.request.get(api)).json();assert.ok(data.some(x=>x.id===created.id&&x.revision===created.revision));
+    }finally{
+      const removed=await context.request.delete(api+'/'+created.id,{headers,data:{expectedRevision:created.revision}});
+      assert.equal(removed.status(),200,await removed.text());
+    }
+  }finally{await browser.close();}
+});

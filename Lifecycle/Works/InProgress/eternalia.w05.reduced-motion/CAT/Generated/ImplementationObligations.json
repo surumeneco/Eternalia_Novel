@@ -1,0 +1,87 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.reduced-motion",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.reduced-motion.pi#reduced-motion",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.reduced-motion",
+      "status": "not-run"
+    },
+    {
+      "category": "cross-process",
+      "id": "cross-process.boundary.eternalia.ui.reduced-motion.pi.eternalia.actor.user",
+      "limitation": "verification has not yet established this obligation",
+      "method": "integration-contract",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.reduced-motion.pi#eternalia.actor.user",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.reduced-motion",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.web-accessibility",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Web Accessibility",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Web Accessibility",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "motion.reduce",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.reduced-motion.tce#motion.reduce:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.ui.reduced-motion",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.ui.reduced-motion": "cb0ab9ecdf850153828edbb39a6f5d4cb2244ad46f0e5cf4e27f8798e17b084d",
+    "eternalia.ui.reduced-motion.pi": "23b59b31f896ce9a1cf2245e5ebf1a47c9c5468e08245210b970fdf36979351e",
+    "eternalia.ui.reduced-motion.tce": "a882aed4e804a9073acc67a74003971d2e50827f40fe13d83a28b13ae3997706"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

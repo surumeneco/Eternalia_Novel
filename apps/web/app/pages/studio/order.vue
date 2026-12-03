@@ -205,7 +205,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
         <div class="order-toolbar">
           <button type="button" class="inline-action" :disabled="busy||loading||!changed" @click="restore">{{ t('orderUndo') }}</button>
           <button type="button" class="inline-action" :disabled="busy||loading" @click="reload">{{ t('orderReload') }}</button>
-          <button type="button" class="order-save" :disabled="busy||loading||!changed" @click="save">{{ t('orderApply') }}</button>
+          <button type="button" class="inline-action action-primary order-save" :disabled="busy||loading||!changed" @click="save">{{ t('orderApply') }}</button>
           <NuxtLink to="/studio">{{ t('orderBack') }}</NuxtLink>
         </div>
       </template>
@@ -222,6 +222,5 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
 .order-list li > span { overflow-wrap:anywhere; }
 .order-actions,.order-toolbar { display:flex;align-items:center;gap:.5rem;flex-wrap:wrap; }
 .order-toolbar { margin-top:1.25rem; }
-.order-save { background:#00698c;border:1px solid var(--color-concept-main);color:#fff;padding:.4rem .75rem; }
 @media(max-width:600px){.order-list li{align-items:flex-start;flex-direction:column;}}
 </style>

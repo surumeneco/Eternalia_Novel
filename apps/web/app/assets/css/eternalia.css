@@ -47,9 +47,20 @@
   --space-menu-item-padding: 10px 15px;
   --space-card-gap: .75rem;
   --space-card-padding: 1rem;
+  --size-action-min: 44px;
+  --space-action-padding: .5rem .75rem;
+  --space-action-gap: .4rem;
+  /* Keep the existing author action palette; name its semantic roles. */
+  --color-action-primary: #00698c;
+  --color-action-primary-hover: #005f7f;
+  --color-action-primary-text: #fff;
+  --color-action-danger: #ff93ae;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
 body { margin: 0; min-width: 320px; min-height: 100vh; background: linear-gradient(to bottom, var(--color-background-page), var(--color-background-page-bottom)) fixed; color: var(--color-text-base); font-size: var(--font-size-m); line-height: 1.75; }
 h1, h2, h3 { line-height: 1.4; }
 p { margin: 0 0 1rem; }
@@ -117,7 +128,42 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .reader-list a.card-link:active { background: var(--color-background-bold); }
 .section-heading { border-bottom: 1px solid var(--color-border-base); padding-bottom: .3rem; }
 .error-text { color: #ff93ae; }
-.inline-action { border: 1px solid var(--color-border-base); background: var(--color-background-soft); color: var(--color-text-base); padding: .25rem .7rem; }
+/* Shared native action surface; role variants never change geometry. */
+.inline-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-action-gap);
+  min-width: var(--size-action-min);
+  min-height: var(--size-action-min);
+  max-width: 100%;
+  padding: var(--space-action-padding);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-button);
+  background: var(--color-background-soft);
+  color: var(--color-text-base);
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.inline-action:visited { color: var(--color-text-base); }
+.inline-action:not(:disabled):hover { background: var(--color-background-input); }
+.inline-action:not(:disabled):active { background: var(--color-background-bold); }
+.inline-action.action-primary, a.inline-action.action-primary:visited {
+  background: var(--color-action-primary);
+  border-color: var(--color-concept-main);
+  color: var(--color-action-primary-text);
+  font-weight: 650;
+}
+.inline-action.action-primary:not(:disabled):hover,
+.inline-action.action-primary:not(:disabled):active { background: var(--color-action-primary-hover); }
+.inline-action.action-danger {
+  border-color: var(--color-action-danger);
+  color: var(--color-action-danger);
+}
+.inline-action.action-icon { width: var(--size-action-min); padding: 0; flex: none; }
+.inline-action .bi { flex: none; }
 @media (max-width: 1100px) {
   .header-inner { flex-wrap: nowrap; }
   .nav-toggle { display: block; }
