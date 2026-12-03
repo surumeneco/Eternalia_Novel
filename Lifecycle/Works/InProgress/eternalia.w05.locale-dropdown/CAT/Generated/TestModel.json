@@ -1,0 +1,227 @@
+{
+  "coverage_checks": {
+    "展開中外側クリック": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.locale-dropdown.tce#locale.dismiss.outside:1:1:出力.展開": {
+      "result": "proved"
+    },
+    "eternalia.ui.locale-dropdown.tce#locale.dismiss.outside:1:2:出力.言語": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.展開",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.locale-dropdown.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "ja",
+          "en"
+        ]
+      },
+      "id": "出力.言語",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.locale-dropdown.pi"
+    },
+    {
+      "domain": {
+        "type": "enum",
+        "values": [
+          "ja",
+          "en"
+        ]
+      },
+      "id": "状態.言語",
+      "role": "state"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.locale-dropdown.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.locale-dropdown.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.locale-dropdown.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "dismiss-outside",
+      "source_pi": "eternalia.ui.locale-dropdown.pi",
+      "trigger": "展開中外側クリック"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.locale-dropdown",
+  "process_interfaces": [
+    "eternalia.ui.locale-dropdown.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [
+            "状態.言語"
+          ],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.展開"
+            },
+            {
+              "expr": {
+                "ref": "状態.言語"
+              },
+              "target": "出力.言語"
+            }
+          ]
+        }
+      ],
+      "id": "locale.dismiss.outside",
+      "source_artifact": "eternalia.ui.locale-dropdown.tce",
+      "trigger": "展開中外側クリック",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.locale-dropdown",
+    "eternalia.ui.locale-dropdown.pi",
+    "eternalia.ui.locale-dropdown.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.locale-dropdown",
+      "kind": "process",
+      "sha256": "75584f7e2a63de46034be14ba140cc99f6369bd30ce72c668aaeca47e380ec6f"
+    },
+    {
+      "id": "eternalia.ui.locale-dropdown.pi",
+      "kind": "pi",
+      "sha256": "7eb1f0a116bda9a6f7f54a647506b3e5f04f7b46636a3831adadc31d7f36517a"
+    },
+    {
+      "id": "eternalia.ui.locale-dropdown.tce",
+      "kind": "tce",
+      "sha256": "ff077f9ed6841a888c0eac800896b060027d502f3c163042b25c217b0c8cc201"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.locale-dropdown.pi",
+      "artifacts": [
+        "eternalia.ui.locale-dropdown.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.展開",
+        "出力.言語"
+      ],
+      "operations": [
+        "dismiss-outside"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.locale-dropdown",
+      "interfaces": [
+        "eternalia.ui.locale-dropdown.pi"
+      ],
+      "observations": [],
+      "state": [
+        "状態.言語"
+      ],
+      "triggers": [
+        "展開中外側クリック"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.locale-dropdown.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "locale.dismiss.outside"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "7eb1f0a116bda9a6f7f54a647506b3e5f04f7b46636a3831adadc31d7f36517a",
+    "process": "75584f7e2a63de46034be14ba140cc99f6369bd30ce72c668aaeca47e380ec6f",
+    "tce": "ff077f9ed6841a888c0eac800896b060027d502f3c163042b25c217b0c8cc201"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "展開中外側クリック",
+      "origin": "eternalia.ui.locale-dropdown.pi/dismiss-outside"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

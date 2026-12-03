@@ -84,7 +84,7 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
   assert.equal(report.pageCount, 74);
   assert.equal(report.layoutCount, 1);
   assert.equal(report.sourceCount, 76);
-  assert.equal(report.componentCount, 24);
+  assert.equal(report.componentCount, 27);
   for(const path of ['pages/admin/series/create.vue','pages/admin/series/[id]/create/[kind]/[parentId].vue']) {
     const owner=report.owners.find(item=>item.source===path);
     assert.ok(owner, path);
@@ -98,6 +98,7 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
   assert.deepEqual(report.owners.find(item => item.source === 'app.vue')?.frameworkOutlets,
     ['NuxtLayout', 'NuxtPage']);
   assert.deepEqual(report.owners.find(item => item.source === 'layouts/default.vue')?.slotOutlets, ['default']);
+  for (const source of ['pages/index.vue','layouts/default.vue']) assert.ok(report.owners.find(item => item.source === source)?.localComponents.includes('RecentUpdateDates'));
   assert.equal(report.compositionObservationStatus, 'lexical-partial');
   assert.equal(report.normativeClassification, 'not-run');
   assert.equal(report.normativeDependencyRules, 'not-run');

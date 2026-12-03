@@ -174,6 +174,25 @@ test('AC-92/95: chapter links cross parts and volumes, omit unpublished chapters
       const expected=[...(index>0?[paths[index-1]]:[]),paths[index].split('/chapters/')[0],...(index<2?[paths[index+1]]:[])];
       assert.deepEqual(await nav.locator('a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),expected);
       assert.equal(await page.locator('main a[href*="'+hidden+'"]').count(),0);
+      // A-RD08: role positions and widths do not depend on missing neighbours.
+      for(const width of [320,390,768,1280]){
+        await page.setViewportSize({width,height:844});
+        const layout=await nav.evaluate(el=>{
+          const r=el.getBoundingClientRect(),gap=parseFloat(getComputedStyle(el).columnGap);
+          return {width:r.width,gap,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
+            links:[...el.querySelectorAll('a')].map(link=>{const l=link.getBoundingClientRect();return {href:link.getAttribute('href'),x:l.x-r.x,width:l.width,height:l.height};})};
+        });
+        assert.ok(layout.overflow<=2,'chapter overflow at '+width);
+        const col=(layout.width-2*layout.gap)/3;
+        const slots=[index>0?paths[index-1]:null,paths[index].split('/chapters/')[0],index<2?paths[index+1]:null];
+        for(let slot=0;slot<3;slot++){
+          if(!slots[slot]) continue;
+          const link=layout.links.find(l=>l.href===slots[slot]);
+          assert.ok(link && Math.abs(link.x-slot*(col+layout.gap))<=1 && Math.abs(link.width-col)<=1 && link.height>=48 && link.width>=44,
+            'role '+slot+' at '+width+'px: '+JSON.stringify(layout));
+        }
+      }
+      await page.setViewportSize({width:390,height:844});
     }
     await page.goto(base+paths[0]);await check(0);
     for(let i=1;i<3;i++){

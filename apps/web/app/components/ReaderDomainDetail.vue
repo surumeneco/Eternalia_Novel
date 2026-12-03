@@ -86,9 +86,9 @@ const languageHome=computed(()=>{
           <dt>{{ key }}</dt><dd>{{ value }}</dd>
         </template></dl>
         <nav v-if="kind==='chapter'" class="chapter-navigation" :aria-label="t('readerChapterNavigation')">
-          <NuxtLink v-if="prev" :to="publicNodeRoute(tree??[],prev.id)??'#'">{{ t('readerPreviousChapter') }} {{ prev.content.title }}</NuxtLink>
-          <NuxtLink v-if="item.parentId" :to="publicNodeRoute(tree??[],item.parentId)??'#'">{{ t('readerBackToToc') }}</NuxtLink>
-          <NuxtLink v-if="next" :to="publicNodeRoute(tree??[],next.id)??'#'">{{ t('readerNextChapter') }} {{ next.content.title }}</NuxtLink>
+          <NuxtLink v-if="prev" class="chapter-previous" :to="publicNodeRoute(tree??[],prev.id)??'#'">{{ t('readerPreviousChapter') }} {{ prev.content.title }}</NuxtLink>
+          <NuxtLink v-if="item.parentId" class="chapter-contents" :to="publicNodeRoute(tree??[],item.parentId)??'#'">{{ t('readerBackToToc') }}</NuxtLink>
+          <NuxtLink v-if="next" class="chapter-next" :to="publicNodeRoute(tree??[],next.id)??'#'">{{ t('readerNextChapter') }} {{ next.content.title }}</NuxtLink>
         </nav>
         <NuxtLink v-else-if="languageDetails&&languageHome" :to="languageHome">{{ t('readerBackToToc') }}</NuxtLink>
       </article>
@@ -99,5 +99,35 @@ const languageHome=computed(()=>{
 .reader-details { display:grid;grid-template-columns:minmax(5rem,auto) 1fr;gap:.6rem 1rem; }
 .reader-details dt { color:var(--color-text-note); }
 .reader-details dd { margin:0;overflow-wrap:anywhere; }
-.chapter-navigation { border-top:1px solid var(--color-border-base);padding-top:1rem;margin-top:2rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem; }
+/* Keep the three semantic positions even when a boundary link is absent.
+ * Grid columns do not depend on the presence or length of a chapter title. */
+.chapter-navigation {
+  border-top: 1px solid var(--color-border-base);
+  padding-top: 1rem;
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  align-items: stretch;
+}
+.chapter-navigation a {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: .5rem;
+  overflow-wrap: anywhere;
+  background: var(--color-background-soft);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-input);
+  text-decoration: none;
+  grid-row: 1;
+}
+.chapter-navigation a:hover, .chapter-navigation a:focus-visible {
+  background: var(--color-background-input);
+  text-decoration: underline;
+}
+.chapter-previous { grid-column: 1; justify-content: flex-start; }
+.chapter-contents { grid-column: 2; justify-content: center; text-align: center; }
+.chapter-next { grid-column: 3; justify-content: flex-end; text-align: right; }
 </style>

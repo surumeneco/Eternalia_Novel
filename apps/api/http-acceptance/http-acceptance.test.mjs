@@ -248,6 +248,16 @@ test('SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SS
     assert.ok(directives.includes('no-store'), 'no-store required on ' + path + ': ' + control);
     assert.ok(directives.includes('private'), 'private required on ' + path + ': ' + control);
   }
+  for (const path of ['/admin', '/admin/series']) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await fetch(base + path, { method, redirect: 'manual' });
+      assert.ok(response.status < 500, method + ' ' + path);
+      const directives = (response.headers.get('cache-control') ?? '').toLowerCase().split(',').map(value => value.trim());
+      assert.ok(directives.includes('no-store'), method + ' ' + path + ' requires no-store');
+      assert.ok(directives.includes('private'), method + ' ' + path + ' requires private');
+      await response.text();
+    }
+  }
   const hidden = await get('/read/' + fixture.scheduled);
   assert.match(hidden.headers.get('cache-control') ?? '', /no-store/i);
   assert.ok(!hidden.body.includes(fixture.prefix + '-scheduled-secret'),
@@ -766,6 +776,59 @@ test('stale publish and visibility writes return 409 without changing public con
     { expectedRevision: 999999, isPublic: false, publicSince: null });
   assert.equal(futureVisibility.status, 409, 'future revision cannot hide public content');
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body, '改訂後本文');
+});
+
+// R-08 / A-BE05: actual proxy, API and PostgreSQL save/read boundaries.
+test('maximum legal chapter JSON survives proxy and direct API; oversized chapter rejects atomically', { timeout: 60000 }, async () => {
+  const { observeMaxChapter } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
+  for (const [rootName, character] of [['web', '文'], ['api', '\u0001']]) {
+    const { output, f, id, content, after } = await observeMaxChapter(rootName, character);
+    assert.deepEqual(output, { '出力.保存保持': true, '出力.公開稿維持': true });
+    const invalid = { ...content, body: content.body + '文', pages: [...content.pages.slice(0, -1), content.pages.at(-1) + '文'] };
+    const r = await f.request(f[rootName], 'PATCH', `/api/admin/nodes/${id}`, { expectedRevision: 2, content: invalid });
+    assert.equal(r.status, 400, 'semantic chapter length remains limited');
+    assert.deepEqual(await f.read(id), after);
+  }
+});
+
+// A-BE04/05: large typed values survive the real HTTP/storage boundary as well.
+test('maximum structured details survive proxy save and reload; transport ceiling remains bounded', { timeout: 60000 }, async () => {
+  const { httpFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
+  const { capacityFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.structured-capacity/CAT/Generated/capacity-driver.mjs');
+  const f = await httpFixture();
+  const series = await f.create(f.web, 'series', null, { title: 'Capacity test world', body: '', details: {} });
+  const details = Object.fromEntries(['characters','wordClasses'].map(key => [key, capacityFixture(key).raw]));
+  const languageContent = { title: 'Capacity language', body: '', details };
+  const language = await f.create(f.web, 'language', series, languageContent);
+  assert.deepEqual((await f.read(language)).draft.details, details);
+  const source = await f.create(f.web, 'word', language, { title: 'source', body: '', details: {} });
+  const pos = JSON.parse(details.wordClasses)[0].id;
+  const meanings = capacityFixture('meanings').entries.map(m => ({ ...m, partOfSpeechId: pos,
+    etymologies: m.etymologies.map(e => ({ ...e, languageId: language, wordId: source })) }));
+  const cases = [
+    [language, languageContent],
+    [await f.create(f.web, 'word', language, { title: 'target', body: '', details: {} }),
+      { title: 'target', body: '', details: { meanings: JSON.stringify(meanings) } }],
+    [await f.create(f.web, 'category', series, { title: 'category', body: '', details: {} }),
+      { title: 'category', body: '', details: { presets: capacityFixture('presets').raw } }],
+  ];
+  for (const [id, content] of cases) {
+    const before = await f.read(id);
+    assert.ok(Buffer.byteLength(JSON.stringify(content)) > 512 * 1024);
+    const result = await f.request(f.web, 'PATCH', `/api/admin/nodes/${id}`, { expectedRevision: before.revision, content });
+    assert.equal(result.status, 200, `structured save: ${result.status}`);
+    const after = await f.read(id);
+    assert.deepEqual(after.draft.details, content.details);
+    assert.deepEqual(after.published, before.published);
+    assert.equal(after.revision, before.revision + 1);
+  }
+  const before = await f.read(language);
+  const tooLarge = await f.request(f.api, 'PATCH', `/api/admin/nodes/${language}`, {
+    expectedRevision: before.revision, content: { ...languageContent, body: 'x'.repeat(8 * 1024 * 1024) },
+  });
+  assert.equal(tooLarge.status, 413);
+  assert.equal(tooLarge.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await f.read(language), before);
 });
 
 test('synthetic author completes four-domain HTTP publication and privacy cycle', async () => {

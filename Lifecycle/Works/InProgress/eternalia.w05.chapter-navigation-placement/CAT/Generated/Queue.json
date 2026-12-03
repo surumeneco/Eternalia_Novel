@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.chapter.placement",
+      "model_ref": "chapter.placement",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.chapter.placement"
+    }
+  ],
+  "model_sha256": "6a22601d9ca42b496989b72e1f51c84c032221f341f6a6737a3ba8b5c7888b9f",
+  "process": "eternalia.ui.chapter-navigation-placement",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "5fff45f681931569961b21f64ae26388adcd01e8e2d36a68c8b4ac30e544aeb1"
+}

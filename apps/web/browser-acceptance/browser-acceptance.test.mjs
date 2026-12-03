@@ -61,11 +61,11 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       'story page must not require horizontal scrolling on mobile: ' + JSON.stringify(overflow));
 
     await readerPage.goto(base + '/read/' + fixture.chapter);
-    await readerPage.getByRole('button', { name: '次のページ' }).waitFor();
+    await readerPage.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '次のページ' }).waitFor();
     assert.ok((await readerPage.locator('.rich-body').innerText())
       .includes(fixture.prefix + '-published-body'));
-    await readerPage.getByRole('button', { name: '次のページ' }).click();
-    assert.equal((await readerPage.locator('.reading-pages span').innerText()).trim(), '2 / 2');
+    await readerPage.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '次のページ' }).click();
+    assert.equal((await readerPage.locator('.reading-pages[data-position="top"] .reading-page-position').innerText()).trim(), '2 / 2');
     assert.ok(!(await readerPage.locator('body').innerText())
       .includes(fixture.prefix + '-unpublished-draft-body'));
 
@@ -1115,8 +1115,8 @@ test('reader renders semantic ruby and keyboard-operable page boundaries', { tim
     await page.locator('ruby rt', { hasText: 'かんじ' }).waitFor();
     assert.ok((await body.innerText()).includes('一頁'));
     assert.ok(!(await body.innerText()).includes('二頁'));
-    const previous = page.getByRole('button', { name: '前のページ' });
-    const next = page.getByRole('button', { name: '次のページ' });
+    const previous = page.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '前のページ' });
+    const next = page.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '次のページ' });
     assert.equal(await previous.isDisabled(), true);
     await next.focus();
     await next.press('Enter');

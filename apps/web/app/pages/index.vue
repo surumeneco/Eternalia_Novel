@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { ReaderNode } from '~/types/reader';
-import { formatJstDisplay } from '~/utils/jst-publication-time';
-const { t, language } = useUiLocale();
+import type { ReaderNode, RecentReaderNode } from '~/types/reader';
+const { t } = useUiLocale();
 const { data: series, pending, error, refresh, clear: clearSeries } = await useFetch<ReaderNode[]>('/api/public/series');
 const { data: recent, pending: recentPending, error: recentError, refresh: refreshRecent, clear: clearRecent } =
-  await useFetch<ReaderNode[]>('/api/public/recent');
+  await useFetch<RecentReaderNode[]>('/api/public/recent');
 const { revalidating } = usePublicReaderRevalidation([
   { clear: clearSeries, refresh },
   { clear: clearRecent, refresh: refreshRecent },
@@ -16,9 +15,6 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
   chapter: t('chapter'), tip: t('tip'), tipSection: t('tipSection'), word: t('word'),
   grammar: t('grammar'), event: t('event'),
 }));
-// Reader sections are meaningful only after a series has been selected.
-// Do not repeat the four series-owned domains as global content categories.
-const seriesById = computed(() => new Map((series.value ?? []).map(item => [item.id, item])));
 </script>
 
 <template>
@@ -35,9 +31,9 @@ const seriesById = computed(() => new Map((series.value ?? []).map(item => [item
         <p class="error-text">{{ t('seriesLoadError') }}</p>
         <button class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button>
       </div>
-      <ul v-else-if="series?.length" class="reader-list">
-        <li v-for="item in series" :key="item.id">
-          <NuxtLink :to="'/series/' + item.id">{{ item.content.title }}</NuxtLink>
+      <ul v-else-if="series?.length" class="reader-list card-grid row row-cols-1 row-cols-md-2">
+        <li v-for="item in series" :key="item.id" class="col">
+          <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="item.content.body.slice(0,150)" />
         </li>
       </ul>
       <p v-else>{{ t('seriesEmpty') }}</p>
@@ -53,10 +49,9 @@ const seriesById = computed(() => new Map((series.value ?? []).map(item => [item
         <li v-for="item in recent" :key="item.id">
           <NuxtLink :to="contentLink(item)">{{ item.content.title }}</NuxtLink>
           <span class="note">
-            · <NuxtLink v-if="item.seriesId && seriesById.has(item.seriesId)"
-              :to="'/series/' + item.seriesId">{{ seriesById.get(item.seriesId)?.content.title }}</NuxtLink>
+            · <NuxtLink class="recent-series-link" :to="'/series/' + item.seriesId">{{ item.seriesTitle }}</NuxtLink>
             · {{ kindNames[item.kind] ?? item.kind }}
-            · <time :datetime="new Date(item.publishedAt).toISOString()">{{ formatJstDisplay(item.publishedAt, language) }}</time>
+            <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt" />
           </span>
         </li>
       </ol>

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.append.gap",
+      "input": {
+        "入力.既存最大": 1
+      },
+      "state": {},
+      "trigger": "欠番末尾追加"
+    }
+  ],
+  "process": "eternalia.node.append-order",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -22,14 +22,13 @@ const areas=computed(()=>[
         <button class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button></div>
       <template v-else><h1>{{ series.content.title }}</h1><AuthorEditLink :item-id="series.id" item-kind="series" :series-id="id" />
         <RichContent v-if="series.content.body" :source="series.content.body" />
-        <nav class="series-areas" :aria-label="t('readerSeriesAreas')">
-          <NuxtLink v-for="area in areas" :key="area.to" :to="area.to">{{ area.label }}</NuxtLink>
+        <nav class="series-areas card-grid row row-cols-1 row-cols-md-2" :aria-label="t('readerSeriesAreas')">
+          <div v-for="area in areas" :key="area.to" class="col"><CardLink :to="area.to" :title="area.label" /></div>
         </nav>
       </template>
     </ReaderPanel>
   </div>
 </template>
 <style scoped>
-.series-areas { display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:1rem;margin-top:1rem; }
-.series-areas a {padding:1rem;background:var(--color-background-soft);border:1px solid var(--color-border-base); }
+.series-areas { margin-top:1rem; }
 </style>

@@ -21,6 +21,52 @@ const section = ref('series');
 const statusFilter = ref('all');
 const search = ref('');
 const scheduled = reactive<Record<string, string>>({});
+const scheduleBaseline = reactive<Record<string, {value:string; revision:number; title:string}>>({});
+const scheduleAcknowledged = reactive<Record<string, {revision:number; submitted?:string}>>({});
+const wording = (ja:string, en:string) => language.value === 'en' ? en : ja;
+function savedSchedule(node: AuthorNode) {
+  return node.publicSince === null ? '' : (formatJstLocalDateTime(node.publicSince) ?? '');
+}
+function scheduleDirty(id:string) {
+  return !!scheduleBaseline[id] && scheduled[id] !== scheduleBaseline[id]!.value;
+}
+function scheduleConflict(node:AuthorNode) {
+  return scheduleDirty(node.id) && scheduleBaseline[node.id]!.revision !== node.revision;
+}
+function acknowledge(node:AuthorNode, submitted?:string) {
+  if (scheduleBaseline[node.id]?.revision === node.revision) {
+    scheduleAcknowledged[node.id] = {revision:node.revision + 1, submitted};
+  }
+}
+function reconcileSchedule(incoming:AuthorNode[]) {
+  const ids = new Set(incoming.map(node => node.id));
+  for (const node of incoming) {
+    const id = node.id, value = savedSchedule(node);
+    const ack = scheduleAcknowledged[id];
+    if (!scheduleDirty(id) || ack?.revision === node.revision) {
+      if (!scheduleDirty(id) || (ack?.submitted !== undefined && scheduled[id] === ack.submitted)) scheduled[id] = value;
+      scheduleBaseline[id] = {value, revision:node.revision, title:node.draft.title};
+    }
+    if (ack && node.revision >= ack.revision) delete scheduleAcknowledged[id];
+  }
+  for (const id of Object.keys(scheduleBaseline)) {
+    if (ids.has(id)) continue;
+    delete scheduleAcknowledged[id];
+    if (!scheduleDirty(id)) { delete scheduled[id]; delete scheduleBaseline[id]; }
+  }
+}
+const missingSchedules = computed(() => Object.entries(scheduleBaseline).filter(([id]) => !nodes.value.some(node => node.id === id) && scheduleDirty(id)));
+async function discardSchedule(id:string) {
+  if (busyId.value || loading.value || !await showConfirmation(wording('この行の未保存日時を破棄しますか？','Discard unsaved date in this row?'))) return;
+  if (busyId.value || loading.value) return;
+  const node = nodes.value.find(item => item.id === id);
+  delete scheduleAcknowledged[id];
+  if (node) {
+    const value = savedSchedule(node);
+    scheduled[id] = value;
+    scheduleBaseline[id] = {value, revision:node.revision, title:node.draft.title};
+  } else { delete scheduled[id]; delete scheduleBaseline[id]; }
+}
 const batchSelection=ref<string[]>([]);
 
 const types = computed<Record<ReaderKind, string>>(() => ({
@@ -138,10 +184,9 @@ async function load(): Promise<boolean> {
   loading.value = true;
   errorText.value = '';
   try {
-    nodes.value = await $fetch<AuthorNode[]>('/api/admin/nodes');
-    for (const node of nodes.value) {
-      scheduled[node.id] = node.publicSince === null ? '' : (formatJstLocalDateTime(node.publicSince) ?? '');
-    }
+    const incoming = await $fetch<AuthorNode[]>('/api/admin/nodes');
+    reconcileSchedule(incoming);
+    nodes.value = incoming;
     if (!seriesList.value.some(node => node.id === selectedSeriesId.value)) {
       selectedSeriesId.value = '';
     }
@@ -183,6 +228,7 @@ async function updateBatch(kind:'publish'|'show'|'hide') {
       const body=kind==='publish'?{expectedRevision:node.revision}:{expectedRevision:node.revision,
         isPublic:kind==='show',publicSince:node.publicSince};
       await $fetch('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+endpoint,{method:'POST',body});
+      if (kind !== 'publish') acknowledge(node);
       completed++;
     }catch{errors.push(node.draft.title);}
   }
@@ -196,7 +242,7 @@ async function updateBatch(kind:'publish'|'show'|'hide') {
   busyId.value=null;
 }
 async function saveSchedule(node: AuthorNode) {
-  if (busyId.value || !node.published) return;
+  if (busyId.value || loading.value || !node.published || scheduleConflict(node)) return;
   const input = scheduled[node.id];
   // Empty means clear the future schedule. The domain visibility contract
   // normalizes null to the current time for an already-published public item.
@@ -211,8 +257,9 @@ async function saveSchedule(node: AuthorNode) {
   try {
     await $fetch('/api/admin/nodes/' + encodeURIComponent(node.id) + '/visibility', {
       method: 'POST',
-      body: { expectedRevision: node.revision, isPublic: node.isPublic, publicSince: time },
+      body: { expectedRevision: scheduleBaseline[node.id]?.revision ?? node.revision, isPublic: node.isPublic, publicSince: time },
     });
+    acknowledge(node, input);
     // A successful POST is not a verified final state if the readback fails.
     if (await load()) successText.value = t('pubDateSaved');
   } catch {
@@ -243,6 +290,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
         body: { expectedRevision: node.revision, isPublic: nextVisibility, publicSince: node.publicSince },
       });
     }
+    if (kind === 'visibility') acknowledge(node);
     if (await load()) successText.value = t('pubUpdated');
   } catch (error: unknown) {
     errorText.value = localizeApiError(error, language.value, t, t('pubUpdateFailed'));
@@ -311,6 +359,10 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
         </div>
         <p v-if="successText" role="status">{{ successText }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
+        <div v-for="[id, saved] in missingSchedules" :key="id" role="alert">
+          {{ wording('削除された行の未保存日時：','Unsaved date for deleted row: ') }}{{ saved.title }} — {{ scheduled[id] }}
+          <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
+        </div>
         <p v-if="loading" role="status">{{ t('pubLoading') }}</p>
         <p v-else-if="!selectedSeriesId" class="note">{{ t('searchChooseSeries') }}</p>
         <p v-else-if="!filtered.length">{{ t('pubEmpty') }}</p>
@@ -337,9 +389,12 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
                 <label class="schedule-field">{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
                   <input v-model="scheduled[node.id]" type="datetime-local" :disabled="!!busyId || !node.published" />
                 </label>
-                <button type="button" class="inline-action" :disabled="!!busyId || !node.published" @click="saveSchedule(node)">
+                <button type="button" class="inline-action" :disabled="loading || !!busyId || !node.published || scheduleConflict(node)" @click="saveSchedule(node)">
                   {{ t('pubSaveDate') }}
                 </button>
+                <span v-if="scheduleConflict(node)" role="alert">{{ wording('保存版が変更されました。未保存日時を保持しています。','Saved version changed. Unsaved date retained.') }}</span>
+                <span v-else-if="scheduleDirty(node.id)">{{ wording('未保存','Unsaved') }}</span>
+                <button v-if="scheduleDirty(node.id)" type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(node.id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
                 <NuxtLink :to="editorPath(node)">{{ t('pubEdit') }}</NuxtLink>
               </div>
             </div>

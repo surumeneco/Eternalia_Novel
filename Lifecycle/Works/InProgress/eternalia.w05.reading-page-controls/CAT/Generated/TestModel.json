@@ -1,0 +1,451 @@
+{
+  "coverage_checks": {
+    "本文ページ往復": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:10:出力.前移動下側": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:11:出力.前移動本文": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:1:出力.初期上側": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:2:出力.初期下側": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:3:出力.上側総数": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:4:出力.下側総数": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:5:出力.次移動上側": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:6:出力.次移動下側": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:7:出力.次移動本文": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:8:出力.上側復帰可視": {
+      "result": "proved"
+    },
+    "eternalia.ui.reading-page-controls.tce#reading.page.roundtrip:1:9:出力.前移動上側": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 1000,
+        "min": 2,
+        "type": "integer"
+      },
+      "id": "入力.総ページ数",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 1,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.初期上側",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 1,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.初期下側",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 2,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.上側総数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 2,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.下側総数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 1,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.次移動上側",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 1,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.次移動下側",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 1,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.次移動本文",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.上側復帰可視",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 1,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.前移動上側",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 1,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.前移動下側",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "of": {
+          "max": 1000,
+          "min": 1,
+          "type": "integer"
+        },
+        "type": "nullable"
+      },
+      "id": "出力.前移動本文",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reading-page-controls.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.reading-page-controls.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.reading-page-controls.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.reading-page-controls.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "page-roundtrip",
+      "source_pi": "eternalia.ui.reading-page-controls.pi",
+      "trigger": "本文ページ往復"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.reading-page-controls",
+  "process_interfaces": [
+    "eternalia.ui.reading-page-controls.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.初期上側"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.初期下側"
+            },
+            {
+              "expr": {
+                "ref": "入力.総ページ数"
+              },
+              "target": "出力.上側総数"
+            },
+            {
+              "expr": {
+                "ref": "入力.総ページ数"
+              },
+              "target": "出力.下側総数"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.次移動上側"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.次移動下側"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.次移動本文"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.上側復帰可視"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.前移動上側"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.前移動下側"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.前移動本文"
+            }
+          ]
+        }
+      ],
+      "id": "reading.page.roundtrip",
+      "source_artifact": "eternalia.ui.reading-page-controls.tce",
+      "trigger": "本文ページ往復",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.reading-page-controls",
+    "eternalia.ui.reading-page-controls.pi",
+    "eternalia.ui.reading-page-controls.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.reading-page-controls",
+      "kind": "process",
+      "sha256": "db0b9a18d2071872527c93421aed12573cdad8113af694558948e9e1f9ab4ad2"
+    },
+    {
+      "id": "eternalia.ui.reading-page-controls.pi",
+      "kind": "pi",
+      "sha256": "d3e1c073e115c0a04a7c68c4dd5cae9b6efbe738ff7938aaa28ea7fcb4dd5097"
+    },
+    {
+      "id": "eternalia.ui.reading-page-controls.tce",
+      "kind": "tce",
+      "sha256": "7bed259e72d2e89cb1883dc222767941175fc8bc0eac274a14d035ee247d550d"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.reading-page-controls.pi",
+      "artifacts": [
+        "eternalia.ui.reading-page-controls.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.総ページ数",
+        "出力.初期上側",
+        "出力.初期下側",
+        "出力.上側総数",
+        "出力.下側総数",
+        "出力.次移動上側",
+        "出力.次移動下側",
+        "出力.次移動本文",
+        "出力.上側復帰可視",
+        "出力.前移動上側",
+        "出力.前移動下側",
+        "出力.前移動本文"
+      ],
+      "operations": [
+        "page-roundtrip"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.reading-page-controls",
+      "interfaces": [
+        "eternalia.ui.reading-page-controls.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "本文ページ往復"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.reading-page-controls.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "reading.page.roundtrip"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "d3e1c073e115c0a04a7c68c4dd5cae9b6efbe738ff7938aaa28ea7fcb4dd5097",
+    "process": "db0b9a18d2071872527c93421aed12573cdad8113af694558948e9e1f9ab4ad2",
+    "tce": "7bed259e72d2e89cb1883dc222767941175fc8bc0eac274a14d035ee247d550d"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "本文ページ往復",
+      "origin": "eternalia.ui.reading-page-controls.pi/page-roundtrip"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

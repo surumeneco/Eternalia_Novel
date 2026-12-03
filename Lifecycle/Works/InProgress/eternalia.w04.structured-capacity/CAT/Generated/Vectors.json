@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "id": "case.capacity.characters",
+      "input": {
+        "入力.種類": "characters"
+      },
+      "state": {},
+      "trigger": "最大入力登録"
+    },
+    {
+      "id": "case.capacity.wordclasses",
+      "input": {
+        "入力.種類": "wordClasses"
+      },
+      "state": {},
+      "trigger": "最大入力登録"
+    },
+    {
+      "id": "case.capacity.meanings",
+      "input": {
+        "入力.種類": "meanings"
+      },
+      "state": {},
+      "trigger": "最大入力登録"
+    },
+    {
+      "id": "case.capacity.presets",
+      "input": {
+        "入力.種類": "presets"
+      },
+      "state": {},
+      "trigger": "最大入力登録"
+    }
+  ],
+  "process": "eternalia.content.structured-capacity",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
