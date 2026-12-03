@@ -295,6 +295,7 @@ test('AC-94: bulk visibility is scoped to one series and reports conflicts and u
     });
     assert.equal(external.status(), 200, await external.text());
     await page.getByRole('button', { name: '選択項目を非公開', exact: true }).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
     await page.getByText('変更完了件数 1', { exact: true }).waitFor();
     await page.locator('main [role="alert"]').filter({ hasText: prefix + '-second' }).waitFor();
     assert.equal(await publicStatus(first), 404);
@@ -302,6 +303,9 @@ test('AC-94: bulk visibility is scoped to one series and reports conflicts and u
     assert.equal(await publicStatus(foreign), 200);
     assert.equal((await nodes()).find(node => node.id === second).draft.title, prefix + '-second-revised');
 
+    assert.equal(await check(first).isChecked(),false);
+    assert.equal(await check(second).isChecked(),true,'failed selection must remain');
+    await check(second).uncheck();
     // The next operation itself succeeds, but its management readback fails.
     // Do not display a verified success count for stale management data.
     await check(first).check();
@@ -311,9 +315,11 @@ test('AC-94: bulk visibility is scoped to one series and reports conflicts and u
       } else await route.continue();
     });
     await page.getByRole('button', { name: '選択項目を公開', exact: true }).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
     await page.getByText('公開管理データを取得できません。', { exact: true }).waitFor();
     assert.equal(await page.getByText('変更完了件数 1', { exact: true }).count(), 0);
     assert.equal(await publicStatus(first), 200, 'write did succeed despite failed readback');
+    assert.equal(await check(first).isChecked(),true,'unverified selection must remain');
     assert.equal(await publicStatus(foreign), 200);
     await reader.close();
     await context.close();

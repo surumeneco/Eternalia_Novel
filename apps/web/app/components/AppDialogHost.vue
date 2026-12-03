@@ -16,6 +16,9 @@ onBeforeUnmount(() => { if (current.value) resolve(false); });
 <template>
   <dialog ref="dialog" class="eternalia-dialog" aria-labelledby="dialog-message" @cancel="cancel" @close="resolve(false)">
     <p id="dialog-message">{{ current?.message }}</p>
+    <ul v-if="current?.details?.length" class="dialog-targets" tabindex="0">
+      <li v-for="(detail,index) in current.details" :key="index">{{ detail }}</li>
+    </ul>
     <div class="dialog-actions">
       <button type="button" class="inline-action" @click="resolve(false)">{{ t('dialogCancel') }}</button>
       <button type="button" class="inline-action action-primary dialog-confirm" @click="resolve(true)">{{ t('dialogAccept') }}</button>
@@ -26,5 +29,7 @@ onBeforeUnmount(() => { if (current.value) resolve(false); });
 .eternalia-dialog { width:min(32rem,calc(100vw - 2rem)); padding:1.5rem; border:1px solid var(--color-border-base);
   border-radius:var(--radius-panel); background:var(--color-background-base); color:var(--color-text-base); box-shadow:0 20px 60px #0009; }
 .eternalia-dialog::backdrop { background:#0009; }
+.dialog-targets { max-height: min(45vh, 18rem); overflow:auto; padding: .75rem 1.75rem; border:1px solid var(--color-border-base); overflow-wrap:anywhere; }
+.dialog-targets li + li { margin-top:.5rem; }
 .dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.8rem; margin-top:1.5rem; }
 </style>

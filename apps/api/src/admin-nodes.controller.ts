@@ -4,7 +4,7 @@
  */
 import {
   BadRequestException, Body, ConflictException, Controller, Get, HttpCode,
-  NotFoundException, Param, Patch, Post, UseGuards,
+  NotFoundException, Param, Patch, Post, Res, UseGuards,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
@@ -42,8 +42,13 @@ export class AdminNodesController {
   constructor(private readonly storage: LibraryStorageService) {}
 
   @Get('nodes')
-  async list() {
-    return managedList(await this.storage.read());
+  async list(@Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    const result = managedList(await this.storage.read());
+    // Sample the server clock at the end of the same protected read. Preserve
+    // the existing array response contract for all author clients.
+    response.setHeader('X-Eternalia-Server-Time', String(Date.now()));
+    response.setHeader('Cache-Control', 'no-store');
+    return result;
   }
 
   @Post('nodes')

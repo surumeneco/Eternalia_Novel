@@ -205,7 +205,7 @@ test('AC-94: canonical publication batch updates across story, dictionary and ti
     const check=id=>page.locator('.publication-row input[type="checkbox"][value="'+id+'"]');
     const batch=async(kind,count)=>{
       await page.getByRole('button',{name:kind,exact:true}).click();
-      if(kind==='選択項目の公開版更新')await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
+      await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
       await page.getByText('変更完了件数 '+count,{exact:true}).waitFor();
     };
     for(const [section,first,second] of [['stories',chapter1,chapter2],['dictionaries',word,grammar],['timeline',event1,event2]]){

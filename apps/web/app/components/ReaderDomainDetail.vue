@@ -40,6 +40,14 @@ const crumbs=computed(()=>{
 const detailChildren=computed(()=>valid.value?(tree.value??[]).filter(n=>n.parentId===props.nodeId&&
   ((props.kind==='tip'&&n.kind==='tipSection')||(props.kind==='language'&&n.kind==='grammar')))
   .sort((a,b)=>a.order-b.order||a.content.title.localeCompare(b.content.title,'ja')||a.id.localeCompare(b.id)):[]);
+function sectionAnchor(id:string){ return 'setting-section-'+id; }
+function revealSection(id:string){
+  const element=document.getElementById(sectionAnchor(id));
+  if(element instanceof HTMLDetailsElement){
+    element.open=true;
+    element.querySelector('summary')?.focus({preventScroll:true});
+  }
+}
 const displayDetails=computed(()=>Object.fromEntries(Object.entries(item.value?.content.details??{}).filter(([key])=>
   !(item.value?.kind==='tip'&&['tags','relatedTips'].includes(key))&&
   !(item.value?.kind==='word'&&key==='meanings')&&
@@ -71,10 +79,17 @@ const languageHome=computed(()=>{
         <LanguageStructureReader v-if="kind==='language'" :characters="item.content.details.characters" :word-classes="item.content.details.wordClasses" />
         <section v-if="kind==='tip'&&detailChildren.length">
           <h2>{{ t('readerKindTipSection') }}</h2>
-          <section v-for="child in detailChildren" :key="child.id">
-            <h3><NuxtLink :to="publicNodeRoute(tree??[],child.id)??'#'">{{ child.content.title }}</NuxtLink></h3>
+          <nav class="setting-section-toc" :aria-label="t('readerToc')">
+            <h3>{{ t('readerToc') }}</h3>
+            <ol><li v-for="child in detailChildren" :key="child.id">
+              <a :href="'#'+sectionAnchor(child.id)" @click="revealSection(child.id)">{{ child.content.title }}</a>
+            </li></ol>
+          </nav>
+          <details v-for="child in detailChildren" :key="child.id" :id="sectionAnchor(child.id)" class="setting-section" open>
+            <summary>{{ child.content.title }}</summary>
             <RichContent :source="child.content.body" />
-          </section>
+            <NuxtLink :to="publicNodeRoute(tree??[],child.id)??'#'">{{ t('readerDetails') }}：{{ child.content.title }}</NuxtLink>
+          </details>
         </section>
         <section v-if="kind==='language'&&detailChildren.length">
           <h2>{{ t('readerKindGrammar') }}</h2>
@@ -96,6 +111,13 @@ const languageHome=computed(()=>{
   </div>
 </template>
 <style scoped>
+.setting-section-toc { margin:1rem 0; padding:1rem; border:1px solid var(--color-border-base); border-radius:var(--radius-panel); }
+.setting-section-toc a { overflow-wrap:anywhere; }
+.setting-section { margin:1rem 0; padding:0 1rem 1rem; border:1px solid var(--color-border-base); border-radius:var(--radius-panel); scroll-margin-top:5rem; }
+.setting-section:not([open]) { padding-bottom:0; }
+.setting-section summary { padding:1rem 0; cursor:pointer; font-weight:600; font-size:1.1rem; overflow-wrap:anywhere; }
+.setting-section summary:focus-visible { outline:2px solid var(--color-border-base); outline-offset:2px; }
+
 .reader-details { display:grid;grid-template-columns:minmax(5rem,auto) 1fr;gap:.6rem 1rem; }
 .reader-details dt { color:var(--color-text-note); }
 .reader-details dd { margin:0;overflow-wrap:anywhere; }

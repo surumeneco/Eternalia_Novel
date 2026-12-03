@@ -95,6 +95,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     await page.getByText('新規作成の対象または種類が正しくありません。').waitFor();
     assert.equal(await page.locator('form.create-form').count(),0,'foreign series parent refused');
     await page.goto(base+'/admin/series/'+fixture.seriesA+'/dictionaries/words');
+    await page.locator('[data-parent-filter="language"]').selectOption(fixture.language);
     const wordLink=page.locator('.grid-create a[href="/admin/series/'+fixture.seriesA+'/create/word/'+fixture.language+'"]');
     await wordLink.click();
     const createForm=page.locator('form.create-form');

@@ -18,6 +18,31 @@ const loading = ref(false);
 const busyId = ref<string | null>(null);
 const errorText = ref('');
 const successText = ref('');
+// Never use the user's wall clock for a server-defined publication deadline.
+// Each successful load anchors the server time to the local monotonic clock.
+const authorityNow = ref(0);
+let serverEpoch = 0;
+let anchor = 0;
+let clockTimer: ReturnType<typeof setTimeout> | undefined;
+let disposed = false;
+function stopClock() { if (clockTimer !== undefined) clearTimeout(clockTimer); clockTimer = undefined; }
+function tickClock() {
+  stopClock();
+  if (disposed || !serverEpoch) return;
+  authorityNow.value = Math.floor(serverEpoch + Math.max(0, performance.now() - anchor));
+  let next = Infinity;
+  for (const node of nodes.value) {
+    if (node.publicSince !== null && node.publicSince > authorityNow.value) next = Math.min(next, node.publicSince);
+  }
+  if (Number.isFinite(next)) clockTimer = setTimeout(tickClock, Math.max(1, Math.min(next - authorityNow.value, 2147483647)));
+}
+function resumeClock() { if (!document.hidden) tickClock(); }
+onBeforeUnmount(() => {
+  disposed = true;
+  stopClock();
+  window.removeEventListener('focus', tickClock);
+  document.removeEventListener('visibilitychange', resumeClock);
+});
 const selectedSeriesId = ref<string>('');
 const section = ref(canonicalSeriesId.value ? 'all' : 'series');
 const loadedOnce = ref(false);
@@ -71,6 +96,11 @@ async function discardSchedule(id:string) {
   } else { delete scheduled[id]; delete scheduleBaseline[id]; }
 }
 const batchSelection=ref<string[]>([]);
+const batchResults=reactive<Record<string,'success'|'failed'|'unknown'>>({});
+const selectionTitles=reactive<Record<string,string>>({});
+watch(batchSelection,ids=>{
+  for(const id of ids){const node=nodes.value.find(n=>n.id===id);if(node)selectionTitles[id]=node.draft.title;}
+});
 
 const types = computed<Record<ReaderKind, string>>(() => ({
   series: t('studioKindSeries'), volume: t('studioKindVolume'), part: t('studioKindPart'), chapter: t('chapter'),
@@ -137,17 +167,17 @@ function published(node: AuthorNode): boolean {
   // Keep author filters aligned with the domain gate used by public APIs.
   return canReadPublished(
     path.map(item => ({ isPublic: item.isPublic, publicSinceEpochMs: item.publicSince })),
-    path.every(item => item.published !== null), Date.now(),
+    path.every(item => item.published !== null), authorityNow.value,
   );
 }
 function status(node: AuthorNode): string {
   if (!node.published) return t('pubNoSnapshot');
   if (!node.isPublic) return t('pubSelfPrivate');
   if (node.publicSince === null) return t('pubDateUnset');
-  if (node.publicSince > Date.now()) return t('pubPending');
   const blocked = ancestry(node, true).slice(0, -1).find(item =>
-    !item.published || !item.isPublic || item.publicSince === null || item.publicSince > Date.now());
-  return blocked ? t('pubAncestorPrivate') : t('pubVisible');
+    !item.published || !item.isPublic || item.publicSince === null || item.publicSince > authorityNow.value);
+  if (blocked) return t('pubAncestorPrivate') + '：' + types.value[blocked.kind] + ' ' + (blocked.published?.value.title ?? blocked.draft.title);
+  return node.publicSince > authorityNow.value ? t('pubPending') : t('pubVisible');
 }
 const filtered = computed(() => nodes.value.filter(node => {
   // Public management is per-series. Never interleave unrelated worlds.
@@ -201,9 +231,16 @@ async function load(): Promise<boolean> {
   loading.value = true;
   errorText.value = '';
   try {
-    const incoming = await $fetch<AuthorNode[]>('/api/admin/nodes');
+    const response = await $fetch.raw<AuthorNode[]>('/api/admin/nodes');
+    const incoming = response._data;
+    const sampled = Number(response.headers.get('X-Eternalia-Server-Time'));
+    if (!Array.isArray(incoming) || !Number.isSafeInteger(sampled) || sampled <= 0) throw new Error('Missing server time');
+    if (disposed) return false;
     reconcileSchedule(incoming);
     nodes.value = incoming;
+    serverEpoch = sampled;
+    anchor = performance.now();
+    tickClock();
     if (canonicalSeriesId.value) {
       selectedSeriesId.value = canonicalSeries.value?.id ?? '';
     } else if (!seriesList.value.some(node => node.id === selectedSeriesId.value)) {
@@ -219,6 +256,8 @@ async function load(): Promise<boolean> {
   }
 }
 onMounted(async () => {
+  window.addEventListener('focus', tickClock);
+  document.addEventListener('visibilitychange', resumeClock);
   await refreshAuth();
   if (!auth.value?.authenticated || !await load()) return;
   const requestedSeries = canonicalSeriesId.value ?? (typeof route.query.series === 'string' ? route.query.series : '');
@@ -233,33 +272,68 @@ onMounted(async () => {
     section.value = sectionForKind(requestedTarget.kind);
   }
 });
+const visibleSelected=computed(()=>filtered.value.filter(n=>batchSelection.value.includes(n.id)));
+const hiddenSelected=computed(()=>batchSelection.value.filter(id=>!filtered.value.some(n=>n.id===id)));
+const allVisibleSelected=computed(()=>filtered.value.length>0&&visibleSelected.value.length===filtered.value.length);
+const batchDisabled=computed(()=>!!busyId.value||loading.value||!batchSelection.value.length||hiddenSelected.value.length>0||batchSelection.value.some(id=>batchResults[id]==='unknown'));
+function toggleVisible() {
+  const visible=new Set(filtered.value.map(n=>n.id));
+  batchSelection.value=allVisibleSelected.value?batchSelection.value.filter(id=>!visible.has(id)):[...new Set([...batchSelection.value,...visible])];
+}
+function releaseHidden(){batchSelection.value=batchSelection.value.filter(id=>!hiddenSelected.value.includes(id));}
+function resultLabel(state:'success'|'failed'|'unknown') {
+  return state==='success'?wording('変更完了','Updated'):state==='failed'?wording('変更失敗','Failed'):wording('結果未確認（再読込して確認してください）','Unverified result (reload and check)');
+}
+function targetDescription(node:AuthorNode) {
+  return [pathTitle(node),types.value[node.kind]+' '+node.draft.title].filter(Boolean).join(' / ')+' — '+
+    t('pubDateLabel')+(node.publicSince===null?t('pubUnset'):formatJstDisplay(node.publicSince,language.value));
+}
 async function updateBatch(kind:'publish'|'show'|'hide') {
-  if(busyId.value||!auth.value?.authenticated)return;
-  const chosen=filtered.value.filter(n=>batchSelection.value.includes(n.id));
+  if(batchDisabled.value||!auth.value?.authenticated)return;
+  // Capture the exact visible selection before confirmation. Changes to a
+  // filter or an external revision can never silently add/remove a target.
+  const chosen=visibleSelected.value.slice();
   if(!chosen.length)return;
-  if(kind==='publish'&&!await showConfirmation(t('pubPublishConfirm')))return;
-  busyId.value='batch';errorText.value='';successText.value='';
-  let completed=0;
-  const errors:string[]=[];
-  for(const node of chosen){
-    if(kind==='show'&&!node.published){errors.push(node.draft.title);continue;}
-    try{
-      const endpoint=kind==='publish'?'publish':'visibility';
-      const body=kind==='publish'?{expectedRevision:node.revision}:{expectedRevision:node.revision,
-        isPublic:kind==='show',publicSince:node.publicSince};
-      await $fetch('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+endpoint,{method:'POST',body});
-      if (kind !== 'publish') acknowledge(node);
-      completed++;
-    }catch{errors.push(node.draft.title);}
-  }
-  batchSelection.value=[];
-  const loaded=await load();
-  // As with single-item writes, a failed readback cannot certify the
-  // resulting management state. Preserve any known per-item failures.
-  successText.value=loaded&&completed?t('pubBatchCompleted')+' '+completed:'';
-  const failed=errors.length?t('pubUpdateFailed')+' : '+errors.join('、'):'';
-  errorText.value=[!loaded?t('pubLoadError'):'',failed].filter(Boolean).join(' / ');
-  busyId.value=null;
+  busyId.value='batch';
+  try {
+    const verb=kind==='publish'?t('pubBatchPublish'):kind==='show'?t('pubBatchShow'):t('pubBatchHide');
+    const impact=kind==='publish'?wording('保存済み下書きを公開版へ反映します。予約日時は既存の公開契約に従います。','Publish saved drafts. Dates follow the existing publication contract.'):
+      kind==='show'?wording('公開開始日時は保持し、未設定の場合は現在時刻を設定します。','Keep start dates; set missing dates to the current time.'):
+      wording('公開開始日時は保持します。','Keep publication start dates.');
+    if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') — '+impact,chosen.map(targetDescription)))return;
+    errorText.value='';successText.value='';
+    const completed:string[]=[];
+    const errors:string[]=[];
+    for(const node of chosen){
+      delete batchResults[node.id];
+      if(kind==='show'&&!node.published){batchResults[node.id]='failed';errors.push(node.draft.title);continue;}
+      try{
+        const endpoint=kind==='publish'?'publish':'visibility';
+        const body=kind==='publish'?{expectedRevision:node.revision}:{expectedRevision:node.revision,
+          isPublic:kind==='show',publicSince:node.publicSince};
+        await $fetch('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+endpoint,{method:'POST',body});
+        if (kind !== 'publish') acknowledge(node);
+        completed.push(node.id);
+      }catch(error:unknown){
+        const code=(error as {statusCode?:number;status?:number})?.statusCode??(error as {status?:number})?.status;
+        batchResults[node.id]=typeof code==='number'&&code>=400&&code<500?'failed':'unknown';
+        errors.push(node.draft.title);
+      }
+    }
+    const loaded=await load();
+    for(const id of completed)batchResults[id]=loaded?'success':'unknown';
+    if(loaded)batchSelection.value=batchSelection.value.filter(id=>!completed.includes(id));
+    successText.value=loaded&&completed.length?t('pubBatchCompleted')+' '+completed.length:'';
+    const failed=errors.length?t('pubUpdateFailed')+' : '+errors.join('、'):'';
+    errorText.value=[!loaded?t('pubLoadError'):'',failed].filter(Boolean).join(' / ');
+  } finally {busyId.value=null;}
+}
+function acknowledgeUnknown(id:string) {
+  if(loading.value||busyId.value||!loadedOnce.value||errorText.value===t('pubLoadError'))return;
+  // This acknowledges uncertainty, not success. A fresh deliberate selection
+  // is needed for any further operation on this row.
+  delete batchResults[id];
+  batchSelection.value=batchSelection.value.filter(value=>value!==id);
 }
 async function saveSchedule(node: AuthorNode) {
   if (busyId.value || loading.value || !node.published || scheduleConflict(node)) return;
@@ -342,7 +416,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
             </select>
           </label>
           <label>{{ t('pubSectionLabel') }}
-            <select v-model="section" :disabled="!selectedSeriesId">
+            <select v-model="section" :disabled="!selectedSeriesId || !!busyId">
               <option v-if="canonicalSeriesId" value="all">{{ t('studioFilterAll') }}</option>
               <option v-else value="series">{{ t('studioKindSeries') }}</option>
               <option value="stories">{{ t('pubStories') }}</option>
@@ -352,7 +426,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
             </select>
           </label>
           <label>{{ t('pubVisibilityLabel') }}
-            <select v-model="statusFilter">
+            <select v-model="statusFilter" :disabled="!!busyId">
               <option value="all">{{ t('studioFilterAll') }}</option>
               <option value="visible">{{ t('pubVisible') }}</option>
               <option value="hidden">{{ t('pubHidden') }}</option>
@@ -360,18 +434,23 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
             </select>
           </label>
           <label>{{ t('pubSearchLabel') }}
-            <input v-model="search" type="search" :placeholder="t('pubSearchPlaceholder')" />
+            <input v-model="search" :disabled="!!busyId" type="search" :placeholder="t('pubSearchPlaceholder')" />
           </label>
         </div>
         <div class="publication-toolbar">
           <p>{{ t('pubResultsLabel') }} {{ filtered.length }} {{ t('pubResultsUnit') }}</p>
           <div class="batch-toolbar">
-            <button type="button" class="inline-action" :disabled="!!busyId" @click="batchSelection=filtered.map(n=>n.id)">{{ t('pubBatchSelectAll') }}</button>
-            <button type="button" class="inline-action" :disabled="!!busyId||!batchSelection.length" @click="updateBatch('publish')">{{ t('pubBatchPublish') }}</button>
-            <button type="button" class="inline-action" :disabled="!!busyId||!batchSelection.length" @click="updateBatch('show')">{{ t('pubBatchShow') }}</button>
-            <button type="button" class="inline-action" :disabled="!!busyId||!batchSelection.length" @click="updateBatch('hide')">{{ t('pubBatchHide') }}</button>
+            <label><input type="checkbox" :checked="allVisibleSelected" :indeterminate="visibleSelected.length>0&&!allVisibleSelected" :disabled="!!busyId||loading||!filtered.length" @change="toggleVisible" /> {{ t('pubBatchSelectAll') }}</label>
+            <span>{{ wording('選択','Selected') }} {{ batchSelection.length }} ({{ wording('表示中','Visible') }} {{ visibleSelected.length }})</span>
+            <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('publish')">{{ t('pubBatchPublish') }}</button>
+            <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('show')">{{ t('pubBatchShow') }}</button>
+            <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('hide')">{{ t('pubBatchHide') }}</button>
           </div>
           <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="load">{{ t('studioReload') }}</button>
+        </div>
+        <div v-if="hiddenSelected.length" role="status">
+          {{ wording('非表示の選択：','Hidden selection: ') }}{{ hiddenSelected.map(id=>selectionTitles[id]??id).join('、') }}
+          <button type="button" class="inline-action" :disabled="!!busyId" @click="releaseHidden">{{ wording('非表示の選択を解除','Clear hidden selection') }}</button>
         </div>
         <p v-if="successText" role="status">{{ successText }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
@@ -391,6 +470,8 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
               <div class="publication-summary">
                 <span class="note">{{ types[node.kind] }} · {{ status(node) }}</span>
                 <h2>{{ node.draft.title }}</h2>
+                <p v-if="batchResults[node.id]" :data-batch-result="batchResults[node.id]" role="status">{{ resultLabel(batchResults[node.id]!) }}</p>
+                <button v-if="batchResults[node.id]==='unknown'" type="button" class="inline-action" :disabled="loading||!!busyId||!loadedOnce||!!errorText" @click="acknowledgeUnknown(node.id)">{{ wording('確認済みとして選択解除','Acknowledge and clear selection') }}</button>
                 <p v-if="pathTitle(node)" class="note publication-path">{{ pathTitle(node) }}</p>
                 <p class="note">
                   {{ t('pubSelfLabel') }}{{ node.isPublic ? t('pubPublic') : t('pubPrivate') }} ／ {{ t('pubSnapshotLabel') }}{{ node.published ? t('pubYes') : t('pubNo') }}
