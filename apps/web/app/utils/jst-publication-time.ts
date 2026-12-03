@@ -26,7 +26,8 @@ export function parseJstLocalDateTime(value: string): number | null {
   const timestamp = date.getTime() - JST_OFFSET_MS;
   if (!Number.isSafeInteger(timestamp) || timestamp < 0) return null;
   // Reject invalid calendar values instead of JS Date's silent normalization.
-  if (formatJstLocalDateTime(timestamp) !== value) return null;
+  const canonicalInput = match[6] === '00' ? value.slice(0, -3) : value;
+  if (formatJstLocalDateTime(timestamp) !== canonicalInput) return null;
   return timestamp;
 }
 
