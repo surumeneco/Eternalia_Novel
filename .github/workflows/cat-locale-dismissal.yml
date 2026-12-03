@@ -54,7 +54,7 @@ jobs:
         run: |
           npm run build
           npm run db:migrate
-      - name: Run canonical CAT source gates and current-item browser Red
+      - name: Run canonical CAT source gates and current-item browser Green
         run: |
           python "$CAT" conformance --work "$WORK" --kind process-closure
           python "$CAT" compile --work "$WORK" --kind model --check
@@ -72,24 +72,29 @@ jobs:
             curl --fail --silent "$url" >/dev/null
           done
           set +e
-          python "$CAT" run --work "$WORK" --id red-outside-dismissal --execute | tee "$RUNNER_TEMP/cat-locale-red.json"
+          python "$CAT" run --work "$WORK" --id green-outside-dismissal --execute | tee "$RUNNER_TEMP/cat-locale-green.json"
           set -e
           python - <<'PY'
           import json, os, pathlib
-          evidence = pathlib.Path(os.environ['WORK']).parent / '.cat-flow/evidence/red-outside-dismissal.json'
+          evidence = pathlib.Path(os.environ['WORK']).parent / '.cat-flow/evidence/green-outside-dismissal.json'
           r = json.loads(evidence.read_text())
           print(r['verdict'], r['reason'], r['observed_targets'])
-          assert r['verdict'] == 'inconclusive' and r['observed_targets'] and set(r['observed_targets'].values()) == {'failed'}, 'Actual named Red is required; setup failure is not Red'
+          assert r['verdict'] == 'passed' and r['observed_targets'] and set(r['observed_targets'].values()) == {'passed'}, 'Actual named Green is required'
           PY
-          cat "$(dirname "$WORK")/.cat-flow/reports/red-outside-dismissal.xml"
+          cat "$(dirname "$WORK")/.cat-flow/reports/green-outside-dismissal.xml"
+          python "$CAT" queue-state --work "$WORK" --evidence "$(dirname "$WORK")/.cat-flow/evidence/green-outside-dismissal.json"
+          set +e
+          python "$CAT" conformance --work "$WORK" --kind implementation-conformance | tee "$RUNNER_TEMP/cat-locale-conformance.json"
+          set -e
       - name: Preserve actual CAT and browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ax05-red-evidence
+          name: ax05-green-evidence
           path: |
             Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/.cat-flow/
-            ${{ runner.temp }}/cat-locale-red.json
+            ${{ runner.temp }}/cat-locale-green.json
+            ${{ runner.temp }}/cat-locale-conformance.json
             ${{ runner.temp }}/api-locale.log
             ${{ runner.temp }}/web-locale.log
           include-hidden-files: true

@@ -10,6 +10,7 @@ const languageOpen = ref(false);
 const navToggle = ref<HTMLButtonElement | null>(null);
 const asideToggle = ref<HTMLButtonElement | null>(null);
 const localeToggle = ref<HTMLButtonElement | null>(null);
+const localeContainer = ref<HTMLElement | null>(null);
 const navPanel = ref<HTMLElement | null>(null);
 const asidePanel = ref<HTMLElement | null>(null);
 const mainContent = ref<HTMLElement | null>(null);
@@ -47,6 +48,10 @@ function onViewportChange(event: MediaQueryListEvent) {
 async function toggleLanguageMenu() {
   if (overlayOpen.value) await closeMobileMenu(false);
   languageOpen.value = !languageOpen.value;
+}
+function dismissLanguageOutside(event: MouseEvent) {
+  if (!languageOpen.value || !localeContainer.value || event.composedPath().includes(localeContainer.value)) return;
+  languageOpen.value = false;
 }
 async function closeLanguageMenu() {
   languageOpen.value = false;
@@ -98,11 +103,13 @@ onMounted(() => {
   mobileViewport = window.matchMedia('(max-width: 1100px)');
   mobileViewport.addEventListener('change', onViewportChange);
   window.addEventListener('keydown', dismissMenus);
+  document.addEventListener('click', dismissLanguageOutside, true);
 });
 onBeforeUnmount(() => {
   if (import.meta.client) {
     mobileViewport?.removeEventListener('change', onViewportChange);
     window.removeEventListener('keydown', dismissMenus);
+    document.removeEventListener('click', dismissLanguageOutside, true);
     window.removeEventListener('focus', onAuthFocus);
   }
 });
@@ -152,7 +159,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
           <NuxtLink v-if="!auth?.authenticated" class="mobile-login" to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
         </nav>
         <div class="header-actions">
-          <div class="locale-container">
+          <div ref="localeContainer" class="locale-container">
             <button ref="localeToggle" type="button" class="locale-switch icon-button" :disabled="!clientReady"
               :aria-label="t('selectLanguage')" :aria-expanded="languageOpen" aria-controls="language-list"
               @click="toggleLanguageMenu()">
