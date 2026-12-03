@@ -983,7 +983,7 @@ async function logout() {
                 <TipLinksEditor v-if="selected.kind === 'tip'"
                   v-model:tags="tipTags" v-model:related-tip-ids="tipRelatedTipIds"
                   :selected-id="selected.id" :nodes="nodes" />
-                <AuthorReferencePanel v-if="selected.kind === 'chapter' || selected.kind === 'tip'"
+                <AuthorReferencePanel v-if="['chapter','tip','word','event'].includes(selected.kind)"
                   :selected-id="selected.id" :nodes="nodes" />
                 <LanguageStructureEditor v-if="selected.kind === 'language'"
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />

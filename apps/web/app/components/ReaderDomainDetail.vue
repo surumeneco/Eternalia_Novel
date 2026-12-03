@@ -16,6 +16,8 @@ const valid=computed(()=>{
   const path=props.languageDetails&&base?base+'/details':base;
   return item.value?.kind===props.kind&&!!tree.value?.some(n=>n.id===props.nodeId&&n.kind===props.kind)&&path===route.path;
 });
+const unavailable=computed(()=>isPublicUnavailable(error.value)||isPublicUnavailable(treeError.value)||(!error.value&&!treeError.value&&!valid.value));
+const hasContent=computed(()=>!error.value&&!treeError.value&&!pending.value&&!treePending.value&&!revalidating.value&&valid.value);
 const byId=computed(()=>new Map((tree.value??[]).map(n=>[n.id,n])));
 const crumbs=computed(()=>{
   const path:{label:string;to?:string}[]=[{label:t('home'),to:'/'}];
@@ -63,11 +65,11 @@ const languageHome=computed(()=>{
 });
 </script>
 <template>
-  <div><TopicPath :items="crumbs" />
+  <div><TopicPath :items="hasContent?crumbs:[{label:t('home'),to:'/'}]" />
     <ReaderPanel>
       <ReadingSkeleton v-if="revalidating||pending||treePending" :label="t('loading')" />
-      <div v-else-if="error||treeError||!valid" role="alert"><h1>{{ t('readerErrorNotPublic') }}</h1>
-        <button type="button" class="inline-action" @click="refresh();refreshTree()">{{ t('retry') }}</button></div>
+      <div v-else-if="error||treeError||!valid" role="alert"><h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
+        <button v-if="!unavailable" type="button" class="inline-action" @click="refresh();refreshTree()">{{ t('retry') }}</button></div>
       <article v-else-if="item">
         <h1>{{ item.content.title }}</h1><AuthorEditLink :item-id="item.id" :item-kind="kind" :series-id="seriesId" />
         <p class="note">{{ t('readerPublishedUpdated') }}

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { AuthorNode } from '~/types/author';
+import {parseWordMeanings,parseLanguageWordClasses,parseRelativeYear,commonTimelineYear} from '@eternalia/contracts';
 const { t } = useUiLocale();
 const props=defineProps<{ selectedId:string; nodes:AuthorNode[] }>();
 const query=ref('');
-const kindFilter=ref<'all'|'tip'|'word'|'grammar'>('all');
+const referenceKinds=['tip','language','word','grammar','periodization','event'] as const;
+type ReferenceKind=typeof referenceKinds[number];
+const kindFilter=ref<'all'|ReferenceKind>('all');
 const highlightedId=ref('');
 const byId=computed(()=>new Map(props.nodes.map(node=>[node.id,node])));
 const seriesId=computed(()=>{
@@ -16,8 +19,22 @@ const seriesId=computed(()=>{
   }
   return '';
 });
+function parentOf(node:AuthorNode){return node.parentId?byId.value.get(node.parentId):undefined;}
+function parentLabel(node:AuthorNode){const parent=parentOf(node);return parent&&parent.kind!=='series'?parent.draft.title:'';}
+function draftMeanings(node:AuthorNode){
+  if(node.kind!=='word')return [];
+  try{
+    const classes=new Map(parseLanguageWordClasses(parentOf(node)?.draft.details.wordClasses??'[]').map(c=>[c.id,c.name]));
+    return parseWordMeanings(node.draft.details.meanings??'[]').map(meaning=>({...meaning,partOfSpeech:classes.get(meaning.partOfSpeechId)??''}));
+  }catch{return [];}
+}
+function timelineFields(node:AuthorNode){
+  if(node.kind==='periodization')return {offset:parseRelativeYear(node.draft.details.relativeYears),local:null,common:null};
+  if(node.kind==='event')return {offset:null,local:parseRelativeYear(node.draft.details.year),common:commonTimelineYear(parentOf(node)?.draft.details.relativeYears,node.draft.details.year)};
+  return {offset:null,local:null,common:null};
+}
 const entries=computed(()=>props.nodes.filter(node=>{
-  if(!seriesId.value || node.id===props.selectedId || !['tip','word','grammar'].includes(node.kind)) return false;
+  if(!seriesId.value || node.id===props.selectedId || !referenceKinds.includes(node.kind as ReferenceKind)) return false;
   if(kindFilter.value!=='all' && node.kind!==kindFilter.value) return false;
   let current:AuthorNode|undefined=node;
   const visited=new Set<string>();
@@ -28,7 +45,9 @@ const entries=computed(()=>props.nodes.filter(node=>{
   if(current?.id!==seriesId.value) return false;
   const needle=query.value.trim().toLocaleLowerCase();
   if (!needle) return true;
-  const fields = [node.draft.title, node.draft.body];
+  const fields = [node.draft.title, node.draft.body,parentLabel(node)];
+  if(node.kind==='word')for(const meaning of draftMeanings(node))fields.push(meaning.definition,meaning.partOfSpeech,...meaning.etymologies.map(e=>e.note));
+  if(node.kind==='periodization'||node.kind==='event')for(const year of Object.values(timelineFields(node)))if(year!==null)fields.push(String(year));
   if (node.kind === 'tip') {
     for (const section of props.nodes) {
       if (section.kind === 'tipSection' && section.parentId === node.id) {
@@ -43,13 +62,15 @@ const activeSections=computed(()=>active.value?.kind==='tip'
   ? props.nodes.filter(node=>node.kind==='tipSection' && node.parentId===active.value?.id)
       .sort((a,b)=>a.order-b.order || a.draft.title.localeCompare(b.draft.title,'ja'))
   : []);
-const labels = computed(() => ({tip:t('readerKindTip'),word:t('readerKindWord'),grammar:t('readerKindGrammar')}));
+const labels = computed<Record<ReferenceKind,string>>(() => ({tip:t('readerKindTip'),language:t('readerKindLanguage'),word:t('readerKindWord'),grammar:t('readerKindGrammar'),periodization:t('readerKindPeriodization'),event:t('readerKindEvent')}));
+const activeYears=computed(()=>active.value?timelineFields(active.value):{offset:null,local:null,common:null});
 watch(()=>props.selectedId,()=>{highlightedId.value='';});
 </script>
 
 <template>
   <section class="author-reference" :aria-label="t('readerRefAria')">
-    <h3>{{ t('readerRefTitle') }}</h3>
+    <details open>
+    <summary>{{ t('readerRefTitle') }}</summary>
     <p class="note">{{ t('readerRefDescription') }}</p>
     <div class="reference-filters">
       <label>{{ t('searchQueryLabel') }}
@@ -58,9 +79,7 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
       <label>{{ t('readerRefKind') }}
         <select v-model="kindFilter">
           <option value="all">{{ t('studioFilterAll') }}</option>
-          <option value="tip">{{ t('readerKindTip') }}</option>
-          <option value="word">{{ t('readerKindWord') }}</option>
-          <option value="grammar">{{ t('readerKindGrammar') }}</option>
+          <option v-for="kind in referenceKinds" :key="kind" :value="kind">{{ labels[kind] }}</option>
         </select>
       </label>
     </div>
@@ -68,16 +87,27 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
     <ul v-else class="reference-list">
       <li v-for="entry in entries" :key="entry.id">
         <button type="button" class="inline-action" :aria-pressed="highlightedId===entry.id"
+          :aria-describedby="parentLabel(entry)?'reference-parent-'+entry.id:undefined"
           @click="highlightedId=highlightedId===entry.id?'':entry.id">
-          {{ labels[entry.kind as 'tip'|'word'|'grammar'] }}：{{ entry.draft.title }}
+          {{ labels[entry.kind as ReferenceKind] }}：{{ entry.draft.title }}
         </button>
+        <span v-if="parentLabel(entry)" :id="'reference-parent-'+entry.id" class="note reference-parent">{{ parentLabel(entry) }}</span>
       </li>
     </ul>
     <article v-if="active && active.id!==selectedId" class="reference-detail">
       <h4>{{ active.draft.title }}</h4>
       <p class="note">{{ active.published ? t('readerRefHasSnapshot') : t('studioUnpublished') }}{{ t('readerRefDraft') }}</p>
+      <p v-if="parentLabel(active)" class="note">{{ parentLabel(active) }}</p>
+      <dl v-if="active.kind==='event'||active.kind==='periodization'" class="reference-sections">
+        <div v-if="active.kind==='periodization'"><dt>{{ t('studioPeriodRelativeYears') }}</dt><dd>{{ activeYears.offset ?? t('readerRefYearUnavailable') }}</dd></div>
+        <template v-else>
+          <div><dt>{{ t('readerRelativeYear') }}</dt><dd>{{ activeYears.local ?? t('readerRefYearUnavailable') }}</dd></div>
+          <div><dt>{{ t('readerCommonYear') }}</dt><dd>{{ activeYears.common ?? t('readerRefYearUnavailable') }}</dd></div>
+        </template>
+      </dl>
       <p class="reference-body">{{ active.draft.body || t('readerRefEmptyBody') }}</p>
-      <WordMeaningsReader v-if="active.kind==='word'" :serialized="active.draft.details.meanings" />
+      <WordMeaningsReader v-if="active.kind==='word'" :serialized="JSON.stringify(draftMeanings(active))" />
+      <LanguageStructureReader v-if="active.kind==='language'" :characters="active.draft.details.characters" :word-classes="active.draft.details.wordClasses" />
       <dl v-if="activeSections.length" class="reference-sections">
         <div v-for="section in activeSections" :key="section.id">
           <dt>{{ section.draft.title }}</dt>
@@ -85,6 +115,7 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
         </div>
       </dl>
     </article>
+    </details>
   </section>
 </template>
 <style scoped>
@@ -93,7 +124,10 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
 .reference-filters label { flex:1 1 9rem;font-weight:normal; }
 .reference-filters input,.reference-filters select { display:block;width:100%;min-width:0;margin-top:.35rem; }
 .reference-list { list-style:none;padding:0;max-height:16rem;overflow:auto;display:flex;gap:.4rem;flex-wrap:wrap; }
-.reference-list button { font-size:var(--font-size-s); }
+.reference-list li { min-width:0;max-width:100%; }
+.reference-list button { font-size:var(--font-size-s);max-width:100%;overflow-wrap:anywhere; }
+.reference-parent { display:block;overflow-wrap:anywhere; }
+.author-reference summary { cursor:pointer;font-weight:650;overflow-wrap:anywhere; }
 .reference-list button[aria-pressed=true] { outline:2px solid var(--color-concept-main); }
 .reference-detail { margin-top:1rem;padding:.75rem;background:var(--color-background-base); }
 .reference-body { white-space:pre-wrap;overflow-wrap:anywhere;max-height:16rem;overflow:auto; }

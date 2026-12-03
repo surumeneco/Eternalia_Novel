@@ -7,6 +7,8 @@ const {data:tree,pending,error,refresh,clear}=await useFetch<ReaderNode[]>(
   ()=>'/api/public/series/'+encodeURIComponent(id.value)+'/tree');
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>tree.value?.find(n=>n.kind==='series'&&n.id===id.value));
+const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!series.value));
+const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&!!series.value);
 const areas=computed(()=>[
   {label:t('stories'),to:'/series/'+id.value+'/stories'},
   {label:t('tips'),to:'/series/'+id.value+'/settings'},
@@ -15,10 +17,10 @@ const areas=computed(()=>[
 ]);
 </script>
 <template>
-  <PageFrame :items="[{label:t('home'),to:'/'},{label:series?.content.title??t('readerKindSeries')}]">
+  <PageFrame :items="[{label:t('home'),to:'/'},{label:hasContent ? series!.content.title : t('readerKindSeries')}]">
       <ReadingSkeleton v-if="revalidating||pending" :label="t('readerLoadingSeries')" />
-      <div v-else-if="error||!series" role="alert"><h1>{{ t('readerErrorNotPublic') }}</h1>
-        <button class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button></div>
+      <div v-else-if="error||!series" role="alert"><h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
+        <button v-if="!unavailable" class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button></div>
       <template v-else>
         <PageTitle :title="series.content.title">
           <template #actions><AuthorEditLink :item-id="series.id" item-kind="series" :series-id="id" /></template>
