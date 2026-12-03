@@ -1,4 +1,4 @@
-name: Reader and reference canonical Red
+name: Dictionary result scope corrected Red
 on:
   push:
     branches: [infra/w04-w05-integration-source-20261203]
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        work: [w03.reader-availability, w03.reader-domain-list, w03.reader-area-management, w02.reference-domains]
+        work: [w03.reader-domain-list]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 434750672e79aa3a2bb523821b00a9c7f978bd8f
+          ref: d706d11b00cf55b9a9b63e69bdc745680a8fb3f1
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -50,8 +50,8 @@ jobs:
           cache: npm
       - name: Verify fixed target and CAT source
         run: |
-          test "$(git rev-parse HEAD)" = 434750672e79aa3a2bb523821b00a9c7f978bd8f
-          test "$(git rev-parse HEAD^{tree})" = 83141d72e9504a13029eea04a18d6d54a8bab9a9
+          test "$(git rev-parse HEAD)" = d706d11b00cf55b9a9b63e69bdc745680a8fb3f1
+          test "$(git rev-parse HEAD^{tree})" = 1a581261e42c3bab6d4ca7e313fdc69eb01e597b
           git checkout -b feature/page-frame-validation-local
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
           git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reader-red-${{ matrix.work }}
+          name: reader-retest-red-${{ matrix.work }}
           include-hidden-files: true
           path: Lifecycle/Works/InProgress/eternalia.${{ matrix.work }}/.cat-flow/
           if-no-files-found: warn
