@@ -148,6 +148,7 @@
     "allow_partial": false,
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
-    "obligations": "CAT/Generated/ImplementationObligations.json"
+    "obligations": "CAT/Generated/ImplementationObligations.json",
+    "technology_constraints": "CAT/Binding/typecheck.json"
   }
 }

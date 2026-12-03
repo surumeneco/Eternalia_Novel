@@ -1,0 +1,64 @@
+name: Scoped CAT implementation evidence (temporary)
+on:
+  push:
+    branches: ['feature/w05-jst-zero-second']
+permissions:
+  contents: read
+jobs:
+  implementation-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WORK: Lifecycle/Works/InProgress/eternalia.publication.jst-zero-second-normalization/work.json
+      GREEN: green-zero-second
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify immutable CAT runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
+          git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
+          test "$(git -C "$RUNNER_TEMP/cat" rev-parse HEAD:.cat-system)" = 71f8d239489dd891af0f026c83dc021de0a506ed
+          echo "CAT=$RUNNER_TEMP/cat/.cat-system/scripts/cat_flow.py" >> "$GITHUB_ENV"
+      - name: Install locked application and prepare Nuxt
+        run: |
+          npm ci
+          npm run build:contracts
+          npm exec -w @eternalia/web -- nuxt prepare
+          npm install --no-save --package-lock=false --ignore-scripts vitest@3.2.4
+      - name: Run fresh CAT source gates and actual Green
+        run: |
+          python "$CAT" conformance --work "$WORK" --kind process-closure
+          python "$CAT" compile --work "$WORK" --kind model --check
+          python "$CAT" conformance --work "$WORK" --kind model-conformance
+          python "$CAT" compile --work "$WORK" --kind vectors --check
+          python "$CAT" compile --work "$WORK" --kind queue
+          python "$CAT" compile --work "$WORK" --kind tests --check
+          python "$CAT" run --work "$WORK" --id "$GREEN" --execute
+          python "$CAT" queue-state --work "$WORK" --evidence "$(dirname "$WORK")/.cat-flow/evidence/$GREEN.json"
+          set +e
+          python "$CAT" conformance --work "$WORK" --kind implementation-conformance | tee "$RUNNER_TEMP/conformance.json"
+          set -e
+          python - <<'PY'
+          import json, os, pathlib
+          r = json.loads((pathlib.Path(os.environ['WORK']).parent / '.cat-flow/conformance/implementation-conformance.json').read_text())
+          print("Formal verdict:", r["verdict"])
+          assert r["tce_test_evidence"]["status"] == "passed"
+          print(json.dumps(r["technology_results"], ensure_ascii=False))
+          PY
+      - name: Preserve actual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scoped-cat-implementation-evidence
+          path: |
+            Lifecycle/Works/InProgress/eternalia.publication.jst-zero-second-normalization/.cat-flow/
+            ${{ runner.temp }}/conformance.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
