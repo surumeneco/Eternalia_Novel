@@ -248,6 +248,16 @@ test('SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SS
     assert.ok(directives.includes('no-store'), 'no-store required on ' + path + ': ' + control);
     assert.ok(directives.includes('private'), 'private required on ' + path + ': ' + control);
   }
+  for (const path of ['/admin', '/admin/series']) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await fetch(base + path, { method, redirect: 'manual' });
+      assert.ok(response.status < 500, method + ' ' + path);
+      const directives = (response.headers.get('cache-control') ?? '').toLowerCase().split(',').map(value => value.trim());
+      assert.ok(directives.includes('no-store'), method + ' ' + path + ' requires no-store');
+      assert.ok(directives.includes('private'), method + ' ' + path + ' requires private');
+      await response.text();
+    }
+  }
   const hidden = await get('/read/' + fixture.scheduled);
   assert.match(hidden.headers.get('cache-control') ?? '', /no-store/i);
   assert.ok(!hidden.body.includes(fixture.prefix + '-scheduled-secret'),

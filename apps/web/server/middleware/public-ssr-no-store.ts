@@ -6,7 +6,7 @@
  */
 const htmlRouteRoots = [
   '/stories', '/tips', '/dictionaries', '/timeline', '/series',
-  '/read', '/items', '/search', '/studio',
+  '/read', '/items', '/search', '/studio', '/admin',
 ] as const;
 
 export default defineEventHandler((event) => {
