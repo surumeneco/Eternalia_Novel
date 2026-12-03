@@ -1,4 +1,4 @@
-name: Author context corrected Red and Green
+name: Author context Green and row buffer regression
 on:
   push:
     branches: [infra/w04-w05-integration-source-20261203]
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        work: [header-context, publication-context]
+        work: [w02.header-context, w02.publication-context, w04.publication-row-buffer]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2f0fd9d350ad1a284910f456b01ca6989640a2d7
+          ref: ca37e6a8bc9baf17bffa4cb756a03e5f1c51fa08
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -50,8 +50,8 @@ jobs:
           cache: npm
       - name: Verify fixed target and CAT source
         run: |
-          test "$(git rev-parse HEAD)" = 2f0fd9d350ad1a284910f456b01ca6989640a2d7
-          test "$(git rev-parse HEAD^{tree})" = 233e7bf97696df0d40ee17470a526db9caaf85d1
+          test "$(git rev-parse HEAD)" = ca37e6a8bc9baf17bffa4cb756a03e5f1c51fa08
+          test "$(git rev-parse HEAD^{tree})" = 21da06a36a33f90fb3ded952e7d04170e776f3ee
           git checkout -b feature/page-frame-validation-local
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
           git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
@@ -79,27 +79,25 @@ jobs:
             for attempt in $(seq 1 60); do if curl --fail --silent "$url" >/dev/null; then break; fi; sleep 1; done
             curl --fail --silent "$url" >/dev/null
           done
-          W=Lifecycle/Works/InProgress/eternalia.w02.${{ matrix.work }}/work.json
+          W=Lifecycle/Works/InProgress/eternalia.${{ matrix.work }}/work.json
           python3 "$CAT" conformance --kind process-closure --work "$W"
           python3 "$CAT" compile --kind model --check --work "$W"
           python3 "$CAT" conformance --kind model-conformance --work "$W"
           python3 "$CAT" compile --kind vectors --check --work "$W"
           python3 "$CAT" compile --kind tests --check --work "$W"
-          if [ "${{ matrix.work }}" = header-context ]; then
-            python3 "$CAT" run --id green-context --execute --work "$W"
-            python3 "$CAT" queue-state --work "$W" --evidence "$(dirname "$W")/.cat-flow/evidence/green-context.json"
-            python3 "$CAT" obligations --work "$W" --check
-            python3 "$CAT" conformance --kind implementation-conformance --work "$W"
-            python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["verdict"]=="passed"' "$(dirname "$W")/.cat-flow/evidence/green-context.json"
-          else
-            python3 "$CAT" run --id red-context --execute --work "$W"
-            python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["verdict"]=="inconclusive" and set(r["observed_targets"].values())=={"failed"}' "$(dirname "$W")/.cat-flow/evidence/red-context.json"
-          fi
+          if [ "${{ matrix.work }}" = w04.publication-row-buffer ]; then CHECK=green-row; else CHECK=green-context; fi
+          python3 "$CAT" compile --kind queue --work "$W"
+          python3 "$CAT" compile --kind tests --work "$W"
+          python3 "$CAT" run --id "$CHECK" --execute --work "$W"
+          python3 "$CAT" queue-state --work "$W" --evidence "$(dirname "$W")/.cat-flow/evidence/$CHECK.json"
+          python3 "$CAT" obligations --work "$W" --check
+          python3 "$CAT" conformance --kind implementation-conformance --work "$W"
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["verdict"]=="passed"' "$(dirname "$W")/.cat-flow/evidence/$CHECK.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: context-retest-${{ matrix.work }}
+          name: context-green-${{ matrix.work }}
           include-hidden-files: true
-          path: Lifecycle/Works/InProgress/eternalia.w02.${{ matrix.work }}/.cat-flow/
+          path: Lifecycle/Works/InProgress/eternalia.${{ matrix.work }}/.cat-flow/
           if-no-files-found: warn
           retention-days: 14
