@@ -1,0 +1,97 @@
+name: A-X05 CAT browser evidence (temporary)
+on:
+  push:
+    branches: ['feature/w05-locale-dismissal']
+permissions:
+  contents: read
+jobs:
+  actual-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_locale
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_locale"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_locale
+      NODE_ENV: test
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      WORK: Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/work.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify immutable CAT runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
+          git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
+          test "$(git -C "$RUNNER_TEMP/cat" rev-parse HEAD:.cat-system)" = 71f8d239489dd891af0f026c83dc021de0a506ed
+          echo "CAT=$RUNNER_TEMP/cat/.cat-system/scripts/cat_flow.py" >> "$GITHUB_ENV"
+      - name: Install the locked app and pinned test tools
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1 vitest@3.2.4
+          npx playwright install --with-deps chromium
+      - name: Build and migrate only the isolated database
+        run: |
+          npm run build
+          npm run db:migrate
+      - name: Run canonical CAT source gates and current-item browser Red
+        run: |
+          python "$CAT" conformance --work "$WORK" --kind process-closure
+          python "$CAT" compile --work "$WORK" --kind model --check
+          python "$CAT" conformance --work "$WORK" --kind model-conformance
+          python "$CAT" compile --work "$WORK" --kind vectors --check
+          python "$CAT" compile --work "$WORK" --kind queue --check
+          python "$CAT" compile --work "$WORK" --kind tests --check
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api-locale.log" 2>&1 &
+          api_pid=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web-locale.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:34111/api/health "$HTTP_BASE_URL/"; do
+            for attempt in $(seq 1 60); do if curl --fail --silent "$url" >/dev/null; then break; fi; sleep 1; done
+            curl --fail --silent "$url" >/dev/null
+          done
+          set +e
+          python "$CAT" run --work "$WORK" --id red-outside-dismissal --execute | tee "$RUNNER_TEMP/cat-locale-red.json"
+          set -e
+          python - <<'PY'
+          import json, os, pathlib
+          evidence = pathlib.Path(os.environ['WORK']).parent / '.cat-flow/evidence/red-outside-dismissal.json'
+          r = json.loads(evidence.read_text())
+          print(r['verdict'], r['reason'], r['observed_targets'])
+          assert r['verdict'] == 'inconclusive' and r['observed_targets'] and set(r['observed_targets'].values()) == {'failed'}, 'Actual named Red is required; setup failure is not Red'
+          PY
+          cat "$(dirname "$WORK")/.cat-flow/reports/red-outside-dismissal.xml"
+      - name: Preserve actual CAT and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ax05-red-evidence
+          path: |
+            Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/.cat-flow/
+            ${{ runner.temp }}/cat-locale-red.json
+            ${{ runner.temp }}/api-locale.log
+            ${{ runner.temp }}/web-locale.log
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
