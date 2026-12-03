@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.recent.metadata.read",
+      "model_ref": "recent.metadata.read",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.recent.metadata.read"
+    }
+  ],
+  "model_sha256": "72b38a9de99074e1bf9c8a45900dddc085941b582c2b07343b742c5ef3d5481d",
+  "process": "eternalia.public.recent-metadata",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "e3251d634d58f49f284418cebb145b64260d69900a1189d092d60fb4bdd933d9"
+}
