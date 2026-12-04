@@ -90,7 +90,8 @@ test('AC-80/95: actual links traverse settings, dictionary and timeline', {timeo
 
     await page.goto(base + root);
     await clickPath(page, timeline);
-    await page.locator('main .period-filter select').selectOption(fixture.period);
+    await page.locator('main .period-filter').getByRole('button',{name:'選択を解除'}).click();
+    await page.locator('main .period-filter input[value="'+fixture.period+'"]').check();
     await clickPath(page, period, title('visible-period'));
     await page.goBack();
     await page.waitForURL(url => url.pathname === timeline);

@@ -78,7 +78,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       await readerPage.goto(base + '/series/' + fixture.seriesA + '/' + area);
       const heading = area === 'timeline' ? fixture.prefix + '-world-A — ' + title : title;
       await readerPage.locator('.site-main').getByRole('heading', { name: heading, exact: true }).waitFor();
-      if (area === 'timeline') await readerPage.locator('main .period-filter select').waitFor();
+      if (area === 'timeline') await readerPage.locator('main .period-filter input[type=checkbox]').waitFor();
       const content = await readerPage.locator('body').innerText();
       assert.ok(content.includes(fixture.prefix + '-world-A'), 'missing series at ' + area);
     }
