@@ -108,6 +108,7 @@ function removeRelated(id: string) {
     <h3>{{ t('tipTags') }}</h3>
     <TagPicker :model-value="tagIds" :catalog="tagCatalog" :series-id="seriesId"
       :reset-key="contextId" :load-error="tagLoadError" @update:model-value="changeTags" @refresh="refreshTagCatalog" />
+    <slot name="sections" />
     <h3>{{ t('tipRelated') }}</h3>
     <div class="related-add">
       <label>{{ t('tipSameSeries') }}

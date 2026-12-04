@@ -873,39 +873,70 @@ test('category preset editor copies only into newly created setting children', {
       return response.json();
     }
     const series = await create('series', null, 'series');
-    const category = await create('category', series, 'category', { presets: '[]' });
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + category);
-    // AC-47: category nesting is disallowed in the author UI as well as the API.
-    await page.getByRole('button', { name: '子項目を追加' }).click();
-    assert.deepEqual(
-      await page.locator('.create-form > label:first-of-type > select > option').evaluateAll(options =>
-        options.map(option => option.value)),
-      ['tip'], 'a category must only offer tip children, never nested categories');
-    await page.getByRole('button', { name: 'キャンセル', exact: true }).click();
-    const presets = page.locator('.presets-editor');
+    const admin = base + '/admin/series/' + series;
+    const edit = (kind,id) => admin + '/settings/' + kind + '/' + id + '/edit';
+    await page.goto(admin + '/create/category/' + series);
+    let form = page.locator('form.create-form');
+    await form.waitFor();
+    await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    await form.locator(':scope > label input[maxlength="150"]').fill(prefix+'-category');
+    let presets = form.locator('.presets-editor');
     await presets.getByRole('button', { name: '項目を追加' }).click();
     await presets.locator('input').first().fill('最初の項目');
     await presets.locator('textarea').first().fill('最初の本文');
-    await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
-
-    const firstTip = await create('tip', category, 'first-tip');
-    const firstSection = (await nodes()).find(node => node.kind === 'tipSection' && node.parentId === firstTip);
-    assert.equal(firstSection?.draft.title, '最初の項目');
-    assert.equal(firstSection?.draft.body, '最初の本文');
-
-    await presets.locator('input').first().fill('更新後の項目');
-    await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
-    const oldSection = (await nodes()).find(node => node.id === firstSection.id);
-    assert.equal(oldSection.draft.title, '最初の項目',
-      'existing setting sections must not inherit later preset changes');
-
-    const secondTip = await create('tip', category, 'second-tip');
-    const secondSection = (await nodes()).find(node => node.kind === 'tipSection' && node.parentId === secondTip);
-    assert.equal(secondSection?.draft.title, '更新後の項目');
-    assert.equal(secondSection?.draft.body, '最初の本文');
+    await presets.getByRole('button', { name: '項目を追加' }).click();
+    await presets.locator('input').nth(1).fill('次の項目');
+    await presets.locator('textarea').nth(1).fill('次の本文');
+    let responsePromise = page.waitForResponse(r => r.request().method()==='POST' && new URL(r.url()).pathname==='/api/admin/nodes');
+    await form.getByRole('button',{name:'作成',exact:true}).click();
+    let response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const category=(await response.json()).id;
+    await page.waitForURL(edit('categories',category));
+    assert.deepEqual(JSON.parse((await nodes()).find(n=>n.id===category).draft.details.presets),[
+      {title:'最初の項目',body:'最初の本文'},{title:'次の項目',body:'次の本文'}]);
+    // AC-47: preserve the legacy child-kind admission check until old routes are retired.
+    await page.goto(base + '/studio?item=' + category);
+    await page.getByRole('button', { name: '子項目を追加' }).click();
+    assert.deepEqual(await page.locator('.create-form > label:first-of-type > select > option').evaluateAll(options => options.map(option => option.value)),['tip']);
+    await page.getByRole('button',{name:'キャンセル',exact:true}).click();
+    // The saved category's ordered templates are visible before the new Tip exists.
+    await page.goto(admin + '/create/tip/' + category);
+    form=page.locator('form.create-form');await form.waitFor();
+    const preview=form.locator('.tip-preset-preview');await preview.waitFor();
+    assert.deepEqual(await preview.locator('li strong').allTextContents(),['最初の項目','次の項目']);
+    assert.deepEqual(await preview.locator('li p').allTextContents(),['最初の本文','次の本文']);
+    await form.locator(':scope > label input[maxlength="150"]').fill(prefix+'-first-tip');
+    responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
+    await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const firstTip=(await response.json()).id;await page.waitForURL(edit('tips',firstTip));
+    const firstSections=(await nodes()).filter(n=>n.kind==='tipSection'&&n.parentId===firstTip).sort((a,b)=>a.order-b.order);
+    assert.deepEqual(firstSections.map(n=>[n.draft.title,n.draft.body,n.isPublic,n.published]),[['最初の項目','最初の本文',false,null],['次の項目','次の本文',false,null]]);
+    const firstSection=firstSections[0];
+    let list=page.locator('.tip-section-list');await list.waitFor();
+    assert.deepEqual(await list.locator('li a').allTextContents(),['最初の項目','次の項目']);
+    await list.getByRole('link',{name:'最初の項目',exact:true}).click();await page.waitForURL(edit('sections',firstSection.id));
+    const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[maxlength="100000"]').fill('独立して編集した本文');
+    await sectionForm.getByRole('button',{name:'下書きを保存',exact:true}).click();
+    await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
+    list=page.locator('.tip-section-list');await list.getByRole('link',{name:'設定項目を追加',exact:true}).click();
+    await page.waitForURL(admin+'/create/tipSection/'+firstTip);form=page.locator('form.create-form');
+    await form.locator(':scope > label input[maxlength="150"]').fill('追加した設定項目');await form.locator('textarea[maxlength="100000"]').fill('追加した本文');
+    responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
+    await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const added=(await response.json()).id;await page.waitForURL(edit('sections',added));
+    const newSection=(await nodes()).find(n=>n.id===added);assert.equal(newSection.parentId,firstTip);assert.equal(newSection.draft.body,'追加した本文');assert.equal(newSection.published,null);
+    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
+    assert.deepEqual(await page.locator('.tip-section-list li a').allTextContents(),['最初の項目','次の項目','追加した設定項目']);
+    // A later template edit must not change already-created, independently edited children.
+    await page.goto(edit('categories',category));presets=page.locator('.presets-editor');await presets.locator('input').first().fill('更新後の項目');
+    await page.getByRole('button',{name:'下書きを保存',exact:true}).click();
+    await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+    const oldSection=(await nodes()).find(n=>n.id===firstSection.id);assert.equal(oldSection.draft.title,'最初の項目');assert.equal(oldSection.draft.body,'独立して編集した本文');assert.equal(oldSection.published,null);
+    const secondTip=await create('tip',category,'second-tip');
+    const secondSections=(await nodes()).filter(n=>n.kind==='tipSection'&&n.parentId===secondTip).sort((a,b)=>a.order-b.order);
+    assert.deepEqual(secondSections.map(n=>[n.draft.title,n.draft.body]),[['更新後の項目','最初の本文'],['次の項目','次の本文']]);
     await author.close();
   } finally {
     await browser.close();

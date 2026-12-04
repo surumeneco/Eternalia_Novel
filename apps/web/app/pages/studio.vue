@@ -8,17 +8,18 @@ const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const studioRoute = useRoute();
 import type { ReaderKind } from '~/types/reader';
-import { adminEditPath, adminGridPath } from '~/utils/admin-node-route';
+import { adminCreatePath, adminEditPath, adminGridPath } from '~/utils/admin-node-route';
 import { useDuplicateWordHandoff, type DuplicateWordSource, type DuplicateWordHandoff, type DuplicateWordFailure } from '~/composables/useDuplicateWordHandoff';
 import { canonicalCreateAdmission } from '~/utils/canonical-create-admission';
 import TimelineYearEditor from '~/components/TimelineYearEditor.vue';
 import TipLinksEditor from '~/components/TipLinksEditor.vue';
+import CategoryPresetEditor from '~/components/CategoryPresetEditor.vue';
 const props = defineProps<{
   canonicalTarget?: { seriesId:string; nodeId:string; kind:ReaderKind };
   canonicalCreate?: { seriesId:string|null; parentId:string|null; kind:string };
 }>();
 const duplicateHandoff = useDuplicateWordHandoff();
-import { parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
+import { parsePresets, parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
 import { insertManuscriptMarkup, type ManuscriptInsertionKind } from '~/utils/manuscript-markup';
 import { chapterRecoveryKey, chapterRecoveryMatches, chapterRecoveryPrefix, isAutosaveRevisionConflict, parseChapterRecovery, type ChapterRecovery } from '~/utils/chapter-autosave';
 
@@ -317,6 +318,7 @@ const createKind = ref<ReaderKind>('series');
 const createTitle = ref('');
 const createTimelineYear = ref('');
 const createBody = ref('');
+const createCategoryPresets = ref('[]');
 const createTipTags = ref('[]');
 const createTipRelatedIds = ref('[]');
 const createGeneration = ref(0);
@@ -344,6 +346,8 @@ const editorDirty = computed(() => {
 const creationDirty = computed(() => createOpen.value &&
   (createTitle.value.trim().length > 0 ||
     (timelineYearKey(createKind.value)!==null && (createTimelineYear.value.length>0 || createBody.value.length>0)) ||
+    (createKind.value === 'category' && createCategoryPresets.value !== '[]') ||
+    (createKind.value === 'tipSection' && createBody.value.length > 0) ||
     (createKind.value === 'tip' && (createBody.value.length > 0 || createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
     (!createWordIsPublic.value || createWordPartOfSpeech.value.length > 0 || createWordDefinition.value.length > 0))));
@@ -382,9 +386,14 @@ async function cancelCreate() {
   createBody.value = '';
   createWordPartOfSpeech.value = '';
   createWordDefinition.value = '';
+  createCategoryPresets.value = '[]';
   createTipTags.value = '[]';
   createTipRelatedIds.value = '[]';
-  if(props.canonicalCreate)await navigateTo(adminGridPath(props.canonicalCreate.seriesId,createKind.value));
+  if (props.canonicalCreate) {
+    const { seriesId, parentId } = props.canonicalCreate;
+    await navigateTo(createKind.value === 'tipSection' && seriesId && parentId
+      ? adminEditPath(seriesId, 'tip', parentId) : adminGridPath(seriesId, createKind.value));
+  }
 }
 function beforeUnload(event: BeforeUnloadEvent) {
   if (!hasUnsavedChanges.value) return;
@@ -422,6 +431,23 @@ const creationChoices = computed(() =>
 );
 
 const byId = computed(() => new Map(nodes.value.map(node => [node.id,node])));
+const createSettingParent = computed(() => createParentId.value ? byId.value.get(createParentId.value) : undefined);
+// The API remains the authority for the templates copied at creation time.
+// This is a read-only preview of the loaded category draft, not child writes.
+const createTipPresets = computed(() => {
+  if (createSettingParent.value?.kind !== 'category') return null;
+  try { return parsePresets(createSettingParent.value.draft.details.presets ?? '[]'); }
+  catch { return null; }
+});
+const currentTipSections = computed(() => selected.value?.kind === 'tip'
+  ? nodes.value.filter(node => node.kind === 'tipSection' && node.parentId === selected.value?.id)
+      .sort((a,b) => a.order-b.order)
+  : []);
+const tipSectionParent = computed(() => {
+  const node = selected.value?.kind === 'tipSection' && selected.value.parentId
+    ? byId.value.get(selected.value.parentId) : undefined;
+  return node?.kind === 'tip' ? node : undefined;
+});
 function timelineParent(parentId:string|null|undefined){
   const parent=parentId?byId.value.get(parentId):undefined;
   return parent?.kind==='periodization'&&owningSeriesId(parent.id)===selectedSeriesId.value?parent:undefined;
@@ -835,6 +861,7 @@ async function openCreate(parentId: string | null, preferredKind?: ReaderKind) {
   createWordIsPublic.value = true;
   createWordPartOfSpeech.value = '';
   createWordDefinition.value = '';
+  createCategoryPresets.value = '[]';
   createTipTags.value = '[]';
   createTipRelatedIds.value = '[]';
   createGeneration.value++;
@@ -860,9 +887,9 @@ async function createItem() {
           kind: createKind.value, parentId:createParentId.value,
           ...(createKind.value === 'word' ? { isPublic: createWordIsPublic.value } : {}),
           content:{
-            title:createTitle.value.trim(), body:yearKey || createKind.value === 'tip' ? createBody.value : '',
+            title:createTitle.value.trim(), body:yearKey || createKind.value === 'tip' || createKind.value === 'tipSection' ? createBody.value : '',
             ...(createKind.value === 'chapter' ? { pages:[''] } : {}),
-            details:createKind.value === 'category' ? { presets:'[]' } :
+            details:createKind.value === 'category' ? { presets:createCategoryPresets.value } :
               createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition
                 ? JSON.stringify([{id:crypto.randomUUID(),...attempt,etymologies:[]}]) : '[]' } :
               createKind.value === 'language' ? {characters:'[]',wordClasses:'[]'} :
@@ -1072,18 +1099,32 @@ async function logout() {
                   <option v-for="kind in creationChoices" :key="kind" :value="kind">{{ kinds[kind] }}</option>
                 </select>
               </label>
+              <p v-if="(createKind==='tip'||createKind==='tipSection') && createSettingParent" class="tip-create-parent note">{{ kinds[createSettingParent.kind] }}：{{ createSettingParent.draft.title }}</p>
               <TimelineYearEditor v-if="createKind==='event'" kind="event" v-model="createTimelineYear"
                 :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" />
               <label>{{ t('studioTitleLabel') }}<input v-model="createTitle" maxlength="150" required /></label>
               <TimelineYearEditor v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" />
-              <label v-if="createKind==='periodization'||createKind==='event'||createKind==='tip'">{{ t('studioBodyLabel') }}
+              <label v-if="createKind==='periodization'||createKind==='event'||createKind==='tip'||createKind==='tipSection'">{{ t('studioBodyLabel') }}
                 <textarea v-model="createBody" rows="5" maxlength="100000" />
               </label>
-              <template v-if="createKind==='tip'">
-                <TipLinksEditor :key="createGeneration" v-model:tags="createTipTags" v-model:related-tip-ids="createTipRelatedIds"
-                  :parent-id="createParentId ?? undefined" :nodes="nodes" />
-                <p class="note">{{ t('presetNote') }}</p>
-              </template>
+              <CategoryPresetEditor v-if="createKind==='category'" v-model="createCategoryPresets" />
+              <TipLinksEditor v-if="createKind==='tip'" :key="createGeneration" v-model:tags="createTipTags" v-model:related-tip-ids="createTipRelatedIds"
+                :parent-id="createParentId ?? undefined" :nodes="nodes">
+                <template #sections>
+                  <section class="tip-preset-preview">
+                    <h3>{{ t('tipPresetPreview') }}</h3>
+                    <p class="note">{{ t('tipPresetPreviewNote') }}</p>
+                    <p v-if="createTipPresets===null" role="alert" class="error-text">{{ t('presetParseError') }}</p>
+                    <p v-else-if="!createTipPresets.length" class="note">{{ t('tipPresetEmpty') }}</p>
+                    <ol v-else class="tip-preset-list">
+                      <li v-for="(preset,index) in createTipPresets" :key="index">
+                        <strong>{{ preset.title }}</strong>
+                        <p class="preset-template-text">{{ preset.body }}</p>
+                      </li>
+                    </ol>
+                  </section>
+                </template>
+              </TipLinksEditor>
               <AuthorReferencePanel v-if="(createKind==='event'||createKind==='tip') && selectedSeriesId" :selected-id="selectedSeriesId" :nodes="nodes" />
               <label v-if="createKind === 'word'" class="create-visibility-option">
                 <input v-model="createWordIsPublic" type="checkbox" />
@@ -1109,6 +1150,9 @@ async function logout() {
             </form>
             <template v-else-if="selected">
               <h2>{{ kinds[selected.kind] }}：{{ selected.draft.title }}</h2>
+              <p v-if="tipSectionParent && selectedSeriesId" class="tip-section-parent">
+                <NuxtLink :to="adminEditPath(selectedSeriesId,'tip',tipSectionParent.id)">{{ t('tipSectionBack') }}：{{ tipSectionParent.draft.title }}</NuxtLink>
+              </p>
               <NuxtLink v-if="props.canonicalTarget && selected.kind === 'chapter'"
                 :to="'/admin/series/'+encodeURIComponent(props.canonicalTarget.seriesId)+'/stories/chapters/'+encodeURIComponent(selected.id)+'/preview'">{{ t('studioDraftPreview') }}</NuxtLink>
               <p class="note">{{ t('studioDraftRevision') }} {{ selected.revision }} ／ {{ publicationStatus }}{{ selected.published ? '（' + t('studioPublishedSnapshot') + '）' : '' }}</p>
@@ -1157,7 +1201,23 @@ async function logout() {
                 <CategoryPresetEditor v-if="selected.kind === 'category'" v-model="categoryPresets" />
                 <TipLinksEditor v-if="selected.kind === 'tip'"
                   v-model:tags="tipTags" v-model:related-tip-ids="tipRelatedTipIds"
-                  :selected-id="selected.id" :nodes="nodes" />
+                  :selected-id="selected.id" :nodes="nodes">
+                  <template #sections>
+                    <section v-if="selectedSeriesId" class="tip-section-list">
+                      <div class="section-header">
+                        <h3>{{ t('tipSections') }}</h3>
+                        <NuxtLink class="inline-action" :to="adminCreatePath(selectedSeriesId,'tipSection',selected.id)">{{ t('tipSectionAdd') }}</NuxtLink>
+                      </div>
+                      <p v-if="!currentTipSections.length" class="note">{{ t('studioEmpty') }}</p>
+                      <ol v-else>
+                        <li v-for="section in currentTipSections" :key="section.id">
+                          <NuxtLink :to="adminEditPath(selectedSeriesId,'tipSection',section.id)">{{ section.draft.title }}</NuxtLink>
+                          <span class="note">{{ !section.published ? t('studioUnpublished') : section.isPublic ? t('studioPublishedState') : t('studioPrivateState') }}</span>
+                        </li>
+                      </ol>
+                    </section>
+                  </template>
+                </TipLinksEditor>
                 <AuthorReferencePanel v-if="['chapter','tip','word','event'].includes(selected.kind)"
                   :selected-id="selected.id" :nodes="nodes" />
                 <LanguageStructureEditor v-if="selected.kind === 'language'"
@@ -1215,6 +1275,12 @@ async function logout() {
 </template>
 
 <style scoped>
+.tip-preset-preview,.tip-section-list { margin-block:1rem; }
+.tip-preset-list,.tip-section-list ol { padding-inline-start:1.5rem; }
+.tip-preset-list li,.tip-section-list li { margin-block:.5rem; overflow-wrap:anywhere; }
+.preset-template-text { white-space:pre-wrap; margin-block:.25rem .75rem; }
+.tip-section-list .section-header { flex-wrap:wrap; }
+.tip-section-list li .note { margin-inline-start:.5rem; }
 .studio-title, .section-header { display:flex;justify-content:space-between;align-items:center;gap:1rem; }
 .studio-title { margin-bottom:1rem; }
 .studio-title h1 { margin:.25rem 0; }
