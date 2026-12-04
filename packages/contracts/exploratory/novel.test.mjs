@@ -70,8 +70,9 @@ test('same-part-of-speech meanings retain independent etymologies and snapshots'
     'saved draft must not mutate published meanings');
   db = visibility(db,source.id,false);
   const restricted = JSON.parse(toReader(db,word.id,now+4).content.details.meanings);
-  assert.equal(restricted[0].etymologies[0].wordId,undefined,'private referenced word ID must be omitted');
-  assert.equal(restricted[0].etymologies[0].wordTitle,undefined,'private referenced word title must be omitted');
+  assert.equal(restricted[0].etymologies[0].wordId,source.id,'published source keeps its stable link');
+  assert.equal(restricted[0].etymologies[0].wordTitle,'根','published source keeps its saved spelling');
+  assert.equal(toReader(db,source.id,now+4),null,'reference link does not grant public read');
   assert.equal(restricted[0].etymologies[0].languageTitle,'B語','public language may remain visible');
 });
 test('meanings validate referential consistency and distinct identities', () => {

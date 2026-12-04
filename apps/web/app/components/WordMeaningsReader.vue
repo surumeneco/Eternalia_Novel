@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { WordMeaning, WordEtymology } from '@eternalia/contracts';
+import type { WordMeaning } from '@eternalia/contracts';
 
 const { t } = useUiLocale();
-const props = defineProps<{ serialized?: string }>();
+const props = withDefaults(defineProps<{ serialized?: string; linkWords?: boolean }>(), {linkWords: true});
 const meanings = computed<WordMeaning[]>(() => {
   if (!props.serialized) return [];
   try {
@@ -10,10 +10,6 @@ const meanings = computed<WordMeaning[]>(() => {
     return Array.isArray(parsed) ? parsed as WordMeaning[] : [];
   } catch { return []; }
 });
-function visibleOrigins(meaning: WordMeaning): WordEtymology[] {
-  return meaning.etymologies.filter(origin =>
-    !!origin.languageTitle || !!origin.wordTitle || !!origin.note.trim());
-}
 </script>
 
 <template>
@@ -23,20 +19,9 @@ function visibleOrigins(meaning: WordMeaning): WordEtymology[] {
       <li v-for="meaning in meanings" :key="meaning.id">
         <p v-if="meaning.partOfSpeech" class="note meaning-class">{{ meaning.partOfSpeech }}</p>
         <p class="meaning-definition">{{ meaning.definition }}</p>
-        <div v-if="visibleOrigins(meaning).length" class="meaning-origins">
-          <h3>{{ t('readerEtymology') }}</h3>
-          <ul>
-            <li v-for="origin in visibleOrigins(meaning)" :key="origin.id">
-              <template v-if="origin.languageId && origin.languageTitle">
-                <NuxtLink :to="'/jump/' + origin.languageId">{{ origin.languageTitle }}</NuxtLink>
-              </template>
-              <template v-if="origin.wordId && origin.wordTitle">
-                <span> · </span><NuxtLink :to="'/jump/' + origin.wordId">{{ origin.wordTitle }}</NuxtLink>
-              </template>
-              <span v-if="origin.note"> {{ origin.note }}</span>
-            </li>
-          </ul>
-        </div>
+        <p v-if="meaning.etymologies.length" class="meaning-origins">
+          <span>{{ t('readerEtymology') }}: </span><template v-for="(origin, index) in meaning.etymologies" :key="origin.id"><span v-if="index"> + </span><template v-if="origin.wordId"><NuxtLink v-if="props.linkWords" :to="'/jump/' + origin.wordId">{{ origin.wordTitle || t('readerEtymologyReference') }}</NuxtLink><span v-else>{{ origin.wordTitle || t('readerEtymologyReference') }}</span><span v-if="origin.note">({{ origin.note }})</span></template><template v-else>{{ origin.note || origin.languageTitle || t('readerEtymologyReference') }}</template></template>
+        </p>
       </li>
     </ol>
   </section>
@@ -48,7 +33,5 @@ function visibleOrigins(meaning: WordMeaning): WordEtymology[] {
 .meaning-list > li { padding:.8rem 0;border-bottom:1px solid var(--color-border-base); }
 .meaning-class { margin:0 0 .3rem; }
 .meaning-definition { white-space:pre-wrap;overflow-wrap:anywhere; }
-.meaning-origins { padding:.4rem 0 .2rem; }
-.meaning-origins h3 { font-size:1rem;margin:.25rem 0; }
-.meaning-origins ul { padding-inline-start:1.25rem; }
+.meaning-origins { margin:.4rem 0 .2rem; overflow-wrap:anywhere; }
 </style>

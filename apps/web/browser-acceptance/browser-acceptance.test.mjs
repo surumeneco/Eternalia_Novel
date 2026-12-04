@@ -1650,6 +1650,58 @@ test('two same-class word meanings retain independent etymologies through draft 
 });
 
 
+test('G14: etymology links remain in meaning order; hidden destinations return 404 without draft leakage', { timeout: 90_000 }, async () => {
+  assert.ok(base?.startsWith('http://127.0.0.1:'), 'loopback acceptance URL required');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const author = await browser.newContext();
+    await author.addCookies([{ name: 'eternalia_author', value: fixture.authorToken, url: base, httpOnly: true, sameSite: 'Lax' }]);
+    const anonymous = await browser.newContext();
+    async function create(kind, parentId, title, details = {}) {
+      const response = await author.request.post(base + '/api/admin/nodes', { headers: { Origin: base }, data: { kind, parentId, content: { title, body: '', details } } });
+      assert.equal(response.status(), 201, await response.text());
+      return (await response.json()).id;
+    }
+    async function publish(id, expectedRevision = 1) {
+      const response = await author.request.post(base + '/api/admin/nodes/' + id + '/publish', { headers: { Origin: base }, data: { expectedRevision } });
+      assert.equal(response.status(), 200, await response.text());
+    }
+    const series = await create('series', null, fixture.prefix + '-etymology-g14');
+    const nounId = randomUUID();
+    const language = await create('language', series, 'source', { wordClasses: JSON.stringify([{ id: nounId, name: '名詞', description: '' }]) });
+    const originLanguage = await create('language', series, 'origin');
+    const al = await create('word', originLanguage, 'al');
+    const era = await create('word', originLanguage, 'era');
+    const word = await create('word', language, 'source-word', { meanings: JSON.stringify([{ id: randomUUID(), partOfSpeechId: nounId, definition: '複合語', etymologies: [{ id: randomUUID(), languageId: originLanguage, wordId: al, note: '空' }, { id: randomUUID(), languageId: originLanguage, wordId: era, note: '流れ' }] }]) });
+    for (const id of [series, language, originLanguage, era, word]) await publish(id);
+    const page = await anonymous.newPage();
+    await page.goto(base + '/jump/' + word);
+    const line = page.locator('.meaning-origins');
+    await line.waitFor();
+    assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: al(空) + era(流れ)');
+    assert.deepEqual(await line.getByRole('link').allTextContents(), ['al','era']);
+    assert.deepEqual(await line.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), ['/jump/' + al, '/jump/' + era]);
+    assert.equal((await anonymous.request.get(base + '/jump/' + al)).status(), 404);
+    assert.equal((await anonymous.request.get(base + '/api/public/items/' + al)).status(), 404);
+    await line.getByRole('link', { name: 'al', exact: true }).click();
+    await page.waitForURL('**/jump/' + al);
+    assert.equal(await page.locator('h1').count(), 1);
+    const edit = await author.request.patch(base + '/api/admin/nodes/' + al, { headers: { Origin: base }, data: { expectedRevision: 1, content: { title: 'private-new-spelling', body: '', details: {} } } });
+    assert.equal(edit.status(), 200, await edit.text());
+    await page.goto(base + '/jump/' + word);
+    assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: al(空) + era(流れ)');
+    await publish(al, 2);
+    await page.reload();
+    assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: private-new-spelling(空) + era(流れ)');
+    const hidden = await author.request.post(base + '/api/admin/nodes/' + al + '/visibility', { headers: { Origin: base }, data: { expectedRevision: 2, isPublic: false, publicSince: null } });
+    assert.equal(hidden.status(), 200, await hidden.text());
+    await page.reload();
+    assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: al(空) + era(流れ)');
+    assert.equal((await anonymous.request.get(base + '/jump/' + al)).status(), 404);
+  } finally { await browser.close(); }
+});
+
+
 test('author references unpublished settings and words without losing unsaved manuscript', { timeout: 90_000 }, async () => {
   assert.ok(base?.startsWith('http://127.0.0.1:'), 'loopback acceptance URL required');
   const browser = await chromium.launch({ headless: true });

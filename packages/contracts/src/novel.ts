@@ -19,7 +19,7 @@ export const kinds = [
 ] as const;
 export type Kind = (typeof kinds)[number];
 export type Details = Record<string, string>;
-export interface Content { title: string; body: string; details: Details; pages?: string[]; }
+export interface Content { title: string; body: string; details: Details; pages?: string[]; /** Server-owned spelling labels keyed by meaning/origin IDs. */ etymologySpellings?: Record<string, string>; }
 export interface Snapshot { value: Content; sourceRevision: number; publishedAt: number; parentId?: string | null; order?: number; }
 export interface NovelNode {
   id: string;
@@ -116,6 +116,27 @@ function validateMeaningReferences(library: Library, languageId: string, content
     }
   }
 }
+/** Keep saved reference labels separate from the byte-preserved author payload.
+ * Only explicit source publication releases captured labels to readers.
+ * Legacy drafts can recover a label only from a currently readable snapshot.
+ */
+function captureEtymologySpellings(library: Library, content: Content, publishingAt?: number): void {
+  const raw = content.details.meanings;
+  const spellings: Record<string, string> = {};
+  if (raw !== undefined) for (const meaning of parseWordMeanings(raw)) for (const origin of meaning.etymologies) {
+    if (!origin.wordId) continue;
+    const key = `${meaning.id}/${origin.id}`;
+    const target = publishingAt === undefined
+      ? library.nodes.find(node => node.id === origin.wordId && node.kind === 'word' && node.deletedAt == null)
+      : readableReference(library, origin.wordId, 'word', publishingAt);
+    const spelling = publishingAt === undefined
+      ? (target?.parentId === origin.languageId ? target?.draft.title : undefined)
+      : content.etymologySpellings?.[key] ?? (target?.parentId === origin.languageId ? target?.published?.value.title : undefined);
+    if (spelling) spellings[key] = spelling;
+  }
+  if (Object.keys(spellings).length) content.etymologySpellings = spellings;
+  else delete content.etymologySpellings;
+}
 /** Require stable POS IDs against the owning language's draft master at persistence boundaries. */
 function validateWordClassIds(library: Library, languageId: string, content: Content): void {
   if (content.details.meanings === undefined) return;
@@ -198,7 +219,10 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
   const content = normalizeContent(input.content, input.kind);
   if (input.kind === 'word' && parent) rejectSameLanguageSpelling(library, parent.id, content.title);
   if (input.kind === 'word' && parent) validateWordClassIds(library, parent.id, content);
-  if (input.kind === 'word' && parent) validateMeaningReferences(library, parent.id, content);
+  if (input.kind === 'word' && parent) {
+    validateMeaningReferences(library, parent.id, content);
+    captureEtymologySpellings(library, content);
+  }
   if (input.kind === 'tip' && parent) validateTipReferences(library, input.id, parent.id, content);
   if (input.kind === 'language') validateLanguageStructure(content);
   if (input.kind === 'category' && content.details.presets !== undefined) parsePresets(content.details.presets);
@@ -269,6 +293,7 @@ export function editNode(library: Library, id: string, expectedRevision: number,
   if (item.kind === 'word' && item.parentId) {
     validateWordClassIds(next, item.parentId, item.draft);
     validateMeaningReferences(next, item.parentId, item.draft);
+    captureEtymologySpellings(next, item.draft);
   }
   if (item.kind === 'category' && item.draft.details.presets !== undefined) parsePresets(item.draft.details.presets);
   if (item.kind === 'tip' && item.parentId) {
@@ -369,7 +394,9 @@ export function publishNode(library: Library, id: string, expectedRevision: numb
       item.published.parentId !== item.parentId) {
     item.order = nextSiblingOrder(next, 'tip', item.parentId, id);
   }
-  item.published = { value: clone(item.draft), sourceRevision: item.revision, publishedAt: now, parentId: item.parentId, order: item.order };
+  const value = clone(item.draft);
+  if (item.kind === 'word') captureEtymologySpellings(next, value, now);
+  item.published = { value, sourceRevision: item.revision, publishedAt: now, parentId: item.parentId, order: item.order };
   // Publishing a word snapshot must not override an explicitly private word.
   // Other kinds retain their established publish-to-visible behavior.
   if (item.kind !== 'word') item.isPublic = true;
@@ -420,7 +447,7 @@ function readableReference(library: Library, id: string, kind: Kind, now: number
   ) ? node : null;
 }
 function publicMeaning(library: Library, meaning: WordMeaning, now: number, publishedClasses: readonly import('./language-structure.js').LanguageWordClass[],
-  indexed?: ReadonlyMap<string, NovelNode>): WordMeaning {
+  storedSpellings: Readonly<Record<string, string>> | undefined, indexed?: ReadonlyMap<string, NovelNode>): WordMeaning {
   const publicName = publishedWordClassName(meaning.partOfSpeechId, publishedClasses);
   return {
     id: meaning.id,
@@ -433,16 +460,16 @@ function publicMeaning(library: Library, meaning: WordMeaning, now: number, publ
         ? readableReference(library, origin.languageId, 'language', now, indexed) : null;
       const word = origin.wordId && language
         ? readableReference(library, origin.wordId, 'word', now, indexed) : null;
+      const currentSpelling = word && word.parentId === origin.languageId ? word.published!.value.title : undefined;
+      const spelling = currentSpelling ?? storedSpellings?.[`${meaning.id}/${origin.id}`];
       return {
         id: origin.id, note: origin.note,
         ...(language ? {
           languageId: language.id,
           languageTitle: language.published!.value.title,
         } : {}),
-        ...(word ? {
-          wordId: word.id,
-          wordTitle: word.published!.value.title,
-        } : {}),
+        // The link is part of the source's own published data, not authority to read its target.
+        ...(origin.wordId ? { wordId: origin.wordId, ...(spelling ? { wordTitle: spelling } : {}) } : {}),
       };
     }),
   };
@@ -481,7 +508,7 @@ function projectReader(library: Library, id: string, now: number,
       const publishedClasses = ownerLanguage?.kind === 'language' && ownerLanguage.published
         ? parseLanguageWordClasses(ownerLanguage.published.value.details.wordClasses ?? '[]') : [];
       details.meanings = JSON.stringify(parseWordMeanings(published.details.meanings)
-        .map(meaning => publicMeaning(library, meaning, now, publishedClasses, indexed)));
+        .map(meaning => publicMeaning(library, meaning, now, publishedClasses, published.etymologySpellings, indexed)));
     }
   }
   if (node.kind === 'language') {

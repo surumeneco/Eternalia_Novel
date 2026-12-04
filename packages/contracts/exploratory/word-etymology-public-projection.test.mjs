@@ -12,7 +12,7 @@ const get = (db, id) => db.nodes.find(n => n.id === id);
 const meaningList = (db, wordId, at) =>
   JSON.parse(toReader(db, wordId, at).content.details.meanings);
 
-test('ETYM-PUBLIC-01/02/03: meaning-bound references hide private ancestry and use published labels only', () => {
+test('ETYM-PUBLIC-01/02/03: meaning-bound references keep source links and labels despite private ancestry', () => {
   let db = newLibrary();
   const nounId = randomUUID();
   const add = (kind, parentId, title, details={}) => {
@@ -79,26 +79,27 @@ test('ETYM-PUBLIC-01/02/03: meaning-bound references hide private ancestry and u
   assert.equal(projected[0].definition, 'first independent meaning',
     'reference publication cannot update unpublished source meaning');
 
-  // Hiding the referenced word alone keeps the public language but not the private word.
+  // Hiding the referenced word preserves the source link and source-published spelling.
   db = setVisibility(db, refB, 2, false, null, now + 7);
   assert.deepEqual(meaningList(db, source, now + 7)[0].etymologies[0], {
     id: eB, note: 'shared root', languageId: langB, languageTitle: 'Foreign Language',
+    wordId: refB, wordTitle: 'Foreign Reference',
   });
   db = setVisibility(db, refB, 3, true, null, now + 7);
   assert.equal(meaningList(db, source, now + 7)[0].etymologies[0].wordId, refB);
 
-  // Hiding its ancestor must strip IDs and titles, not the source's own public note.
+  // Hidden ancestor cannot erase the source-published relation or grant read permission.
   db = setVisibility(db, langB, 1, false, null, now + 8);
   assert.equal(toReader(db, refB, now + 9), null);
   projected = meaningList(db, source, now + 9);
   assert.deepEqual(projected[0].etymologies[0], {
-    id: eB, note: 'shared root',
+    id: eB, note: 'shared root', wordId: refB, wordTitle: 'Foreign Reference',
   });
   assert.equal(projected[1].etymologies[0].wordTitle, 'Native Reference');
   assert.deepEqual(projected[1].etymologies[1], {
     id: eNote, note: 'independent reconstructed origin',
   });
-  assert.ok(!JSON.stringify(projected).includes(refB));
+  assert.equal(projected[0].etymologies[0].wordId,refB);
   assert.ok(!JSON.stringify(projected).includes(langB));
   assert.ok(!JSON.stringify(projected).includes('Foreign Language'));
   assert.ok(!JSON.stringify(projected).includes('PRIVATE Foreign Name'));
@@ -108,7 +109,50 @@ test('ETYM-PUBLIC-01/02/03: meaning-bound references hide private ancestry and u
   assert.equal(meaningList(db, source, now + 11)[0].etymologies[0].wordId, refB);
   const future = now + 60_000;
   db = setVisibility(db, langB, 3, true, future, now + 12);
-  assert.equal(meaningList(db, source, future - 1)[0].etymologies[0].wordId, undefined);
+  assert.equal(meaningList(db, source, future - 1)[0].etymologies[0].wordId, refB);
+  assert.equal(meaningList(db, source, future - 1)[0].etymologies[0].wordTitle,'Foreign Reference');
+  assert.equal(toReader(db,refB,future-1),null);
   assert.equal(meaningList(db, source, future)[0].etymologies[0].wordId, refB);
   assert.equal(meaningList(db, source, future)[1].etymologies[0].wordId, refA);
+});
+
+
+test('G14: source publication retains the saved spelling, not later private target changes; missing and legacy references preserve links', () => {
+  let db = newLibrary();
+  const noun = randomUUID();
+  const add = (kind,parentId,title,details={}) => {
+    const id=randomUUID();db=createNode(db,{id,kind,parentId,content:contents(title,details),now});return id;
+  };
+  const series=add('series',null,'series');
+  const own=add('language',series,'own',{wordClasses:JSON.stringify([{id:noun,name:'noun',description:''}])});
+  const foreign=add('language',series,'foreign');
+  const ref=add('word',foreign,'al');
+  const ref2=add('word',foreign,'era');
+  const m1=randomUUID(),m2=randomUUID(),e1=randomUUID(),e2=randomUUID(),e3=randomUUID();
+  const raw=JSON.stringify([{id:m1,partOfSpeechId:noun,definition:'one',etymologies:[{id:e1,languageId:foreign,wordId:ref,note:'空',sourceSpelling:'forged'},{id:e2,languageId:foreign,wordId:ref2,note:'流れ'}]},{id:m2,partOfSpeechId:noun,definition:'two',etymologies:[{id:e3,note:'independent'}]}]);
+  const source=add('word',own,'source',{meanings:raw});
+  assert.equal(get(db,source).draft.details.meanings,raw);
+  assert.equal(get(db,source).draft.etymologySpellings[`${m1}/${e1}`],'al');
+  db=editNode(db,ref,1,contents('PRIVATE renamed after source save'),now+1);
+  for(const id of [series,own,foreign,ref2,source])db=publishNode(db,id,1,now+2);
+  const result=meaningList(db,source,now+3);
+  assert.deepEqual(result.map(m=>[m.id,m.etymologies.map(e=>e.id)]),[[m1,[e1,e2]],[m2,[e3]]]);
+  assert.deepEqual(result[0].etymologies.map(e=>[e.wordId,e.wordTitle,e.note]),[[ref,'al','空'],[ref2,'era','流れ']]);
+  assert.equal(toReader(db,ref,now+3),null);
+  assert.ok(!JSON.stringify(toReader(db,source,now+3)).includes('PRIVATE'));
+  assert.ok(!JSON.stringify(result).includes('sourceSpelling'));
+  const sourceBefore=structuredClone(get(db,source).published);
+  db=publishNode(db,ref,2,now+4);
+  assert.equal(meaningList(db,source,now+5)[0].etymologies[0].wordTitle,'PRIVATE renamed after source save');
+  assert.deepEqual(get(db,source).published,sourceBefore);
+  db=setVisibility(db,ref,2,false,null,now+6);
+  assert.equal(meaningList(db,source,now+7)[0].etymologies[0].wordTitle,'al');
+  db={nodes:db.nodes.filter(n=>n.id!==ref)};
+  assert.equal(meaningList(db,source,now+7)[0].etymologies[0].wordId,ref);
+  assert.equal(meaningList(db,source,now+7)[0].etymologies[0].wordTitle,'al');
+  // A legacy published snapshot lacks a source spelling. Never reconstruct it from private drafts.
+  const legacy=structuredClone(db);const node=get(legacy,source);
+  delete node.published.value.etymologySpellings;
+  const origin=meaningList(legacy,source,now+7)[0].etymologies[0];
+  assert.equal(origin.wordId,ref);assert.equal(origin.wordTitle,undefined);assert.equal(origin.note,'空');
 });
