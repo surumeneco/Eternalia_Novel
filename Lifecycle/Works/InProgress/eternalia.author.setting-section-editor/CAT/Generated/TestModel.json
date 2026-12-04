@@ -1,0 +1,334 @@
+{
+  "coverage_checks": {
+    "編集操作": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.setting-section-editor.tce#cancel:1:1:出力.表示適合": {
+      "result": "proved"
+    },
+    "eternalia.author.setting-section-editor.tce#cancel:1:2:出力.入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.setting-section-editor.tce#cancel:1:3:出力.書込み適合": {
+      "result": "proved"
+    },
+    "eternalia.author.setting-section-editor.tce#cancel:1:4:出力.導線適合": {
+      "result": "proved"
+    },
+    "eternalia.author.setting-section-editor.tce#category:1:1:出力.表示適合": {
+      "result": "proved"
+    },
+    "eternalia.author.setting-section-editor.tce#category:1:2:出力.入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.setting-section-editor.tce#category:1:3:出力.書込み適合": {
+      "result": "proved"
+    },
+    "eternalia.author.setting-section-editor.tce#category:1:4:出力.導線適合": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "設定作成編集一連操作",
+          "未保存離脱取消"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.setting-section-editor.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.表示適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.setting-section-editor.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.setting-section-editor.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.書込み適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.setting-section-editor.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.導線適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.setting-section-editor.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.setting-section-editor.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.setting-section-editor.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.setting-section-editor.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "operate",
+      "source_pi": "eternalia.author.setting-section-editor.pi",
+      "trigger": "編集操作"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.setting-section-editor",
+  "process_interfaces": [
+    "eternalia.author.setting-section-editor.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.書込み適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.導線適合"
+            }
+          ]
+        }
+      ],
+      "id": "category",
+      "source_artifact": "eternalia.author.setting-section-editor.tce",
+      "trigger": "編集操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "設定作成編集一連操作"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.書込み適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.導線適合"
+            }
+          ]
+        }
+      ],
+      "id": "cancel",
+      "source_artifact": "eternalia.author.setting-section-editor.tce",
+      "trigger": "編集操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "未保存離脱取消"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.setting-section-editor",
+    "eternalia.author.setting-section-editor.pi",
+    "eternalia.author.setting-section-editor.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.setting-section-editor",
+      "kind": "process",
+      "sha256": "64abbc58bf4a88a6274d5a30beeabd22a52ce3c020471c2a947a17fa171160b9"
+    },
+    {
+      "id": "eternalia.author.setting-section-editor.pi",
+      "kind": "pi",
+      "sha256": "01732db8c9b5192b870157af129c5fdc2d7c04f14fca669fe8806c3809babf00"
+    },
+    {
+      "id": "eternalia.author.setting-section-editor.tce",
+      "kind": "tce",
+      "sha256": "14c6f00c5b6d65e524cd3e3f367a3f60ea683228635c8b9535ade0eb7d1c145f"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.setting-section-editor.pi",
+      "artifacts": [
+        "eternalia.author.setting-section-editor.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.表示適合",
+        "出力.入力保持",
+        "出力.書込み適合",
+        "出力.導線適合"
+      ],
+      "operations": [
+        "operate"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.setting-section-editor",
+      "interfaces": [
+        "eternalia.author.setting-section-editor.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "編集操作"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.setting-section-editor.tce",
+        "local_coverage": "closed",
+        "outcome_count": 2,
+        "rules": [
+          "category",
+          "cancel"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "01732db8c9b5192b870157af129c5fdc2d7c04f14fca669fe8806c3809babf00",
+    "process": "64abbc58bf4a88a6274d5a30beeabd22a52ce3c020471c2a947a17fa171160b9",
+    "tce": "14c6f00c5b6d65e524cd3e3f367a3f60ea683228635c8b9535ade0eb7d1c145f"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "編集操作",
+      "origin": "eternalia.author.setting-section-editor.pi/operate"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

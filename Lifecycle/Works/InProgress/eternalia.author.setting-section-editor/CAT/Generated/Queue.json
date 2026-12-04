@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.category",
+      "model_ref": "category",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.category"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.cancel",
+      "model_ref": "cancel",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.cancel"
+    }
+  ],
+  "model_sha256": "7af06361692480408a2b0c93da54feb628307be7f0b1f0619f40cb3ee821b663",
+  "process": "eternalia.author.setting-section-editor",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "8bb07321e280572ddc59812a7d85ec552fa4ae8a1a862978327cac02e61697e9"
+}

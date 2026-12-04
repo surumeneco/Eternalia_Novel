@@ -1,0 +1,73 @@
+name: CAT setting section editor
+on:
+  push:
+    branches: ['feature/w04-tag-picker-20261204']
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/**'
+      - 'apps/web/app/components/TipLinksEditor.vue'
+      - 'apps/web/app/pages/studio.vue'
+      - 'apps/web/app/components/CategoryPresetEditor.vue'
+      - 'apps/web/app/composables/ui-messages-en.ts'
+      - 'apps/web/app/composables/useUiLocale.ts'
+      - '.github/workflows/cat-setting-section-editor.yml'
+permissions:
+  contents: read
+jobs:
+  actual-cat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: ba2d2769555ad79d4ee0f07495c6d37b7542f73f
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies and pinned test tools
+        run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = 71f8d239489dd891af0f026c83dc021de0a506ed
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Source-bound gates and current vector execution
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -eu
+          W=Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model --check
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors --check
+          python "$C" compile --work "$W" --kind tests --check
+          case "$COMMIT_MESSAGE" in
+            *CAT-setting-sections-red*) python "$C" run --work "$W" --id red-category --execute;;
+            *CAT-setting-sections-green*)
+              for id in category cancel; do
+                python "$C" compile --work "$W" --kind tests
+                python "$C" run --work "$W" --id "green-$id" --execute
+                python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-$id.json"
+              done
+              python "$C" obligations --work "$W" --check
+              python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+              ;;
+            *) echo 'No designated execution for this commit';;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-setting-sections-receipts
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/CAT/Generated/Queue.json
+            Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/CAT/Generated/current.test.ts
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
