@@ -6,9 +6,11 @@ status: draft
 process: eternalia.author.dictionary
 source_refs:
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
+  - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
   - https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view
   - https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view
   - https://github.com/surumeneco/Eternalia_Novel/issues/165
+  - https://github.com/surumeneco/Eternalia_Novel/issues/209
   - https://github.com/surumeneco/Eternalia_Novel/issues/39#issuecomment-6898199909
 refs: ["eternalia.author.dictionary.pi", "eternalia.author.dictionary.tce", "eternalia.author.dictionary.relations"]
 base_revision: 961d291f493df219ac36cf88108d302d680c51ef
@@ -65,7 +67,7 @@ language: ja
 ## 作用能力
 | ID | 対象 | Domain |
 | --- | --- | --- |
-| 作用.保存語 | 下書き単語の保存 | record<id:string,languageId:string,spelling:string,meanings:sequence<record<id:string,classId:nullable<string>,definition:string,etymologies:sequence<record<id:string,languageId:nullable<string>,wordId:nullable<string>,note:string>>>>> |
+| 作用.保存語 | 下書き単語の保存 | record<id:string,languageId:string,spelling:string,meanings:sequence<record<id:string,classId:string,definition:string,etymologies:sequence<record<id:string,languageId:nullable<string>,wordId:nullable<string>,note:string>>>>> |
 | 作用.保存品詞言語ID | 品詞列が確定保存された実言語ID | string |
 | 作用.保存品詞列 | 選択言語の下書きマスタの保存 | sequence<record<id:string,name:string,description:string>> |
 
@@ -81,6 +83,6 @@ language: ja
 | 語保存 | eternalia.author.dictionary.pi/save-word |
 
 ## 適用範囲
-品詞候補・順序列・実際の安定IDを仕様値とし、移動可能フラグや同綴フラグを外部PIとして要求しない。意味のID・定義・品詞参照・語源を保持する。空品詞の意味上の未指定はなしで表す（保存形式の空文字を変更する要求ではない）。語源編集の個別操作の全詳細は今回の差分外。
+品詞候補・順序列・実際の安定IDを仕様値とし、移動可能フラグや同綴フラグを外部PIとして要求しない。意味のID・定義・品詞参照・語源を保持する。空品詞の意味上の未指定はなしで表すが、未保存入力・既存不適合値の観測に限る。保存作用に含む全意味の品詞IDは同一言語の下書きマスタに実在する必須参照であり、なし・空文字・他言語ID・不存在IDは保存不可（LG-05/11）。既存不適合値を自動消去・補完しない。語源編集の個別操作の全詳細は今回の差分外。
 
 未形式化のEffect・Condition・外部観測関係をTCE・領域別仕様に保持する。Compilerの対応範囲に合わせて要求を削らず、正式Gateは未完了。

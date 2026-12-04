@@ -6,6 +6,7 @@ status: draft
 process: eternalia.reader
 source_refs:
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
+  - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
   - https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view
   - https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view
   - https://github.com/surumeneco/Eternalia_Novel/issues/165
@@ -44,7 +45,7 @@ language: ja
 | 出力.タグ選択肢 | 送信 | sequence<string> | 任意 |
 | 出力.単語列 | 送信 | sequence<record<id:string,spelling:string>> | 任意 |
 | 出力.設定列 | 送信 | sequence<record<id:string,title:string>> | 任意 |
-| 出力.意味品詞列 | 送信 | sequence<record<meaningId:string,classId:nullable<string>,label:nullable<string>>> | 任意 |
+| 出力.意味列 | 送信 | sequence<record<meaningId:string,classId:nullable<string>,label:nullable<string>,definition:string,etymologies:sequence<record<id:string,languageId:nullable<string>,wordId:nullable<string>,note:string,displaySpelling:nullable<string>>>>> | 任意 |
 | 出力.詳細本文 | 送信 | string | 任意 |
 | 出力.章ページ列 | 送信 | sequence<string> | 任意 |
 | 出力.本文列 | 送信 | sequence<record<id:string,body:string>> | 任意 |

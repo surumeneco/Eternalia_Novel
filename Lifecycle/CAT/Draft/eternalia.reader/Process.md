@@ -6,6 +6,7 @@ status: draft
 process: eternalia.reader
 source_refs:
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
+  - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
   - https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view
   - https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view
   - https://github.com/surumeneco/Eternalia_Novel/issues/165
@@ -58,7 +59,8 @@ language: ja
 | 観測.詳細応答種別 | 同じ詳細応答の実種別（不在・取得不能はなし） | nullable<string> |
 | 観測.現在時刻 | 匿名APIで公開判定する時刻（読者端末の時計を信頼する要求ではない） | instant |
 | 観測.公開階層 | 匿名APIで取得した公開版上の資料・祖先関係（系列IDは取得元の系列から解決） | sequence<record<id:string,parentId:nullable<string>,seriesId:string,kind:string,title:string,order:integer,publishedAt:instant,body:string>> |
-| 観測.公開単語 | 公開言語の語と意味 | sequence<record<id:string,languageId:string,spelling:string,body:string,meanings:sequence<record<id:string,classId:nullable<string>,publicClassName:nullable<string>,definition:string,etymologies:sequence<record<id:string,languageId:nullable<string>,wordId:nullable<string>,note:string>>>>>> |
+| 観測.公開語源参照先 | 実効公開され取得できる参照先の語ID・所属言語ID・公開スペル。不可視の下書きは含まない | sequence<record<id:string,languageId:string,spelling:string>> |
+| 観測.公開単語 | 公開言語の語と意味（語源の原公開表示文字列を含む論理射影。未取得はなし） | sequence<record<id:string,languageId:string,spelling:string,body:string,meanings:sequence<record<id:string,classId:nullable<string>,publicClassName:nullable<string>,definition:string,etymologies:sequence<record<id:string,languageId:nullable<string>,wordId:nullable<string>,note:string,sourceSpelling:nullable<string>>>>>>> |
 | 観測.公開品詞 | 言語ごとの公開マスタ | sequence<record<languageId:string,id:string,name:string>> |
 | 観測.公開設定 | 公開Tipと公開項目・タグ | sequence<record<id:string,categoryId:string,title:string,tagNames:sequence<string>,sectionIds:sequence<string>,body:string,order:integer,publishedAt:instant>> |
 | 観測.公開本文 | 公開章・設定項目の内容 | sequence<record<id:string,body:string>> |
