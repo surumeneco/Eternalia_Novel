@@ -151,7 +151,9 @@
         "apps/api/src/common-masters.service.ts",
         "apps/api/src/common-masters.controller.ts",
         "apps/api/src/postgres-library.service.ts",
-        "apps/api/src/app.module.ts"
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
       ],
       "test_ids": [
         "eternalia.author.series-catalog CAT symbolic contract > case.scope"
@@ -215,7 +217,9 @@
         "apps/api/src/common-masters.service.ts",
         "apps/api/src/common-masters.controller.ts",
         "apps/api/src/postgres-library.service.ts",
-        "apps/api/src/app.module.ts"
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
       ],
       "test_ids": [
         "eternalia.author.series-catalog CAT symbolic contract > case.unique"
@@ -279,7 +283,9 @@
         "apps/api/src/common-masters.service.ts",
         "apps/api/src/common-masters.controller.ts",
         "apps/api/src/postgres-library.service.ts",
-        "apps/api/src/app.module.ts"
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
       ],
       "test_ids": [
         "eternalia.author.series-catalog CAT symbolic contract > case.cross"
@@ -343,7 +349,9 @@
         "apps/api/src/common-masters.service.ts",
         "apps/api/src/common-masters.controller.ts",
         "apps/api/src/postgres-library.service.ts",
-        "apps/api/src/app.module.ts"
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
       ],
       "test_ids": [
         "eternalia.author.series-catalog CAT symbolic contract > case.delete"
@@ -407,7 +415,9 @@
         "apps/api/src/common-masters.service.ts",
         "apps/api/src/common-masters.controller.ts",
         "apps/api/src/postgres-library.service.ts",
-        "apps/api/src/app.module.ts"
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
       ],
       "test_ids": [
         "eternalia.author.series-catalog CAT symbolic contract > case.series-delete"
@@ -471,7 +481,9 @@
         "apps/api/src/common-masters.service.ts",
         "apps/api/src/common-masters.controller.ts",
         "apps/api/src/postgres-library.service.ts",
-        "apps/api/src/app.module.ts"
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
       ],
       "test_ids": [
         "eternalia.author.series-catalog CAT symbolic contract > case.invalid-series"

@@ -37,7 +37,7 @@ jobs:
           npm run build -w @eternalia/api
           npm run db:migrate
           npm install --no-save --package-lock=false --ignore-scripts vitest@3.2.4
-      - name: Canonical CAT expected Red
+      - name: Canonical CAT Green and queue completion
         run: |
           W=Lifecycle/Works/InProgress/eternalia.author.series-catalog/work.json
           C=.cat-runtime/.cat-system/scripts/cat_flow.py
@@ -46,13 +46,21 @@ jobs:
           python "$C" conformance --work "$W" --kind model-conformance
           python "$C" compile --work "$W" --kind vectors
           python "$C" compile --work "$W" --kind queue
-          python "$C" compile --work "$W" --kind tests
-          python "$C" run --work "$W" --id red-scope --execute
+          for id in scope unique cross delete series-delete invalid-series; do
+            python "$C" compile --work "$W" --kind tests
+            python "$C" run --work "$W" --id "green-$id" --execute
+            python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-$id.json"
+          done
+          python "$C" obligations --work "$W"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cat-series-catalog-red
-          path: Lifecycle/Works/InProgress/eternalia.author.series-catalog/.cat-flow
+          name: cat-series-catalog-green
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.series-catalog/.cat-flow
+            Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/Queue.json
+            Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/obligations.json
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7

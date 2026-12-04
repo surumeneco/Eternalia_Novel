@@ -4,12 +4,14 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
+import { requireLiveSeries } from './series-catalog-scope';
 import { deleteAdmission } from './master-delete-admission';
 export { deleteAdmission } from './master-delete-admission';
 
 export type MasterType = 'tags' | 'classifications';
 export interface MasterRow {
   id: string;
+  seriesId?: string;
   group?: string;
   kind?: string;
   name: string;
@@ -19,6 +21,7 @@ export interface MasterRow {
 }
 type StorageRow = {
   id: string;
+  series_id?: string | null;
   group_name?: string;
   kind?: string;
   name: string;
@@ -81,6 +84,7 @@ function parse(type: MasterType, raw: unknown) {
 function present(type: MasterType, row: StorageRow): MasterRow {
   return {
     id: row.id,
+    ...(row.series_id ? {seriesId: row.series_id} : {}),
     ...(type === 'tags' ? { group: row.group_name } : { kind: row.kind, value: row.value }),
     name: row.name, order: Number(row.sort_order), revision: Number(row.revision),
   };
@@ -114,35 +118,39 @@ export class CommonMastersService implements OnModuleDestroy {
       return translateSql(error);
     } finally { client.release(); }
   }
-  async list(type: MasterType): Promise<MasterRow[]> {
-    const cfg = config(type);
-    const result = await this.requirePool().query<StorageRow>(
-      `SELECT * FROM ${cfg.table} ORDER BY ${cfg.scope}, sort_order, id`,
+  async list(type: MasterType,seriesId?: string): Promise<MasterRow[]> {
+    const cfg = config(type), pool = this.requirePool();
+    const scope = type === 'tags' ? await requireLiveSeries(pool,seriesId) : null;
+    const result = await pool.query<StorageRow>(
+      `SELECT * FROM ${cfg.table} ${type === 'tags' ? 'WHERE series_id IS NOT DISTINCT FROM $1::uuid' : ''} ORDER BY ${cfg.scope}, sort_order, id`,
+      type === 'tags' ? [scope] : [],
     );
     return result.rows.map(row => present(type, row));
   }
-  async create(type: MasterType, raw: unknown): Promise<MasterRow> {
+  async create(type: MasterType, raw: unknown,seriesId?: string): Promise<MasterRow> {
     const cfg = config(type);
     const entry = parse(type, raw);
     return this.transaction(async client => {
+      const scope = type === 'tags' ? await requireLiveSeries(client,seriesId) : null;
       const id = randomUUID();
       const result = await client.query<StorageRow>(
         type === 'tags'
-          ? `INSERT INTO common_master_tags (id,group_name,name,sort_order)
-             VALUES ($1,$2,$3,$4) RETURNING *`
+          ? `INSERT INTO common_master_tags (id,group_name,name,sort_order,series_id)
+             VALUES ($1,$2,$3,$4,$5) RETURNING *`
           : `INSERT INTO common_master_divisions (id,kind,name,sort_order,value)
              VALUES ($1,$2,$3,$4,$5) RETURNING *`,
         type === 'tags'
-          ? [id, entry.scope, entry.name, entry.order]
+          ? [id, entry.scope, entry.name, entry.order,scope]
           : [id, entry.scope, entry.name, entry.order, entry.value],
       );
       return present(type, result.rows[0]!);
     });
   }
-  private async rowForUpdate(client: PoolClient, type: MasterType, id: string): Promise<StorageRow> {
+  private async rowForUpdate(client: PoolClient, type: MasterType, id: string,seriesId?: string): Promise<StorageRow> {
     const cfg = config(type);
     const result = await client.query<StorageRow>(
-      `SELECT * FROM ${cfg.table} WHERE id=$1 FOR UPDATE`, [validId(id)],
+      `SELECT * FROM ${cfg.table} WHERE id=$1 ${type === 'tags' ? 'AND series_id IS NOT DISTINCT FROM $2::uuid' : ''} FOR UPDATE`,
+      type === 'tags' ? [validId(id),await requireLiveSeries(client,seriesId)] : [validId(id)],
     );
     if (!result.rows[0]) throw new NotFoundException('マスタ項目が見つかりません。');
     return result.rows[0];
@@ -159,17 +167,17 @@ export class CommonMastersService implements OnModuleDestroy {
           WHERE n.kind='tip' AND n.deleted_at IS NULL
             AND COALESCE((p.snapshot #>> '{details,tagIds}')::jsonb, '[]'::jsonb) ? $1
         ) OR EXISTS (
-          SELECT 1 FROM author_memos m WHERE m.tags ? $1
+          SELECT 1 FROM author_memos m WHERE m.deleted_at IS NULL AND m.tags ? $1
         )
       ) AS exists`, [tagId],
     );
     return Boolean(result.rows[0]?.exists);
   }
-  async edit(type: MasterType, id: string, raw: unknown): Promise<MasterRow> {
+  async edit(type: MasterType, id: string, raw: unknown,seriesId?: string): Promise<MasterRow> {
     const cfg = config(type), data = body(raw), entry = parse(type, data);
     const expectedRevision = validRevision(data.expectedRevision);
     return this.transaction(async client => {
-      const prior = await this.rowForUpdate(client, type, id);
+      const prior = await this.rowForUpdate(client, type, id,seriesId);
       if (prior.revision !== expectedRevision) throw new ConflictException('マスタ項目が更新されています。');
       if (type === 'tags' && prior.name !== entry.name && await this.referenced(client,prior.id)) {
         throw new ConflictException('使用中のタグは改名できません。');
@@ -184,10 +192,10 @@ export class CommonMastersService implements OnModuleDestroy {
       return present(type, result.rows[0]!);
     });
   }
-  async remove(type: MasterType, id: string, expectedRevision: unknown): Promise<{ ok: true }> {
+  async remove(type: MasterType, id: string, expectedRevision: unknown,seriesId?: string): Promise<{ ok: true }> {
     const cfg = config(type), revision = validRevision(expectedRevision);
     await this.transaction(async client => {
-      const prior = await this.rowForUpdate(client,type,id);
+      const prior = await this.rowForUpdate(client,type,id,seriesId);
       const refs = type === 'tags' && await this.referenced(client,prior.id);
       const judgment = deleteAdmission(prior.revision === revision, refs);
       if (judgment === 'conflict') throw new ConflictException('マスタ項目が更新されています。');
