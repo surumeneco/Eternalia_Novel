@@ -928,6 +928,7 @@ test('category preset editor copies only into newly created setting children', {
     const added=(await response.json()).id;await page.waitForURL(edit('sections',added));
     const newSection=(await nodes()).find(n=>n.id===added);assert.equal(newSection.parentId,firstTip);assert.equal(newSection.draft.body,'追加した本文');assert.equal(newSection.published,null);
     await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
+    await page.locator('.tip-section-list').getByRole('link',{name:'追加した設定項目',exact:true}).waitFor();
     assert.deepEqual(await page.locator('.tip-section-list li a').allTextContents(),['最初の項目','次の項目','追加した設定項目']);
     // A later template edit must not change already-created, independently edited children.
     await page.goto(edit('categories',category));presets=page.locator('.presets-editor');await presets.locator('input').first().fill('更新後の項目');
@@ -1000,7 +1001,7 @@ test('related setting links exclude hidden targets from public projection', { ti
     const candidateIds = await options.evaluateAll(items => items.map(item => item.value).filter(Boolean));
     assert.deepEqual(candidateIds, catalogTags.map(tag => tag.id));
     assert.ok(!candidateIds.includes(foreignTag.id) && !candidateIds.includes(legacyTag.id));
-    assert.equal(await links.locator('a').getAttribute('href'), '/admin/series/' + series + '/masters/tags');
+    assert.equal(await links.getByRole('link',{name:'タグ管理',exact:true}).getAttribute('href'), '/admin/series/' + series + '/masters/tags');
     await links.locator('.tag-add select').selectOption(catalogTags[0].id);
     await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
     const form=page.locator('.studio-editor form');
