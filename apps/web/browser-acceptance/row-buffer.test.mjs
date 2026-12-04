@@ -105,3 +105,30 @@ test('publication: reload after external revision retains unsaved date and preve
     assert.equal((await read()).publicSince,Date.parse('2034-05-06T01:00:00Z'));
   });
 });
+
+test('A-MT03: cancelled navigation retains existing and new master inputs; discard leaves without saving', {timeout:90000}, async()=>{
+  await authorScenario(async({base,page,request,reload,confirm})=>{
+    const api='/api/admin/masters/classifications', kind='leave-'+randomUUID();
+    const saved=await request('POST',api,{kind,name:'保存名',value:'値',order:0});
+    const path='/admin/masters/classifications';
+    await page.goto(base+path);
+    const kinds=page.getByLabel('区分種別',{exact:true});await kinds.first().waitFor();
+    const index=await kinds.evaluateAll((els,k)=>els.findIndex(el=>el.value===k),kind);assert.ok(index>=0);
+    const row=kinds.nth(index).locator('xpath=ancestor::tr'),name=row.getByLabel('名称',{exact:true});
+    const newKind=page.getByLabel('新規区分種別',{exact:true}),newName=page.getByLabel('新規名称',{exact:true});
+    const link=page.locator('header a[href="/admin"]').first();
+    const dialog=page.locator('dialog[open]');
+    await name.fill('未保存名');await newKind.fill(kind+'-new');await newName.fill('新規の未保存名');
+    await reload(api,()=>page.getByRole('button',{name:'再読込',exact:true}).click());
+    assert.equal(await name.inputValue(),'未保存名');assert.equal(await newName.inputValue(),'新規の未保存名');
+    await link.click();await dialog.getByRole('button',{name:'編集を続ける',exact:true}).click();
+    await dialog.waitFor({state:'hidden'});assert.equal(new URL(page.url()).pathname,path);
+    assert.equal(await name.inputValue(),'未保存名');assert.equal(await newName.inputValue(),'新規の未保存名');
+    await link.click();await dialog.getByRole('button',{name:'変更を破棄して移動',exact:true}).click();await page.waitForURL(base+'/admin');
+    const rows=await request('GET',api);assert.deepEqual(rows.find(x=>x.id===saved.id),saved);assert.ok(!rows.some(x=>x.kind===kind+'-new'));
+    await page.goto(base+path);await newKind.fill(kind+'-saved');await newName.fill('登録済');
+    await reload(api,()=>page.getByRole('button',{name:'追加',exact:true}).click());
+    assert.equal(await newName.inputValue(),'');assert.equal(await newKind.inputValue(),kind+'-saved');
+    await link.click();await page.waitForURL(base+'/admin');assert.equal(await dialog.count(),0);
+  });
+});

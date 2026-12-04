@@ -20,8 +20,8 @@ onBeforeUnmount(() => { if (current.value) resolve(false); });
       <li v-for="(detail,index) in current.details" :key="index">{{ detail }}</li>
     </ul>
     <div class="dialog-actions">
-      <button type="button" class="inline-action" @click="resolve(false)">{{ t('dialogCancel') }}</button>
-      <button type="button" class="inline-action action-primary dialog-confirm" @click="resolve(true)">{{ t('dialogAccept') }}</button>
+      <button type="button" class="inline-action" @click="resolve(false)">{{ current?.actions?.cancel ?? t('dialogCancel') }}</button>
+      <button type="button" class="inline-action action-primary dialog-confirm" @click="resolve(true)">{{ current?.actions?.accept ?? t('dialogAccept') }}</button>
     </div>
   </dialog>
 </template>

@@ -1,5 +1,6 @@
 /** A client-side, in-document confirmation channel. Never invoke browser confirm(). */
-type DialogRequest = { id: number; message: string; details?: string[] };
+type DialogActions = { cancel: string; accept: string };
+type DialogRequest = { id: number; message: string; details?: string[]; actions?: DialogActions };
 let serial = 0;
 const pending = new Map<number, (accepted: boolean) => void>();
 
@@ -13,12 +14,13 @@ export function useAppDialog() {
     pending.delete(request.id);
     done?.(accepted);
   }
-  function confirm(message: string, details?: readonly string[]): Promise<boolean> {
+  function confirm(message: string, details?: readonly string[], actions?: DialogActions): Promise<boolean> {
     if (!import.meta.client) return Promise.resolve(false);
     // Do not lose an unresolved request when another action triggers a dialog.
     if (current.value) return Promise.resolve(false);
     const id = ++serial;
-    current.value = { id, message, details: details ? [...details] : undefined };
+    current.value = { id, message, details: details ? [...details] : undefined,
+      actions: actions ? { ...actions } : undefined };
     return new Promise<boolean>(resolve => { pending.set(id, resolve); });
   }
   return { current, confirm, resolve };
