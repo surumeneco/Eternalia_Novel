@@ -224,7 +224,9 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       assert.equal(createdResponse.status(),201,kind);
       const {id}=await createdResponse.json();
       await page.waitForURL(url=>url.pathname==='/admin/series/'+fixture.seriesA+'/'+group+'/'+id+'/edit');
-      await page.locator('.studio-editor').getByRole('heading',{name:kindLabels[kind]+'：'+title,exact:true}).waitFor();
+      // The creating Studio instance can briefly render the saved node before
+      // the canonical editor mounts. Observe only the admitted edit page.
+      await page.locator('.admin-editor-page .studio-editor').getByRole('heading',{name:kindLabels[kind]+'：'+title,exact:true}).waitFor();
       await assertParentContext(page,kind,expectedParents,false);
       const node=(await list()).find(n=>n.id===id);
       assert.equal(node?.kind,kind);
