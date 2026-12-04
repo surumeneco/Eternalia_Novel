@@ -1,4 +1,4 @@
-name: Master editor canonical Red
+name: Master leave canonical Green
 on:
   push:
     branches: [infra/w04-w05-integration-source-20261203]
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        work: [w04.master-leave, w04.master-delete-target]
+        work: [w04.master-leave]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 01899eaddf4702ed6fc16841e868db7baaac42cd
+          ref: 58ebba740c29cb3209662a7398e9e16f1958af14
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -50,8 +50,8 @@ jobs:
           cache: npm
       - name: Verify fixed target and CAT source
         run: |
-          test "$(git rev-parse HEAD)" = 01899eaddf4702ed6fc16841e868db7baaac42cd
-          test "$(git rev-parse HEAD^{tree})" = 05f3ce3c93d76b49a09f5ac638dd676906c0ef8d
+          test "$(git rev-parse HEAD)" = 58ebba740c29cb3209662a7398e9e16f1958af14
+          test "$(git rev-parse HEAD^{tree})" = 50464fda666718dc3f7add1fea9ba530f9c35738
           git checkout -b feature/page-frame-validation-local
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
           git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
@@ -66,7 +66,7 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Run canonical Red on real page and isolated DB
+      - name: Run canonical Green on real page and isolated DB
         run: |
           export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
           node scripts/seed-http-acceptance.mjs
@@ -85,12 +85,18 @@ jobs:
           python3 "$CAT" conformance --kind model-conformance --work "$W"
           python3 "$CAT" compile --kind vectors --check --work "$W"
           python3 "$CAT" compile --kind tests --check --work "$W"
-          python3 "$CAT" run --id red-master --execute --work "$W"
-          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["verdict"]=="inconclusive" and set(r["observed_targets"].values())=={"failed"}' "$(dirname "$W")/.cat-flow/evidence/red-master.json"
+          CHECK=green-master
+          python3 "$CAT" compile --kind queue --work "$W"
+          python3 "$CAT" compile --kind tests --work "$W"
+          python3 "$CAT" run --id "$CHECK" --execute --work "$W"
+          python3 "$CAT" queue-state --work "$W" --evidence "$(dirname "$W")/.cat-flow/evidence/$CHECK.json"
+          python3 "$CAT" obligations --work "$W" --check
+          python3 "$CAT" conformance --kind implementation-conformance --work "$W"
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["verdict"]=="passed"' "$(dirname "$W")/.cat-flow/evidence/$CHECK.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: master-red-${{ matrix.work }}
+          name: master-green-${{ matrix.work }}
           include-hidden-files: true
           path: Lifecycle/Works/InProgress/eternalia.${{ matrix.work }}/.cat-flow/
           if-no-files-found: warn
