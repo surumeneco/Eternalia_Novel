@@ -367,7 +367,14 @@ test('UX-02/A-RD03: native CardLink keeps one operation surface and stable dimen
       assert.equal(await page.locator('main a.card-link').count(),3);
       await page.goto(base+'/admin/series/'+fixture.seriesA);
       await page.locator('main .admin-areas a.card-link').first().waitFor();
-      assert.equal(await page.locator('main .admin-areas a.card-link').count(),6);
+      const adminCards=page.locator('main .admin-areas a.card-link');
+      assert.equal(await adminCards.count(),8);
+      const seriesRoot='/admin/series/'+encodeURIComponent(fixture.seriesA);
+      for(const suffix of ['/memos','/masters/tags']){
+        const entry=adminCards.and(page.locator('a[href="'+seriesRoot+suffix+'"]'));
+        assert.equal(await entry.count(),1,'canonical series entry '+suffix);
+        assert.equal(await entry.locator('a,button,input,select,textarea,[tabindex]').count(),0);
+      }
       await context.close();
       const touch=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
       const touchPage=await touch.newPage();await touchPage.goto(listing);
