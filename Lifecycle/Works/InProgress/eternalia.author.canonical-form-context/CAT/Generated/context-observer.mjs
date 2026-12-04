@@ -70,7 +70,9 @@ export async function observeContext(){
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.setContent('<div id="root"></div>');await page.addScriptTag({content:await bundle()});
+  // A routed, isolated document origin enables sessionStorage used by chapter recovery.
+  await page.route('http://fixture.invalid/',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));
+  await page.goto('http://fixture.invalid/');await page.addScriptTag({content:await bundle()});
   let kindOk=true,parentOk=true,writeOk=true;
   for(const kind of kinds){
    for(const create of [true,false]){
@@ -78,7 +80,7 @@ export async function observeContext(){
     const root='/admin/series/'+ids.series;
     const path=create?(kind==='series'?'/admin/series/create':root+'/create/'+kind+'/'+parent):(kind==='series'?root+'/edit':root+'/'+groups[kind]+'/'+nodeId+'/edit');
     await page.evaluate(f=>window.mountStudio(f),{series,parent,nodeId,kind,create,path,tagApi:`/api/admin/series/${ids.series}/masters/tags`,catalog:[],nodes,newId:uid(90)});
-    const form=page.locator(create?'form.create-form':'.studio-editor > form');await form.waitFor({timeout:5000});
+    const form=page.locator(create?'form.create-form':'.studio-editor > form');try{await form.waitFor({timeout:5000});}catch(error){throw new Error('form not mounted: '+kind+' '+create+' errors='+JSON.stringify(errors),{cause:error});}
     if(create){const display=form.locator('.create-kind');const actual=await display.count()?await display.innerText():'';const kindSelect=await form.getByRole('combobox',{name:'studioKindLabel',exact:true}).count();const ok=actual==='studioKindLabel：'+labels[kind]&&kindSelect===0;kindOk=kindOk&&ok;if(!ok)console.log('kind mismatch',kind,actual,kindSelect);}
     let actual=[];
     if(kind==='event')actual=await form.locator('.timeline-year-editor .year-information').first().locator('dd').allTextContents();
