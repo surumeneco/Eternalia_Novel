@@ -429,6 +429,7 @@ export const enUiMessages = {
   "readerWordMeanings": "Word meanings",
   "readerMeanings": "Meanings",
   "readerEtymology": "Etymology",
+  "readerEtymologyReference": "Referenced origin",
   "readerCharacters": "Characters and phonology",
   "readerGlyph": "Character",
   "readerPronunciation": "Pronunciation",

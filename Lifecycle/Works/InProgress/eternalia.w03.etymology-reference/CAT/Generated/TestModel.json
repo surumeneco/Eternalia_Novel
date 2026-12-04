@@ -1,0 +1,689 @@
+{
+  "coverage_checks": {
+    "語源表示": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.参照状態"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.reader.etymology-reference.tce#ancestor:1:1:出力.表示綴り": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#ancestor:1:2:出力.語源上の意味": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#ancestor:1:3:出力.同一参照語ID": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#ancestor:1:4:出力.語源ID保持": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#ancestor:1:5:出力.参照先取得可": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#hidden:1:1:出力.表示綴り": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#hidden:1:2:出力.語源上の意味": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#hidden:1:3:出力.同一参照語ID": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#hidden:1:4:出力.語源ID保持": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#hidden:1:5:出力.参照先取得可": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#missing:1:1:出力.表示綴り": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#missing:1:2:出力.語源上の意味": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#missing:1:3:出力.同一参照語ID": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#missing:1:4:出力.語源ID保持": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#missing:1:5:出力.参照先取得可": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#public:1:1:出力.表示綴り": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#public:1:2:出力.語源上の意味": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#public:1:3:出力.同一参照語ID": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#public:1:4:出力.語源ID保持": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#public:1:5:出力.参照先取得可": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#scheduled:1:1:出力.表示綴り": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#scheduled:1:2:出力.語源上の意味": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#scheduled:1:3:出力.同一参照語ID": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#scheduled:1:4:出力.語源ID保持": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#scheduled:1:5:出力.参照先取得可": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#unpublished:1:1:出力.表示綴り": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#unpublished:1:2:出力.語源上の意味": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#unpublished:1:3:出力.同一参照語ID": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#unpublished:1:4:出力.語源ID保持": {
+      "result": "proved"
+    },
+    "eternalia.reader.etymology-reference.tce#unpublished:1:5:出力.参照先取得可": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "公開",
+          "自身非公開",
+          "祖先非公開",
+          "予約待ち",
+          "未公開",
+          "不存在"
+        ]
+      },
+      "id": "入力.参照状態",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.reader.etymology-reference.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "al"
+        ]
+      },
+      "id": "入力.公開元表記",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.reader.etymology-reference.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "era"
+        ]
+      },
+      "id": "入力.参照先公開綴り",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.reader.etymology-reference.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "空"
+        ]
+      },
+      "id": "入力.語源上の意味",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.reader.etymology-reference.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.表示綴り",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.etymology-reference.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.語源上の意味",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.etymology-reference.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.同一参照語ID",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.etymology-reference.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.語源ID保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.etymology-reference.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.参照先取得可",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.etymology-reference.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.reader.etymology-reference.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.reader.etymology-reference.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.reader.etymology-reference.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.reader"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "read",
+      "source_pi": "eternalia.reader.etymology-reference.pi",
+      "trigger": "語源表示"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.reader.etymology-reference",
+  "process_interfaces": [
+    "eternalia.reader.etymology-reference.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.公開元表記"
+              },
+              "target": "出力.表示綴り"
+            },
+            {
+              "expr": {
+                "ref": "入力.語源上の意味"
+              },
+              "target": "出力.語源上の意味"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.同一参照語ID"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.語源ID保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.参照先取得可"
+            }
+          ]
+        }
+      ],
+      "id": "hidden",
+      "source_artifact": "eternalia.reader.etymology-reference.tce",
+      "trigger": "語源表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.参照状態"
+          },
+          {
+            "literal": "自身非公開"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.公開元表記"
+              },
+              "target": "出力.表示綴り"
+            },
+            {
+              "expr": {
+                "ref": "入力.語源上の意味"
+              },
+              "target": "出力.語源上の意味"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.同一参照語ID"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.語源ID保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.参照先取得可"
+            }
+          ]
+        }
+      ],
+      "id": "ancestor",
+      "source_artifact": "eternalia.reader.etymology-reference.tce",
+      "trigger": "語源表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.参照状態"
+          },
+          {
+            "literal": "祖先非公開"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.公開元表記"
+              },
+              "target": "出力.表示綴り"
+            },
+            {
+              "expr": {
+                "ref": "入力.語源上の意味"
+              },
+              "target": "出力.語源上の意味"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.同一参照語ID"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.語源ID保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.参照先取得可"
+            }
+          ]
+        }
+      ],
+      "id": "scheduled",
+      "source_artifact": "eternalia.reader.etymology-reference.tce",
+      "trigger": "語源表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.参照状態"
+          },
+          {
+            "literal": "予約待ち"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.公開元表記"
+              },
+              "target": "出力.表示綴り"
+            },
+            {
+              "expr": {
+                "ref": "入力.語源上の意味"
+              },
+              "target": "出力.語源上の意味"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.同一参照語ID"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.語源ID保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.参照先取得可"
+            }
+          ]
+        }
+      ],
+      "id": "unpublished",
+      "source_artifact": "eternalia.reader.etymology-reference.tce",
+      "trigger": "語源表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.参照状態"
+          },
+          {
+            "literal": "未公開"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.公開元表記"
+              },
+              "target": "出力.表示綴り"
+            },
+            {
+              "expr": {
+                "ref": "入力.語源上の意味"
+              },
+              "target": "出力.語源上の意味"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.同一参照語ID"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.語源ID保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.参照先取得可"
+            }
+          ]
+        }
+      ],
+      "id": "missing",
+      "source_artifact": "eternalia.reader.etymology-reference.tce",
+      "trigger": "語源表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.参照状態"
+          },
+          {
+            "literal": "不存在"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.参照先公開綴り"
+              },
+              "target": "出力.表示綴り"
+            },
+            {
+              "expr": {
+                "ref": "入力.語源上の意味"
+              },
+              "target": "出力.語源上の意味"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.同一参照語ID"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.語源ID保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.参照先取得可"
+            }
+          ]
+        }
+      ],
+      "id": "public",
+      "source_artifact": "eternalia.reader.etymology-reference.tce",
+      "trigger": "語源表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.参照状態"
+          },
+          {
+            "literal": "公開"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.reader.etymology-reference",
+    "eternalia.reader.etymology-reference.pi",
+    "eternalia.reader.etymology-reference.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.reader.etymology-reference",
+      "kind": "process",
+      "sha256": "3c35ca72e18c2ff36c81ba588416147ac58ca4d947027d0455b90bdd897f9fb1"
+    },
+    {
+      "id": "eternalia.reader.etymology-reference.pi",
+      "kind": "pi",
+      "sha256": "dd0b3cdef0e55ac2b5f5aa09e3417ba84a8eef592651a0afa3fb87b0cc9554ba"
+    },
+    {
+      "id": "eternalia.reader.etymology-reference.tce",
+      "kind": "tce",
+      "sha256": "1166d3e900fe56b0bc78875d30be265ea4a555ad247fa4232ff30d7fe1285052"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.reader.etymology-reference.pi",
+      "artifacts": [
+        "eternalia.reader.etymology-reference.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.参照状態",
+        "入力.公開元表記",
+        "入力.参照先公開綴り",
+        "入力.語源上の意味",
+        "出力.表示綴り",
+        "出力.語源上の意味",
+        "出力.同一参照語ID",
+        "出力.語源ID保持",
+        "出力.参照先取得可"
+      ],
+      "operations": [
+        "read"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.reader.etymology-reference",
+      "interfaces": [
+        "eternalia.reader.etymology-reference.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "語源表示"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.reader.etymology-reference.tce",
+        "local_coverage": "closed",
+        "outcome_count": 6,
+        "rules": [
+          "hidden",
+          "ancestor",
+          "scheduled",
+          "unpublished",
+          "missing",
+          "public"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "dd0b3cdef0e55ac2b5f5aa09e3417ba84a8eef592651a0afa3fb87b0cc9554ba",
+    "process": "3c35ca72e18c2ff36c81ba588416147ac58ca4d947027d0455b90bdd897f9fb1",
+    "tce": "1166d3e900fe56b0bc78875d30be265ea4a555ad247fa4232ff30d7fe1285052"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "語源表示",
+      "origin": "eternalia.reader.etymology-reference.pi/read"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

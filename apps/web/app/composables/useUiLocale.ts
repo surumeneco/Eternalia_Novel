@@ -382,6 +382,7 @@ export const uiMessages = {
     readerWordMeanings: "単語の意味",
     readerMeanings: "意味",
     readerEtymology: "語源",
+    readerEtymologyReference: "参照語源",
     readerCharacters: "文字・音韻",
     readerGlyph: "文字",
     readerPronunciation: "発音",

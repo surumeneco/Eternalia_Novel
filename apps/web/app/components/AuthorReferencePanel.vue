@@ -25,7 +25,7 @@ function draftMeanings(node:AuthorNode){
   if(node.kind!=='word')return [];
   try{
     const classes=new Map(parseLanguageWordClasses(parentOf(node)?.draft.details.wordClasses??'[]').map(c=>[c.id,c.name]));
-    return parseWordMeanings(node.draft.details.meanings??'[]').map(meaning=>({...meaning,partOfSpeech:classes.get(meaning.partOfSpeechId)??''}));
+    return parseWordMeanings(node.draft.details.meanings??'[]').map(meaning=>({...meaning,partOfSpeech:classes.get(meaning.partOfSpeechId)??'',etymologies:meaning.etymologies.map(origin=>({...origin,wordTitle:origin.wordId ? byId.value.get(origin.wordId)?.draft.title : undefined,languageTitle:origin.languageId ? byId.value.get(origin.languageId)?.draft.title : undefined}))}));
   }catch{return [];}
 }
 function timelineFields(node:AuthorNode){
@@ -106,7 +106,7 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
         </template>
       </dl>
       <p class="reference-body">{{ active.draft.body || t('readerRefEmptyBody') }}</p>
-      <WordMeaningsReader v-if="active.kind==='word'" :serialized="JSON.stringify(draftMeanings(active))" />
+      <WordMeaningsReader v-if="active.kind==='word'" :serialized="JSON.stringify(draftMeanings(active))" :link-words="false" />
       <LanguageStructureReader v-if="active.kind==='language'" :characters="active.draft.details.characters" :word-classes="active.draft.details.wordClasses" />
       <dl v-if="activeSections.length" class="reference-sections">
         <div v-for="section in activeSections" :key="section.id">
