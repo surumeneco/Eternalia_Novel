@@ -11,7 +11,7 @@ import { canReadPublished } from '../../../../packages/contracts/dist/publicatio
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const here = dirname(fileURLToPath(import.meta.url));
-const component = resolve(here, '../../app/pages/studio/publication.vue');
+const component = resolve(here, '../../app/components/AdminPublicationPage.vue');
 const source = readFileSync(component, 'utf8');
 const start = source.indexOf('const byId = computed(');
 const end = source.indexOf('const filtered = computed(');
@@ -23,7 +23,7 @@ if (!snippet.includes('function published(') || !snippet.includes('function stat
 const transpiled = ts.transpileModule(snippet, {
   compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None},
 }).outputText;
-const buildObserver = new Function('nodes', 'computed', 'canReadPublished', 't', 'Date',
+const buildObserver = new Function('nodes', 'computed', 'canReadPublished', 't', 'authorityNow',
   transpiled + '\nreturn {published,status};');
 const now = Date.UTC(2026, 10, 17, 6, 0, 0);
 const computed = fn => ({get value() { return fn(); }});
@@ -49,7 +49,7 @@ export function createDriver() {
       const tip = {id:'tip',parentId:'new',isPublic:selfVisible,publicSince:now-2000,
         published:snapshot ? pub('old') : null};
       const nodes = {value:[series,oldCategory,draftCategory,tip]};
-      const clock = { now: () => now };
+      const clock = { value: now };
       const current = buildObserver(nodes, computed, canReadPublished, id=>id, clock);
       return {'出力.実効公開可':current.published(tip)};
     },

@@ -62,3 +62,11 @@ export function usePublicReaderRevalidation(sources: PublicReaderSource[]) {
   });
   return { revalidating };
 }
+
+/** Public not-found/denied responses share one message, without exposing the server error. */
+export function isPublicUnavailable(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const response = error as { statusCode?: number; status?: number; response?: {status?: number} };
+  const status = response.statusCode ?? response.status ?? response.response?.status;
+  return status === 404 || status === 403 || status === 401;
+}

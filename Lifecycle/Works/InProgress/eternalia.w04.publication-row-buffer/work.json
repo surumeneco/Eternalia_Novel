@@ -40,10 +40,12 @@
         ".github/workflows/cat-row-buffer.yml",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/**",
         "Lifecycle/CAT/Confirmed/eternalia.author.publication-row-edit/**",
-        "apps/web/browser-acceptance/row-buffer-driver.mjs"
+        "apps/web/browser-acceptance/row-buffer-driver.mjs",
+        "apps/web/app/components/AdminPublicationPage.vue"
       ],
       "production_paths": [
-        "apps/web/app/pages/studio/publication.vue"
+        "apps/web/app/pages/studio/publication.vue",
+        "apps/web/app/components/AdminPublicationPage.vue"
       ],
       "test_paths": [
         "apps/web/browser-acceptance/row-buffer.test.mjs",
@@ -131,7 +133,8 @@
         "apps/web/browser-acceptance/row-buffer-driver.mjs",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Generated/row-driver.mjs",
-        "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Binding/driver.json",
+        "apps/web/app/components/AdminPublicationPage.vue"
       ],
       "test_ids": [
         "eternalia.author.publication-row-edit CAT symbolic contract > case.row.save-other"

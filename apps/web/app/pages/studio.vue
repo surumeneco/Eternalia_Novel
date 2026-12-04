@@ -16,7 +16,7 @@ const props = defineProps<{
 }>();
 // One-use client handoff, never in a URL, storage, or a public request.
 const duplicateHandoff = useState<{seriesId:string;wordId:string;partOfSpeechId:string;definition:string}|null>('studio-duplicate-word-handoff',()=>null);
-import { parseLanguageWordClasses, diagnoseWordSpelling, appendDuplicateWordMeaning, pagesForChapter, joinChapterPages } from '@eternalia/contracts';
+import { parseLanguageWordClasses, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages } from '@eternalia/contracts';
 import { insertManuscriptMarkup, type ManuscriptInsertionKind } from '~/utils/manuscript-markup';
 import { chapterRecoveryKey, chapterRecoveryMatches, chapterRecoveryPrefix, isAutosaveRevisionConflict, parseChapterRecovery, type ChapterRecovery } from '~/utils/chapter-autosave';
 
@@ -811,8 +811,8 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
 }
 async function softDeleteSelected() {
   const node = selected.value;
-  if (!node || !node.published || node.isPublic || !await confirmDiscard() ||
-      !await showConfirmation(t('studioSoftDeleteConfirm'))) return;
+  if (!node || !canSoftDeleteOwnState(node) || !await confirmDiscard() ||
+      !await showConfirmation(t('studioSoftDeleteConfirm'), [node.draft.title])) return;
   await runChange(async () => {
     await $fetch('/api/admin/nodes/' + node.id + '/soft-delete', {
       method: 'POST', body: { expectedRevision: node.revision },
@@ -983,7 +983,7 @@ async function logout() {
                 <TipLinksEditor v-if="selected.kind === 'tip'"
                   v-model:tags="tipTags" v-model:related-tip-ids="tipRelatedTipIds"
                   :selected-id="selected.id" :nodes="nodes" />
-                <AuthorReferencePanel v-if="selected.kind === 'chapter' || selected.kind === 'tip'"
+                <AuthorReferencePanel v-if="['chapter','tip','word','event'].includes(selected.kind)"
                   :selected-id="selected.id" :nodes="nodes" />
                 <LanguageStructureEditor v-if="selected.kind === 'language'"
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />
@@ -1026,7 +1026,7 @@ async function logout() {
                 <button type="button" class="inline-action" :disabled="busy||!selected.published"
                   @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</button>
               </section>
-              <div v-if="selected.published && !selected.isPublic" class="action-row">
+              <div v-if="canSoftDeleteOwnState(selected)" class="action-row">
                 <button class="inline-action action-danger" type="button" :disabled="busy || autosavingChapter"
                   @click="softDeleteSelected"><i class="bi bi-trash" aria-hidden="true" />{{ t('studioSoftDelete') }}</button>
               </div>

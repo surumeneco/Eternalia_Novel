@@ -1,2 +1,6 @@
-<script setup lang="ts">const route=useRoute();const {t}=useUiLocale();</script>
-<template><div><AdminPublicationPage :key="String(route.params.id)" /></div></template>
+<script setup lang="ts">
+const route = useRoute();
+</script>
+<template>
+  <AdminPublicationPage :key="String(route.params.id)" :series-id="String(route.params.id)" />
+</template>

@@ -200,11 +200,12 @@ test('AC-94: canonical publication batch updates across story, dictionary and ti
     await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const page=await ctx.newPage();
     await page.goto(base+'/admin/series/'+series+'/publication');
-    await page.waitForFunction(id=>document.querySelector('.publication-filters select')?.value===id,series);
+    await page.locator('.publication-row input[value="'+chapter1+'"]').waitFor();
+    assert.equal(await page.getByLabel('シリーズを選択').count(),0);
     const check=id=>page.locator('.publication-row input[type="checkbox"][value="'+id+'"]');
     const batch=async(kind,count)=>{
       await page.getByRole('button',{name:kind,exact:true}).click();
-      if(kind==='選択項目の公開版更新')await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
+      await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
       await page.getByText('変更完了件数 '+count,{exact:true}).waitFor();
     };
     for(const [section,first,second] of [['stories',chapter1,chapter2],['dictionaries',word,grammar],['timeline',event1,event2]]){

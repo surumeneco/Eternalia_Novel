@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.leave.cancel",
+      "input": {
+        "入力.入力名": "未保存変更"
+      },
+      "state": {},
+      "trigger": "未保存離脱取消"
+    }
+  ],
+  "process": "eternalia.author.master-dirty-leave",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

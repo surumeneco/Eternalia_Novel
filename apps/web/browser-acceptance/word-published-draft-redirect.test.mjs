@@ -82,6 +82,7 @@ test('AC-09: published X/draft Y conflict redirects to Y editor without saving o
 
     const page = await author.newPage();
     await page.goto(base + '/admin/series/' + series + '/dictionaries/words');
+    await page.locator('[data-parent-filter="language"]').selectOption(language);
     await page.locator('.grid-create a[href="/admin/series/' + series + '/create/word/' + language + '"]').click();
     await page.locator('form.create-form').waitFor();
     await page.getByRole('textbox', { name: 'タイトル' }).fill(publishedX);

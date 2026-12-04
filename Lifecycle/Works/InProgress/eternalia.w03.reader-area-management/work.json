@@ -1,0 +1,173 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.w03.reader-area-management",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1I7o6XHzRCqDZXxnL265oA1hZ8VifoNrA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/18213ed7784434aa7b95c1263f9620577fcd4363/apps/web/app/components/AuthorEditLink.vue"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "18213ed7784434aa7b95c1263f9620577fcd4363",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/AuthorEditLink.vue",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/pages/series/[[]id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/**",
+        "Lifecycle/CAT/Confirmed/eternalia.reader.area-management/**"
+      ],
+      "production_paths": [
+        "apps/web/app/components/AuthorEditLink.vue",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/pages/series/[[]id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/**",
+        "Lifecycle/CAT/Confirmed/eternalia.reader.area-management/**"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.reader.area-management"
+    ],
+    "changed_ids": [
+      "A-RD09"
+    ],
+    "preserved_ids": [
+      "UX-04",
+      "SR-04",
+      "AC-16",
+      "AC-17"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view",
+    "artifact_refs": [
+      "Lifecycle/CAT/Confirmed/eternalia.reader.area-management/Process.md",
+      "Lifecycle/CAT/Confirmed/eternalia.reader.area-management/PI.md",
+      "Lifecycle/CAT/Confirmed/eternalia.reader.area-management/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-context",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorEditLink.vue",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Generated/context-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.reader.area-management CAT symbolic contract > case.context.open"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-context",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorEditLink.vue",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Generated/context-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.reader.area-management CAT symbolic contract > case.context.open"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "@workspace/Lifecycle/CAT/Confirmed/eternalia.reader.area-management/Process.md",
+    "pi": "@workspace/Lifecycle/CAT/Confirmed/eternalia.reader.area-management/PI.md",
+    "tce": "@workspace/Lifecycle/CAT/Confirmed/eternalia.reader.area-management/TCE.md",
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "allow_draft": false,
+    "allow_partial": false,
+    "binding": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Binding/driver.json",
+    "tests_output": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/ImplementationObligations.json",
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w03.reader-area-management/CAT/Binding/typecheck.json"
+  }
+}

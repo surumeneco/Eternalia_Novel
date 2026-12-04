@@ -4,8 +4,9 @@ import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath } from '~/utils/admin-node-route';
 const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; editRoot?:string }>();
 const {t,language}=useUiLocale();
-const languageFilter=ref('');
-watch(()=>[props.seriesId,props.kind],()=>{languageFilter.value='';});
+const upperFilter=ref('');
+const parentFilter=ref('');
+watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';});
 const {data:auth,pending:authPending,refresh:refreshAuth}=await useFetch<{authenticated:boolean}>('/api/auth/me');
 const {data:nodes,pending,error,refresh}=await useFetch<AuthorNode[]>('/api/admin/nodes',{
   immediate:!!auth.value?.authenticated,watch:[auth],default:()=>[],
@@ -18,17 +19,31 @@ function ancestry(node:AuthorNode):AuthorNode[]{
     current=current.parentId?byId.value.get(current.parentId):undefined;}
   return result;
 }
-const records=computed(()=>(nodes.value??[]).filter(node=>node.kind===props.kind&&
-  (!props.seriesId||ancestry(node)[0]?.id===props.seriesId)&&
-  (props.kind!=='word'||!languageFilter.value||node.parentId===languageFilter.value))
-  .sort((a,b)=>a.order-b.order||a.draft.title.localeCompare(b.draft.title,'ja')));
 const parentKind:Record<ReaderKind,ReaderKind|null>={series:null,volume:'series',part:'volume',chapter:'part',
   category:'series',tip:'category',tipSection:'tip',language:'series',word:'language',grammar:'language',
   periodization:'series',event:'periodization'};
-const createParents=computed(()=>(nodes.value??[]).filter(n=>n.kind===parentKind[props.kind]&&
-  (!props.seriesId||ancestry(n)[0]?.id===props.seriesId)));
-const parentColumns=computed<ReaderKind[]>(()=>props.kind==='chapter'?['volume','part']:
-  parentKind[props.kind]&&parentKind[props.kind]!=='series'?[parentKind[props.kind] as ReaderKind]:[]);
+const inSeries=(n:AuthorNode)=>!props.seriesId||ancestry(n)[0]?.id===props.seriesId;
+const directKind=computed(()=>parentKind[props.kind]);
+const upperParents=computed(()=>(nodes.value??[]).filter(n=>n.kind==='volume'&&inSeries(n)));
+const eligibleParents=computed(()=>(nodes.value??[]).filter(n=>n.kind===directKind.value&&inSeries(n)&&
+  (props.kind!=='chapter'||!upperFilter.value||n.parentId===upperFilter.value)));
+const selectedParent=computed(()=>eligibleParents.value.find(n=>n.id===parentFilter.value)??
+  (eligibleParents.value.length===1?eligibleParents.value[0]:undefined));
+watch(eligibleParents,parents=>{
+  if(!parents.some(n=>n.id===parentFilter.value))parentFilter.value=parents.length===1?parents[0]!.id:'';
+},{immediate:true});
+watch(upperParents,parents=>{if(!parents.some(n=>n.id===upperFilter.value))upperFilter.value='';});
+const hasParentFilter=computed(()=>!!directKind.value&&directKind.value!=='series');
+const records=computed(()=>(nodes.value??[]).filter(node=>node.kind===props.kind&&inSeries(node)&&
+  (props.kind!=='chapter'||!upperFilter.value||ancestry(node).some(n=>n.kind==='volume'&&n.id===upperFilter.value))&&
+  (!selectedParent.value||node.parentId===selectedParent.value.id))
+  .sort((a,b)=>a.order-b.order||a.draft.title.localeCompare(b.draft.title,'ja')));
+const parentColumns=computed<ReaderKind[]>(()=>{
+  const columns:ReaderKind[]=props.kind==='chapter'?['volume','part']:hasParentFilter.value?[directKind.value!]:[];
+  return columns.filter(kind=>!(kind==='volume'&&props.kind==='chapter'&&(upperFilter.value||selectedParent.value))&&
+    !(kind===directKind.value&&selectedParent.value));
+});
+const wording=(ja:string,en:string)=>language.value==='en'?en:ja;
 function parentHeading(kind:ReaderKind):string{
   switch(kind){
     case 'volume':return t('readerKindVolume');
@@ -52,24 +67,33 @@ function editorPath(node:AuthorNode):string{
     <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
     <div v-else-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</div>
     <template v-else>
-      <div class="grid-create">
-        <NuxtLink v-if="kind==='series'" :to="adminCreatePath(null,'series',null)">{{ t('studioNewSeries') }}</NuxtLink>
-        <template v-else>
-          <NuxtLink v-for="parent in createParents" :key="parent.id" :to="adminCreatePath(seriesId??null,kind,parent.id)">
-            {{ t('studioCreate') }} ({{ parent.draft.title }})
+      <div v-if="!pending&&!error" class="grid-controls">
+        <div v-if="hasParentFilter" class="grid-filters">
+          <label v-if="kind==='chapter'">{{ parentHeading('volume') }}
+            <select v-model="upperFilter" data-parent-filter="volume">
+              <option value="">{{ t('studioFilterAll') }}</option>
+              <option v-for="parent in upperParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
+            </select>
+          </label>
+          <label v-if="directKind">{{ parentHeading(directKind) }}
+            <select v-model="parentFilter" :data-parent-filter="directKind">
+              <option value="" :disabled="eligibleParents.length===1">{{ t('studioFilterAll') }}</option>
+              <option v-for="parent in eligibleParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid-create">
+          <NuxtLink v-if="kind==='series'" :to="adminCreatePath(null,'series',null)">{{ t('studioNewSeries') }}</NuxtLink>
+          <NuxtLink v-else-if="selectedParent&&seriesId" :to="adminCreatePath(seriesId,kind,selectedParent.id)">
+            {{ t('studioCreate') }} ({{ selectedParent.draft.title }})
           </NuxtLink>
-        </template>
+          <p v-else-if="hasParentFilter&&directKind">{{ wording(parentHeading(directKind)+'を選択してください。','Select '+parentHeading(directKind)+' to add an item.') }}</p>
+        </div>
       </div>
       <p v-if="error" role="alert" class="error-text">{{ t('studioLibraryLoadError') }}
         <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button></p>
       <p v-else-if="pending" role="status">{{ t('loading') }}</p>
       <div v-else class="admin-grid-scroller">
-        <label v-if="kind==='word'">{{ t('readerDictionaryLanguageFilter') }}
-          <select v-model="languageFilter" :aria-label="t('readerDictionaryLanguageFilter')">
-            <option value="">{{ t('readerAllLanguages') }}</option>
-            <option v-for="parent in createParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
-          </select>
-        </label>
         <table class="admin-node-grid"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
           <th v-for="parent in parentColumns" :key="parent" scope="col">{{ parentHeading(parent) }}</th>
           <th scope="col">{{ language==='en'?'Order':'表示順' }}</th><th scope="col">{{ t('pubSelfLabel') }}</th>
@@ -89,6 +113,9 @@ function editorPath(node:AuthorNode):string{
   </ReaderPanel></div>
 </template>
 <style scoped>
+.grid-filters { display:flex; flex-wrap:wrap; gap:1rem; }
+.grid-filters label { display:grid; gap:.4rem; min-width:0; }
+.grid-filters select { min-width:0; max-width:100%; padding:.5rem; }
 .grid-create { display:flex;flex-wrap:wrap;gap:.65rem;margin:1rem 0; }
 .grid-create a { padding:.35rem .6rem;border:1px solid var(--color-border-base); }
 .admin-grid-scroller { overflow-x:auto; }

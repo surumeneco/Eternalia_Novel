@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ReaderNode, ReaderKind } from '~/types/reader';
 import { parseTipTags } from '@eternalia/contracts';
+import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 import { compareDictionaryWordSpelling } from '~/utils/dictionary-order';
 import { publicAreaRoute, publicNodeRoute, belongsToPublicSeries } from '~/utils/public-node-route';
 const props=defineProps<{ seriesId:string; area:'stories'|'settings'|'dictionaries'; parentId?:string }>();
@@ -18,6 +19,8 @@ const valid=computed(()=>!!series.value&&(!props.parentId||!!current.value&&
     props.area==='stories'?(current.value.kind==='volume'?'volume':'part'):expectedKind.value))&&
   (!props.parentId||props.area==='stories'||current.value?.kind===expectedKind.value)&&
   route.path===(!props.parentId?publicAreaRoute(props.seriesId,props.area):publicNodeRoute(tree.value??[],props.parentId)));
+const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!valid.value));
+const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&valid.value);
 const childKind=computed<ReaderKind>(()=>!props.parentId?expectedKind.value:props.area==='stories'?
   current.value?.kind==='volume'?'part':'chapter':props.area==='settings'?'tip':'word');
 const entries=computed(()=>(tree.value??[]).filter(n=>n.parentId===(props.parentId??props.seriesId)&&n.kind===childKind.value)
@@ -35,7 +38,8 @@ function wordMeanings(node: ReaderNode): PublicWordMeaning[] {
   try {
     const value: unknown = JSON.parse(node.content.details.meanings ?? '[]');
     return Array.isArray(value) ? value.filter((entry): entry is PublicWordMeaning =>
-      !!entry && typeof entry === 'object') : [];
+      !!entry && typeof entry === 'object' &&
+      (typeof (entry as PublicWordMeaning).definition === 'string' || typeof (entry as PublicWordMeaning).partOfSpeech === 'string')) : [];
   } catch { return []; }
 }
 function speechClasses(node: ReaderNode): string[] {
@@ -44,10 +48,42 @@ function speechClasses(node: ReaderNode): string[] {
   ))];
 }
 const classes=computed(()=>[...new Set(entries.value.flatMap(speechClasses))].sort((a,b)=>a.localeCompare(b,'ja')));
+function includesText(value:string,needle:string){ return value.toLocaleLowerCase().includes(needle); }
+function matchingMeanings(node:ReaderNode,needle:string){
+  const eligible=wordMeanings(node).filter(m=>!speech.value||m.partOfSpeech===speech.value);
+  return !needle||includesText(node.content.title,needle)?eligible:eligible.filter(m=>includesText(m.definition??'',needle));
+}
+function excerpt(source:string,limit:number){
+  const plain=tokenizeRichContent(source).map(token=>token.base).join('').replace(/\[\[page\]\]/g,' ').replace(/\s+/gu,' ').trim();
+  const chars=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(plain),part=>part.segment);
+  return chars.length<=limit?plain:chars.slice(0,limit).join('')+'…';
+}
+function itemSummary(node:ReaderNode){
+  if(node.kind==='word'){
+    const all=matchingMeanings(node,query.value.trim().toLocaleLowerCase());
+    // Preserve published legacy descriptions when no structured sense exists.
+    // A description is not a POS-bearing sense and cannot satisfy a POS filter.
+    if(!all.length)return !wordMeanings(node).length?excerpt(node.content.body,150)||t('readerMeaningUnregistered'):t('readerMeaningUnregistered');
+    const summaries=all.slice(0,3).map(m=>[m.partOfSpeech,excerpt(m.definition??'',65)].filter(Boolean).join('：'));
+    if(all.length>3)summaries.push(t('readerMoreMeanings')+' '+(all.length-3));
+    return summaries.join('\n');
+  }
+  const description=excerpt(node.content.body,150);
+  const itemTags=node.kind==='tip'?tipTags(node):[];
+  return [description,itemTags.length?t('readerTags')+'：'+itemTags.join('、'):''].filter(Boolean).join('\n');
+}
+const hasFilters=computed(()=>!!query.value.trim()||!!speech.value||!!selectedTag.value||tipOrder.value!=='manual');
+const showsFilters=computed(()=>childKind.value==='word'||childKind.value==='tip');
+function clearFilters(){query.value='';speech.value='';selectedTag.value='';tipOrder.value='manual';}
 const filtered=computed(()=>{
   const q=query.value.trim().toLocaleLowerCase();
   const result=entries.value.filter(node=>{
-    if(speech.value&&!speechClasses(node).includes(speech.value))return false;
+    if(node.kind==='word'){
+      if(!q&&!speech.value)return true;
+      if(!speech.value&&includesText(node.content.title,q))return true;
+      if(!speech.value&&!wordMeanings(node).length)return includesText(node.content.body,q);
+      return matchingMeanings(node,q).length>0;
+    }
     if(node.kind==='tip'){
       if(selectedTag.value&&!tipTags(node).includes(selectedTag.value))return false;
       const sections=(tree.value??[]).filter(n=>n.kind==='tipSection'&&n.parentId===node.id);
@@ -59,10 +95,15 @@ const filtered=computed(()=>{
   });
   if(childKind.value==='tip'){
     if(tipOrder.value==='title')result.sort((a,b)=>a.content.title.localeCompare(b.content.title,'ja')||a.id.localeCompare(b.id));
+    if(tipOrder.value==='title-desc')result.sort((a,b)=>b.content.title.localeCompare(a.content.title,'ja')||a.id.localeCompare(b.id));
     if(tipOrder.value==='recent')result.sort((a,b)=>b.publishedAt-a.publishedAt||a.id.localeCompare(b.id));
   }
   return result;
 });
+const emptyMessage=computed(()=>childKind.value==='word'?(entries.value.length&&hasFilters.value?'readerNoWords':'readerNoWordsInLanguage'):
+  childKind.value==='tip'?(entries.value.length&&hasFilters.value?'readerNoTipsMatch':'readerNoTipsInCategory'):
+  childKind.value==='volume'?'readerNoVolumes':childKind.value==='chapter'?'readerNoChapters':
+  childKind.value==='language'?'readerNoLanguages':childKind.value==='category'?'readerNoCategories':'readerNoPublicInSection');
 const parentCrumbs=computed(()=>{
   const chain:{label:string;to?:string}[]=[];
   let cur=current.value;
@@ -93,16 +134,16 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
 </script>
 <template>
   <div>
-    <TopicPath :items="breadcrumbItems" />
+    <TopicPath :items="hasContent?breadcrumbItems:[{label:t('home'),to:'/'}]" />
     <ReaderPanel>
       <ReadingSkeleton v-if="revalidating||pending" :label="t('loading')" />
       <div v-else-if="error||!valid" role="alert">
-        <h1>{{ t('readerErrorNotPublic') }}</h1>
-        <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
+        <h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
+        <button v-if="!unavailable" type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
       </div>
       <template v-else>
         <h1>{{ title }}</h1>
-        <AuthorEditLink v-if="current" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" />
+        <AuthorEditLink v-if="current" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" :area="parentId?undefined:area" />
         <RichContent v-if="parentId&&current?.content.body" :source="current.content.body" />
         <NuxtLink v-if="area==='dictionaries'&&parentId" :to="publicAreaRoute(seriesId,'dictionaries')+'/'+encodeURIComponent(parentId)+'/details'">
           {{ t('readerKindLanguage') }} — {{ t('readerDetails') }}
@@ -122,18 +163,23 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
           </select></label>
           <label>{{ t('readerSortFilter') }}<select v-model="tipOrder" :aria-label="t('readerSortFilter')">
             <option value="manual">{{ t('searchManual') }}</option>
-            <option value="title">{{ t('searchTitleSort') }}</option>
+            <option value="title">{{ t('readerTitleAscending') }}</option>
+            <option value="title-desc">{{ t('readerTitleDescending') }}</option>
             <option value="recent">{{ t('searchRecent') }}</option>
           </select></label>
+        </div>
+        <div v-if="showsFilters" class="domain-results">
+          <p class="note" data-result-count aria-live="polite">{{ t('readerResultCount') }}：{{ filtered.length }}</p>
+          <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters">{{ t('readerClearFilters') }}</button>
         </div>
         <ul v-if="filtered.length" class="reader-list domain-list card-grid row row-cols-1"
           :class="{ 'row-cols-md-2': !parentId }">
           <li v-for="item in filtered" :key="item.id" class="col">
             <CardLink :to="publicNodeRoute(tree??[],item.id)??'#'" :title="item.content.title"
-              :description="item.content.body.slice(0,150)" />
+              :description="itemSummary(item)" />
           </li>
         </ul>
-        <p v-else class="note">{{ t('studioEmpty') }}</p>
+        <p v-else class="note">{{ t(emptyMessage) }}</p>
         <section v-if="grammar.length">
           <h2 class="section-heading">{{ t('readerKindGrammar') }}</h2>
           <ul class="reader-list"><li v-for="g in grammar" :key="g.id">
@@ -146,6 +192,8 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
 </template>
 <style scoped>
 .domain-list { margin-top:1rem; }
+.domain-results { display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:.75rem; }
+.domain-results p { margin:0; }
 .domain-filters { display:flex;flex-wrap:wrap;gap:1rem; }
 .domain-filters label { flex:1 1 12rem; }
 .domain-filters input,.domain-filters select { display:block;width:100%;padding:.5rem;background:var(--color-background-input);color:var(--color-text-base); }

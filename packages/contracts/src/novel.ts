@@ -283,6 +283,10 @@ export function editNode(library: Library, id: string, expectedRevision: number,
 /** AC-76: mark a previously published, now private leaf as deleted.
  * Keep its draft and snapshot in the DB for audit; reader/admin projections and
  * future mutations must no longer resolve this ID. Never cascade. */
+/** Unpublished, unscheduled drafts and explicitly private content may be deleted. */
+export function canSoftDeleteOwnState(item: Pick<NovelNode, 'published' | 'isPublic' | 'publicSince'>): boolean {
+  return !item.isPublic || (item.published === null && item.publicSince === null);
+}
 export function softDeleteNode(library: Library, id: string, expectedRevision: number, now: number): Library {
   assertLibrary(library);
   if (!Number.isSafeInteger(now) || now < 0) domainError('bad-request', '削除日時が不正です。');
@@ -290,12 +294,12 @@ export function softDeleteNode(library: Library, id: string, expectedRevision: n
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== item.revision) {
     domainError('conflict', '別の編集によって改訂されています。');
   }
-  if (!item.published || item.isPublic) {
-    domainError('bad-request', '公開済みで現在非公開の対象のみ削除できます。');
+  if (!canSoftDeleteOwnState(item)) {
+    domainError('bad-request', '未公開・予約なし、または自身が非公開の対象のみ削除できます。');
   }
   // Both draft and published ancestry must be free of dependents.
   for (const other of library.nodes) {
-    if (other.id === id) continue;
+    if (other.id === id || other.deletedAt != null) continue;
     if (other.parentId === id || other.published?.parentId === id) {
       domainError('bad-request', '子要素が残っている対象は削除できません。');
     }

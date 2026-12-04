@@ -118,19 +118,30 @@ watch(() => route.fullPath, () => {
   languageOpen.value = false;
   if (import.meta.client) void recheckMenuAuth();
 });
-const seriesId = computed(() => {
-  const match = /^\/series\/([^/]+)/.exec(route.path);
-  if (match) return decodeURIComponent(match[1]!);
-  return typeof route.query.series === 'string' ? route.query.series : null;
+// A canonical route owns its series scope. A query can establish scope only
+// for the public search, never for an author management route.
+const seriesRoot = computed(() => {
+  const adminMatch = /^\/admin\/series\/([^/]+)(?:\/|$)/.exec(route.path);
+  if (adminMatch) {
+    return auth.value?.authenticated === true && typeof route.params.id === 'string'
+      ? '/admin/series/' + encodeURIComponent(route.params.id) : null;
+  }
+  if (route.path.startsWith('/admin')) return null;
+  const readerMatch = /^\/series\/([^/]+)(?:\/|$)/.exec(route.path);
+  if (readerMatch) return '/series/' + readerMatch[1];
+  if (route.path === '/search' && typeof route.query.series === 'string') {
+    return '/series/' + encodeURIComponent(route.query.series);
+  }
+  return null;
 });
 const navigation = computed(() => [
   { to: '/', label: t('home') },
-  ...(seriesId.value ? [
-    { to: '/series/' + seriesId.value, label: t('readerKindSeries') },
-    { to: '/series/' + seriesId.value + '/stories', label: t('stories') },
-    { to: '/series/' + seriesId.value + '/settings', label: t('tips') },
-    { to: '/series/' + seriesId.value + '/dictionaries', label: t('dictionaries') },
-    { to: '/series/' + seriesId.value + '/timeline', label: t('timeline') },
+  ...(seriesRoot.value ? [
+    { to: seriesRoot.value, label: t('readerKindSeries') },
+    { to: seriesRoot.value + '/stories', label: t('stories') },
+    { to: seriesRoot.value + '/settings', label: t('tips') },
+    { to: seriesRoot.value + '/dictionaries', label: t('dictionaries') },
+    { to: seriesRoot.value + '/timeline', label: t('timeline') },
   ] : []),
   { to: '/search', label: t('shellSearch') },
   ...(auth.value?.authenticated === true ? [{ to: '/admin', label: t('adminHome') }] : []),
@@ -160,7 +171,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
         <NuxtLink class="brand" to="/" :inert="overlayOpen">Eternalia</NuxtLink>
         <nav ref="navPanel" id="global-navigation" tabindex="-1" :inert="asideOpen" :aria-label="t('shellGlobalNav')" class="header-nav" :class="{ 'is-open': navOpen }">
           <NuxtLink v-for="link in navigation" :key="link.to" :to="link.to" @click="followMobileLink()">{{ link.label }}</NuxtLink>
-          <NuxtLink v-if="!auth?.authenticated" class="mobile-login" to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
+          <NuxtLink v-if="!auth?.authenticated" class="login-link" to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
         </nav>
         <div class="header-actions">
           <div ref="localeContainer" class="locale-container">
@@ -236,7 +247,6 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .recent-aside-item:hover,.recent-aside-item:focus-visible { background:var(--color-background-soft); }
 .recent-aside-title { text-decoration:underline; }
 .recent-aside-meta { display:grid;gap:.2rem;font-size:var(--font-size-s); }
-.mobile-login { display:none; }
 .mobile-menu-backdrop { position:fixed;inset:0;z-index:60;background:#0006;touch-action:none; }
 :global(body:has(.mobile-menu-backdrop)) { overflow:hidden; }
 .header-nav.is-open, .site-aside.is-open { overscroll-behavior:contain; }
@@ -250,6 +260,5 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   .header-nav.is-open { display:flex; }
   .header-nav a { color:var(--color-text-base); }
   .header-nav a:visited { color:var(--color-text-base); }
-  .mobile-login { display:block; }
 }
 </style>

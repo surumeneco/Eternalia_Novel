@@ -57,7 +57,7 @@ test('AC-76: nonpublic leaf soft-delete, dependent refusal and reader privacy', 
   const page=await author.newPage();
   await page.goto(base+'/studio?item='+tip);
   await page.getByRole('heading',{name:'設定：'+prefix+'-leaf'}).waitFor();
-  await page.getByRole('button',{name:'この非公開項目を削除'}).click();
+  await page.getByRole('button',{name:'この項目を削除'}).click();
   const dialog=page.locator('dialog.eternalia-dialog[open]');
   await dialog.waitFor();
   await dialog.getByRole('button',{name:'実行'}).click();
@@ -70,5 +70,18 @@ test('AC-76: nonpublic leaf soft-delete, dependent refusal and reader privacy', 
   response=await author.request.post(base+'/api/admin/nodes/'+tip+'/publish',{headers:{Origin:base},
     data:{expectedRevision:originalRevision+1}});
   assert.equal(response.status(),404,'deleted IDs cannot be republished');
+  const draft=await create('tip',category,'unpublished');
+  await page.goto(base+'/studio?item='+draft);
+  await page.getByRole('heading',{name:'設定：'+prefix+'-unpublished'}).waitFor();
+  await page.getByRole('button',{name:'この項目を削除'}).click();
+  await dialog.waitFor();
+  assert.ok((await dialog.innerText()).includes(prefix+'-unpublished'));
+  await dialog.getByRole('button',{name:'実行'}).click();
+  await page.getByText('論理削除しました。',{exact:false}).waitFor();
+  assert.equal((await nodes()).some(n=>n.id===draft),false);
+  await visibility(category,false);
+  response=await author.request.post(base+'/api/admin/nodes/'+category+'/soft-delete',{headers:{Origin:base},data:{expectedRevision:await revision(category)}});
+  assert.equal(response.status(),200,'deleted children do not prevent parent deletion');
+  assert.equal((await nodes()).some(n=>n.id===category),false);
  }finally{await browser.close()}
 });

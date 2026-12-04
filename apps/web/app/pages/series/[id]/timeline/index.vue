@@ -13,6 +13,8 @@ const { revalidating } = usePublicReaderRevalidation([{ clear, refresh }]);
 const series = computed(() => tree.value?.find(node =>
   node.kind === 'series' && node.id === seriesId.value,
 ));
+const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!series.value));
+const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&!!series.value);
 const periodId = ref('');
 const periods = computed(() => (tree.value ?? [])
   .filter(node => node.kind === 'periodization' && node.parentId === seriesId.value)
@@ -46,20 +48,20 @@ const merged = computed(() => {
 
 <template>
   <div>
-    <TopicPath v-if="!revalidating" :items="[
+    <TopicPath :items="hasContent?[
       { label: t('home'), to: '/' },
       { label: series?.content.title ?? t('readerKindSeries'), to: '/series/' + seriesId },
       { label: t('timeline') },
-    ]" />
+    ]:[{label:t('home'),to:'/'}]" />
     <ReaderPanel>
       <ReadingSkeleton v-if="revalidating || pending" :label="t('readerLoadingTimeline')" />
       <div v-else-if="error || !series" role="alert">
-        <h1>{{ t('readerErrorTimeline') }}</h1>
-        <p class="error-text">{{ t('readerSeriesUnavailable') }}</p>
-        <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
+        <h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
+        <button v-if="!unavailable" type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
       </div>
       <template v-else>
         <h1>{{ series.content.title }} — {{ t('timeline') }}</h1>
+        <AuthorEditLink :item-id="series.id" item-kind="series" :series-id="seriesId" area="timeline" />
         <label class="period-filter">{{ t('readerPeriodFilter') }}
           <select v-model="periodId">
             <option value="">{{ t('readerAllPeriods') }}</option>

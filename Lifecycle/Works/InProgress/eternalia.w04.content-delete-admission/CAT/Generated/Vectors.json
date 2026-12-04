@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "case.delete.admission",
+      "input": {},
+      "state": {},
+      "trigger": "削除条件検証"
+    }
+  ],
+  "process": "eternalia.content.delete-admission",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

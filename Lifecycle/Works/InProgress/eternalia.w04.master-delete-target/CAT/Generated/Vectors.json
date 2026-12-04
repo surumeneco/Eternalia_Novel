@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "case.delete.cancel",
+      "input": {
+        "入力.保存名": "削除対象区分",
+        "入力.変更名": "未保存名称"
+      },
+      "state": {},
+      "trigger": "区分削除取消"
+    }
+  ],
+  "process": "eternalia.author.master-delete-target",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
