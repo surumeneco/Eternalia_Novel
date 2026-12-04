@@ -1,0 +1,320 @@
+{
+  "coverage_checks": {
+    "管理操作": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.series-management-ui.tce#memo:1:1:出力.管理表示一致": {
+      "result": "proved"
+    },
+    "eternalia.author.series-management-ui.tce#memo:1:2:出力.所属操作一致": {
+      "result": "proved"
+    },
+    "eternalia.author.series-management-ui.tce#navigation:1:1:出力.管理表示一致": {
+      "result": "proved"
+    },
+    "eternalia.author.series-management-ui.tce#navigation:1:2:出力.所属操作一致": {
+      "result": "proved"
+    },
+    "eternalia.author.series-management-ui.tce#tag:1:1:出力.管理表示一致": {
+      "result": "proved"
+    },
+    "eternalia.author.series-management-ui.tce#tag:1:2:出力.所属操作一致": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "シリーズ管理導線",
+          "メモの所属保存削除",
+          "タグマスタの所属管理"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.series-management-ui.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.管理表示一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.series-management-ui.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.所属操作一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.series-management-ui.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.series-management-ui.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.series-management-ui.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.series-management-ui.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "manage",
+      "source_pi": "eternalia.author.series-management-ui.pi",
+      "trigger": "管理操作"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.series-management-ui",
+  "process_interfaces": [
+    "eternalia.author.series-management-ui.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.管理表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.所属操作一致"
+            }
+          ]
+        }
+      ],
+      "id": "navigation",
+      "source_artifact": "eternalia.author.series-management-ui.tce",
+      "trigger": "管理操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "シリーズ管理導線"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.管理表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.所属操作一致"
+            }
+          ]
+        }
+      ],
+      "id": "memo",
+      "source_artifact": "eternalia.author.series-management-ui.tce",
+      "trigger": "管理操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "メモの所属保存削除"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.管理表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.所属操作一致"
+            }
+          ]
+        }
+      ],
+      "id": "tag",
+      "source_artifact": "eternalia.author.series-management-ui.tce",
+      "trigger": "管理操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "タグマスタの所属管理"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.series-management-ui",
+    "eternalia.author.series-management-ui.pi",
+    "eternalia.author.series-management-ui.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.series-management-ui",
+      "kind": "process",
+      "sha256": "8e612a79740c22a635ffeaa8315610c418291a257a6d93a00aa8d6e0659259fb"
+    },
+    {
+      "id": "eternalia.author.series-management-ui.pi",
+      "kind": "pi",
+      "sha256": "b1d0152aab09f78f66ab42d80b3798d8ebef82e3213d45812059f3f8a3f4398f"
+    },
+    {
+      "id": "eternalia.author.series-management-ui.tce",
+      "kind": "tce",
+      "sha256": "665631c1af7a776154f8f8c5bbf1fa1cda5c0a180f5f01b339ed65cf696604f5"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.series-management-ui.pi",
+      "artifacts": [
+        "eternalia.author.series-management-ui.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.管理表示一致",
+        "出力.所属操作一致"
+      ],
+      "operations": [
+        "manage"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.series-management-ui",
+      "interfaces": [
+        "eternalia.author.series-management-ui.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "管理操作"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.series-management-ui.tce",
+        "local_coverage": "closed",
+        "outcome_count": 3,
+        "rules": [
+          "navigation",
+          "memo",
+          "tag"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "b1d0152aab09f78f66ab42d80b3798d8ebef82e3213d45812059f3f8a3f4398f",
+    "process": "8e612a79740c22a635ffeaa8315610c418291a257a6d93a00aa8d6e0659259fb",
+    "tce": "665631c1af7a776154f8f8c5bbf1fa1cda5c0a180f5f01b339ed65cf696604f5"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "管理操作",
+      "origin": "eternalia.author.series-management-ui.pi/manage"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

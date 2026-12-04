@@ -6,7 +6,7 @@ interface MasterRow {
   id: string; group?: string; kind?: string; name: string;
   value?: string; order: number; revision: number;
 }
-const props = defineProps<{ type: MasterType }>();
+const props = defineProps<{ type: MasterType; seriesId?: string }>();
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const { data: auth, refresh: refreshAuth } = await useFetch<{authenticated:boolean}>('/api/auth/me');
@@ -65,7 +65,7 @@ const statusText = ref('');
 const isTag = computed(() => props.type === 'tags');
 const title = computed(() => t(isTag.value ? 'tagMaster' : 'classificationMaster'));
 const wording = (ja: string, en: string) => language.value === 'en' ? en : ja;
-const api = computed(() => '/api/admin/masters/' + props.type);
+const api = computed(() => '/api/admin' + (isTag.value && props.seriesId ? '/series/' + encodeURIComponent(props.seriesId) : '') + '/masters/' + props.type);
 async function confirmLeaving(): Promise<boolean> {
   if (pending.value) return false;
   if (!hasUnsavedChanges.value) return true;
@@ -179,7 +179,8 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
     <h1>{{ title }}</h1>
     <p v-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</p>
     <template v-else>
-      <p class="note">{{ wording('共通マスタはシリーズを横断する選択肢です。作品・資料の所属や公開状態は変更しません。',
+      <p v-if="isTag && seriesId" class="note">{{ wording('このシリーズで設定とメモが共用するタグです。','Tags shared by settings and notes in this series.') }}</p>
+      <p v-else class="note">{{ wording('共通マスタはシリーズを横断する選択肢です。作品・資料の所属や公開状態は変更しません。',
         'This catalog supplies options across series; it does not change content ownership or publication.') }}</p>
       <p v-if="errorText" role="alert" class="error-text">{{ errorText }}</p>
       <p v-if="statusText" role="status">{{ statusText }}</p>
