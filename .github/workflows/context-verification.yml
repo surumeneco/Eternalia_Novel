@@ -1,4 +1,4 @@
-name: Master leave canonical Green
+name: Master editor canonical Green
 on:
   push:
     branches: [infra/w04-w05-integration-source-20261203]
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        work: [w04.master-leave]
+        work: [w04.master-leave, w04.master-delete-target]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 58ebba740c29cb3209662a7398e9e16f1958af14
+          ref: dc6d2730f048e2cb1938f65c8f7ec57142ec45eb
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -50,8 +50,8 @@ jobs:
           cache: npm
       - name: Verify fixed target and CAT source
         run: |
-          test "$(git rev-parse HEAD)" = 58ebba740c29cb3209662a7398e9e16f1958af14
-          test "$(git rev-parse HEAD^{tree})" = 50464fda666718dc3f7add1fea9ba530f9c35738
+          test "$(git rev-parse HEAD)" = dc6d2730f048e2cb1938f65c8f7ec57142ec45eb
+          test "$(git rev-parse HEAD^{tree})" = ec523e1c0f22ea4b8c14abdaa1ec5c04dfdd6fb9
           git checkout -b feature/page-frame-validation-local
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
           git -C "$RUNNER_TEMP/cat" checkout --detach ba2d2769555ad79d4ee0f07495c6d37b7542f73f
