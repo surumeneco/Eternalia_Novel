@@ -942,9 +942,20 @@ test('related setting links exclude hidden targets from public projection', { ti
     const source = await create('tip', category, 'source');
     const target = await create('tip', category, 'target');
     for (const id of [series, category, target]) await publish(id);
+    const foreignSeries = await create('series', null, 'foreign-series');
+    const foreignTagResponse = await author.request.post(base + '/api/admin/series/' + foreignSeries + '/masters/tags', {
+      headers:{ Origin:base },data:{group:prefix,name:'別シリーズ',order:0},
+    });
+    assert.equal(foreignTagResponse.status(),201,await foreignTagResponse.text());
+    const foreignTag = await foreignTagResponse.json();
+    const legacyTagResponse = await author.request.post(base + '/api/admin/masters/tags', {
+      headers:{ Origin:base },data:{group:prefix,name:'旧未所属',order:0},
+    });
+    assert.equal(legacyTagResponse.status(),201,await legacyTagResponse.text());
+    const legacyTag = await legacyTagResponse.json();
     const catalogTags = [];
     for (const name of ['人物','地名']) {
-      const response = await author.request.post(base + '/api/admin/masters/tags', {
+      const response = await author.request.post(base + '/api/admin/series/' + series + '/masters/tags', {
         headers:{ Origin:base },data:{group:prefix,name,order:catalogTags.length},
       });
       assert.equal(response.status(),201,await response.text());
@@ -953,6 +964,12 @@ test('related setting links exclude hidden targets from public projection', { ti
     const page = await author.newPage();
     await page.goto(base + '/studio?item=' + source);
     const links = page.locator('.tip-links-editor');
+    const options = links.locator('.tag-add select option');
+    await options.filter({hasText:'人物'}).waitFor({state:'attached'});
+    const candidateIds = await options.evaluateAll(items => items.map(item => item.value).filter(Boolean));
+    assert.deepEqual(candidateIds, catalogTags.map(tag => tag.id));
+    assert.ok(!candidateIds.includes(foreignTag.id) && !candidateIds.includes(legacyTag.id));
+    assert.equal(await links.locator('a').getAttribute('href'), '/admin/series/' + series + '/masters/tags');
     for (const tag of catalogTags) {
       await links.locator('.tag-add select').selectOption(tag.id);
       await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();

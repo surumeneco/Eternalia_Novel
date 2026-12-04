@@ -13,18 +13,29 @@ const emit = defineEmits<{
   'update:tags': [value: string];
   'update:relatedTipIds': [value: string];
 }>();
-interface TagMaster { id: string; group: string; name: string; order: number; }
+interface TagMaster { id: string; seriesId: string; group: string; name: string; order: number; }
 const tagCatalog = ref<TagMaster[]>([]);
 const tagLoadError = ref(false);
 const selectedTagId = ref('');
 const text = (ja: string, en: string) => language.value === 'en' ? en : ja;
+let tagRequestGeneration = 0;
 async function refreshTagCatalog() {
+  const id = seriesId.value;
+  const generation = ++tagRequestGeneration;
+  if (!id) return;
   try {
-    tagCatalog.value = await $fetch<TagMaster[]>('/api/admin/masters/tags');
+    const catalog = await $fetch<TagMaster[]>(`/api/admin/series/${encodeURIComponent(id)}/masters/tags`);
+    if (generation !== tagRequestGeneration || seriesId.value !== id) return;
+    if (catalog.some(tag => tag.seriesId !== id)) {
+      tagLoadError.value = true;
+      return;
+    }
+    tagCatalog.value = catalog;
     tagLoadError.value = false;
-  } catch { tagLoadError.value = true; }
+  } catch {
+    if (generation === tagRequestGeneration && seriesId.value === id) tagLoadError.value = true;
+  }
 }
-onMounted(refreshTagCatalog);
 const selectedRelatedId = ref('');
 const byId = computed(() => new Map(props.nodes.map(node => [node.id, node])));
 function parseOrEmpty<T>(raw: string, parse: (raw: string) => T[]): T[] {
@@ -54,6 +65,12 @@ const seriesId = computed(() => {
   }
   return '';
 });
+onMounted(() => watch(seriesId, () => {
+  tagCatalog.value = [];
+  selectedTagId.value = '';
+  tagLoadError.value = false;
+  void refreshTagCatalog();
+}, { immediate: true, flush: 'sync' }));
 function belongsToSeries(node: AuthorNode): boolean {
   const seen = new Set<string>();
   let current: AuthorNode | undefined = node;
@@ -104,16 +121,16 @@ function removeRelated(id: string) {
       <button class="inline-action" type="button" :disabled="!selectedTagId" @click="addTag">
         {{ text('タグを追加', 'Add tag') }}
       </button>
-      <button class="inline-action" type="button" @click="refreshTagCatalog">
+      <button class="inline-action" type="button" :disabled="!seriesId" @click="refreshTagCatalog">
         {{ t('studioReload') }}
       </button>
     </div>
     <p v-if="tagLoadError" role="alert" class="error-text">
       {{ text('タグマスタを取得できません。', 'Could not load tag catalog.') }}
     </p>
-    <p class="note">
-      {{ text('タグは共通マスタから選択します。未登録なら', 'Choose tags from the shared catalog. For new tags, open') }}
-      <NuxtLink to="/admin/masters/tags">{{ t('tagMaster') }}</NuxtLink>
+    <p v-if="seriesId" class="note">
+      {{ text('タグはこのシリーズのマスタから選択します。未登録なら', 'Choose tags from this series catalog. For new tags, open') }}
+      <NuxtLink :to="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`">{{ t('tagMaster') }}</NuxtLink>
     </p>
     <ul v-if="tagIds.length" class="tag-list">
       <li v-for="id in tagIds" :key="id">
