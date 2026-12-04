@@ -1,0 +1,139 @@
+{
+  "cases": [
+    {
+      "id": "case.character.up.available",
+      "input": {
+        "入力.位置": 1,
+        "入力.対象": "文字",
+        "入力.方向": "前",
+        "入力.末尾位置": 1
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.character.up.boundary",
+      "input": {
+        "入力.位置": 0,
+        "入力.対象": "文字",
+        "入力.方向": "前",
+        "入力.末尾位置": 0
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.character.down.available",
+      "input": {
+        "入力.位置": 0,
+        "入力.対象": "文字",
+        "入力.方向": "後",
+        "入力.末尾位置": 1
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.character.down.boundary",
+      "input": {
+        "入力.位置": 0,
+        "入力.対象": "文字",
+        "入力.方向": "後",
+        "入力.末尾位置": 0
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.meaning.up.available",
+      "input": {
+        "入力.位置": 1,
+        "入力.対象": "意味",
+        "入力.方向": "前",
+        "入力.末尾位置": 1
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.meaning.up.boundary",
+      "input": {
+        "入力.位置": 0,
+        "入力.対象": "意味",
+        "入力.方向": "前",
+        "入力.末尾位置": 0
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.meaning.down.available",
+      "input": {
+        "入力.位置": 0,
+        "入力.対象": "意味",
+        "入力.方向": "後",
+        "入力.末尾位置": 1
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.meaning.down.boundary",
+      "input": {
+        "入力.位置": 0,
+        "入力.対象": "意味",
+        "入力.方向": "後",
+        "入力.末尾位置": 0
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.origin.up.available",
+      "input": {
+        "入力.位置": 1,
+        "入力.対象": "語源",
+        "入力.方向": "前",
+        "入力.末尾位置": 1
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.origin.up.boundary",
+      "input": {
+        "入力.位置": 0,
+        "入力.対象": "語源",
+        "入力.方向": "前",
+        "入力.末尾位置": 0
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.origin.down.available",
+      "input": {
+        "入力.位置": 0,
+        "入力.対象": "語源",
+        "入力.方向": "後",
+        "入力.末尾位置": 1
+      },
+      "state": {},
+      "trigger": "行移動"
+    },
+    {
+      "id": "case.origin.down.boundary",
+      "input": {
+        "入力.位置": 0,
+        "入力.対象": "語源",
+        "入力.方向": "後",
+        "入力.末尾位置": 0
+      },
+      "state": {},
+      "trigger": "行移動"
+    }
+  ],
+  "process": "eternalia.dictionary.manual-collection-order",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

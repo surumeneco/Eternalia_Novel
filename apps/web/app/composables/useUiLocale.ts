@@ -248,6 +248,7 @@ export const uiMessages = {
     wordReferenceLanguage: "参照する言語",
     wordNoReference: "参照なし",
     wordReferenceWord: "参照する単語",
+    wordOriginTitle: "語源",
     wordOriginNote: "語源の説明",
     wordOriginDelete: "語源を削除",
     wordOriginAdd: "語源を追加",
