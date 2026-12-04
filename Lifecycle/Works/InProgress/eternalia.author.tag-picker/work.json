@@ -90,5 +90,7 @@
   ],
   "flow": "issue-work",
   "work_kind": "implementation",
-  "depends_on": []
+  "depends_on": [
+    "eternalia.author.tag-catalog-scope"
+  ]
 }

@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.scoped",
+      "model_ref": "scoped",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.scoped"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.unresolved",
+      "model_ref": "unresolved",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.unresolved"
+    }
+  ],
+  "model_sha256": "536bdd34c5fe69c217db25cd0acba018f81129d7d7ba2401fcb39535504f8f1e",
+  "process": "eternalia.author.tag-catalog-scope",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "46049b1f1e5d99daad3543fbb6faf1d04be26ce34c8014cff078aa9bf8f234a1"
+}
