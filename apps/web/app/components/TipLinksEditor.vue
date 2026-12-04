@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import TagPicker from '~/components/TagPicker.vue';
 import type { AuthorNode } from '~/types/author';
 import { parseTipTagIds, parseTipRelationIds } from '@eternalia/contracts';
-const { t, language } = useUiLocale();
+const { t } = useUiLocale();
 
 const props = defineProps<{
   selectedId: string;
@@ -16,8 +17,6 @@ const emit = defineEmits<{
 interface TagMaster { id: string; seriesId: string; group: string; name: string; order: number; }
 const tagCatalog = ref<TagMaster[]>([]);
 const tagLoadError = ref(false);
-const selectedTagId = ref('');
-const text = (ja: string, en: string) => language.value === 'en' ? en : ja;
 let tagRequestGeneration = 0;
 async function refreshTagCatalog() {
   const id = seriesId.value;
@@ -42,15 +41,7 @@ function parseOrEmpty<T>(raw: string, parse: (raw: string) => T[]): T[] {
   try { return parse(raw); } catch { return []; }
 }
 const tagIds = computed(() => parseOrEmpty(props.tags || '[]', parseTipTagIds));
-const catalogById = computed(() => new Map(tagCatalog.value.map(tag => [tag.id, tag])));
-const availableTags = computed(() => tagCatalog.value.filter(tag => !tagIds.value.includes(tag.id)));
 function changeTags(ids: string[]) { emit('update:tags', JSON.stringify(ids)); }
-function addTag() {
-  if (!selectedTagId.value || !availableTags.value.some(tag => tag.id === selectedTagId.value)) return;
-  changeTags([...tagIds.value, selectedTagId.value]);
-  selectedTagId.value = '';
-}
-function removeTag(id: string) { changeTags(tagIds.value.filter(value => value !== id)); }
 const relationIds = computed(() => parseOrEmpty(props.relatedTipIds || '[]', parseTipRelationIds));
 const relatedNodes = computed(() => relationIds.value
   .map(id => byId.value.get(id))
@@ -67,7 +58,6 @@ const seriesId = computed(() => {
 });
 onMounted(() => watch(seriesId, () => {
   tagCatalog.value = [];
-  selectedTagId.value = '';
   tagLoadError.value = false;
   void refreshTagCatalog();
 }, { immediate: true, flush: 'sync' }));
@@ -85,7 +75,7 @@ const choices = computed(() => props.nodes
   .filter(node => node.kind === 'tip' && node.id !== props.selectedId &&
     !relationIds.value.includes(node.id) && belongsToSeries(node))
   .sort((a, b) => a.draft.title.localeCompare(b.draft.title, 'ja')));
-watch(() => props.selectedId, () => { selectedRelatedId.value = ''; selectedTagId.value = ''; });
+watch(() => props.selectedId, () => { selectedRelatedId.value = ''; });
 function changeRelations(ids: string[]) {
   emit('update:relatedTipIds', JSON.stringify(ids));
 }
@@ -109,37 +99,8 @@ function removeRelated(id: string) {
 <template>
   <section class="tip-links-editor" :aria-label="t('tipLinksAria')">
     <h3>{{ t('tipTags') }}</h3>
-    <div class="tag-add">
-      <label>{{ text('タグを選択', 'Choose a tag') }}
-        <select v-model="selectedTagId" :aria-label="text('タグを選択', 'Choose a tag')">
-          <option value="">{{ t('tipSelect') }}</option>
-          <option v-for="tag in availableTags" :key="tag.id" :value="tag.id">
-            {{ tag.group }} / {{ tag.name }}
-          </option>
-        </select>
-      </label>
-      <button class="inline-action" type="button" :disabled="!selectedTagId" @click="addTag">
-        {{ text('タグを追加', 'Add tag') }}
-      </button>
-      <button class="inline-action" type="button" :disabled="!seriesId" @click="refreshTagCatalog">
-        {{ t('studioReload') }}
-      </button>
-    </div>
-    <p v-if="tagLoadError" role="alert" class="error-text">
-      {{ text('タグマスタを取得できません。', 'Could not load tag catalog.') }}
-    </p>
-    <p v-if="seriesId" class="note">
-      {{ text('タグはこのシリーズのマスタから選択します。未登録なら', 'Choose tags from this series catalog. For new tags, open') }}
-      <NuxtLink :to="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`">{{ t('tagMaster') }}</NuxtLink>
-    </p>
-    <ul v-if="tagIds.length" class="tag-list">
-      <li v-for="id in tagIds" :key="id">
-        <span>{{ catalogById.get(id)?.name ?? id }}</span>
-        <button type="button" class="inline-action"
-          :aria-label="(catalogById.get(id)?.name ?? id) + t('tipRemoveSuffix')"
-          @click="removeTag(id)">{{ t('tipRemove') }}</button>
-      </li>
-    </ul>
+    <TagPicker :model-value="tagIds" :catalog="tagCatalog" :series-id="seriesId"
+      :reset-key="selectedId" :load-error="tagLoadError" @update:model-value="changeTags" @refresh="refreshTagCatalog" />
     <h3>{{ t('tipRelated') }}</h3>
     <div class="related-add">
       <label>{{ t('tipSameSeries') }}
@@ -169,9 +130,7 @@ function removeRelated(id: string) {
 .tip-links-editor { border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem;margin:1rem 0; }
 .tip-links-editor label { display:block;flex:1;min-width:0; }
 .tip-links-editor input,.tip-links-editor select { display:block;width:100%;margin-top:.35rem; }
-.tag-add,.related-add { display:flex;align-items:end;gap:.5rem;flex-wrap:wrap; }
-.tag-list{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.5rem;}
-.tag-list li{display:flex;align-items:center;gap:.35rem;}
+.related-add { display:flex;align-items:end;gap:.5rem;flex-wrap:wrap; }
 .related-list { padding-inline-start:1.5rem; }
 .related-list li { margin-block:.6rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap; }
 .action-row { display:flex;flex-wrap:wrap;gap:.25rem; }

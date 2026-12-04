@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import AdminMasterCatalog from '~/components/AdminMasterCatalog.vue';
+interface TagEntry { id: string; group: string; name: string; order: number; seriesId?: string; }
+const props = defineProps<{
+  modelValue: string[]; catalog: TagEntry[]; seriesId?: string;
+  resetKey: string | number; loadError?: boolean; legacyManagement?: boolean;
+}>();
+const emit = defineEmits<{ 'update:modelValue': [value: string[]]; refresh: [] }>();
+const { t, language } = useUiLocale();
+const text = (ja: string, en: string) => language.value === 'en' ? en : ja;
+const search = ref('');
+const selectedTagId = ref('');
+const availableTags = computed(() => {
+  const query = search.value.trim().toLocaleLowerCase();
+  return props.catalog.filter(tag => !props.modelValue.includes(tag.id) &&
+    (!query || [tag.name, tag.group].some(value => value.toLocaleLowerCase().includes(query))));
+});
+const catalogById = computed(() => new Map(props.catalog.map(tag => [tag.id, tag])));
+const canAdd = computed(() => props.modelValue.length < 30 && availableTags.value.some(tag => tag.id === selectedTagId.value));
+watch([() => props.resetKey, () => props.seriesId], () => { search.value = ''; selectedTagId.value = ''; });
+watch(availableTags, tags => { if (!tags.some(tag => tag.id === selectedTagId.value)) selectedTagId.value = ''; });
+function addTag() {
+  if (!canAdd.value) return;
+  emit('update:modelValue', [...props.modelValue, selectedTagId.value]);
+  selectedTagId.value = '';
+}
+function removeTag(id: string) { emit('update:modelValue', props.modelValue.filter(value => value !== id)); }
+const managerOpen = ref(false);
+const closing = ref(false);
+const dialog = ref<HTMLDialogElement | null>(null);
+const manager = ref<InstanceType<typeof AdminMasterCatalog> | null>(null);
+let opener: HTMLElement | null = null;
+let scrollX = 0;
+let scrollY = 0;
+async function openManager(event: MouseEvent) {
+  if (!props.seriesId || managerOpen.value) return;
+  opener = event.currentTarget as HTMLElement;
+  scrollX = window.scrollX; scrollY = window.scrollY;
+  managerOpen.value = true;
+  await nextTick();
+  dialog.value?.showModal();
+}
+async function requestClose() {
+  if (closing.value) return;
+  closing.value = true;
+  try {
+    if (manager.value && !await manager.value.confirmLeaving()) return;
+    dialog.value?.close();
+    managerOpen.value = false;
+    emit('refresh');
+    await nextTick();
+    opener?.focus({preventScroll:true});
+    window.scrollTo({left:scrollX, top:scrollY, behavior:'instant'});
+  } finally { closing.value = false; }
+}
+</script>
+
+<template>
+  <div class="tag-picker">
+    <div class="tag-add">
+      <label>{{ text('タグを検索','Search tags') }}
+        <input v-model="search" type="search" :aria-label="text('タグを検索','Search tags')" />
+      </label>
+      <label>{{ text('タグを選択','Choose a tag') }}
+        <select v-model="selectedTagId" :aria-label="text('タグを選択','Choose a tag')">
+          <option value="">{{ t('tipSelect') }}</option>
+          <option v-for="tag in availableTags" :key="tag.id" :value="tag.id">{{ tag.group }} / {{ tag.name }}</option>
+        </select>
+      </label>
+      <button type="button" class="inline-action" :disabled="!canAdd" @click="addTag">{{ text('タグを追加','Add tag') }}</button>
+      <button type="button" class="inline-action" :disabled="!seriesId && !legacyManagement" @click="emit('refresh')">{{ t('studioReload') }}</button>
+    </div>
+    <p v-if="loadError" role="alert" class="error-text">{{ text('タグマスタを取得できません。','Could not load tag catalog.') }}</p>
+    <p v-else-if="!catalog.length" class="note">{{ text('選択できるタグがありません。','No tags are available.') }}</p>
+    <p v-if="modelValue.length >= 30" class="note">{{ text('タグは30件まで選択できます。','Up to 30 tags can be selected.') }}</p>
+    <p v-if="seriesId || legacyManagement" class="note">
+      <a v-if="seriesId" :href="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`" aria-haspopup="dialog" @click.prevent="openManager">{{ t('tagMaster') }}</a>
+      <NuxtLink v-else to="/admin/masters/tags">{{ t('tagMaster') }}</NuxtLink>
+    </p>
+    <ul v-if="modelValue.length" class="tag-list">
+      <li v-for="id in modelValue" :key="id">
+        <small v-if="catalogById.get(id)?.group">{{ catalogById.get(id)?.group }} / </small>
+        <span>{{ catalogById.get(id)?.name ?? id }}</span>
+        <small v-if="!catalogById.has(id)">{{ text('マスタ未取得・未登録','Unavailable tag') }}</small>
+        <button type="button" class="inline-action" :aria-label="(catalogById.get(id)?.name ?? id) + t('tipRemoveSuffix')" @click="removeTag(id)">{{ t('tipRemove') }}</button>
+      </li>
+    </ul>
+    <Teleport v-if="managerOpen" to="body">
+      <dialog ref="dialog" class="tag-management-dialog" :aria-label="t('tagMaster')" @cancel.prevent="requestClose">
+        <div class="tag-management-actions">
+          <button type="button" class="inline-action" :disabled="closing" autofocus @click="requestClose">{{ text('編集に戻る','Return to editor') }}</button>
+        </div>
+        <Suspense>
+          <AdminMasterCatalog ref="manager" type="tags" :series-id="seriesId" />
+          <template #fallback><p role="status">{{ t('loading') }}</p></template>
+        </Suspense>
+      </dialog>
+    </Teleport>
+  </div>
+</template>
+
+<style scoped>
+.tag-add { display:flex;align-items:end;gap:.5rem;flex-wrap:wrap; }
+.tag-add label { display:block;flex:1;min-width:8rem; }
+.tag-add input,.tag-add select { display:block;width:100%;min-width:0;margin-top:.35rem; }
+.tag-list { list-style:none;padding:0;display:flex;gap:.5rem;flex-wrap:wrap; }
+.tag-list li { display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;overflow-wrap:anywhere; }
+.tag-management-dialog { width:min(56rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;padding:1rem;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);background:var(--color-background-base);color:var(--color-text-base); }
+.tag-management-dialog::backdrop { background:#0009; }
+.tag-management-actions { display:flex;justify-content:flex-end;margin-bottom:.75rem; }
+</style>

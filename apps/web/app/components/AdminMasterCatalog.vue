@@ -9,6 +9,7 @@ interface MasterRow {
 const props = defineProps<{ type: MasterType; seriesId?: string }>();
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
+defineExpose({ confirmLeaving });
 const { data: auth, refresh: refreshAuth } = await useFetch<{authenticated:boolean}>('/api/auth/me');
 const rows = ref<MasterRow[]>([]);
 const baseline = reactive<Record<string, MasterRow>>({});
