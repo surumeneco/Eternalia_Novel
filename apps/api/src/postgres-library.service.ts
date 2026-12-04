@@ -5,7 +5,7 @@
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { parseTipTagIds, type Content, type Library, type NovelNode } from '@eternalia/contracts';
+import { ancestorsOf, publicAncestorsOf, parseTipTagIds, type Content, type Library, type NovelNode } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -89,6 +89,11 @@ export class PostgresLibraryService implements OnModuleDestroy {
       const previous = await readFrom(client);
       const next = transform(previous);
       const before = new Map(previous.nodes.map(node => [node.id, node]));
+      for (const node of next.nodes) {
+        if (node.kind !== 'series' || node.deletedAt == null || before.get(node.id)?.deletedAt != null) continue;
+        const active = await client.query('SELECT 1 FROM author_memos WHERE series_id=$1 AND deleted_at IS NULL LIMIT 1',[node.id]);
+        if (active.rowCount) throw new BadRequestException('メモが残っているシリーズは削除できません。');
+      }
       // Tag IDs are authoritative for author edits. Public display labels are frozen
       // when the author explicitly publishes, not when a catalog entry changes.
       // This shares the transaction/advisory lock with catalog modifications.
@@ -111,8 +116,16 @@ export class PostgresLibraryService implements OnModuleDestroy {
         const requested = [...new Set([...draftIds, ...publishedIds])];
         const names = new Map<string, string>();
         if (requested.length) {
-          const records = await client.query<{ id: string; name: string }>(
-            'SELECT id,name FROM common_master_tags WHERE id=ANY($1::uuid[])', [requested]);
+          const records = await client.query<{ id: string; name: string; series_id: string | null }>(
+            'SELECT id,name,series_id FROM common_master_tags WHERE id=ANY($1::uuid[])', [requested]);
+          const draftSeries = ancestorsOf(next,node.id)[0]?.id;
+          const publishedSeries = publishedIds.length ? publicAncestorsOf(next,node.id)[0]?.id : undefined;
+          // Unassigned legacy tags are retained for existing global clients until cutover.
+          if (records.rows.some(tag => tag.series_id !== null &&
+            ((draftIds.includes(tag.id) && tag.series_id !== draftSeries) ||
+             (publishedIds.includes(tag.id) && tag.series_id !== publishedSeries)))) {
+            throw new BadRequestException('タグは同一シリーズから選択してください。');
+          }
           for (const record of records.rows) names.set(record.id, record.name);
           if (names.size !== requested.length) {
             throw new BadRequestException('未登録のタグIDは設定に指定できません。');

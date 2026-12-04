@@ -55,3 +55,11 @@ test('author notes remain persisted and revision conflicts reject stale writes',
     await memos.onModuleDestroy();
   }
 });
+
+// Real database scenarios shared with the source-bound CAT driver.
+for (const condition of ['一覧所属分離','タグ一意性','越境書込み拒否','メモ論理削除','シリーズ削除保護','所属不正']) {
+  test('series catalog: '+condition, async () => {
+    const {observeCatalog}=await import('../../../Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs');
+    assert.deepEqual(await observeCatalog(condition),{'出力.応答一致':true,'出力.永続状態一致':true});
+  });
+}

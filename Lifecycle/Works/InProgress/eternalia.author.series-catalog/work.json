@@ -1,0 +1,514 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.author.series-catalog",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/5",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/254b5848b00bce95e6b166fb2e5c5cd3ff5f18d1/apps/api/src/author-memos.service.ts"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/**",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "apps/api/src/app.module.ts",
+        "db/migrations/008_series_catalog.sql",
+        "apps/api/tests/author-memos.test.mjs",
+        "apps/api/http-acceptance/author-write-boundary.test.mjs"
+      ],
+      "production_paths": [
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "apps/api/src/app.module.ts",
+        "db/migrations/008_series_catalog.sql"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "apps/api/tests/author-memos.test.mjs",
+        "apps/api/http-acceptance/author-write-boundary.test.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.series-catalog"
+    ],
+    "changed_ids": [
+      "CM-02",
+      "CM-12",
+      "CM-13"
+    ],
+    "preserved_ids": [
+      "WR-04",
+      "ST-06",
+      "LG-10",
+      "TL-07",
+      "AU-02"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Node",
+    "NestJS",
+    "PostgreSQL",
+    "Vitest"
+  ],
+  "checks": [
+    {
+      "id": "red-scope",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.scope"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-scope",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.scope"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-unique",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.unique"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-unique",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.unique"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-cross",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.cross"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-cross",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.cross"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-delete",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.delete"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-delete",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.delete"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-series-delete",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.series-delete"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-series-delete",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.series-delete"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-invalid-series",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.invalid-series"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-invalid-series",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/driver.json",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "db/migrations/008_series_catalog.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.series-catalog CAT symbolic contract > case.invalid-series"
+      ],
+      "timeout_seconds": 90
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}
