@@ -54,7 +54,7 @@ export const enUiMessages = {
   "studioMoveCategorySaved": "Draft category changed. The published location will change only when you publish.",
   "studioMoveSaveFirst": "Save your unsaved changes before moving the item to another category.",
   "studioPeriodRelativeYears": "Period offset (integer years, including zero and negative values)",
-  "studioSoftDelete": "Delete this private item",
+  "studioSoftDelete": "Delete this item",
   "studioSoftDeleteConfirm": "Soft-delete this item? There is no restore screen. Items with children or incoming references cannot be deleted.",
   "studioSoftDeleted": "Item soft-deleted. Draft and published snapshots are retained for auditing and omitted from normal views.",
   "studioAutosavePending": "Automatically saving the chapter draft…",
