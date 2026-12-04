@@ -12,7 +12,7 @@ language: ja
 decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
 ---
 
-# PI: 新規単語の品詞マスタ照合
+# PI: 単語の必須品詞マスタ照合
 
 ## 境界
 

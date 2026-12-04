@@ -365,7 +365,8 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
     const category = await create('category', series, 'category', { presets: '[]' });
     const tip = await create('tip', category, 'tip');
     const section = await create('tipSection', tip, 'section');
-    const language = await create('language', series, 'language', { characters: '[]', wordClasses: '[]' });
+    const nounId = randomUUID();
+    const language = await create('language', series, 'language', { characters: '[]', wordClasses: JSON.stringify([{id:nounId,name:'名詞',description:''}]) });
     const word = await create('word', language, 'word', { meanings: '[]' });
     const authorNodesResponse = await author.request.get(base + '/api/admin/nodes');
     assert.equal(authorNodesResponse.status(), 200);
@@ -388,6 +389,7 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
       await editor.fill(first);
       if (kind === 'word') {
         await page.getByRole('button', { name: '意味を追加' }).click();
+        await page.locator('.word-meaning select').first().selectOption(nounId);
         await page.locator('.word-meaning textarea').first().fill('第一の意味');
         await page.getByRole('button', { name: '語源を追加' }).click();
         await page.locator('.word-origin textarea').first().fill('語源は意味単位で保存');
