@@ -12,7 +12,7 @@ import { adminEditPath, adminGridPath } from '~/utils/admin-node-route';
 import { useDuplicateWordHandoff, type DuplicateWordSource, type DuplicateWordHandoff, type DuplicateWordFailure } from '~/composables/useDuplicateWordHandoff';
 import { canonicalCreateAdmission } from '~/utils/canonical-create-admission';
 import TimelineYearEditor from '~/components/TimelineYearEditor.vue';
-import TagPicker from '~/components/TagPicker.vue';
+import TipLinksEditor from '~/components/TipLinksEditor.vue';
 const props = defineProps<{
   canonicalTarget?: { seriesId:string; nodeId:string; kind:ReaderKind };
   canonicalCreate?: { seriesId:string|null; parentId:string|null; kind:string };
@@ -317,12 +317,9 @@ const createKind = ref<ReaderKind>('series');
 const createTitle = ref('');
 const createTimelineYear = ref('');
 const createBody = ref('');
-interface CreationTag { id:string; seriesId:string; group:string; name:string; order:number; }
-const createTipTagIds = ref<string[]>([]);
-const createTipCatalog = ref<CreationTag[]>([]);
-const createTipTagLoadError = ref(false);
+const createTipTags = ref('[]');
+const createTipRelatedIds = ref('[]');
 const createGeneration = ref(0);
-let createTagRequest = 0;
 function timelineYearKey(kind:ReaderKind):'year'|'relativeYears'|null {
   return kind==='periodization'?'relativeYears':kind==='event'?'year':null;
 }
@@ -347,7 +344,7 @@ const editorDirty = computed(() => {
 const creationDirty = computed(() => createOpen.value &&
   (createTitle.value.trim().length > 0 ||
     (timelineYearKey(createKind.value)!==null && (createTimelineYear.value.length>0 || createBody.value.length>0)) ||
-    (createKind.value === 'tip' && (createBody.value.length > 0 || createTipTagIds.value.length > 0)) ||
+    (createKind.value === 'tip' && (createBody.value.length > 0 || createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
     (!createWordIsPublic.value || createWordPartOfSpeech.value.length > 0 || createWordDefinition.value.length > 0))));
 const hasUnsavedChanges = computed(() => editorDirty.value || creationDirty.value);
@@ -385,7 +382,8 @@ async function cancelCreate() {
   createBody.value = '';
   createWordPartOfSpeech.value = '';
   createWordDefinition.value = '';
-  createTipTagIds.value = [];
+  createTipTags.value = '[]';
+  createTipRelatedIds.value = '[]';
   if(props.canonicalCreate)await navigateTo(adminGridPath(props.canonicalCreate.seriesId,createKind.value));
 }
 function beforeUnload(event: BeforeUnloadEvent) {
@@ -428,27 +426,6 @@ function timelineParent(parentId:string|null|undefined){
   const parent=parentId?byId.value.get(parentId):undefined;
   return parent?.kind==='periodization'&&owningSeriesId(parent.id)===selectedSeriesId.value?parent:undefined;
 }
-const createTipSeriesId = computed(() => createOpen.value && createKind.value === 'tip'
-  ? owningSeriesId(createParentId.value) : null);
-async function refreshCreationTags() {
-  const id = createTipSeriesId.value;
-  const request = ++createTagRequest;
-  if (!id) return;
-  try {
-    const catalog = await $fetch<CreationTag[]>(`/api/admin/series/${encodeURIComponent(id)}/masters/tags`);
-    if (request !== createTagRequest || id !== createTipSeriesId.value) return;
-    if (catalog.some(tag => tag.seriesId !== id)) { createTipTagLoadError.value = true; return; }
-    createTipCatalog.value = catalog;
-    createTipTagLoadError.value = false;
-  } catch {
-    if (request === createTagRequest && id === createTipSeriesId.value) createTipTagLoadError.value = true;
-  }
-}
-watch([createTipSeriesId, createGeneration], () => {
-  createTipCatalog.value = [];
-  createTipTagLoadError.value = false;
-  void refreshCreationTags();
-}, {flush:'sync'});
 const createEventPeriod=computed(()=>timelineParent(createParentId.value));
 const editEventPeriod=computed(()=>timelineParent(selected.value?.parentId));
 function owningSeriesId(nodeId: string | null): string | null {
@@ -858,7 +835,8 @@ async function openCreate(parentId: string | null, preferredKind?: ReaderKind) {
   createWordIsPublic.value = true;
   createWordPartOfSpeech.value = '';
   createWordDefinition.value = '';
-  createTipTagIds.value = [];
+  createTipTags.value = '[]';
+  createTipRelatedIds.value = '[]';
   createGeneration.value++;
   createOpen.value = true;
 }
@@ -888,7 +866,7 @@ async function createItem() {
               createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition
                 ? JSON.stringify([{id:crypto.randomUUID(),...attempt,etymologies:[]}]) : '[]' } :
               createKind.value === 'language' ? {characters:'[]',wordClasses:'[]'} :
-              createKind.value === 'tip' ? {tagIds:JSON.stringify(createTipTagIds.value)} :
+              createKind.value === 'tip' ? {tagIds:createTipTags.value,relatedTipIds:createTipRelatedIds.value} :
               yearKey ? {[yearKey]:createTimelineYear.value} : {},
           },
         },
@@ -1102,9 +1080,8 @@ async function logout() {
                 <textarea v-model="createBody" rows="5" maxlength="100000" />
               </label>
               <template v-if="createKind==='tip'">
-                <h3>{{ t('tipTags') }}</h3>
-                <TagPicker v-model="createTipTagIds" :catalog="createTipCatalog" :series-id="createTipSeriesId ?? undefined"
-                  :reset-key="createGeneration" :load-error="createTipTagLoadError" @refresh="refreshCreationTags" />
+                <TipLinksEditor :key="createGeneration" v-model:tags="createTipTags" v-model:related-tip-ids="createTipRelatedIds"
+                  :parent-id="createParentId ?? undefined" :nodes="nodes" />
                 <p class="note">{{ t('presetNote') }}</p>
               </template>
               <AuthorReferencePanel v-if="(createKind==='event'||createKind==='tip') && selectedSeriesId" :selected-id="selectedSeriesId" :nodes="nodes" />

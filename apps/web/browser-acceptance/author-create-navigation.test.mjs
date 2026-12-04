@@ -124,6 +124,20 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       ['event',fixture.period,'timeline/events'],
     ]){
       const title=fixture.prefix+'-canonical-new-'+kind;
+      let relationFixture;
+      if(kind==='tip'){
+        const headers={Origin:base};
+        const make=async(kind,parentId,name)=>{
+          const r=await context.request.post(base+'/api/admin/nodes',{headers,data:{kind,parentId,content:{title:name,body:'',details:{}}}});
+          assert.equal(r.status(),201,await r.text());return (await r.json()).id;
+        };
+        const categoryA=(await list()).find(n=>n.id===fixture.category).draft.title;
+        const categoryB=fixture.prefix+'-related-category';
+        const otherCategory=await make('category',fixture.seriesA,categoryB);
+        const foreignCategory=await make('category',fixture.seriesB,fixture.prefix+'-foreign-related-category');
+        const sharedTitle=fixture.prefix+'-same-related';
+        relationFixture={categoryA,categoryB,sharedTitle,a:await make('tip',fixture.category,sharedTitle),b:await make('tip',otherCategory,sharedTitle),foreign:await make('tip',foreignCategory,sharedTitle)};
+      }
       await page.goto(base+'/admin/series/'+fixture.seriesA+'/create/'+kind+'/'+parent);
       const form=page.locator('form.create-form');
       await form.waitFor();
@@ -131,7 +145,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       assert.equal(await form.locator('select').first().inputValue(),kind);
       assert.equal(await form.locator('select').first().isDisabled(),true);
       await form.locator('input[maxlength="150"]').fill(title);
-      let expectedTagIds=[];
+      let expectedTagIds=[],expectedRelatedIds=[];
       if(kind==='tip'){
         const headers={Origin:base},tagApi=id=>base+'/api/admin/series/'+id+'/masters/tags';
         const ownResponse=await context.request.post(tagApi(fixture.seriesA),{headers,data:{group:'Creation',name:fixture.prefix+'-create-own',order:10}});
@@ -161,6 +175,23 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         assert.ok(!(await list()).some(n=>n.draft.title===title),'tag management must not create a setting');
         await select.selectOption(added.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
         expectedTagIds=[own.id,added.id];
+        const {categoryA,categoryB,sharedTitle,a,b,foreign:foreignTip}=relationFixture;
+        const relationSelect=form.locator('.related-add select');
+        await relationSelect.locator('option[value="'+a+'"]').waitFor({state:'attached'});
+        assert.equal(await relationSelect.locator('option[value="'+foreignTip+'"]').count(),0);
+        assert.equal((await relationSelect.locator('option[value="'+a+'"]').textContent()).trim(),categoryA+' / '+sharedTitle);
+        assert.equal((await relationSelect.locator('option[value="'+b+'"]').textContent()).trim(),categoryB+' / '+sharedTitle);
+        for(const id of [a,b]){
+          await relationSelect.selectOption(id);await form.getByRole('button',{name:'関連に追加',exact:true}).click();
+          assert.equal(await relationSelect.locator('option[value="'+id+'"]').count(),0);
+        }
+        const selectedRelations=form.locator('.related-list li');
+        await selectedRelations.nth(1).getByRole('button',{name:sharedTitle+'を上へ',exact:true}).click();
+        assert.ok((await selectedRelations.nth(0).innerText()).includes(categoryB));
+        assert.ok((await selectedRelations.nth(1).innerText()).includes(categoryA));
+        assert.equal(await form.locator('input[maxlength="150"]').inputValue(),title);
+        assert.deepEqual(await picker.locator('.tag-list li span').allTextContents(),[own.name,added.name]);
+        expectedRelatedIds=[b,a];
       }
       const response=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
       await form.getByRole('button',{name:'作成',exact:true}).click();
@@ -173,7 +204,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       assert.equal(node?.kind,kind);
       assert.equal(node?.parentId,parent);
       assert.equal(node?.draft.title,title);
-      if(kind==='tip'){assert.equal(node?.draft.body,'creation summary');assert.deepEqual(JSON.parse(node.draft.details.tagIds),expectedTagIds);assert.equal(node.published,null);}
+      if(kind==='tip'){assert.equal(node?.draft.body,'creation summary');assert.deepEqual(JSON.parse(node.draft.details.tagIds),expectedTagIds);assert.deepEqual(JSON.parse(node.draft.details.relatedTipIds),expectedRelatedIds);assert.equal(node.published,null);for(const target of (await list()).filter(n=>expectedRelatedIds.includes(n.id)))assert.ok(!JSON.parse(target.draft.details.relatedTipIds??'[]').includes(id),'related settings must not acquire inverse links');}
       assert.equal((await context.request.get(base+'/api/public/items/'+id)).status(),404,kind);
     }
     await page.goto(base+'/stories');
