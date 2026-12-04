@@ -1,0 +1,90 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.prepare",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.duplicate-meaning-handoff.pi#prepare",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.duplicate-meaning-handoff",
+      "status": "not-run"
+    },
+    {
+      "category": "cross-process",
+      "id": "cross-process.boundary.eternalia.dictionary.duplicate-meaning-handoff.pi.eternalia.dictionary.author-edit",
+      "limitation": "verification has not yet established this obligation",
+      "method": "integration-contract",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.duplicate-meaning-handoff.pi#eternalia.dictionary.author-edit",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.duplicate-meaning-handoff",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "add",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-meaning-handoff.tce#add:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "empty",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-meaning-handoff.tce#empty:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "limit",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.dictionary.duplicate-meaning-handoff",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.dictionary.duplicate-meaning-handoff": "e5bd22b25c3a0154675becff8abbdb4a8f473c7da451b045d00b9c294e15aaa6",
+    "eternalia.dictionary.duplicate-meaning-handoff.pi": "e2b4dd191bf12d8530cd7aa79e7796b4153ead847251991b33d07586ccb29b3e",
+    "eternalia.dictionary.duplicate-meaning-handoff.tce": "6c4da118ecc0aff11bf96d3d8042504fbfd1355bd3d2327dbb2e771b63a91b6d"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

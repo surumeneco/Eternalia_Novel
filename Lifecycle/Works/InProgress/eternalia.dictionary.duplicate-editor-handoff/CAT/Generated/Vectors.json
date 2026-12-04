@@ -1,0 +1,97 @@
+{
+  "cases": [
+    {
+      "id": "case.create.success",
+      "input": {
+        "入力.条件": "成立",
+        "入力.経路": "新規"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.create.missing",
+      "input": {
+        "入力.条件": "対象欠落",
+        "入力.経路": "新規"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.create.limit",
+      "input": {
+        "入力.条件": "上限超過",
+        "入力.経路": "新規"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.create.nav-fail",
+      "input": {
+        "入力.条件": "遷移拒否",
+        "入力.経路": "新規"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.create.read-fail",
+      "input": {
+        "入力.条件": "再取得失敗",
+        "入力.経路": "新規"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.success",
+      "input": {
+        "入力.条件": "成立",
+        "入力.経路": "改名"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.missing",
+      "input": {
+        "入力.条件": "対象欠落",
+        "入力.経路": "改名"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.limit",
+      "input": {
+        "入力.条件": "上限超過",
+        "入力.経路": "改名"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.nav-fail",
+      "input": {
+        "入力.条件": "遷移拒否",
+        "入力.経路": "改名"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.read-fail",
+      "input": {
+        "入力.条件": "再取得失敗",
+        "入力.経路": "改名"
+      },
+      "state": {},
+      "trigger": "同綴拒否"
+    }
+  ],
+  "process": "eternalia.dictionary.duplicate-editor-handoff",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

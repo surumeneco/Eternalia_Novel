@@ -1,0 +1,88 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.create.success",
+      "model_ref": "create.success",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.create.success"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.missing",
+      "model_ref": "create.missing",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.create.missing"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.limit",
+      "model_ref": "create.limit",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.create.limit"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.nav-fail",
+      "model_ref": "create.nav-fail",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.create.nav-fail"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.read-fail",
+      "model_ref": "create.read-fail",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.create.read-fail"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.success",
+      "model_ref": "rename.success",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.rename.success"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.missing",
+      "model_ref": "rename.missing",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.rename.missing"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.limit",
+      "model_ref": "rename.limit",
+      "order": 8,
+      "status": "pending",
+      "vector_ref": "case.rename.limit"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.nav-fail",
+      "model_ref": "rename.nav-fail",
+      "order": 9,
+      "status": "pending",
+      "vector_ref": "case.rename.nav-fail"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.read-fail",
+      "model_ref": "rename.read-fail",
+      "order": 10,
+      "status": "pending",
+      "vector_ref": "case.rename.read-fail"
+    }
+  ],
+  "model_sha256": "5e02d9131d6fc9e943e2a969c6fd8097c4efd0a40baee3cfec6bd61914d1c8fd",
+  "process": "eternalia.dictionary.duplicate-editor-handoff",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "7a4633582494b4bd7cae7cbfb9dd9e421ca6d4b369c758c2f2a955ffca8b9ae1"
+}
