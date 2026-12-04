@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.delete.cancel",
+      "model_ref": "delete.cancel",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.delete.cancel"
+    }
+  ],
+  "model_sha256": "b7f91d834e7f709ed607e5802b8575d1e3167012bb3bf1e441cccd605c4ed89f",
+  "process": "eternalia.author.master-delete-target",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "81753a7f60faa5ed93c7feca7398873aebfc3815f32e4a8cf38f4386bf3e1046"
+}

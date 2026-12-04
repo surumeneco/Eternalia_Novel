@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.leave.cancel",
+      "model_ref": "leave.cancel",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.leave.cancel"
+    }
+  ],
+  "model_sha256": "b83f0b33d779e2eab30d991ba50702954acacfff168be1b322c0c0fab47927f2",
+  "process": "eternalia.author.master-dirty-leave",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "dc013a230f4113dc7c7bdf97717fa070b97290424552ece54150df11938dcfa5"
+}
