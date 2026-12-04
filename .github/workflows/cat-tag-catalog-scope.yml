@@ -45,6 +45,7 @@ jobs:
           case "$COMMIT_MESSAGE" in
             *CAT-scope-red*) CHECK=red-scoped;;
             *CAT-scope-green*) CHECK=green-scoped;;
+            *CAT-scope-unresolved*) CHECK=green-unresolved;;
             *) echo 'No designated CAT execution for this commit'; exit 0;;
           esac
           python "$C" run --work "$W" --id "$CHECK" --execute

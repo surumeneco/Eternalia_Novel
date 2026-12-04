@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/mnt/data/eternalia-work/Lifecycle/Works/InProgress/eternalia.author.tag-catalog-scope/.cat-flow/evidence/green-scoped.json",
       "id": "case.scoped",
       "model_ref": "scoped",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.scoped"
     },
     {
@@ -13,7 +13,7 @@
       "id": "case.unresolved",
       "model_ref": "unresolved",
       "order": 2,
-      "status": "pending",
+      "status": "current",
       "vector_ref": "case.unresolved"
     }
   ],
