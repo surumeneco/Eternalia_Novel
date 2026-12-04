@@ -1,0 +1,582 @@
+{
+  "coverage_checks": {
+    "詳細表示": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.reader.timeline-detail.tce#event-negative:1:1:出力.年表示一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-negative:1:2:出力.リンク一覧一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-negative:1:3:出力.内部キーなし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-negative:1:4:出力.不可視": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:1:出力.年表示一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:2:出力.リンク一覧一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:3:出力.内部キーなし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:4:出力.不可視": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-zero:1:1:出力.年表示一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-zero:1:2:出力.リンク一覧一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-zero:1:3:出力.内部キーなし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#event-zero:1:4:出力.不可視": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:1:出力.年表示一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:2:出力.リンク一覧一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:3:出力.内部キーなし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:4:出力.不可視": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#period:1:1:出力.年表示一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#period:1:2:出力.リンク一覧一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#period:1:3:出力.内部キーなし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#period:1:4:出力.不可視": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:1:出力.年表示一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:2:出力.リンク一覧一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:3:出力.内部キーなし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:4:出力.不可視": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "区分既知",
+          "区分未知",
+          "出来事負年",
+          "出来事零年",
+          "出来事換算不能",
+          "誤経路"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.reader.timeline-detail.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.年表示一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.timeline-detail.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.リンク一覧一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.timeline-detail.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.内部キーなし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.timeline-detail.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.不可視",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.timeline-detail.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.reader.timeline-detail.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.reader.timeline-detail.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.reader.timeline-detail.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.reader"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "show",
+      "source_pi": "eternalia.reader.timeline-detail.pi",
+      "trigger": "詳細表示"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.reader.timeline-detail",
+  "process_interfaces": [
+    "eternalia.reader.timeline-detail.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.リンク一覧一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.内部キーなし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.不可視"
+            }
+          ]
+        }
+      ],
+      "id": "period",
+      "source_artifact": "eternalia.reader.timeline-detail.tce",
+      "trigger": "詳細表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "区分既知"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.リンク一覧一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.内部キーなし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.不可視"
+            }
+          ]
+        }
+      ],
+      "id": "period-unknown",
+      "source_artifact": "eternalia.reader.timeline-detail.tce",
+      "trigger": "詳細表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "区分未知"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.リンク一覧一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.内部キーなし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.不可視"
+            }
+          ]
+        }
+      ],
+      "id": "event-negative",
+      "source_artifact": "eternalia.reader.timeline-detail.tce",
+      "trigger": "詳細表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "出来事負年"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.リンク一覧一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.内部キーなし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.不可視"
+            }
+          ]
+        }
+      ],
+      "id": "event-zero",
+      "source_artifact": "eternalia.reader.timeline-detail.tce",
+      "trigger": "詳細表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "出来事零年"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.リンク一覧一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.内部キーなし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.不可視"
+            }
+          ]
+        }
+      ],
+      "id": "event-unplaced",
+      "source_artifact": "eternalia.reader.timeline-detail.tce",
+      "trigger": "詳細表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "出来事換算不能"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.リンク一覧一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.内部キーなし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.不可視"
+            }
+          ]
+        }
+      ],
+      "id": "wrong-route",
+      "source_artifact": "eternalia.reader.timeline-detail.tce",
+      "trigger": "詳細表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "誤経路"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.reader.timeline-detail",
+    "eternalia.reader.timeline-detail.pi",
+    "eternalia.reader.timeline-detail.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.reader.timeline-detail",
+      "kind": "process",
+      "sha256": "e01c7ba3c98be18b5145deef3e58af2ece2442dfa4a34f19ca5e29724feb621d"
+    },
+    {
+      "id": "eternalia.reader.timeline-detail.pi",
+      "kind": "pi",
+      "sha256": "932bf38e69b18703bedff88d5bd1258f13c8d4300c65b7d88e2df48cdd118368"
+    },
+    {
+      "id": "eternalia.reader.timeline-detail.tce",
+      "kind": "tce",
+      "sha256": "841e267e51c07635bbb24f96eceee701e50bf593a245b143d556ea517dc7620e"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.reader.timeline-detail.pi",
+      "artifacts": [
+        "eternalia.reader.timeline-detail.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.年表示一致",
+        "出力.リンク一覧一致",
+        "出力.内部キーなし",
+        "出力.不可視"
+      ],
+      "operations": [
+        "show"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.reader.timeline-detail",
+      "interfaces": [
+        "eternalia.reader.timeline-detail.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "詳細表示"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.reader.timeline-detail.tce",
+        "local_coverage": "closed",
+        "outcome_count": 6,
+        "rules": [
+          "period",
+          "period-unknown",
+          "event-negative",
+          "event-zero",
+          "event-unplaced",
+          "wrong-route"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "932bf38e69b18703bedff88d5bd1258f13c8d4300c65b7d88e2df48cdd118368",
+    "process": "e01c7ba3c98be18b5145deef3e58af2ece2442dfa4a34f19ca5e29724feb621d",
+    "tce": "841e267e51c07635bbb24f96eceee701e50bf593a245b143d556ea517dc7620e"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "詳細表示",
+      "origin": "eternalia.reader.timeline-detail.pi/show"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

@@ -86,6 +86,30 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
           if(width===320)assert.ok(dimensions.scroll>dimensions.client,'narrow view uses table-local horizontal scroll');
         }
         await page.setViewportSize({width:390,height:844});
+        // R20/R21: published detail pages expose semantic year labels and
+        // preserve the local/common-year distinction, including missing R.
+        const detail=await reader.newPage();
+        const periodUrl=base+'/series/'+fixture.seriesA+'/timeline/periods/';
+        await detail.goto(periodUrl+secondPeriod);
+        await detail.getByRole('heading',{name:secondPeriodTitle,exact:true}).waitFor();
+        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),['この区分の0年に当たる共通年']);
+        assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['100']);
+        assert.deepEqual(await detail.locator('.timeline-detail-events li a').allTextContents(),[earlierTitle,laterTitle]);
+        assert.deepEqual(await detail.locator('.timeline-detail-events .event-year-value').allTextContents(),['-4','96','18','118']);
+        await detail.getByRole('link',{name:earlierTitle,exact:true}).click();
+        await detail.getByRole('heading',{name:earlierTitle,exact:true}).waitFor();
+        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),['区分内年','共通年']);
+        assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['-4','96']);
+        assert.equal(await detail.locator('.timeline-detail-period a').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline/periods/'+secondPeriod);
+        assert.equal(await detail.locator('.timeline-detail-back').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline');
+        await detail.goto(periodUrl+fixture.period+'/events/'+fixture.event);
+        await detail.locator('.timeline-detail-years').waitFor();
+        assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['12','未設定・換算不能']);
+        assert.equal(await detail.locator('main dt').filter({hasText:/^(relativeYears|year)$/}).count(),0);
+        await detail.goto(periodUrl+referencePeriod+'/events/'+earlier);
+        await detail.locator('main [role=alert]').waitFor();
+        assert.equal(await detail.locator('main article').count(),0,'incorrect period route cannot display event');
+        await detail.close();
         await all.click();
         assert.equal(await choice(fixture.period).isChecked(),true);
         // An unpublished period draft edit must not affect the anonymous chronology.
