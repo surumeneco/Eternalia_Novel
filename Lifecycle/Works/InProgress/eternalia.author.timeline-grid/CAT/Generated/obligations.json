@@ -1,0 +1,108 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.show",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.timeline-grid.pi#show",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.timeline-grid",
+      "status": "not-run"
+    },
+    {
+      "category": "cross-process",
+      "id": "cross-process.boundary.eternalia.author.timeline-grid.pi.eternalia.author",
+      "limitation": "verification has not yet established this obligation",
+      "method": "integration-contract",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.timeline-grid.pi#eternalia.author",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.timeline-grid",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "periods",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.timeline-grid.tce#periods:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "events",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.timeline-grid.tce#events:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "filter",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.timeline-grid.tce#filter:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.author.timeline-grid",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.author.timeline-grid": "ee1947cdac5267a2aa34395ba1d3876b8369fcd920a6fbef1963ac453516bd82",
+    "eternalia.author.timeline-grid.pi": "02c8286005c9071ca030f4eb3ec6706b986e160a36f1483b2765e6e5eb1e1938",
+    "eternalia.author.timeline-grid.tce": "7d49323b001963ae6421a7024a874f6cf0010af29728b31a8a38bff4716e0c00"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}
