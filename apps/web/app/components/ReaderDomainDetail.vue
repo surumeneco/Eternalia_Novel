@@ -3,6 +3,7 @@ import type { ReaderNode,ReaderKind } from '~/types/reader';
 import { publicAreaRoute,publicNodeRoute } from '~/utils/public-node-route';
 import { publishedChapterSequence } from '~/utils/chapter-navigation';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
+import { compareEventsWithinPeriod, commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';
 const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind; languageDetails?:boolean }>();
 const {t,language}=useUiLocale();
 const route=useRoute();
@@ -50,10 +51,23 @@ function revealSection(id:string){
     element.querySelector('summary')?.focus({preventScroll:true});
   }
 }
+const timelinePeriod=computed(()=>{
+  const node=item.value;
+  if (!node || !valid.value) return null;
+  const period=node.kind==='periodization'?byId.value.get(node.id):node.kind==='event'&&node.parentId?byId.value.get(node.parentId):null;
+  return period?.kind==='periodization'&&period.parentId===props.seriesId?period:null;
+});
+const periodOffset=computed(()=>parseRelativeYear(timelinePeriod.value?.content.details.relativeYears));
+const localEventYear=computed(()=>parseRelativeYear(item.value?.content.details.year));
+function eventCommonYear(event:ReaderNode){return commonTimelineYear(timelinePeriod.value?.content.details.relativeYears,event.content.details.year);}
+const periodEvents=computed(()=>props.kind==='periodization'&&timelinePeriod.value
+  ? (tree.value??[]).filter(n=>n.kind==='event'&&n.parentId===props.nodeId).sort(compareEventsWithinPeriod):[]);
 const displayDetails=computed(()=>Object.fromEntries(Object.entries(item.value?.content.details??{}).filter(([key])=>
   !(item.value?.kind==='tip'&&['tags','relatedTips'].includes(key))&&
   !(item.value?.kind==='word'&&key==='meanings')&&
-  !(item.value?.kind==='language'&&['characters','wordClasses'].includes(key)))));
+  !(item.value?.kind==='language'&&['characters','wordClasses'].includes(key))&&
+  !(item.value?.kind==='periodization'&&key==='relativeYears')&&
+  !(item.value?.kind==='event'&&key==='year'))));
 const sequence=computed(()=>props.kind==='chapter'?publishedChapterSequence(tree.value??[],props.seriesId):[]);
 const index=computed(()=>sequence.value.findIndex(n=>n.id===props.nodeId));
 const prev=computed(()=>index.value>0?sequence.value[index.value-1]:null);
@@ -75,6 +89,20 @@ const languageHome=computed(()=>{
         <p class="note">{{ t('readerPublishedUpdated') }}
           <time :datetime="new Date(item.publishedAt).toISOString()">{{ formatJstDisplay(item.publishedAt,language) }}</time>
         </p>
+        <div v-if="kind==='periodization'||kind==='event'" class="timeline-detail">
+          <p v-if="kind==='event'&&timelinePeriod" class="timeline-detail-period">
+            {{ t('readerKindPeriodization') }}：<NuxtLink :to="publicNodeRoute(tree??[],timelinePeriod.id)??'#'">{{ timelinePeriod.content.title }}</NuxtLink>
+          </p>
+          <dl class="reader-details timeline-detail-years">
+            <template v-if="kind==='periodization'">
+              <dt>{{ t('readerPeriodZeroCommonYear') }}</dt><dd>{{ periodOffset ?? t('readerRefYearUnavailable') }}</dd>
+            </template>
+            <template v-else>
+              <dt>{{ t('readerTimelineLocalYear') }}</dt><dd>{{ localEventYear ?? t('readerRefYearUnavailable') }}</dd>
+              <dt>{{ t('readerCommonYear') }}</dt><dd>{{ eventCommonYear(item) ?? t('readerRefYearUnavailable') }}</dd>
+            </template>
+          </dl>
+        </div>
         <RichContent :source="item.content.body" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
         <TipLinksReader v-if="kind==='tip'" :tags="item.content.details.tags" :related-tips="item.content.details.relatedTips" />
         <WordMeaningsReader v-if="kind==='word'" :serialized="item.content.details.meanings" />
@@ -99,6 +127,20 @@ const languageHome=computed(()=>{
             <NuxtLink :to="publicNodeRoute(tree??[],child.id)??'#'">{{ child.content.title }}</NuxtLink>
           </li></ul>
         </section>
+        <section v-if="kind==='periodization'" class="timeline-detail-events">
+          <h2>{{ t('readerTimelinePeriodEvents') }}</h2>
+          <p v-if="!periodEvents.length">{{ t('readerNoEventsInPeriod') }}</p>
+          <ul v-else class="reader-list">
+            <li v-for="event in periodEvents" :key="event.id">
+              <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
+              <dl class="event-years">
+                <div><dt>{{ t('readerTimelineLocalYear') }}</dt><dd class="event-year-value">{{ parseRelativeYear(event.content.details.year) ?? t('readerRefYearUnavailable') }}</dd></div>
+                <div><dt>{{ t('readerCommonYear') }}</dt><dd class="event-year-value">{{ eventCommonYear(event) ?? t('readerRefYearUnavailable') }}</dd></div>
+              </dl>
+            </li>
+          </ul>
+        </section>
+        <NuxtLink v-if="kind==='periodization'||kind==='event'" class="timeline-detail-back" :to="publicAreaRoute(seriesId,'timeline')">{{ t('readerBackToTimeline') }}</NuxtLink>
         <dl v-if="Object.keys(displayDetails).length" class="reader-details"><template v-for="(value,key) in displayDetails" :key="key">
           <dt>{{ key }}</dt><dd>{{ value }}</dd>
         </template></dl>
@@ -120,6 +162,14 @@ const languageHome=computed(()=>{
 .setting-section summary { padding:1rem 0; cursor:pointer; font-weight:600; font-size:1.1rem; overflow-wrap:anywhere; }
 .setting-section summary:focus-visible { outline:2px solid var(--color-border-base); outline-offset:2px; }
 
+.timeline-detail-years { margin-block:1rem; }
+.timeline-detail-events { margin-block:1.5rem; }
+.timeline-detail-events li { padding-block:.75rem; border-bottom:1px solid var(--color-border-base); }
+.timeline-detail-events a,.timeline-detail-back { display:block; padding-block:.5rem; overflow-wrap:anywhere; }
+.event-years { display:flex; flex-wrap:wrap; gap:.5rem 1rem; margin:0; }
+.event-years div { display:flex; flex-wrap:wrap; gap:.25rem; }
+.event-years dt { color:var(--color-text-note); }
+.event-years dd { margin:0; }
 .reader-details { display:grid;grid-template-columns:minmax(5rem,auto) 1fr;gap:.6rem 1rem; }
 .reader-details dt { color:var(--color-text-note); }
 .reader-details dd { margin:0;overflow-wrap:anywhere; }

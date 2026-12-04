@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "id": "case.period",
+      "input": {
+        "入力.条件": "区分既知"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.period-unknown",
+      "input": {
+        "入力.条件": "区分未知"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.event-negative",
+      "input": {
+        "入力.条件": "出来事負年"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.event-zero",
+      "input": {
+        "入力.条件": "出来事零年"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.event-unplaced",
+      "input": {
+        "入力.条件": "出来事換算不能"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.wrong-route",
+      "input": {
+        "入力.条件": "誤経路"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    }
+  ],
+  "process": "eternalia.reader.timeline-detail",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
