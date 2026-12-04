@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { LanguageCharacter, LanguageWordClass } from '@eternalia/contracts';
-import { moveLanguageClass } from '~/utils/language-class-order';
+import { moveLanguageClass as moveAdjacent } from '~/utils/language-class-order';
+import AdjacentOrderButtons from './AdjacentOrderButtons.vue';
 const { t } = useUiLocale();
 
 const props = defineProps<{ characters: string; wordClasses: string }>();
@@ -46,6 +47,10 @@ function addSymbol() {
     id: crypto.randomUUID(), glyph: '', pronunciation: '', canStart: true, canEnd: true, nextIds: [],
   });
 }
+function moveSymbol(index: number, direction: -1 | 1) {
+  if (symbolsError.value) return;
+  symbols.value = moveAdjacent(symbols.value, index, direction);
+}
 function removeSymbol(id: string) {
   symbols.value = symbols.value.filter(item => item.id !== id);
   for (const item of symbols.value) item.nextIds = item.nextIds.filter(value => value !== id);
@@ -60,7 +65,7 @@ function addClass() {
 }
 function moveClass(index: number, direction: -1 | 1) {
   if (classesError.value) return;
-  classes.value = moveLanguageClass(classes.value, index, direction);
+  classes.value = moveAdjacent(classes.value, index, direction);
 }
 </script>
 
@@ -74,7 +79,12 @@ function moveClass(index: number, direction: -1 | 1) {
         <section v-for="(symbol, index) in symbols" :key="symbol.id" class="symbol-entry">
           <div class="entry-heading">
             <h3>{{ t('langCharacterTitle') }} {{ index + 1 }}</h3>
-            <button type="button" class="inline-action" @click="removeSymbol(symbol.id)">{{ t('langCharacterDelete') }}</button>
+            <div class="class-order-actions">
+              <AdjacentOrderButtons :index="index" :count="symbols.length"
+                :target-label="t('langCharacterTitle') + ' ' + (index + 1) + (symbol.glyph ? ' ' + symbol.glyph : '')"
+                @move="moveSymbol(index, $event)" />
+              <button type="button" class="inline-action" @click="removeSymbol(symbol.id)">{{ t('langCharacterDelete') }}</button>
+            </div>
           </div>
           <label>{{ t('langGlyph') }}<input v-model="symbol.glyph" maxlength="40" required /></label>
           <label>{{ t('langPronunciation') }}<input v-model="symbol.pronunciation" maxlength="100" /></label>
@@ -105,12 +115,9 @@ function moveClass(index: number, direction: -1 | 1) {
           <div class="entry-heading">
             <h3>{{ t('langWordClassTitle') }} {{ index + 1 }}</h3>
             <div class="class-order-actions">
-              <button type="button" class="inline-action" :disabled="index === 0"
-                :aria-label="(entry.name || t('langWordClassTitle')) + t('orderMoveUpSuffix')"
-                @click="moveClass(index, -1)">{{ t('orderUp') }}</button>
-              <button type="button" class="inline-action" :disabled="index === classes.length - 1"
-                :aria-label="(entry.name || t('langWordClassTitle')) + t('orderMoveDownSuffix')"
-                @click="moveClass(index, 1)">{{ t('orderDown') }}</button>
+              <AdjacentOrderButtons :index="index" :count="classes.length"
+                :target-label="entry.name || (t('langWordClassTitle') + ' ' + (index + 1))"
+                @move="moveClass(index, $event)" />
               <button type="button" class="inline-action" @click="classes.splice(index, 1)">{{ t('langWordClassDelete') }}</button>
             </div>
           </div>
@@ -128,7 +135,7 @@ function moveClass(index: number, direction: -1 | 1) {
 .language-structure > fieldset { min-width:0;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem;margin:1rem 0; }
 .symbol-entry { padding:1rem 0;border-bottom:1px solid var(--color-border-base); }
 .entry-heading { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem; }
-.class-order-actions { display:flex;align-items:center;flex-wrap:wrap;gap:.4rem; }
+.class-order-actions { display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-action-gap); }
 .entry-heading h3 { margin:0; }
 .flag-options,.following-grid { display:flex;flex-wrap:wrap;gap:.5rem 1rem; }
 .flag-options label,.following-grid label { display:flex;gap:.35rem;align-items:center;margin:.4rem 0;font-weight:normal; }

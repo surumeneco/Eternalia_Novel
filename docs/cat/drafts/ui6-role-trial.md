@@ -17,7 +17,7 @@ language: ja
 
 ## 位置付けと根拠
 
-010_UI構造契約により六分類 `room/furniture/partition/equipment/structure/decor` の**試用のみ採用済み**。詳細判定条件・許可依存行列・DOM親子契約は未Confirmedである。本Draftは、現行29件のVue SFCの実コードを直接読んだうえで主たる責務に基づき**候補**を割当てる。旧v0.3の共通Shell/公開領域継承と、現行の作者編集・公開閲覧の境界を維持する。名称やファイルサイズ・タグ階層から自動推定しない。
+010_UI構造契約により六分類 `room/furniture/partition/equipment/structure/decor` の**試用のみ採用済み**。詳細判定条件・許可依存行列・DOM親子契約は未Confirmedである。本Draftは、現行30件のVue SFCの実コードを直接読んだうえで主たる責務に基づき**候補**を割当てる。旧v0.3の共通Shell/公開領域継承と、現行の作者編集・公開閲覧の境界を維持する。名称やファイルサイズ・タグ階層から自動推定しない。
 
 ## 対象
 
@@ -28,7 +28,7 @@ language: ja
 | eternalia.ui.role.edges | 既存静的依存観測器の依存先を役割付きで読み、反転の疑いを人手検討候補として出す |
 | eternalia.ui.role.authority | 役割の試用とCATの規範適合・実際のDOM構造を明示的に区別 |
 
-## 29部品の主責務と試用分類
+## 30部品の主責務と試用分類
 
 | 部品 | 候補 | コードから確認した主責務 |
 | --- | --- | --- |
@@ -48,6 +48,7 @@ language: ja
 | AuthorCreateLink | equipment | 作者セッション確認に基づく作成リンク操作 |
 | AuthorEditLink | equipment | 作者セッション確認に基づく編集リンク操作 |
 | CardLink | equipment | 一つの遷移先を持つネイティブリンクの操作面・名称・補足情報を一体提供 |
+| AdjacentOrderButtons | equipment | 行内の隣接移動要求・境界での無効化・移動後の同一行フォーカスを担当し、配列の状態は所有しない |
 | TopicPath | furniture | 複数リンクと現在位置のパンくず複合表示 |
 | AuthorReferencePanel | furniture | 同一シリーズ内の資料検索・フィルタ・詳細プレビューの複合部品 |
 | CategoryPresetEditor | furniture | カテゴリの複数プリセット行の入力・順序編集 |
@@ -61,7 +62,7 @@ language: ja
 | WordMeaningsEditor | furniture | 意味・品詞・語源の複数行編集 |
 | WordMeaningsReader | furniture | 意味と語源の複合公開表示 |
 
-`partition`候補は追加した`AppDialogHost`の1件である。**六分類すべてが存在すること自体は要求しない**。各ページ単位のレイアウトやNuxt内部部品はこの29件の対象外。とくに`RichContent`の表示とページ遷移を単純に`equipment`へ再分類せず、主責務は読書体験の合成として試用する。
+`partition`候補は追加した`AppDialogHost`の1件である。**六分類すべてが存在すること自体は要求しない**。各ページ単位のレイアウトやNuxt内部部品はこの30件の対象外。とくに`RichContent`の表示とページ遷移を単純に`equipment`へ再分類せず、主責務は読書体験の合成として試用する。
 
 ## 規則
 
