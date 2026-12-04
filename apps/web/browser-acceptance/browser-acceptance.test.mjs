@@ -556,7 +556,7 @@ test('author memo browser persists tags and handles failed post-write readback',
       'memo save must not claim verified success after failed readback');
 
     await page.unroute('**/api/admin/memos');
-    await page.getByRole('button', { name: '再読込' }).click();
+    await page.locator('.memo-sidebar').getByRole('button', { name: '再読込', exact: true }).click();
     await respondToAppDialog(page, true);
     assert.equal(await editor.inputValue(), '未保存のメモ変更',
       'reloading after a successful write must recover the persisted edit');
