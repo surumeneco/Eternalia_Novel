@@ -116,7 +116,7 @@ function validateMeaningReferences(library: Library, languageId: string, content
     }
   }
 }
-/** Validate specified stable POS IDs against the owning language's draft master. */
+/** Require stable POS IDs against the owning language's draft master at persistence boundaries. */
 function validateWordClassIds(library: Library, languageId: string, content: Content): void {
   if (content.details.meanings === undefined) return;
   const language = find(library, languageId);
@@ -361,6 +361,8 @@ export function publishNode(library: Library, id: string, expectedRevision: numb
   const next = clone(library);
   const item = find(next, id);
   if (expectedRevision !== item.revision) domainError('conflict', '変更が競合しています。');
+  // Legacy incomplete meanings remain readable, but may not become a new snapshot.
+  if (item.kind === 'word' && item.parentId) validateWordClassIds(next, item.parentId, item.draft);
   // An explicitly published category switch appends the Tip in the destination;
   // the earlier draft move must not change the old public list ordering.
   if (item.kind === 'tip' && item.published && item.published.parentId !== undefined &&

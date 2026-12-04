@@ -18,7 +18,7 @@ function setup() {
  const category=add('category',series,'人物');
  const tip=add('tip',category,'対象');
  const leaf=add('tip',category,'参照無し');
- const language=add('language',series,'語族');
+ const language=add('language',series,'語族',{wordClasses:JSON.stringify([{id:uuid(99),name:'名詞',description:''}])});
  const word=add('word',language,'単語');
  const publish=id=>{
   db=publishNode(db,id,db.nodes.find(n=>n.id===id).revision,t0);
@@ -114,7 +114,7 @@ test('AC-76: a word etymology in draft or published data blocks deleting the ref
  const f=setup(),{language,word}=f.ids;
  f.hide(word);
  const used=f.add('word',language,'借用語');
- const meanings=[{id:uuid(90),partOfSpeechId:'',definition:'借用',etymologies:[
+ const meanings=[{id:uuid(90),partOfSpeechId:uuid(99),definition:'借用',etymologies:[
    {id:uuid(91),languageId:language,wordId:word,note:'語源'}]}];
  f.db=editNode(f.db,used,current(f.db,used).revision,
    {title:'借用語',body:'',details:{meanings:JSON.stringify(meanings)}},t0+1);

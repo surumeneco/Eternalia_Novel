@@ -97,7 +97,8 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
         group:stamp,name:token,order:0,
       });
       const categoryA = await create('category', seriesA, stamp + '-category-A');
-      const languageA = await create('language', seriesA, stamp + '-language-A');
+      const nounId = randomUUID();
+      const languageA = await create('language', seriesA, stamp + '-language-A', {wordClasses:JSON.stringify([{id:nounId,name:'名詞',description:''}])});
       const tipZ = await create('tip', categoryA, 'Zeta-' + token, {
         tagIds: JSON.stringify([tagMaster.id]), relatedTipIds: '[]',
       });
@@ -106,7 +107,7 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
       });
       const wordA = await create('word', languageA, stamp + '-word', {
         meanings: JSON.stringify([{
-          id: randomUUID(), partOfSpeechId: '', definition: 'definition-' + token, etymologies: [],
+          id: randomUUID(), partOfSpeechId: nounId, definition: 'definition-' + token, etymologies: [],
         }]),
       });
       const categoryB = await create('category', seriesB, stamp + '-category-B');

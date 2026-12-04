@@ -17,6 +17,17 @@
   "coverage_claim": "closed",
   "coverage_requirement": "closed",
   "definitions": [],
+  "effect_checks": {
+    "eternalia.dictionary.master-only-create.tce#absent:1:1:出力.登録可": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.master-only-create.tce#member:1:1:出力.登録可": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.master-only-create.tce#none:1:1:出力.登録可": {
+      "result": "proved"
+    }
+  },
   "fields": [
     {
       "direction": "receive",
@@ -49,6 +60,7 @@
       "source_pi": "eternalia.dictionary.master-only-create.pi"
     }
   ],
+  "intrinsic_rule_proofs": [],
   "language": "ja",
   "limits": [
     "finite-guard-closure-only",
@@ -59,6 +71,7 @@
     "eternalia.dictionary.master-only-create.tce": "closed"
   },
   "model_type": "symbolic-relation",
+  "named_type_definitions": [],
   "normalized_ir": "cat-machine/v2",
   "normative_rule_inputs": [],
   "operation_presence": [],
@@ -76,6 +89,7 @@
     "direction": "bidirectional",
     "peer": "eternalia.dictionary.author-create"
   },
+  "pi_constraint_scopes": [],
   "pi_constraints": [],
   "pi_operations": [
     {
@@ -100,7 +114,7 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
               "target": "出力.登録可"
             }
@@ -196,17 +210,17 @@
     {
       "id": "eternalia.dictionary.master-only-create",
       "kind": "process",
-      "sha256": "f2f6441e53d3c7c1a4a2d9e8f9ce20ca0f71832f0d76b40bd38cbf4e208293e9"
+      "sha256": "47d3e5685f6a987f12f4e331e4afabc2a871f7daa4047074d5cbb3cf89479304"
     },
     {
       "id": "eternalia.dictionary.master-only-create.pi",
       "kind": "pi",
-      "sha256": "42a7fb6380259d526e7e285ff589191e4d820f89922d1fc580da706cd3701802"
+      "sha256": "bced7658cbaeb229435754802c77cd758070d2bfad31e5fcbebda880e61d9be5"
     },
     {
       "id": "eternalia.dictionary.master-only-create.tce",
       "kind": "tce",
-      "sha256": "36be8df006793178e5c2398a3f73df434d4614ad8a6543956588b4a43e28d7eb"
+      "sha256": "ec463f6e051bf9b869ab36c22807ab7e34fd586cf6ff61e97446e7bef1686682"
     }
   ],
   "source_semantic_map": {
@@ -254,12 +268,13 @@
           "absent"
         ]
       }
-    ]
+    ],
+    "type_definitions": []
   },
   "source_sha256": {
-    "pi": "42a7fb6380259d526e7e285ff589191e4d820f89922d1fc580da706cd3701802",
-    "process": "f2f6441e53d3c7c1a4a2d9e8f9ce20ca0f71832f0d76b40bd38cbf4e208293e9",
-    "tce": "36be8df006793178e5c2398a3f73df434d4614ad8a6543956588b4a43e28d7eb"
+    "pi": "bced7658cbaeb229435754802c77cd758070d2bfad31e5fcbebda880e61d9be5",
+    "process": "47d3e5685f6a987f12f4e331e4afabc2a871f7daa4047074d5cbb3cf89479304",
+    "tce": "ec463f6e051bf9b869ab36c22807ab7e34fd586cf6ff61e97446e7bef1686682"
   },
   "status": "confirmed",
   "triggers": [
@@ -268,7 +283,9 @@
       "origin": "eternalia.dictionary.master-only-create.pi/check"
     }
   ],
+  "unbound_pi_constraints": [],
   "unresolved_domains": [],
   "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
   "unverified_rule_ids": []
 }

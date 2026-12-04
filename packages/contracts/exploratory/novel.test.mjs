@@ -42,15 +42,16 @@ test('recent feed contains only currently readable publication snapshots', () =>
 test('same-part-of-speech meanings retain independent etymologies and snapshots', () => {
   let db = newLibrary();
   const series = create(db, 'series', null, '世界'); db = series.db;
-  const lang1 = create(db, 'language', series.id, 'A語'); db = lang1.db;
+  const nounId = randomUUID();
+  const lang1 = create(db, 'language', series.id, 'A語', {wordClasses:JSON.stringify([{id:nounId,name:'名詞',description:''}])}); db = lang1.db;
   const lang2 = create(db, 'language', series.id, 'B語'); db = lang2.db;
   const source = create(db, 'word', lang2.id, '根'); db = source.db;
   const word = create(db, 'word', lang1.id, '詞'); db = word.db;
   const meanings = [
-    { id: randomUUID(), partOfSpeechId:'', definition:'第一の意味', etymologies:[
+    { id: randomUUID(), partOfSpeechId:nounId, definition:'第一の意味', etymologies:[
       { id:randomUUID(),languageId:lang2.id,wordId:source.id,note:'古語から' },
     ] },
-    { id: randomUUID(), partOfSpeechId:'', definition:'第二の意味', etymologies:[
+    { id: randomUUID(), partOfSpeechId:nounId, definition:'第二の意味', etymologies:[
       { id:randomUUID(),languageId:lang2.id,note:'別系統' },
     ] },
   ];
@@ -77,11 +78,12 @@ test('meanings validate referential consistency and distinct identities', () => 
   let db = newLibrary();
   const a = create(db,'series'); db = a.db;
   const b = create(db,'series'); db = b.db;
-  const language = create(db,'language',a.id); db = language.db;
+  const nounId = randomUUID();
+  const language = create(db,'language',a.id,'言語',{wordClasses:JSON.stringify([{id:nounId,name:'名詞',description:''}])}); db = language.db;
   const foreign = create(db,'language',b.id); db = foreign.db;
   const word = create(db,'word',language.id); db = word.db;
   const id = randomUUID();
-  const base = {id,partOfSpeechId:'',definition:'意味',etymologies:[]};
+  const base = {id,partOfSpeechId:nounId,definition:'意味',etymologies:[]};
   const payload = meanings => ({ title:'項目',body:'',details:{meanings:JSON.stringify(meanings)} });
   assert.throws(() => editNode(db,word.id,1,payload([base,{...base,definition:'別の意味'}]),now),
     e => e.code === 'bad-request','duplicate meaning IDs are forbidden');
