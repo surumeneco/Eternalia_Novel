@@ -9,11 +9,11 @@
       "vector_ref": "case.scoped"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/mnt/data/eternalia-work/Lifecycle/Works/InProgress/eternalia.author.tag-catalog-scope/.cat-flow/evidence/green-unresolved.json",
       "id": "case.unresolved",
       "model_ref": "unresolved",
       "order": 2,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.unresolved"
     }
   ],
