@@ -132,3 +132,21 @@ test('A-MT03: cancelled navigation retains existing and new master inputs; disca
     await link.click();await page.waitForURL(base+'/admin');assert.equal(await dialog.count(),0);
   });
 });
+
+test('A-MT04: deletion confirmation identifies persisted target and leaves unrelated edits intact', {timeout:90000}, async()=>{
+  await authorScenario(async({base,page,request,reload,confirm})=>{
+    const api='/api/admin/masters/classifications', kind='delete-'+randomUUID();
+    const a=await request('POST',api,{kind:kind+'-a',name:'保存区分A',value:'値A',order:0});
+    const b=await request('POST',api,{kind:kind+'-b',name:'保存区分B',value:'値B',order:1});
+    await page.goto(base+'/admin/masters/classifications');
+    async function findRow(k){const inputs=page.getByLabel('区分種別',{exact:true});await inputs.first().waitFor();const i=await inputs.evaluateAll((els,k)=>els.findIndex(e=>e.value===k),k);assert.ok(i>=0);return inputs.nth(i).locator('xpath=ancestor::tr');}
+    const ra=await findRow(a.kind),rb=await findRow(b.kind);
+    await ra.getByLabel('名称',{exact:true}).fill('未保存A');await rb.getByLabel('名称',{exact:true}).fill('未保存B');
+    const dialog=page.locator('dialog[open]');
+    await ra.getByRole('button',{name:'削除',exact:true}).click();
+    assert.match(await dialog.innerText(),/区分「保存区分A」/);assert.match(await dialog.innerText(),/値A/);assert.doesNotMatch(await dialog.innerText(),/タグ/);
+    await reload(api,confirm);
+    const saved=await request('GET',api);assert.ok(!saved.some(x=>x.id===a.id));assert.deepEqual(saved.find(x=>x.id===b.id),b);
+    assert.equal(await (await findRow(b.kind)).getByLabel('名称',{exact:true}).inputValue(),'未保存B');
+  });
+});

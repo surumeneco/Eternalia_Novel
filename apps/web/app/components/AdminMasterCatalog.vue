@@ -144,17 +144,25 @@ async function save(row: MasterRow) {
   } finally { pending.value = false; }
 }
 async function remove(row: MasterRow) {
-  if (pending.value || conflicted(row) || !await showConfirmation(wording(
-    '「' + row.name + '」を削除しますか？使用中のタグは削除できません。',
-    'Delete "' + row.name + '"? Tags in use cannot be deleted.',
-  ))) return;
   if (pending.value || conflicted(row)) return;
+  const saved = latest[row.id];
+  if (!saved) return;
+  const details = [isTag.value
+    ? wording('グループ：','Group: ') + (saved.group ?? '')
+    : wording('種別：','Kind: ') + (saved.kind ?? '')];
+  if (!isTag.value) details.push(wording('値：','Value: ') + (saved.value ?? ''));
+  if (dirty(row)) details.push(wording('この行の未保存入力も失われます。','Unsaved changes to this row will also be discarded.'));
+  const message = isTag.value
+    ? wording('タグ「' + saved.name + '」を削除しますか？使用中のタグは削除できません。', 'Delete tag "' + saved.name + '"? Tags in use cannot be deleted.')
+    : wording('区分「' + saved.name + '」を削除しますか？', 'Delete division "' + saved.name + '"?');
+  if (!await showConfirmation(message, details)) return;
+  if (pending.value || conflicted(row) || latest[row.id]?.revision !== saved.revision) return;
   pending.value = true;
   removingId.value = row.id;
   errorText.value = ''; statusText.value = '';
   try {
     await $fetch(api.value + '/' + encodeURIComponent(row.id), {
-      method:'DELETE',body:{expectedRevision:row.revision},
+      method:'DELETE',body:{expectedRevision:saved.revision},
     });
     rows.value = rows.value.filter(item => item.id !== row.id);
     delete baseline[row.id]; delete latest[row.id];
