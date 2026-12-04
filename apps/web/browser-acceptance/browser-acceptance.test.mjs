@@ -879,7 +879,7 @@ test('category preset editor copies only into newly created setting children', {
     // AC-47: category nesting is disallowed in the author UI as well as the API.
     await page.getByRole('button', { name: '子項目を追加' }).click();
     assert.deepEqual(
-      await page.locator('.create-form select option').evaluateAll(options =>
+      await page.locator('.create-form').getByRole('combobox', { name: '種類', exact: true }).locator('option').evaluateAll(options =>
         options.map(option => option.value)),
       ['tip'], 'a category must only offer tip children, never nested categories');
     await page.getByRole('button', { name: 'キャンセル', exact: true }).click();
@@ -2336,7 +2336,7 @@ test('AC-47: category editing works but nested categories are blocked in UI and 
     assert.equal(category.parentId, series);
 
     await page.getByRole('button', { name: '子項目を追加' }).click();
-    const options = await page.getByRole('combobox', { name: '種類' }).locator('option')
+    const options = await page.locator('.create-form').getByRole('combobox', { name: '種類', exact: true }).locator('option')
       .evaluateAll(elements => elements.map(element => element.value));
     assert.deepEqual(options, ['tip'], 'nested categories must not be offered as child kinds');
     await page.getByRole('button', { name: 'キャンセル' }).click();
