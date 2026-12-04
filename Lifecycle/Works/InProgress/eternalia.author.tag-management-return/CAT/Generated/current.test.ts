@@ -25,17 +25,17 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.author.tag-management-return CAT symbolic contract", () => {
-  it("case.return.success", async () => {
-    // TCE: return.success
+  it("case.selection", async () => {
+    // TCE: selection
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.取得成功":true,"入力.操作":"復帰"} as Record<string,unknown>
+    const input = {"入力.取得成功":false,"入力.操作":"選択"} as Record<string,unknown>
     await driver.prepare(pre, input)
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("編集操作", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.位置保持":true,"出力.候補適合":true,"出力.元入力保持":true,"出力.再取得":true,"出力.取得失敗":false,"出力.取消入力保持":true,"出力.正規管理呼出":true,"出力.管理表示":false,"出力.親書込なし":true,"出力.選択適合":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.位置保持":true,"出力.候補適合":true,"出力.元入力保持":true,"出力.再取得":false,"出力.取得失敗":false,"出力.取消入力保持":true,"出力.正規管理呼出":false,"出力.管理表示":false,"出力.親書込なし":true,"出力.選択適合":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

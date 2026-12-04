@@ -84,7 +84,7 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
   assert.equal(report.pageCount, 76);
   assert.equal(report.layoutCount, 1);
   assert.equal(report.sourceCount, 78);
-  assert.equal(report.componentCount, 32);
+  assert.equal(report.componentCount, 33);
   for(const path of ['pages/admin/series/create.vue','pages/admin/series/[id]/create/[kind]/[parentId].vue']) {
     const owner=report.owners.find(item=>item.source===path);
     assert.ok(owner, path);
