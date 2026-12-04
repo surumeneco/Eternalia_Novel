@@ -2,6 +2,7 @@
 import type { AuthorNode } from '~/types/author';
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath } from '~/utils/admin-node-route';
+import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
 const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; editRoot?:string }>();
 const {t,language}=useUiLocale();
 const upperFilter=ref('');
@@ -34,10 +35,27 @@ watch(eligibleParents,parents=>{
 },{immediate:true});
 watch(upperParents,parents=>{if(!parents.some(n=>n.id===upperFilter.value))upperFilter.value='';});
 const hasParentFilter=computed(()=>!!directKind.value&&directKind.value!=='series');
-const records=computed(()=>(nodes.value??[]).filter(node=>node.kind===props.kind&&inSeries(node)&&
-  (props.kind!=='chapter'||!upperFilter.value||ancestry(node).some(n=>n.kind==='volume'&&n.id===upperFilter.value))&&
-  (!selectedParent.value||node.parentId===selectedParent.value.id))
-  .sort((a,b)=>a.order-b.order||a.draft.title.localeCompare(b.draft.title,'ja')));
+const records=computed(()=>{
+  const rows=(nodes.value??[]).filter(node=>node.kind===props.kind&&inSeries(node)&&
+    (props.kind!=='chapter'||!upperFilter.value||ancestry(node).some(n=>n.kind==='volume'&&n.id===upperFilter.value))&&
+    (!selectedParent.value||node.parentId===selectedParent.value.id));
+  if(props.kind!=='word')return rows.sort((a,b)=>a.order-b.order||a.draft.title.localeCompare(b.draft.title,'ja'));
+  // When showing all languages, group by their own manual order, then compare
+  // only words belonging to the same language using that language's draft alphabet.
+  const comparators=new Map(eligibleParents.value.map(parent=>[
+    parent.id,createDictionarySpellingComparator(dictionaryCharacters(parent.draft.details.characters)),
+  ]));
+  const fallback=createDictionarySpellingComparator();
+  return rows.sort((a,b)=>{
+    if(a.parentId!==b.parentId){
+      const pa=a.parentId?byId.value.get(a.parentId):undefined;
+      const pb=b.parentId?byId.value.get(b.parentId):undefined;
+      return (pa?.order??0)-(pb?.order??0)||(a.parentId??'').localeCompare(b.parentId??'');
+    }
+    const compare=(a.parentId?comparators.get(a.parentId):undefined)??fallback;
+    return compare({id:a.id,content:a.draft},{id:b.id,content:b.draft});
+  });
+});
 const parentColumns=computed<ReaderKind[]>(()=>{
   const columns:ReaderKind[]=props.kind==='chapter'?['volume','part']:hasParentFilter.value?[directKind.value!]:[];
   return columns.filter(kind=>!(kind==='volume'&&props.kind==='chapter'&&(upperFilter.value||selectedParent.value))&&
@@ -96,12 +114,12 @@ function editorPath(node:AuthorNode):string{
       <div v-else class="admin-grid-scroller">
         <table class="admin-node-grid"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
           <th v-for="parent in parentColumns" :key="parent" scope="col">{{ parentHeading(parent) }}</th>
-          <th scope="col">{{ language==='en'?'Order':'表示順' }}</th><th scope="col">{{ t('pubSelfLabel') }}</th>
+          <th v-if="kind!=='word'" scope="col">{{ language==='en'?'Order':'表示順' }}</th><th scope="col">{{ t('pubSelfLabel') }}</th>
           <th scope="col">{{ t('pubSnapshotLabel') }}</th><th scope="col">{{ t('pubEdit') }}</th></tr></thead>
           <tbody><tr v-for="node in records" :key="node.id">
             <th scope="row"><NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ node.draft.title }}</NuxtLink><template v-else>{{ node.draft.title }}</template></th>
             <td v-for="parent in parentColumns" :key="parent">{{ parentTitle(node,parent) }}</td>
-            <td>{{ node.order }}</td>
+            <td v-if="kind!=='word'">{{ node.order }}</td>
             <td>{{ node.isPublic?t('pubPublic'):t('pubPrivate') }}</td>
             <td>{{ node.published?t('pubYes'):t('pubNo') }}</td>
             <td><NuxtLink :to="editorPath(node)">{{ t('pubEdit') }}</NuxtLink></td>

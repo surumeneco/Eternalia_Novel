@@ -1,0 +1,99 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.compare",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.character-rank-order.pi#compare",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.character-rank-order",
+      "status": "not-run"
+    },
+    {
+      "category": "cross-process",
+      "id": "cross-process.boundary.eternalia.dictionary.character-rank-order.pi.eternalia.dictionary.reader",
+      "limitation": "verification has not yet established this obligation",
+      "method": "integration-contract",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.character-rank-order.pi#eternalia.dictionary.reader",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.character-rank-order",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "left",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.character-rank-order.tce#left:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "equal",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.character-rank-order.tce#equal:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "right",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.character-rank-order.tce#right:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.dictionary.character-rank-order",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.dictionary.character-rank-order": "0587dd21ad0d3827b1120b351eaba5fa4e63ca4f7b1a14bc8e810faa2c9f5c49",
+    "eternalia.dictionary.character-rank-order.pi": "5e820272ce6f0fa210032720bd0630cecb199796163fcb112142ad78846a7efa",
+    "eternalia.dictionary.character-rank-order.tce": "51bb18aaef534532f08bebe76190d4f899150641f7619cc70a618492b7a5db3a"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}
