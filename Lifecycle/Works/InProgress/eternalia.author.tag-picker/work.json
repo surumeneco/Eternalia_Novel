@@ -1,0 +1,94 @@
+{
+  "checks": [],
+  "entry": "issue",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/21804af5bcddc7aa183fc02ccdb5b67b5cd11e10/apps/web/app/components/TipLinksEditor.vue"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/21804af5bcddc7aa183fc02ccdb5b67b5cd11e10/apps/web/app/components/AuthorMemoEditor.vue"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/21804af5bcddc7aa183fc02ccdb5b67b5cd11e10/apps/web/app/components/AdminMasterCatalog.vue"
+    }
+  ],
+  "id": "eternalia.author.tag-picker",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "shadow",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tag-picker/**",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/browser-acceptance/author-series-management.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "Lifecycle/CAT/Draft/eternalia.author.tag-picker/**"
+      ],
+      "production_paths": [
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/author-series-management.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs"
+      ]
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.tag-picker"
+    ],
+    "changed_ids": [
+      "U23",
+      "A-MT06",
+      "CM-12"
+    ],
+    "preserved_ids": [
+      "U27",
+      "CM-02",
+      "ST-04",
+      "A19",
+      "E07",
+      "E14",
+      "AC-48"
+    ]
+  },
+  "specification": {
+    "status": "draft",
+    "decision_ref": null,
+    "artifact_refs": [
+      "Lifecycle/CAT/Draft/eternalia.author.tag-picker/Process.md",
+      "Lifecycle/CAT/Draft/eternalia.author.tag-picker/PI.md",
+      "Lifecycle/CAT/Draft/eternalia.author.tag-picker/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Playwright"
+  ],
+  "flow": "issue-work",
+  "work_kind": "implementation",
+  "depends_on": []
+}
