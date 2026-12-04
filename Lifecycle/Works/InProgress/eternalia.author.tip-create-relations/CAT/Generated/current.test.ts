@@ -25,11 +25,11 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.author.tip-create-relations CAT symbolic contract", () => {
-  it("case.create", async () => {
-    // TCE: create
+  it("case.cancel", async () => {
+    // TCE: cancel
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.条件":"作成"} as Record<string,unknown>
+    const input = {"入力.条件":"取消"} as Record<string,unknown>
     await driver.prepare(pre, input)
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
