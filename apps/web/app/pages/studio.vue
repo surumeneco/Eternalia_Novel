@@ -432,6 +432,26 @@ const creationChoices = computed(() =>
 
 const byId = computed(() => new Map(nodes.value.map(node => [node.id,node])));
 const createSettingParent = computed(() => createParentId.value ? byId.value.get(createParentId.value) : undefined);
+// The canonical route already determines the series and kind. Only display
+// domain-specific ancestors needed to identify the item; the series belongs
+// to the surrounding page context. Existing section/event fields own theirs.
+function contextParents(kind: ReaderKind, parentId: string | null): AuthorNode[] {
+  const parent = parentId ? byId.value.get(parentId) : undefined;
+  if (!parent) return [];
+  if (kind === 'chapter' && parent.kind === 'part') {
+    const volume = parent.parentId ? byId.value.get(parent.parentId) : undefined;
+    return volume?.kind === 'volume' ? [volume, parent] : [parent];
+  }
+  if ((kind === 'part' && parent.kind === 'volume') ||
+      (kind === 'tip' && parent.kind === 'category') ||
+      ((kind === 'word' || kind === 'grammar') && parent.kind === 'language')) return [parent];
+  return [];
+}
+const createContextParents = computed(() => props.canonicalCreate && createKind.value !== 'tip'
+  ? contextParents(createKind.value, createParentId.value) : []);
+const editContextParents = computed(() => props.canonicalTarget && selected.value
+  ? contextParents(selected.value.kind, selected.value.parentId) : []);
+
 // The API remains the authority for the templates copied at creation time.
 // This is a read-only preview of the loaded category draft, not child writes.
 const createTipPresets = computed(() => {
@@ -1094,11 +1114,13 @@ async function logout() {
           <section class="studio-editor" :aria-label="t('studioEditorForm')">
             <form v-if="createOpen" class="create-form" @submit.prevent="createItem">
               <h2>{{ t('studioAddItem') }}</h2>
-              <label>{{ t('studioKindLabel') }}
-                <select v-model="createKind" :disabled="!!props.canonicalCreate">
+              <p v-if="props.canonicalCreate" class="create-kind">{{ t('studioKindLabel') }}：{{ kinds[createKind] }}</p>
+              <label v-else>{{ t('studioKindLabel') }}
+                <select v-model="createKind">
                   <option v-for="kind in creationChoices" :key="kind" :value="kind">{{ kinds[kind] }}</option>
                 </select>
               </label>
+              <p v-for="parent in createContextParents" :key="parent.id" class="create-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <p v-if="(createKind==='tip'||createKind==='tipSection') && createSettingParent" class="tip-create-parent note">{{ kinds[createSettingParent.kind] }}：{{ createSettingParent.draft.title }}</p>
               <TimelineYearEditor v-if="createKind==='event'" kind="event" v-model="createTimelineYear"
                 :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" />
@@ -1150,6 +1172,7 @@ async function logout() {
             </form>
             <template v-else-if="selected">
               <h2>{{ kinds[selected.kind] }}：{{ selected.draft.title }}</h2>
+              <p v-for="parent in editContextParents" :key="parent.id" class="edit-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <p v-if="tipSectionParent && selectedSeriesId" class="tip-section-parent">
                 <NuxtLink :to="adminEditPath(selectedSeriesId,'tip',tipSectionParent.id)">{{ t('tipSectionBack') }}：{{ tipSectionParent.draft.title }}</NuxtLink>
               </p>
