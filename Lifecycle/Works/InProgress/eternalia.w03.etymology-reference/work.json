@@ -41,7 +41,8 @@
         "packages/contracts/exploratory/novel.test.mjs",
         "apps/api/http-acceptance/http-acceptance.test.mjs",
         "apps/web/browser-acceptance/browser-acceptance.test.mjs",
-        "apps/web/app/pages/jump/[[]id[]].vue"
+        "apps/web/app/pages/jump/[[]id[]].vue",
+        "apps/api/tests/postgres-alpha.test.mjs"
       ],
       "production_paths": [
         "packages/contracts/src/novel.ts",
@@ -57,7 +58,8 @@
         "packages/contracts/exploratory/word-etymology-public-projection.test.mjs",
         "packages/contracts/exploratory/novel.test.mjs",
         "apps/api/http-acceptance/http-acceptance.test.mjs",
-        "apps/web/browser-acceptance/browser-acceptance.test.mjs"
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "apps/api/tests/postgres-alpha.test.mjs"
       ]
     }
   ],

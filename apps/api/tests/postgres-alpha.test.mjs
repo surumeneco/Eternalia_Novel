@@ -64,7 +64,7 @@ test('PostgreSQL advisory lock serializes competing edits of the same draft', as
   }
 });
 
-test('PostgreSQL preserves separate word senses and hides unpublished etymology source references', async () => {
+test('PostgreSQL preserves separate word senses and published source references while denying hidden targets', async () => {
   const repository = new PostgresLibraryService();
   const seriesId=randomUUID(), sourceLanguageId=randomUUID(), targetLanguageId=randomUUID();
   const sourceWordId=randomUUID(), targetWordId=randomUUID();
@@ -102,9 +102,15 @@ test('PostgreSQL preserves separate word senses and hides unpublished etymology 
     await repository.mutate(db => setVisibility(
       db,sourceWordId,db.nodes.find(node=>node.id===sourceWordId).revision,false,null,now+2,
     ));
-    const hidden=JSON.parse(toReader(await repository.read(),targetWordId,now+3).content.details.meanings);
-    assert.equal(hidden[0].etymologies[0].wordId,undefined);
-    assert.equal(hidden[0].etymologies[0].wordTitle,undefined);
+    const reloaded=await repository.read();
+    const hidden=JSON.parse(toReader(reloaded,targetWordId,now+3).content.details.meanings);
+    assert.equal(hidden[0].etymologies[0].wordId,sourceWordId);
+    assert.equal(hidden[0].etymologies[0].wordTitle,'原形');
+    assert.equal(hidden[0].etymologies[0].note,'元の語');
+    assert.equal(hidden[1].id,senseB);
+    assert.equal(toReader(reloaded,sourceWordId,now+3),null);
+    assert.equal(reloaded.nodes.find(node=>node.id===targetWordId).draft.details.meanings,JSON.stringify(meanings));
+    assert.deepEqual(reloaded.nodes.find(node=>node.id===targetWordId).published.value.etymologySpellings,{[`${senseA}/${meanings[0].etymologies[0].id}`]:'原形'});
   } finally {
     await repository.onModuleDestroy();
   }
