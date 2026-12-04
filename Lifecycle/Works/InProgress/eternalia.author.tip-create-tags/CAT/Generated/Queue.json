@@ -1,27 +1,27 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.tip-create-tags/.cat-flow/evidence/green-create.json",
       "id": "case.create",
       "model_ref": "create",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.create"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.tip-create-tags/.cat-flow/evidence/green-reject.json",
       "id": "case.reject",
       "model_ref": "reject",
       "order": 2,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.reject"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.tip-create-tags/.cat-flow/evidence/green-cancel.json",
       "id": "case.cancel",
       "model_ref": "cancel",
       "order": 3,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.cancel"
     }
   ],
