@@ -25,11 +25,11 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.author.setting-section-editor CAT symbolic contract", () => {
-  it("case.category", async () => {
-    // TCE: category
+  it("case.cancel", async () => {
+    // TCE: cancel
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.条件":"設定作成編集一連操作"} as Record<string,unknown>
+    const input = {"入力.条件":"未保存離脱取消"} as Record<string,unknown>
     await driver.prepare(pre, input)
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }

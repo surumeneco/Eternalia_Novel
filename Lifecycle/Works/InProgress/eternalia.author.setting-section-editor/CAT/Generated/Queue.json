@@ -1,19 +1,19 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/.cat-flow/evidence/green-category.json",
       "id": "case.category",
       "model_ref": "category",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.category"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/.cat-flow/evidence/green-cancel.json",
       "id": "case.cancel",
       "model_ref": "cancel",
       "order": 2,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.cancel"
     }
   ],
