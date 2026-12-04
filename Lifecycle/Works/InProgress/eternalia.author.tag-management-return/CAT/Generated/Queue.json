@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.return.success",
+      "model_ref": "return.success",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.return.success"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.return.failure",
+      "model_ref": "return.failure",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.return.failure"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.return.cancel",
+      "model_ref": "return.cancel",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.return.cancel"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.selection",
+      "model_ref": "selection",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.selection"
+    }
+  ],
+  "model_sha256": "517aad89422a347940aba7bcd9ecb2568e62eab40dee36ffdd9555c53c41757a",
+  "process": "eternalia.author.tag-management-return",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "6b1257aa323407133cae394554772359836c01e68339b0586c8630be3bf02d2a"
+}
