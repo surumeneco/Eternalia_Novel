@@ -1,0 +1,114 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.reference",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.reference-memos.pi#reference",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.reference-memos",
+      "status": "not-run"
+    },
+    {
+      "category": "cross-process",
+      "id": "cross-process.boundary.eternalia.author.reference-memos.pi.eternalia.author",
+      "limitation": "verification has not yet established this obligation",
+      "method": "integration-contract",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.reference-memos.pi#eternalia.author",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.reference-memos",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "memo",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.reference-memos.tce#memo:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "other",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.reference-memos.tce#other:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "switch",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.reference-memos.tce#switch:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "failure",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.reference-memos.tce#failure:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.author.reference-memos",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.author.reference-memos": "002a55aba0bbd9cf5d6f65f5295bbd26119d370f3462b594f25829a3cd7e8559",
+    "eternalia.author.reference-memos.pi": "0f5a28bf9a2028338d3096c5b2aa2594d225b1110ebd49075867ac96a0d4b974",
+    "eternalia.author.reference-memos.tce": "7f585a5333131cd53cd2aedead504f119b411e39a79dc9ff9879d72953b0e93c"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

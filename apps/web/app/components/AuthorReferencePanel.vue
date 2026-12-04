@@ -4,7 +4,10 @@ import {parseWordMeanings,parseLanguageWordClasses,parseRelativeYear,commonTimel
 const { t } = useUiLocale();
 const props=defineProps<{ selectedId:string; nodes:AuthorNode[] }>();
 const query=ref('');
-const referenceKinds=['tip','language','word','grammar','periodization','event'] as const;
+const referenceKinds=['tip','language','word','grammar','periodization','event','memo'] as const;
+interface ReferenceMemo { id:string; seriesId:string; title:string; body:string; }
+interface MemoEntry { kind:'memo'; id:string; seriesId:string; draft:{title:string;body:string}; }
+type ReferenceEntry=AuthorNode|MemoEntry;
 type ReferenceKind=typeof referenceKinds[number];
 const kindFilter=ref<'all'|ReferenceKind>('all');
 const highlightedId=ref('');
@@ -19,8 +22,29 @@ const seriesId=computed(()=>{
   }
   return '';
 });
+const memos=ref<ReferenceMemo[]>([]);
+const memoStatus=ref<'idle'|'loading'|'ready'|'failed'>('idle');
+let generation=0;
+let mounted=false;
+async function loadMemos(){
+  const scope=seriesId.value,request=++generation;
+  memos.value=[];
+  memoStatus.value=scope?'loading':'idle';
+  if(!scope)return;
+  try{
+    const records=await $fetch<ReferenceMemo[]>('/api/admin/series/'+encodeURIComponent(scope)+'/memos');
+    if(request!==generation||scope!==seriesId.value||!mounted)return;
+    memos.value=records.filter(memo=>memo.seriesId===scope);
+    memoStatus.value='ready';
+  }catch{
+    if(request===generation&&scope===seriesId.value&&mounted)memoStatus.value='failed';
+  }
+}
+onMounted(()=>{mounted=true;void loadMemos();});
+watch(seriesId,()=>{highlightedId.value='';if(mounted)void loadMemos();});
+onBeforeUnmount(()=>{mounted=false;generation++;});
 function parentOf(node:AuthorNode){return node.parentId?byId.value.get(node.parentId):undefined;}
-function parentLabel(node:AuthorNode){const parent=parentOf(node);return parent&&parent.kind!=='series'?parent.draft.title:'';}
+function parentLabel(node:ReferenceEntry){if(node.kind==='memo')return '';const parent=parentOf(node);return parent&&parent.kind!=='series'?parent.draft.title:'';}
 function draftMeanings(node:AuthorNode){
   if(node.kind!=='word')return [];
   try{
@@ -33,7 +57,7 @@ function timelineFields(node:AuthorNode){
   if(node.kind==='event')return {offset:null,local:parseRelativeYear(node.draft.details.year),common:commonTimelineYear(parentOf(node)?.draft.details.relativeYears,node.draft.details.year)};
   return {offset:null,local:null,common:null};
 }
-const entries=computed(()=>props.nodes.filter(node=>{
+const nodeEntries=computed(()=>props.nodes.filter(node=>{
   if(!seriesId.value || node.id===props.selectedId || !referenceKinds.includes(node.kind as ReferenceKind)) return false;
   if(kindFilter.value!=='all' && node.kind!==kindFilter.value) return false;
   let current:AuthorNode|undefined=node;
@@ -56,14 +80,22 @@ const entries=computed(()=>props.nodes.filter(node=>{
     }
   }
   return fields.some(value => value.toLocaleLowerCase().includes(needle));
-}).sort((a,b)=>a.draft.title.localeCompare(b.draft.title,'ja')).slice(0,100));
+}));
+const memoEntries=computed<MemoEntry[]>(()=>{
+  if(kindFilter.value!=='all'&&kindFilter.value!=='memo')return [];
+  const needle=query.value.trim().toLocaleLowerCase();
+  return memos.value.filter(memo=>memo.seriesId===seriesId.value&&[memo.title,memo.body].some(value=>value.toLocaleLowerCase().includes(needle)))
+    .map(memo=>({kind:'memo',id:memo.id,seriesId:memo.seriesId,draft:{title:memo.title,body:memo.body}}));
+});
+const entries=computed<ReferenceEntry[]>(()=>[...nodeEntries.value,...memoEntries.value].sort((a,b)=>a.draft.title.localeCompare(b.draft.title,'ja')).slice(0,100));
 const active=computed(()=>entries.value.find(node=>node.id===highlightedId.value)??null);
-const activeSections=computed(()=>active.value?.kind==='tip'
-  ? props.nodes.filter(node=>node.kind==='tipSection' && node.parentId===active.value?.id)
+const activeNode=computed(()=>active.value&&active.value.kind!=='memo'?active.value:null);
+const activeSections=computed(()=>activeNode.value?.kind==='tip'
+  ? props.nodes.filter(node=>node.kind==='tipSection' && node.parentId===activeNode.value?.id)
       .sort((a,b)=>a.order-b.order || a.draft.title.localeCompare(b.draft.title,'ja'))
   : []);
-const labels = computed<Record<ReferenceKind,string>>(() => ({tip:t('readerKindTip'),language:t('readerKindLanguage'),word:t('readerKindWord'),grammar:t('readerKindGrammar'),periodization:t('readerKindPeriodization'),event:t('readerKindEvent')}));
-const activeYears=computed(()=>active.value?timelineFields(active.value):{offset:null,local:null,common:null});
+const labels = computed<Record<ReferenceKind,string>>(() => ({tip:t('readerKindTip'),language:t('readerKindLanguage'),word:t('readerKindWord'),grammar:t('readerKindGrammar'),periodization:t('readerKindPeriodization'),event:t('readerKindEvent'),memo:t('studioMemos')}));
+const activeYears=computed(()=>activeNode.value?timelineFields(activeNode.value):{offset:null,local:null,common:null});
 watch(()=>props.selectedId,()=>{highlightedId.value='';});
 </script>
 
@@ -83,8 +115,12 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
         </select>
       </label>
     </div>
-    <p v-if="!entries.length" class="note">{{ t('readerRefNone') }}</p>
-    <ul v-else class="reference-list">
+    <p v-if="memoStatus==='loading'&&(kindFilter==='all'||kindFilter==='memo')" role="status">{{ t('loading') }}</p>
+    <p v-if="memoStatus==='failed'&&(kindFilter==='all'||kindFilter==='memo')" class="error-text" role="alert">
+      {{ t('memoLoadError') }} <button type="button" class="inline-action" @click="loadMemos">{{ t('retry') }}</button>
+    </p>
+    <p v-if="!entries.length&&(!(kindFilter==='all'||kindFilter==='memo')||memoStatus==='ready')" class="note">{{ t('readerRefNone') }}</p>
+    <ul v-if="entries.length" class="reference-list">
       <li v-for="entry in entries" :key="entry.id">
         <button type="button" class="inline-action" :aria-pressed="highlightedId===entry.id"
           :aria-describedby="parentLabel(entry)?'reference-parent-'+entry.id:undefined"
@@ -96,7 +132,8 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
     </ul>
     <article v-if="active && active.id!==selectedId" class="reference-detail">
       <h4>{{ active.draft.title }}</h4>
-      <p class="note">{{ active.published ? t('readerRefHasSnapshot') : t('studioUnpublished') }}{{ t('readerRefDraft') }}</p>
+      <p v-if="active.kind==='memo'" class="note">{{ t('readerRefPrivateMemo') }}</p>
+      <p v-else class="note">{{ active.published ? t('readerRefHasSnapshot') : t('studioUnpublished') }}{{ t('readerRefDraft') }}</p>
       <p v-if="parentLabel(active)" class="note">{{ parentLabel(active) }}</p>
       <dl v-if="active.kind==='event'||active.kind==='periodization'" class="reference-sections">
         <div v-if="active.kind==='periodization'"><dt>{{ t('studioPeriodRelativeYears') }}</dt><dd>{{ activeYears.offset ?? t('readerRefYearUnavailable') }}</dd></div>
@@ -106,8 +143,8 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
         </template>
       </dl>
       <p class="reference-body">{{ active.draft.body || t('readerRefEmptyBody') }}</p>
-      <WordMeaningsReader v-if="active.kind==='word'" :serialized="JSON.stringify(draftMeanings(active))" :link-words="false" />
-      <LanguageStructureReader v-if="active.kind==='language'" :characters="active.draft.details.characters" :word-classes="active.draft.details.wordClasses" />
+      <WordMeaningsReader v-if="activeNode?.kind==='word'" :serialized="JSON.stringify(draftMeanings(activeNode))" :link-words="false" />
+      <LanguageStructureReader v-if="activeNode?.kind==='language'" :characters="activeNode.draft.details.characters" :word-classes="activeNode.draft.details.wordClasses" />
       <dl v-if="activeSections.length" class="reference-sections">
         <div v-for="section in activeSections" :key="section.id">
           <dt>{{ section.draft.title }}</dt>

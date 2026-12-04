@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "id": "case.memo",
+      "input": {
+        "入力.条件": "私的メモ参照"
+      },
+      "state": {},
+      "trigger": "資料参照"
+    },
+    {
+      "id": "case.other",
+      "input": {
+        "入力.条件": "他系列の除外"
+      },
+      "state": {},
+      "trigger": "資料参照"
+    },
+    {
+      "id": "case.switch",
+      "input": {
+        "入力.条件": "所属変更時の古い応答除外"
+      },
+      "state": {},
+      "trigger": "資料参照"
+    },
+    {
+      "id": "case.failure",
+      "input": {
+        "入力.条件": "取得失敗と再試行"
+      },
+      "state": {},
+      "trigger": "資料参照"
+    }
+  ],
+  "process": "eternalia.author.reference-memos",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
