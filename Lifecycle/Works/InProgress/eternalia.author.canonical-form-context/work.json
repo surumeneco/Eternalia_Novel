@@ -1,0 +1,169 @@
+{
+  "checks": [
+    {
+      "id": "red-context",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.canonical-form-context CAT symbolic contract > case.context"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-context",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.canonical-form-context CAT symbolic contract > case.context"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/02e281c151a03e4b0761727d716a749e01549388/apps/web/app/pages/studio.vue"
+    }
+  ],
+  "id": "eternalia.author.canonical-form-context",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/**",
+        "Lifecycle/CAT/Draft/eternalia.author.canonical-form-context/**",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/browser-acceptance/author-create-navigation.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "apps/web/browser-acceptance/series-first-ia.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-observer.mjs",
+        ".github/workflows/cat-canonical-form-context.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/pages/studio.vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/author-create-navigation.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "apps/web/browser-acceptance/series-first-ia.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-observer.mjs"
+      ]
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.canonical-form-context"
+    ],
+    "changed_ids": [
+      "A-ED02",
+      "A-IA10",
+      "E01-E13"
+    ],
+    "preserved_ids": [
+      "CM-09",
+      "PB-03",
+      "AC-81",
+      "AC-90",
+      "AC-95",
+      "U09"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}
