@@ -36,6 +36,7 @@ export const UI6_TRIAL_ASSIGNMENTS = Object.freeze({
   RecentUpdateDates: 'furniture',
   ReadingPageControls: 'furniture',
   RichContent: 'furniture',
+  TimelineYearEditor: 'furniture',
   TipLinksEditor: 'furniture',
   TipLinksReader: 'furniture',
   TopicPath: 'furniture',

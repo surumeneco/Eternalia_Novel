@@ -1,0 +1,79 @@
+{
+  "cases": [
+    {
+      "id": "case.create-period",
+      "input": {
+        "入力.条件": "区分新規0"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.create-event",
+      "input": {
+        "入力.条件": "出来事新規負年"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.edit-period",
+      "input": {
+        "入力.条件": "区分編集負年"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.edit-event",
+      "input": {
+        "入力.条件": "出来事編集0"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.unset",
+      "input": {
+        "入力.条件": "出来事未設定"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.unknown",
+      "input": {
+        "入力.条件": "親区分基準未設定"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.invalid",
+      "input": {
+        "入力.条件": "不正小数"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.unsafe",
+      "input": {
+        "入力.条件": "不正範囲"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.cancel",
+      "input": {
+        "入力.条件": "年数のみ未保存"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    }
+  ],
+  "process": "eternalia.author.timeline-year-editor",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

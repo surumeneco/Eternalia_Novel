@@ -34,6 +34,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   await page.getByRole('heading',{name:'年代区分：'+prefix+'-period'}).waitFor();
   const offset=page.getByRole('textbox',{name:'年代区分の相対年数（整数・年0・負年を使用可）'});
   await offset.fill('-200');
+  assert.equal(await page.locator('.timeline-year-editor output').innerText(),'-200');
   await page.getByRole('button',{name:'下書きを保存'}).click();
   await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
   assert.equal((await get(period)).draft.details.relativeYears,'-200');
@@ -47,7 +48,8 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   assert.equal((await get(event)).draft.details.year,'0');
   await page.goto(base+'/studio?item='+event);
   await page.getByRole('heading',{name:'出来事：'+prefix+'-event'}).waitFor();
-  await page.getByRole('textbox',{name:'相対年'}).fill('-1');
+  await page.getByRole('textbox',{name:'区分内年',exact:true}).fill('-1');
+  assert.equal(await page.locator('.timeline-year-editor output').innerText(),'-201');
   await page.getByRole('button',{name:'下書きを保存'}).click();
   await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
   assert.equal((await get(event)).draft.details.year,'-1');
@@ -75,5 +77,37 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   const reader=await author.request.get(base+'/api/public/items/'+event);
   assert.equal(reader.status(),200);
   assert.equal((await reader.json()).content.details.year,'-1');
+  // Canonical creation accepts descriptions and years without an extra edit or publish.
+  const adminRoot=base+'/admin/series/'+fixture.seriesA;
+  const newPeriodTitle=prefix+'-ui-period',newEventTitle=prefix+'-ui-event';
+  await page.goto(adminRoot+'/create/periodization/'+fixture.seriesA);
+  await page.locator('form.create-form input[maxlength="150"]').fill(newPeriodTitle);
+  await page.locator('.timeline-year-editor input').fill('100');
+  assert.equal(await page.locator('.timeline-year-editor output').innerText(),'100');
+  await page.locator('form.create-form textarea').fill('period description');
+  await page.getByRole('button',{name:'作成',exact:true}).click();
+  await page.getByRole('heading',{name:'年代区分：'+newPeriodTitle,exact:true}).waitFor();
+  const uiPeriod=(await list()).find(n=>n.draft.title===newPeriodTitle);
+  assert.ok(uiPeriod);assert.equal(uiPeriod.draft.details.relativeYears,'100');
+  assert.equal(uiPeriod.draft.body,'period description');assert.equal(uiPeriod.published,null);
+  await page.goto(adminRoot+'/create/event/'+uiPeriod.id);
+  await page.locator('form.create-form input[maxlength="150"]').fill(newEventTitle);
+  assert.ok((await page.locator('.timeline-year-editor').innerText()).includes(newPeriodTitle));
+  const uiYear=page.locator('.timeline-year-editor input');
+  await uiYear.fill('1.5');
+  assert.equal(await uiYear.getAttribute('aria-invalid'),'true');
+  await page.getByRole('button',{name:'作成',exact:true}).click();
+  assert.equal((await list()).some(n=>n.draft.title===newEventTitle),false);
+  assert.equal(await uiYear.inputValue(),'1.5');
+  await uiYear.fill('0');
+  assert.equal(await page.locator('.timeline-year-editor output').innerText(),'100');
+  await page.locator('form.create-form textarea').fill('event description');
+  await page.getByRole('button',{name:'作成',exact:true}).click();
+  await page.getByRole('heading',{name:'出来事：'+newEventTitle,exact:true}).waitFor();
+  const uiEvent=(await list()).find(n=>n.draft.title===newEventTitle);
+  assert.ok(uiEvent);assert.equal(uiEvent.parentId,uiPeriod.id);
+  assert.equal(uiEvent.draft.details.year,'0');assert.equal(uiEvent.draft.body,'event description');
+  assert.equal(uiEvent.published,null);
+  assert.equal((await author.request.get(base+'/api/public/items/'+uiEvent.id)).status(),404);
  }finally{await browser.close()}
 });

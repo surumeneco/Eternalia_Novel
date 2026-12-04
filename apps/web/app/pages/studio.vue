@@ -11,12 +11,13 @@ import type { ReaderKind } from '~/types/reader';
 import { adminEditPath, adminGridPath } from '~/utils/admin-node-route';
 import { useDuplicateWordHandoff, type DuplicateWordSource, type DuplicateWordHandoff, type DuplicateWordFailure } from '~/composables/useDuplicateWordHandoff';
 import { canonicalCreateAdmission } from '~/utils/canonical-create-admission';
+import TimelineYearEditor from '~/components/TimelineYearEditor.vue';
 const props = defineProps<{
   canonicalTarget?: { seriesId:string; nodeId:string; kind:ReaderKind };
   canonicalCreate?: { seriesId:string|null; parentId:string|null; kind:string };
 }>();
 const duplicateHandoff = useDuplicateWordHandoff();
-import { parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
+import { parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
 import { insertManuscriptMarkup, type ManuscriptInsertionKind } from '~/utils/manuscript-markup';
 import { chapterRecoveryKey, chapterRecoveryMatches, chapterRecoveryPrefix, isAutosaveRevisionConflict, parseChapterRecovery, type ChapterRecovery } from '~/utils/chapter-autosave';
 
@@ -313,6 +314,14 @@ const createOpen = ref(false);
 const createParentId = ref<string | null>(null);
 const createKind = ref<ReaderKind>('series');
 const createTitle = ref('');
+const createTimelineYear = ref('');
+const createTimelineBody = ref('');
+function timelineYearKey(kind:ReaderKind):'year'|'relativeYears'|null {
+  return kind==='periodization'?'relativeYears':kind==='event'?'year':null;
+}
+function invalidTimelineYear(raw:string|undefined):boolean {
+  return !!raw?.trim() && parseRelativeYear(raw)===null;
+}
 const createWordIsPublic = ref(true);
 const createWordPartOfSpeech = ref('');
 const createWordDefinition = ref('');
@@ -329,7 +338,9 @@ const editorDirty = computed(() => {
     [...detailKeys].some(key => (currentDetails[key] ?? '') !== (originalDetails[key] ?? ''));
 });
 const creationDirty = computed(() => createOpen.value &&
-  (createTitle.value.trim().length > 0 || (createKind.value === 'word' &&
+  (createTitle.value.trim().length > 0 ||
+    (timelineYearKey(createKind.value)!==null && (createTimelineYear.value.length>0 || createTimelineBody.value.length>0)) ||
+    (createKind.value === 'word' &&
     (!createWordIsPublic.value || createWordPartOfSpeech.value.length > 0 || createWordDefinition.value.length > 0))));
 const hasUnsavedChanges = computed(() => editorDirty.value || creationDirty.value);
 async function confirmDiscard(): Promise<boolean> {
@@ -362,6 +373,8 @@ async function cancelCreate() {
   if (creationDirty.value && !await showConfirmation(t('studioNewItemDiscard'))) return;
   createOpen.value = false;
   createTitle.value = '';
+  createTimelineYear.value = '';
+  createTimelineBody.value = '';
   createWordPartOfSpeech.value = '';
   createWordDefinition.value = '';
   if(props.canonicalCreate)await navigateTo(adminGridPath(props.canonicalCreate.seriesId,createKind.value));
@@ -387,6 +400,8 @@ onBeforeRouteUpdate(async (to, from) => {
   if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
   createOpen.value = false;
   createTitle.value = '';
+  createTimelineYear.value = '';
+  createTimelineBody.value = '';
   restoreEditor();
 });
 onBeforeUnmount(() => {
@@ -400,6 +415,12 @@ const creationChoices = computed(() =>
 );
 
 const byId = computed(() => new Map(nodes.value.map(node => [node.id,node])));
+function timelineParent(parentId:string|null|undefined){
+  const parent=parentId?byId.value.get(parentId):undefined;
+  return parent?.kind==='periodization'&&owningSeriesId(parent.id)===selectedSeriesId.value?parent:undefined;
+}
+const createEventPeriod=computed(()=>timelineParent(createParentId.value));
+const editEventPeriod=computed(()=>timelineParent(selected.value?.parentId));
 function owningSeriesId(nodeId: string | null): string | null {
   const visited = new Set<string>();
   let node = nodeId ? byId.value.get(nodeId) : undefined;
@@ -802,6 +823,8 @@ async function openCreate(parentId: string | null, preferredKind?: ReaderKind) {
   createKind.value = preferredKind && allowedKinds.includes(preferredKind)
     ? preferredKind : allowedKinds[0] || 'series';
   createTitle.value = '';
+  createTimelineYear.value = '';
+  createTimelineBody.value = '';
   createWordIsPublic.value = true;
   createWordPartOfSpeech.value = '';
   createWordDefinition.value = '';
@@ -809,6 +832,8 @@ async function openCreate(parentId: string | null, preferredKind?: ReaderKind) {
 }
 async function createItem() {
   if (!createTitle.value.trim()) { errorText.value=t('studioCreateTitleRequired'); return; }
+  const yearKey=timelineYearKey(createKind.value);
+  if(yearKey && invalidTimelineYear(createTimelineYear.value)){errorText.value=t('studioInvalidTimelineYear');return;}
   const attempt = {
     partOfSpeechId: createWordPartOfSpeech.value.trim(),
     definition: createWordDefinition.value.trim(),
@@ -825,12 +850,13 @@ async function createItem() {
           kind: createKind.value, parentId:createParentId.value,
           ...(createKind.value === 'word' ? { isPublic: createWordIsPublic.value } : {}),
           content:{
-            title:createTitle.value.trim(), body:'',
+            title:createTitle.value.trim(), body:yearKey?createTimelineBody.value:'',
             ...(createKind.value === 'chapter' ? { pages:[''] } : {}),
             details:createKind.value === 'category' ? { presets:'[]' } :
               createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition
                 ? JSON.stringify([{id:crypto.randomUUID(),...attempt,etymologies:[]}]) : '[]' } :
-              createKind.value === 'language' ? {characters:'[]',wordClasses:'[]'} : {},
+              createKind.value === 'language' ? {characters:'[]',wordClasses:'[]'} :
+              yearKey ? {[yearKey]:createTimelineYear.value} : {},
           },
         },
       });
@@ -864,6 +890,8 @@ async function createItem() {
 async function saveDraft() {
   let node = selected.value;
   if (!node || autosavingChapter.value) return;
+  const yearKey=timelineYearKey(node.kind);
+  if(yearKey && invalidTimelineYear(form.details[yearKey])){errorText.value=t('studioInvalidTimelineYear');return;}
   if (node.kind === 'chapter' && autosaveConflict) {
     if (!await showConfirmation(t('studioAutosaveConflictConfirm'))) return;
     if (!await load()) return;
@@ -1033,7 +1061,14 @@ async function logout() {
                   <option v-for="kind in creationChoices" :key="kind" :value="kind">{{ kinds[kind] }}</option>
                 </select>
               </label>
+              <TimelineYearEditor v-if="createKind==='event'" kind="event" v-model="createTimelineYear"
+                :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" />
               <label>{{ t('studioTitleLabel') }}<input v-model="createTitle" maxlength="150" required /></label>
+              <TimelineYearEditor v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" />
+              <label v-if="createKind==='periodization'||createKind==='event'">{{ t('studioBodyLabel') }}
+                <textarea v-model="createTimelineBody" rows="5" maxlength="100000" />
+              </label>
+              <AuthorReferencePanel v-if="createKind==='event' && selectedSeriesId" :selected-id="selectedSeriesId" :nodes="nodes" />
               <label v-if="createKind === 'word'" class="create-visibility-option">
                 <input v-model="createWordIsPublic" type="checkbox" />
                 {{ t('studioWordInitialVisibility') }}
@@ -1073,7 +1108,10 @@ async function logout() {
                 <p v-else-if="autosaveStatus === 'conflict'" class="error-text" role="alert">{{ t('studioAutosaveConflict') }}</p>
               </div>
               <form @submit.prevent="saveDraft">
+                <TimelineYearEditor v-if="selected.kind==='event'" kind="event" v-model="form.details.year"
+                  :period-title="editEventPeriod?.draft.title" :offset="editEventPeriod?.draft.details.relativeYears" />
                 <label>{{ t('studioNameHeading') }}<input v-model="form.title" maxlength="150" required /></label>
+                <TimelineYearEditor v-if="selected.kind==='periodization'" kind="periodization" v-model="form.details.relativeYears" />
                 <ul v-if="selected.kind === 'word' && spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
                 </ul>
@@ -1110,12 +1148,6 @@ async function logout() {
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />
                 <WordMeaningsEditor v-if="selected.kind === 'word'" v-model="wordMeanings"
                   :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses" />
-                <label v-if="selected.kind === 'periodization'">{{ t('studioPeriodRelativeYears') }}
-                  <input v-model="form.details.relativeYears" maxlength="10000" />
-                </label>
-                <label v-if="selected.kind === 'event'">{{ t('studioRelativeYear') }}
-                  <input v-model="form.details.year" maxlength="10000" />
-                </label>
                 <div class="action-row"><button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter">{{ t('studioSaveDraft') }}</button></div>
               </form>
               <div v-if="selected.kind === 'tip' && movableCategories.length > 1" class="move-category-controls">
