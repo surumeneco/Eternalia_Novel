@@ -42,8 +42,9 @@ test('READER-01/02/03: public series and reader areas localize immediately witho
    await page.goto(base+'/series/'+fixture.seriesA+'/timeline');
    await page.getByRole('heading',{name:title+' — Timeline'}).waitFor();
    assert.ok((await page.locator('.period-filter').innerText()).includes('Period'));
-   await page.locator('.period-filter select').selectOption(fixture.period);
-   assert.ok((await page.locator('main').innerText()).includes('Relative year 12'));
+   await page.locator('.period-filter').getByRole('button',{name:'Clear selection'}).click();
+   await page.locator('.period-filter input[value="'+fixture.period+'"]').check();
+   assert.ok((await page.locator('main').innerText()).includes('Relative year 12')||await page.locator('.event-year[aria-label="Relative year 12"]').count()>0);
 
    await page.goto(base+'/series/'+fixture.seriesA+'/stories/'+fixture.volume+'/parts/'+fixture.part+'/chapters/'+fixture.chapter);
    const chapterTitle=fixture.prefix+'-chapter-A';

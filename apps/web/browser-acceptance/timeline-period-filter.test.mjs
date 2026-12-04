@@ -1,8 +1,5 @@
-/**
- * Exploratory acceptance for already-implemented periodized timeline behavior.
- * Uses only a disposable CI PostgreSQL fixture and synthetic author session;
- * provisional v0.3-derived cross-period conversion is tested, not real Discord OAuth.
- */
+/** TL-03/04: common-year comparison and public-only projection through real
+ * Nuxt, HTTP and disposable PostgreSQL. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -11,7 +8,7 @@ import { chromium } from 'playwright';
 const fixture = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8'));
 const base = process.env.HTTP_BASE_URL;
 
-test('AC-68 partial: anonymous period filter, within-period chronology, and hidden descendants',
+test('AC-42/68: anonymous period comparison aligns common years, supports selection, and excludes hidden data',
   { timeout: 90_000 }, async () => {
     assert.ok(base?.startsWith('http://127.0.0.1:'), 'disposable loopback app required');
     const browser = await chromium.launch({ headless: true });
@@ -52,29 +49,45 @@ test('AC-68 partial: anonymous period filter, within-period chronology, and hidd
         const page = await reader.newPage();
         const response = await page.goto(base + '/timeline/' + fixture.seriesA);
         assert.equal(response?.status(), 200);
-        const filter = page.locator('.period-filter select');
-        await filter.waitFor();
-        assert.ok(await filter.locator('option[value="' + fixture.period + '"]').count(),
-          'existing public period must remain selectable');
-        assert.equal((await filter.locator('option[value="' + secondPeriod + '"]').textContent())?.trim(),
-          secondPeriodTitle);
-        await filter.selectOption(secondPeriod);
-        assert.equal(await page.locator('.period-group').count(), 1,
-          'selected period must be the only displayed group');
-        assert.equal(await page.locator('.period-group h2').innerText(), secondPeriodTitle);
-        assert.deepEqual(await page.locator('.period-group .event-list li a').allTextContents(),
-          [earlierTitle, laterTitle], 'relative years must be sorted only inside the period');
-        assert.equal(await page.locator('main').getByText(fixture.prefix + '-visible-event', { exact: true }).count(), 0,
-          'filter must hide unrelated period events');
-
-        await filter.selectOption('');
-        const chronologicalTitles = await page.locator('.unified-event-list li > a').allTextContents();
-        const expectedTitles = [prefix + '-first-event', earlierTitle, prefix + '-same-time', laterTitle];
-        assert.deepEqual(chronologicalTitles.filter(title => expectedTitles.includes(title)), expectedTitles,
-          'C=R+E must sort different periodizations together, then tie-break deterministically');
-        assert.match((await page.locator('.unified-event-list li', { hasText: earlierTitle }).innerText()), /共通年 96/);
+        const filter = page.locator('.period-filter');
+        const choice = id => filter.locator('input[type="checkbox"][value="'+id+'"]');
+        const clear = filter.getByRole('button',{name:'選択を解除'});
+        const all = filter.getByRole('button',{name:'すべての年代区分'});
+        const table = page.locator('.timeline-comparison');
+        await choice(secondPeriod).waitFor();
+        assert.equal(await choice(fixture.period).count(),1,'existing public period remains selectable');
+        assert.equal(await choice(secondPeriod).isChecked(),true);
+        assert.equal(await choice(referencePeriod).isChecked(),true);
         assert.equal(await page.locator('main').getByText(fixture.prefix + '-visible-event', { exact: true }).count(), 1,
-          'existing uncalibrated published events must remain visible in grouped fallback');
+          'existing uncalibrated published events remain visible in fallback');
+        await clear.click();
+        await page.getByText('比較する年代区分を選択してください。',{exact:true}).waitFor();
+        assert.equal(await table.count(),0,'zero selection differs from all');
+        await choice(secondPeriod).check();
+        assert.deepEqual(await table.locator('thead th a').allTextContents(),[secondPeriodTitle]);
+        assert.deepEqual(await table.locator('tbody td a').allTextContents(),[earlierTitle,laterTitle]);
+        assert.deepEqual(await table.locator('tbody th[scope="row"]').allTextContents(),['96','118']);
+        assert.equal(await page.locator('main').getByText(fixture.prefix + '-visible-event', { exact: true }).count(), 0);
+        await choice(referencePeriod).check();
+        const chronologicalTitles = await table.locator('tbody td a').allTextContents();
+        const expectedTitles = [prefix + '-first-event', earlierTitle, prefix + '-same-time', laterTitle];
+        assert.deepEqual(chronologicalTitles, expectedTitles,'C=R+E and stable period order');
+        const common = table.locator('tbody tr').filter({has:page.getByRole('rowheader',{name:'96',exact:true})});
+        assert.equal(await common.count(),1,'same common year is one row');
+        assert.deepEqual(await common.locator('td .event-year').allTextContents(),['-4','96']);
+        assert.deepEqual(await common.locator('td a').allTextContents(),[earlierTitle,prefix+'-same-time']);
+        const firstRow=table.locator('tbody tr').filter({has:page.getByRole('rowheader',{name:'20',exact:true})});
+        assert.deepEqual(await firstRow.locator('td .event-year').allTextContents(),['-80','20']);
+        assert.equal(await firstRow.locator('td').first().locator('a').count(),0,'empty cell still shows converted year, no dummy link');
+        for(const width of [320,390,768,1280]){
+          await page.setViewportSize({width,height:844});
+          const dimensions=await page.locator('.timeline-scroll').evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,page:document.documentElement.scrollWidth,viewport:innerWidth}));
+          assert.ok(dimensions.page<=dimensions.viewport+1,'page width must stay within viewport '+width);
+          if(width===320)assert.ok(dimensions.scroll>dimensions.client,'narrow view uses table-local horizontal scroll');
+        }
+        await page.setViewportSize({width:390,height:844});
+        await all.click();
+        assert.equal(await choice(fixture.period).isChecked(),true);
         // An unpublished period draft edit must not affect the anonymous chronology.
         const revise = await author.request.patch(base + '/api/admin/nodes/' + referencePeriod, {
           headers: { Origin: base }, data: {
@@ -84,8 +97,8 @@ test('AC-68 partial: anonymous period filter, within-period chronology, and hidd
         });
         assert.equal(revise.status(), 200, await revise.text());
         await page.reload();
-        const stillPublished = await page.locator('.unified-event-list li', { hasText: prefix + '-first-event' }).innerText();
-        assert.match(stillPublished, /共通年 20/, 'only the published R=0 offset may drive public chronology');
+        const stillPublished = table.locator('tbody tr').filter({has:page.getByRole('link',{name:prefix+'-first-event',exact:true})});
+        assert.equal(await stillPublished.getByRole('rowheader').innerText(),'20','only published R=0 may drive public chronology');
 
         const hide = await author.request.post(base + '/api/admin/nodes/' + secondPeriod + '/visibility', {
           headers: { Origin: base },
@@ -93,7 +106,7 @@ test('AC-68 partial: anonymous period filter, within-period chronology, and hidd
         });
         assert.equal(hide.status(), 200, await hide.text());
         await page.reload();
-        assert.equal(await page.locator('.period-filter select option[value="' + secondPeriod + '"]').count(), 0,
+        assert.equal(await choice(secondPeriod).count(), 0,
           'hidden parent must no longer be a filter option');
         assert.equal(await page.locator('main').getByText(earlierTitle, { exact: true }).count(), 0);
         assert.equal(await page.locator('main').getByText(laterTitle, { exact: true }).count(), 0);
