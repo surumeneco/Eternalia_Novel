@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "id": "case.create",
+      "input": {
+        "入力.条件": "作成"
+      },
+      "state": {},
+      "trigger": "作成操作"
+    },
+    {
+      "id": "case.reject",
+      "input": {
+        "入力.条件": "作成拒否"
+      },
+      "state": {},
+      "trigger": "作成操作"
+    },
+    {
+      "id": "case.cancel",
+      "input": {
+        "入力.条件": "取消"
+      },
+      "state": {},
+      "trigger": "作成操作"
+    }
+  ],
+  "process": "eternalia.author.tip-create-tags",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

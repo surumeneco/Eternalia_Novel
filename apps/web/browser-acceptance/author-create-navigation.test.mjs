@@ -131,6 +131,37 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       assert.equal(await form.locator('select').first().inputValue(),kind);
       assert.equal(await form.locator('select').first().isDisabled(),true);
       await form.locator('input[maxlength="150"]').fill(title);
+      let expectedTagIds=[];
+      if(kind==='tip'){
+        const headers={Origin:base},tagApi=id=>base+'/api/admin/series/'+id+'/masters/tags';
+        const ownResponse=await context.request.post(tagApi(fixture.seriesA),{headers,data:{group:'Creation',name:fixture.prefix+'-create-own',order:10}});
+        const foreignResponse=await context.request.post(tagApi(fixture.seriesB),{headers,data:{group:'Creation',name:fixture.prefix+'-create-foreign',order:10}});
+        assert.equal(ownResponse.status(),201,await ownResponse.text());assert.equal(foreignResponse.status(),201,await foreignResponse.text());
+        const own=await ownResponse.json(),foreign=await foreignResponse.json();
+        const picker=form.locator('.tag-picker');const select=picker.locator('select');
+        await form.locator('textarea[maxlength="100000"]').fill('creation summary');
+        await picker.getByRole('button',{name:'再読込',exact:true}).click();
+        await select.locator('option[value="'+own.id+'"]').waitFor({state:'attached'});
+        assert.equal(await select.locator('option[value="'+foreign.id+'"]').count(),0);
+        await select.selectOption(own.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        const managerLink=picker.getByRole('link',{name:'タグ管理',exact:true});await managerLink.scrollIntoViewIfNeeded();
+        const scrollBefore=await page.evaluate(()=>window.scrollY);await managerLink.click();
+        const manager=page.locator('dialog.tag-management-dialog[open]');
+        await manager.getByRole('textbox',{name:'新規タググループ'}).fill('Creation');
+        await manager.getByRole('textbox',{name:'新規名称'}).fill(fixture.prefix+'-create-from-modal');
+        await manager.getByRole('button',{name:'追加',exact:true}).click();
+        await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
+        await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();await manager.waitFor({state:'hidden'});
+        const added=(await (await context.request.get(tagApi(fixture.seriesA))).json()).find(tag=>tag.name===fixture.prefix+'-create-from-modal');assert.ok(added);
+        await select.locator('option[value="'+added.id+'"]').waitFor({state:'attached'});
+        assert.equal(await form.locator('input[maxlength="150"]').inputValue(),title);
+        assert.equal(await form.locator('textarea[maxlength="100000"]').inputValue(),'creation summary');
+        assert.ok((await picker.locator('.tag-list').innerText()).includes(own.name));
+        assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2);
+        assert.ok(!(await list()).some(n=>n.draft.title===title),'tag management must not create a setting');
+        await select.selectOption(added.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        expectedTagIds=[own.id,added.id];
+      }
       const response=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
       await form.getByRole('button',{name:'作成',exact:true}).click();
       const createdResponse=await response;
@@ -142,6 +173,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       assert.equal(node?.kind,kind);
       assert.equal(node?.parentId,parent);
       assert.equal(node?.draft.title,title);
+      if(kind==='tip'){assert.equal(node?.draft.body,'creation summary');assert.deepEqual(JSON.parse(node.draft.details.tagIds),expectedTagIds);assert.equal(node.published,null);}
       assert.equal((await context.request.get(base+'/api/public/items/'+id)).status(),404,kind);
     }
     await page.goto(base+'/stories');
