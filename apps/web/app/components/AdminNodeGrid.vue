@@ -3,6 +3,7 @@ import type { AuthorNode } from '~/types/author';
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath } from '~/utils/admin-node-route';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
+import { commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';
 const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; editRoot?:string }>();
 const {t,language}=useUiLocale();
 const upperFilter=ref('');
@@ -76,6 +77,11 @@ function parentHeading(kind:ReaderKind):string{
 function parentTitle(node:AuthorNode,kind:ReaderKind):string{
   return ancestry(node).find(n=>n.id!==node.id&&n.kind===kind)?.draft.title??'—';
 }
+function draftCommonYear(node:AuthorNode):number|null{
+  const period=node.parentId?byId.value.get(node.parentId):undefined;
+  return period?.kind==='periodization'&&inSeries(period)
+    ? commonTimelineYear(period.draft.details.relativeYears,node.draft.details.year):null;
+}
 function editorPath(node:AuthorNode):string{
   return adminEditPath(props.seriesId??node.id,node.kind,node.id);
 }
@@ -114,11 +120,20 @@ function editorPath(node:AuthorNode):string{
       <div v-else class="admin-grid-scroller">
         <table class="admin-node-grid"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
           <th v-for="parent in parentColumns" :key="parent" scope="col">{{ parentHeading(parent) }}</th>
+          <th v-if="kind==='periodization'" scope="col">{{ t('readerPeriodZeroCommonYear') }}</th>
+          <template v-if="kind==='event'">
+            <th scope="col">{{ t('readerTimelineLocalYear') }}</th><th scope="col">{{ t('readerCommonYear') }}</th>
+          </template>
           <th v-if="kind!=='word'" scope="col">{{ language==='en'?'Order':'表示順' }}</th><th scope="col">{{ t('pubSelfLabel') }}</th>
           <th scope="col">{{ t('pubSnapshotLabel') }}</th><th scope="col">{{ t('pubEdit') }}</th></tr></thead>
           <tbody><tr v-for="node in records" :key="node.id">
             <th scope="row"><NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ node.draft.title }}</NuxtLink><template v-else>{{ node.draft.title }}</template></th>
             <td v-for="parent in parentColumns" :key="parent">{{ parentTitle(node,parent) }}</td>
+            <td v-if="kind==='periodization'">{{ parseRelativeYear(node.draft.details.relativeYears) ?? t('readerRefYearUnavailable') }}</td>
+            <template v-if="kind==='event'">
+              <td>{{ parseRelativeYear(node.draft.details.year) ?? t('readerRefYearUnavailable') }}</td>
+              <td>{{ draftCommonYear(node) ?? t('readerRefYearUnavailable') }}</td>
+            </template>
             <td v-if="kind!=='word'">{{ node.order }}</td>
             <td>{{ node.isPublic?t('pubPublic'):t('pubPrivate') }}</td>
             <td>{{ node.published?t('pubYes'):t('pubNo') }}</td>

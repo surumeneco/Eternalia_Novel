@@ -52,6 +52,25 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
   assert.equal((await get(event)).draft.details.year,'-1');
   assert.equal((await get(event)).published.value.details.year,'0');
+  const gridRoot=base+'/admin/series/'+fixture.seriesA+'/timeline';
+  async function checkYearCell(title,heading,expected){
+   const table=page.locator('main .admin-node-grid');
+   const row=table.locator('tbody tr').filter({has:page.getByRole('rowheader',{name:title,exact:true})});
+   await row.waitFor();
+   const headings=await table.locator('thead th').allTextContents();
+   const index=headings.indexOf(heading);
+   assert.ok(index>0,'missing year column '+heading);
+   assert.equal(await row.locator('td').nth(index-1).innerText(),expected);
+  }
+  await page.goto(gridRoot+'/periods');
+  await checkYearCell(prefix+'-period','この区分の0年に当たる共通年','-200');
+  await page.goto(gridRoot+'/events');
+  await page.locator('[data-parent-filter="periodization"]').selectOption(period);
+  await checkYearCell(prefix+'-event','区分内年','-1');
+  await checkYearCell(prefix+'-event','共通年','-201');
+  // Author grid uses drafts without publishing either of the year edits.
+  assert.equal((await get(period)).published.value.details.relativeYears,'0');
+  assert.equal((await get(event)).published.value.details.year,'0');
   await publish(event);
   const reader=await author.request.get(base+'/api/public/items/'+event);
   assert.equal(reader.status(),200);
