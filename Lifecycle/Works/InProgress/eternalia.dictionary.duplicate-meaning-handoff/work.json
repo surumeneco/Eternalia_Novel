@@ -1,0 +1,242 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.dictionary.duplicate-meaning-handoff",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/209",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/aafcfb5a9e8ac643eb8cf9052697b9bde462773e/packages/contracts/src/word-meanings.ts"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/**",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/exploratory/duplicate-meaning-handoff.test.mjs"
+      ],
+      "production_paths": [
+        "packages/contracts/src/word-meanings.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/handoff-driver.ts",
+        "packages/contracts/exploratory/duplicate-meaning-handoff.test.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.dictionary.duplicate-meaning-handoff"
+    ],
+    "changed_ids": [
+      "LG-08",
+      "#209"
+    ],
+    "preserved_ids": [
+      "LG-05",
+      "LG-11",
+      "PB-18"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vitest"
+  ],
+  "checks": [
+    {
+      "id": "red-add",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Binding/driver.json",
+        "packages/contracts/src/word-meanings.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract > case.add"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-add",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Binding/driver.json",
+        "packages/contracts/src/word-meanings.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract > case.add"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-empty",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Binding/driver.json",
+        "packages/contracts/src/word-meanings.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract > case.empty"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-empty",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Binding/driver.json",
+        "packages/contracts/src/word-meanings.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract > case.empty"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-limit",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Binding/driver.json",
+        "packages/contracts/src/word-meanings.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract > case.limit"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-limit",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Binding/driver.json",
+        "packages/contracts/src/word-meanings.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract > case.limit"
+      ],
+      "timeout_seconds": 60
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}

@@ -9,14 +9,14 @@ const { confirm: showConfirmation } = useAppDialog();
 const studioRoute = useRoute();
 import type { ReaderKind } from '~/types/reader';
 import { adminEditPath, adminGridPath } from '~/utils/admin-node-route';
+import { useDuplicateWordHandoff, type DuplicateWordSource, type DuplicateWordHandoff, type DuplicateWordFailure } from '~/composables/useDuplicateWordHandoff';
 import { canonicalCreateAdmission } from '~/utils/canonical-create-admission';
 const props = defineProps<{
   canonicalTarget?: { seriesId:string; nodeId:string; kind:ReaderKind };
   canonicalCreate?: { seriesId:string|null; parentId:string|null; kind:string };
 }>();
-// One-use client handoff, never in a URL, storage, or a public request.
-const duplicateHandoff = useState<{seriesId:string;wordId:string;partOfSpeechId:string;definition:string}|null>('studio-duplicate-word-handoff',()=>null);
-import { parseLanguageWordClasses, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages } from '@eternalia/contracts';
+const duplicateHandoff = useDuplicateWordHandoff();
+import { parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
 import { insertManuscriptMarkup, type ManuscriptInsertionKind } from '~/utils/manuscript-markup';
 import { chapterRecoveryKey, chapterRecoveryMatches, chapterRecoveryPrefix, isAutosaveRevisionConflict, parseChapterRecovery, type ChapterRecovery } from '~/utils/chapter-autosave';
 
@@ -96,6 +96,8 @@ const statusText = ref('');
 const form = reactive<{ title:string; body:string; details:Record<string,string> }>({
   title:'',body:'',details:{},
 });
+// Preserve optimistic concurrency when returning a buffer after a failed handoff.
+const recoveredWordRevision = ref<number | null>(null);
 const bodyTextarea = ref<HTMLTextAreaElement | null>(null);
 const composingBody = ref(false);
 const autosavingChapter = ref(false);
@@ -334,6 +336,7 @@ async function confirmDiscard(): Promise<boolean> {
   return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'));
 }
 function restoreEditor() {
+  recoveredWordRevision.value = null;
   form.title = selected.value?.draft.title ?? '';
   form.body = selected.value?.draft.body ?? '';
   chapterPages.value = selected.value?.kind === 'chapter'
@@ -368,7 +371,8 @@ function beforeUnload(event: BeforeUnloadEvent) {
   event.preventDefault();
   event.returnValue = '';
 }
-onBeforeRouteLeave(async () => {
+onBeforeRouteLeave(async (to, from) => {
+  if (isHandoffNavigation(to.path, from.path)) return;
   if (!await confirmDiscard()) return false;
   cancelAutosaveTimer();
   if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
@@ -376,6 +380,7 @@ onBeforeRouteLeave(async () => {
 // A reused route record can change the canonical target without a leave
 // event. Query-only changes do not affect the canonical editor identity.
 onBeforeRouteUpdate(async (to, from) => {
+  if (isHandoffNavigation(to.path, from.path)) return;
   if (props.canonicalTarget || props.canonicalCreate ? to.path === from.path : from.path !== '/studio' || to.fullPath === from.fullPath) return;
   if (!await confirmDiscard()) return false;
   cancelAutosaveTimer();
@@ -525,38 +530,181 @@ async function load(): Promise<boolean> {
     return false;
   }
 }
-onMounted(async () => {
-  await refreshAuth();
-  window.addEventListener('beforeunload', beforeUnload);
+function captureDuplicateSource(): DuplicateWordSource | null {
+  if (createOpen.value && createKind.value === 'word' && createParentId.value) {
+    const seriesId = owningSeriesId(createParentId.value);
+    if (!seriesId) return null;
+    return {kind:'create',path:studioRoute.path,seriesId,languageId:createParentId.value,
+      title:createTitle.value,isPublic:createWordIsPublic.value,partOfSpeechId:createWordPartOfSpeech.value,
+      definition:createWordDefinition.value};
+  }
+  const node = selected.value;
+  if (node?.kind !== 'word' || !node.parentId) return null;
+  const seriesId = owningSeriesId(node.id);
+  if (!seriesId) return null;
+  return {kind:'edit',path:studioRoute.path,seriesId,languageId:node.parentId,nodeId:node.id,revision:recoveredWordRevision.value ?? node.revision,
+    title:form.title,body:form.body,details:{...form.details}};
+}
+function duplicateTarget(error: unknown): string | null {
+  const e = error as {statusCode?:number;status?:number;data?:{code?:string;existingWordId?:unknown}} | null;
+  return e && (e.statusCode ?? e.status) === 409 && e.data?.code === 'duplicate-spelling' &&
+    typeof e.data.existingWordId === 'string' && e.data.existingWordId.length > 0 ? e.data.existingWordId : null;
+}
+function prepareIncoming(source: DuplicateWordSource): WordMeaning[] {
+  if (source.kind === 'create') return source.partOfSpeechId || source.definition
+    ? [{id:crypto.randomUUID(),partOfSpeechId:source.partOfSpeechId,definition:source.definition,etymologies:[]}] : [];
+  const raw = source.details.meanings ?? '[]';
+  parseWordMeanings(raw);
+  // The copied records are new meanings; the original word's IDs, values and
+  // published snapshot remain untouched. Preserve all author-entered values.
+  return (JSON.parse(raw) as WordMeaning[]).map(meaning => ({...meaning,id:crypto.randomUUID(),
+    etymologies:meaning.etymologies.map(origin=>({...origin,id:crypto.randomUUID()}))}));
+}
+function prepareHandoff(snapshot: AuthorNode[], handoff: DuplicateWordHandoff):
+  {target:AuthorNode;language:AuthorNode;meanings:string} | DuplicateWordFailure {
+  const source = handoff.source;
+  const language = snapshot.find(n=>n.id===source.languageId && n.kind==='language' && n.parentId===source.seriesId);
+  const target = snapshot.find(n=>n.id===handoff.targetId && n.kind==='word' && n.parentId===source.languageId);
+  if (!language || !target || (source.kind==='edit' && source.nodeId===target.id) ||
+      (target.draft.title.trim()!==source.title.trim() && target.published?.value.title.trim()!==source.title.trim())) {
+    return 'studioWordDuplicateNotFound';
+  }
+  try {
+    const raw = target.draft.details.meanings ?? '[]';
+    const existing = parseWordMeanings(raw);
+    if (existing.length + handoff.incoming.length > 30) return 'studioWordDuplicateLimit';
+    const classes = new Set(parseLanguageWordClasses(language.draft.details.wordClasses ?? '[]').map(c=>c.id));
+    const meanings = appendDuplicateWordMeaning(raw,handoff.incoming);
+    for (const meaning of parseWordMeanings(meanings)) {
+      if (!classes.has(meaning.partOfSpeechId)) return 'studioWordDuplicateInvalid';
+      for (const origin of meaning.etymologies) {
+        if (origin.languageId && !snapshot.some(n=>n.id===origin.languageId && n.kind==='language' && n.parentId===source.seriesId))
+          return 'studioWordDuplicateInvalid';
+        if (origin.wordId && !snapshot.some(n=>n.id===origin.wordId && n.kind==='word' && n.parentId===origin.languageId))
+          return 'studioWordDuplicateInvalid';
+      }
+    }
+    return {target,language,meanings};
+  } catch { return 'studioWordDuplicateInvalid'; }
+}
+function isHandoffNavigation(to: string, from: string): boolean {
+  const handoff = duplicateHandoff.value;
+  if (!handoff) return false;
+  return handoff.phase==='pending' ? from===handoff.source.path && to===handoff.targetPath
+    : from===handoff.targetPath && to===handoff.source.path;
+}
+function showHandoffFailure(reason: DuplicateWordFailure) {
+  statusText.value=''; errorText.value=t(reason);
+}
+function showHandoffSuccess(handoff: DuplicateWordHandoff, prepared: {target:AuthorNode;language:AuthorNode;meanings:string}) {
+  wordMeanings.value=prepared.meanings;
+  statusText.value='';
+  const key = handoff.incoming.length===0 ? 'studioWordDuplicateEmptyRedirect'
+    : handoff.source.kind==='edit' ? 'studioWordDuplicateRenameRedirect' : 'studioWordDuplicateRedirect';
+  errorText.value=t(key)+' '+prepared.language.draft.title+' / '+prepared.target.draft.title;
+}
+const handoffRecoveryAvailable = computed(()=>duplicateHandoff.value?.phase==='recover' &&
+  (studioRoute.path===duplicateHandoff.value.source.path || studioRoute.path===duplicateHandoff.value.targetPath));
+function restoreHandoffSource(): boolean {
+  const handoff=duplicateHandoff.value;
+  if (!handoff || handoff.phase!=='recover' || studioRoute.path!==handoff.source.path) return false;
+  const source=handoff.source;
+  if (source.kind==='create') {
+    if (!createOpen.value || createKind.value!=='word' || createParentId.value!==source.languageId) return false;
+    createTitle.value=source.title; createWordIsPublic.value=source.isPublic;
+    createWordPartOfSpeech.value=source.partOfSpeechId; createWordDefinition.value=source.definition;
+  } else {
+    if (selectedId.value!==source.nodeId || selected.value?.parentId!==source.languageId) return false;
+    form.title=source.title;form.body=source.body;form.details={...source.details};
+    recoveredWordRevision.value=source.revision;
+  }
+  duplicateHandoff.value=null;
+  showHandoffFailure(handoff.failure ?? 'studioWordDuplicateNavigationFailed');
+  return true;
+}
+async function returnToHandoffSource(reason?: DuplicateWordFailure) {
+  const handoff=duplicateHandoff.value;
+  if (!handoff) return;
+  duplicateHandoff.value={...handoff,phase:'recover',failure:reason ?? handoff.failure ?? 'studioWordDuplicateNavigationFailed'};
+  showHandoffFailure(duplicateHandoff.value.failure!);
+  if (studioRoute.path===handoff.source.path) {
+    if (!restoreHandoffSource()) await initializeEditor();
+    return;
+  }
+  try { await navigateTo(handoff.source.path,{replace:true}); }
+  catch { /* Keep the complete source buffer for the visible retry action. */ }
+}
+async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
+  statusText.value='';
+  if (JSON.stringify(captureDuplicateSource())!==JSON.stringify(source)) {
+    showHandoffFailure('studioWordDuplicateChanged');return;
+  }
+  if (source.kind==='edit') {
+    const saved=selected.value?.draft;
+    // A word's separate body/detail fields cannot be silently converted to a
+    // meaning or discarded. Keep the full source editor when they differ.
+    const otherDetails=(details:Record<string,string>)=>Object.fromEntries(Object.entries(details).filter(([key])=>key!=='meanings').sort(([a],[b])=>a.localeCompare(b)));
+    if (!saved || source.body!==saved.body || JSON.stringify(otherDetails(source.details))!==JSON.stringify(otherDetails(saved.details))) {
+      showHandoffFailure('studioWordDuplicateChanged');return;
+    }
+  }
+  busy.value=true;
+  try {
+    let incoming:WordMeaning[];
+    try { incoming=prepareIncoming(source); } catch { showHandoffFailure('studioWordDuplicateInvalid');return; }
+    const targetPath=adminEditPath(source.seriesId,'word',targetId);
+    const handoff:DuplicateWordHandoff={source,targetId,targetPath,incoming,phase:'pending'};
+    let snapshot:AuthorNode[];
+    try { snapshot=await $fetch<AuthorNode[]>('/api/admin/nodes'); }
+    catch { showHandoffFailure('studioWordDuplicateNotFound');return; }
+    if (JSON.stringify(captureDuplicateSource())!==JSON.stringify(source)) { showHandoffFailure('studioWordDuplicateChanged');return; }
+    const prepared=prepareHandoff(snapshot,handoff);
+    if (typeof prepared==='string') { showHandoffFailure(prepared);return; }
+    if (props.canonicalTarget || props.canonicalCreate) {
+      duplicateHandoff.value=handoff;
+      // Do not close, reset, or mark the source form clean before navigation.
+      // Its complete buffer survives until the target has accepted it.
+      try {
+        const result=await navigateTo(targetPath,{replace:true});
+        if(result===false || (result && typeof result==='object' && 'type' in result)) {
+          duplicateHandoff.value=null;showHandoffFailure('studioWordDuplicateNavigationFailed');
+        }
+      } catch {
+        duplicateHandoff.value=null;showHandoffFailure('studioWordDuplicateNavigationFailed');
+      }
+    } else {
+      nodes.value=snapshot;createOpen.value=false;selectedId.value=prepared.target.id;
+      selectedSeriesId.value=source.seriesId;filter.value='dictionaries';
+      await nextTick();restoreEditor();showHandoffSuccess(handoff,prepared);
+    }
+  } finally { busy.value=false; }
+}
+async function initializeEditor() {
+
   if (auth.value?.authenticated) {
     const loaded = await load();
-    window.addEventListener('online', retryChapterAutosave);
     if (props.canonicalTarget) {
-      if (!loaded) return;
-      // The bridge has validated the path; recheck against this editor's own
-      // fresh author snapshot. Never interpret unrelated query controls here.
       const { seriesId, nodeId, kind } = props.canonicalTarget;
+      const handoff=duplicateHandoff.value;
+      const receiving=handoff?.phase==='pending' && handoff.targetId===nodeId && handoff.source.seriesId===seriesId && kind==='word';
+      if (!loaded) { if(receiving)await returnToHandoffSource('studioWordDuplicateNotFound');return; }
+      // Recheck against this editor's own fresh author snapshot.
       const target = byId.value.get(nodeId);
       if (!target || target.kind !== kind || owningSeriesId(nodeId) !== seriesId) {
-        errorText.value = t('readerErrorNotPublic');
+        if(receiving)await returnToHandoffSource('studioWordDuplicateNotFound');
+        else errorText.value = t('readerErrorNotPublic');
         return;
       }
       selectedId.value = nodeId;
       selectedSeriesId.value = seriesId;
       filter.value = areaForKind(kind);
       await nextTick();
-      const handoff=duplicateHandoff.value;
-      if(handoff && handoff.seriesId===seriesId && handoff.wordId===nodeId && kind==='word'){
-        duplicateHandoff.value=null;
-        restoreEditor();
-        try{
-          wordMeanings.value=appendDuplicateWordMeaning(form.details.meanings??'[]',{
-            id:crypto.randomUUID(),partOfSpeechId:handoff.partOfSpeechId,definition:handoff.definition,
-          });
-          errorText.value=t('studioWordDuplicateRedirect');
-        }catch{
-          errorText.value=t('studioWordDuplicateLimit');
-        }
+      if(receiving && handoff) {
+        const prepared=prepareHandoff(nodes.value,handoff);
+        if(typeof prepared==='string'){await returnToHandoffSource(prepared);return;}
+        restoreEditor();showHandoffSuccess(handoff,prepared);duplicateHandoff.value=null;
+      } else if(handoff?.phase==='recover') {
+        restoreEditor();restoreHandoffSource();
       }
       return;
     }
@@ -572,6 +720,7 @@ onMounted(async () => {
         return;
       }
       await openCreate(parentId,kind as ReaderKind);
+      restoreHandoffSource();
       return;
     }
     const requestedCreate = studioRoute.query.create;
@@ -600,7 +749,14 @@ onMounted(async () => {
       }
     }
   }
+}
+onMounted(async () => {
+  await refreshAuth();
+  window.addEventListener('beforeunload', beforeUnload);
+  if (auth.value?.authenticated) window.addEventListener('online', retryChapterAutosave);
+  await initializeEditor();
 });
+
 async function reloadNodes() {
   if (!await confirmDiscard()) return;
   cancelAutosaveTimer();
@@ -610,12 +766,12 @@ async function reloadNodes() {
   }
 }
 
-async function runChange(work: () => Promise<void>, okText:string, reloadAfter = true) {
+async function runChange(work: () => Promise<void | false>, okText:string, reloadAfter = true) {
   if (busy.value || autosavingChapter.value) return;
   cancelAutosaveTimer();
   busy.value = true; errorText.value=''; statusText.value='';
   try {
-    await work();
+    if (await work() === false) return;
     if (!reloadAfter || await load()) {
       statusText.value = okText;
       if (selected.value?.kind === 'chapter' && !editorDirty.value) {
@@ -657,6 +813,7 @@ async function createItem() {
     partOfSpeechId: createWordPartOfSpeech.value.trim(),
     definition: createWordDefinition.value.trim(),
   };
+  const source = captureDuplicateSource();
   const duplicateOutcome: { wordId: string | null } = { wordId: null };
   let createdId = '';
   await runChange(async () => {
@@ -678,12 +835,10 @@ async function createItem() {
         },
       });
     } catch (error: unknown) {
-      const value = error as { statusCode?: number; data?: {
-        code?: string; existingWordId?: string } };
-      if (createKind.value === 'word' && value.statusCode === 409 &&
-          value.data?.code === 'duplicate-spelling' && value.data.existingWordId) {
-        duplicateOutcome.wordId = value.data.existingWordId;
-        return;
+      const targetId=duplicateTarget(error);
+      if (source?.kind==='create' && targetId) {
+        duplicateOutcome.wordId=targetId;
+        return false as const;
       }
       throw error;
     }
@@ -704,52 +859,7 @@ async function createItem() {
       await navigateTo(adminEditPath(seriesId,createKind.value,createdId), {replace:true});
     }
   }
-  if (duplicateOutcome.wordId) {
-    const existing = nodes.value.find(node => node.id === duplicateOutcome.wordId &&
-      node.kind === 'word' && node.parentId === createParentId.value);
-    if (!existing) {
-      errorText.value = t('studioWordDuplicateNotFound');
-      statusText.value = '';
-      return;
-    }
-    if(props.canonicalCreate){
-      const seriesId=owningSeriesId(existing.id);
-      if(!seriesId || seriesId!==props.canonicalCreate.seriesId){
-        errorText.value=t('studioWordDuplicateNotFound');
-        statusText.value='';
-        return;
-      }
-      duplicateHandoff.value={seriesId,wordId:existing.id,...attempt};
-      createOpen.value=false;
-      try{
-        const result=await navigateTo(adminEditPath(seriesId,'word',existing.id),{replace:true});
-        if(result===false || (result && typeof result==='object' && 'type' in result)){
-          duplicateHandoff.value=null;
-          createOpen.value=true;
-        }
-      }catch{
-        duplicateHandoff.value=null;
-        createOpen.value=true;
-        errorText.value=t('studioWordDuplicateNotFound');
-      }
-      return;
-    }
-    // The rejected form is never saved. Only the local existing-word editor
-    // gets the attempted meaning, after Vue has processed selection watchers.
-    createOpen.value = false;
-    selectedId.value = existing.id;
-    await nextTick();
-    restoreEditor();
-    try {
-      wordMeanings.value = appendDuplicateWordMeaning(form.details.meanings ?? '[]', {
-        id: crypto.randomUUID(), ...attempt,
-      });
-      errorText.value = t('studioWordDuplicateRedirect');
-    } catch (error: unknown) {
-      errorText.value = t('studioWordDuplicateLimit');
-    }
-    statusText.value = '';
-  }
+  if (source?.kind==='create' && duplicateOutcome.wordId) await handoffDuplicate(source,duplicateOutcome.wordId);
 }
 async function saveDraft() {
   let node = selected.value;
@@ -764,17 +874,27 @@ async function saveDraft() {
     errorText.value = t('studioBodyTooLong');
     return;
   }
+  const source=captureDuplicateSource();
+  const duplicateOutcome:{wordId:string|null}={wordId:null};
   await runChange(async () => {
-    await $fetch('/api/admin/nodes/' + node.id, {
-      method:'PATCH',
-      body: { expectedRevision:node.revision,content:{
-        title:form.title,
-        body:node.kind === 'chapter' ? joinChapterPages(chapterPages.value) : form.body,
-        ...(node.kind === 'chapter' ? { pages: [...chapterPages.value] } : {}),
-        details:{...form.details},
-      }},
-    });
+    try {
+      await $fetch('/api/admin/nodes/' + node.id, {
+        method:'PATCH',
+        body: { expectedRevision:recoveredWordRevision.value ?? node.revision,content:{
+          title:form.title,
+          body:node.kind === 'chapter' ? joinChapterPages(chapterPages.value) : form.body,
+          ...(node.kind === 'chapter' ? { pages: [...chapterPages.value] } : {}),
+          details:{...form.details},
+        }},
+      });
+      recoveredWordRevision.value=null;
+    } catch(error:unknown) {
+      const targetId=duplicateTarget(error);
+      if(source?.kind==='edit' && targetId){duplicateOutcome.wordId=targetId;return false as const;}
+      throw error;
+    }
   }, t('studioDraftSaved'));
+  if(source?.kind==='edit' && duplicateOutcome.wordId)await handoffDuplicate(source,duplicateOutcome.wordId);
 }
 async function moveTipCategory() {
   const node = selected.value;
@@ -863,6 +983,7 @@ async function logout() {
       <template v-else>
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
+        <button v-if="handoffRecoveryAvailable" type="button" class="inline-action" :disabled="busy" @click="returnToHandoffSource()">{{ t('studioWordDuplicateRecover') }}</button>
         <div class="studio-grid">
           <aside v-if="!props.canonicalTarget && !props.canonicalCreate" class="studio-sidebar" :aria-label="t('studioAuthorLibrary')">
             <div class="section-header">

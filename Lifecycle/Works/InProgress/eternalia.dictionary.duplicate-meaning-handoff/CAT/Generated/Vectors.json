@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "case.add",
+      "input": {
+        "入力.既存件数": 0,
+        "入力.追加件数": 1
+      },
+      "state": {},
+      "trigger": "引継ぎ列準備"
+    },
+    {
+      "id": "case.empty",
+      "input": {
+        "入力.既存件数": 0,
+        "入力.追加件数": 0
+      },
+      "state": {},
+      "trigger": "引継ぎ列準備"
+    },
+    {
+      "id": "case.limit",
+      "input": {
+        "入力.既存件数": 1,
+        "入力.追加件数": 30
+      },
+      "state": {},
+      "trigger": "引継ぎ列準備"
+    }
+  ],
+  "process": "eternalia.dictionary.duplicate-meaning-handoff",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

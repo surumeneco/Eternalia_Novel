@@ -1,0 +1,448 @@
+{
+  "coverage_checks": {
+    "引継ぎ列準備": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.既存件数",
+        "入力.追加件数"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#add:1:1:出力.受理": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#add:1:2:出力.返却件数": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#add:1:3:出力.入力不変": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#add:1:4:出力.内容順序保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#empty:1:1:出力.受理": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#empty:1:2:出力.返却件数": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#empty:1:3:出力.入力不変": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#empty:1:4:出力.内容順序保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:1:1:出力.受理": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:1:2:出力.返却件数": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:1:3:出力.入力不変": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:1:4:出力.内容順序保持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 30,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.既存件数",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.duplicate-meaning-handoff.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 30,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.追加件数",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.duplicate-meaning-handoff.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.受理",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.duplicate-meaning-handoff.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.返却件数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.duplicate-meaning-handoff.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.入力不変",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.duplicate-meaning-handoff.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.内容順序保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.duplicate-meaning-handoff.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.dictionary.duplicate-meaning-handoff.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.dictionary.duplicate-meaning-handoff.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.dictionary.duplicate-meaning-handoff.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.dictionary.author-edit"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.dictionary.author-edit"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "prepare",
+      "source_pi": "eternalia.dictionary.duplicate-meaning-handoff.pi",
+      "trigger": "引継ぎ列準備"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.dictionary.duplicate-meaning-handoff",
+  "process_interfaces": [
+    "eternalia.dictionary.duplicate-meaning-handoff.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.受理"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.既存件数"
+                  },
+                  {
+                    "ref": "入力.追加件数"
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "出力.返却件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力不変"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.内容順序保持"
+            }
+          ]
+        }
+      ],
+      "id": "add",
+      "source_artifact": "eternalia.dictionary.duplicate-meaning-handoff.tce",
+      "trigger": "引継ぎ列準備",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "args": [
+                  {
+                    "ref": "入力.既存件数"
+                  },
+                  {
+                    "ref": "入力.追加件数"
+                  }
+                ],
+                "op": "add"
+              },
+              {
+                "literal": 30
+              }
+            ],
+            "op": "le"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.追加件数"
+              },
+              {
+                "literal": 0
+              }
+            ],
+            "op": "gt"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.受理"
+            },
+            {
+              "expr": {
+                "ref": "入力.既存件数"
+              },
+              "target": "出力.返却件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力不変"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.内容順序保持"
+            }
+          ]
+        }
+      ],
+      "id": "empty",
+      "source_artifact": "eternalia.dictionary.duplicate-meaning-handoff.tce",
+      "trigger": "引継ぎ列準備",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.追加件数"
+          },
+          {
+            "literal": 0
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.受理"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.返却件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力不変"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.内容順序保持"
+            }
+          ]
+        }
+      ],
+      "id": "limit",
+      "source_artifact": "eternalia.dictionary.duplicate-meaning-handoff.tce",
+      "trigger": "引継ぎ列準備",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.既存件数"
+              },
+              {
+                "ref": "入力.追加件数"
+              }
+            ],
+            "op": "add"
+          },
+          {
+            "literal": 30
+          }
+        ],
+        "op": "gt"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.dictionary.duplicate-meaning-handoff",
+    "eternalia.dictionary.duplicate-meaning-handoff.pi",
+    "eternalia.dictionary.duplicate-meaning-handoff.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.dictionary.duplicate-meaning-handoff",
+      "kind": "process",
+      "sha256": "e5bd22b25c3a0154675becff8abbdb4a8f473c7da451b045d00b9c294e15aaa6"
+    },
+    {
+      "id": "eternalia.dictionary.duplicate-meaning-handoff.pi",
+      "kind": "pi",
+      "sha256": "e2b4dd191bf12d8530cd7aa79e7796b4153ead847251991b33d07586ccb29b3e"
+    },
+    {
+      "id": "eternalia.dictionary.duplicate-meaning-handoff.tce",
+      "kind": "tce",
+      "sha256": "6c4da118ecc0aff11bf96d3d8042504fbfd1355bd3d2327dbb2e771b63a91b6d"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.dictionary.duplicate-meaning-handoff.pi",
+      "artifacts": [
+        "eternalia.dictionary.duplicate-meaning-handoff.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.既存件数",
+        "入力.追加件数",
+        "出力.受理",
+        "出力.返却件数",
+        "出力.入力不変",
+        "出力.内容順序保持"
+      ],
+      "operations": [
+        "prepare"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.dictionary.duplicate-meaning-handoff",
+      "interfaces": [
+        "eternalia.dictionary.duplicate-meaning-handoff.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "引継ぎ列準備"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.dictionary.duplicate-meaning-handoff.tce",
+        "local_coverage": "closed",
+        "outcome_count": 3,
+        "rules": [
+          "add",
+          "empty",
+          "limit"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "e2b4dd191bf12d8530cd7aa79e7796b4153ead847251991b33d07586ccb29b3e",
+    "process": "e5bd22b25c3a0154675becff8abbdb4a8f473c7da451b045d00b9c294e15aaa6",
+    "tce": "6c4da118ecc0aff11bf96d3d8042504fbfd1355bd3d2327dbb2e771b63a91b6d"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "引継ぎ列準備",
+      "origin": "eternalia.dictionary.duplicate-meaning-handoff.pi/prepare"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

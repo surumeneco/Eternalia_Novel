@@ -1,0 +1,150 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.handle",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.pi#handle",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff",
+      "status": "not-run"
+    },
+    {
+      "category": "cross-process",
+      "id": "cross-process.boundary.eternalia.dictionary.duplicate-editor-handoff.pi.eternalia.dictionary.author-edit",
+      "limitation": "verification has not yet established this obligation",
+      "method": "integration-contract",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.pi#eternalia.dictionary.author-edit",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "create.success",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#create.success:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "create.missing",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#create.missing:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "create.limit",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#create.limit:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "create.nav-fail",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#create.nav-fail:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "create.read-fail",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#create.read-fail:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "rename.success",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#rename.success:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "rename.missing",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#rename.missing:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "rename.limit",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#rename.limit:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "rename.nav-fail",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nav-fail:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "rename.read-fail",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.duplicate-editor-handoff.tce#rename.read-fail:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.dictionary.duplicate-editor-handoff",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.dictionary.duplicate-editor-handoff": "d5fe2dedd6e431152915f42ada23df052aeb22793849d510ec895700c4dc4991",
+    "eternalia.dictionary.duplicate-editor-handoff.pi": "fe559087ab0b59bd5e05d2ac8ba14a3a27e0fcd13e7cdb9a386b16e5c1fafb14",
+    "eternalia.dictionary.duplicate-editor-handoff.tce": "f54bb66d32069f07b2fd73e2639a57bbee89f0a414f38bde00c8413187c5abce"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}
