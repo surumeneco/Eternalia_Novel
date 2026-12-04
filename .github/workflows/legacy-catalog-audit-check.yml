@@ -1,0 +1,41 @@
+name: Legacy catalog audit check
+on:
+  push:
+    branches: [feature/w04-tag-picker-20261204]
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.author.legacy-catalog-audit/**'
+      - '.github/workflows/legacy-catalog-audit-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify-read-only-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: audit_disposable
+          POSTGRES_USER: audit_fixture
+          POSTGRES_PASSWORD: audit-fixture-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U audit_fixture -d audit_disposable"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGDATABASE: audit_disposable
+      PGUSER: audit_fixture
+      PGPASSWORD: audit-fixture-only
+      LEGACY_AUDIT_DISPOSABLE_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact repository migrations to disposable database
+        run: |
+          set -euo pipefail
+          for migration in db/migrations/*.sql; do psql -X -q -v ON_ERROR_STOP=1 -f "$migration"; done
+      - name: Verify exact inventory and references with read-only SQL
+        run: python Lifecycle/Works/InProgress/eternalia.author.legacy-catalog-audit/verify-audit.py
