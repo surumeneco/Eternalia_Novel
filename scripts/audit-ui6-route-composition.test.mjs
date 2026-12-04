@@ -81,10 +81,10 @@ test('UI6-ROUTE-02: relative Vue imports resolve by actual path, never same base
 
 test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normative source observation', async () => {
   const report = await inspectAppRouteComposition('apps/web/app');
-  assert.equal(report.pageCount, 74);
+  assert.equal(report.pageCount, 76);
   assert.equal(report.layoutCount, 1);
-  assert.equal(report.sourceCount, 76);
-  assert.equal(report.componentCount, 31);
+  assert.equal(report.sourceCount, 78);
+  assert.equal(report.componentCount, 32);
   for(const path of ['pages/admin/series/create.vue','pages/admin/series/[id]/create/[kind]/[parentId].vue']) {
     const owner=report.owners.find(item=>item.source===path);
     assert.ok(owner, path);
@@ -98,7 +98,9 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
   }
   assert.ok(report.owners.find(item => item.source === 'pages/series/[id]/stories/[volumeId]/parts/[partId]/chapters/[chapterId].vue')?.localComponents.includes('ReaderDomainDetail'));
   assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/stories/chapters/index.vue')?.localComponents.includes('AdminNodeGrid'));
-  assert.ok(report.owners.find(item => item.source === 'pages/studio/memos.vue')?.localComponents.includes('ReaderPanel'));
+  assert.ok(report.owners.find(item => item.source === 'pages/studio/memos.vue')?.localComponents.includes('AuthorMemoEditor'));
+  assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/memos/index.vue')?.localComponents.includes('AuthorMemoEditor'));
+  assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/masters/tags.vue')?.localComponents.includes('AdminMasterCatalog'));
   assert.ok(report.owners.find(item => item.source === 'pages/studio.vue')?.localComponents.includes('TimelineYearEditor'));
   assert.deepEqual(report.owners.find(item => item.source === 'app.vue')?.frameworkOutlets,
     ['NuxtLayout', 'NuxtPage']);

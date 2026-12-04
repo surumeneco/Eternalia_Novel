@@ -24,6 +24,8 @@ const areas=computed(()=>[
   {to:root.value+'/dictionaries',label:t('dictionaries')},
   {to:root.value+'/timeline',label:t('timeline')},
   {to:root.value+'/publication',label:t('studioPublicationManagement')},
+  {to:root.value+'/memos',label:t('studioMemos')},
+  {to:root.value+'/masters/tags',label:t('tagMaster')},
   {to:{path:'/studio/order',query:{series:id.value}},label:t('studioReorder')},
 ]);
 </script>

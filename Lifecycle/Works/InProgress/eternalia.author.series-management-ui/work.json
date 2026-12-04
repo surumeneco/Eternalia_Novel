@@ -1,0 +1,314 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.author.series-management-ui",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/fa389aaaa5654ec99b601c2466604c7183ce10d7/apps/web/app/pages/studio/memos.vue"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/fa389aaaa5654ec99b601c2466604c7183ce10d7/apps/web/app/components/AdminMasterCatalog.vue"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/**",
+        "apps/web/app/pages/admin/series/[[]id]/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/memos/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/masters/tags.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "scripts/check-http-acceptance.mjs",
+        "apps/web/browser-acceptance/author-series-management.test.mjs",
+        "scripts/audit-ui6-trial.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs",
+        "docs/ui-component-dependency-inventory.md",
+        "docs/cat/drafts/ui6-role-trial.md"
+      ],
+      "production_paths": [
+        "apps/web/app/pages/admin/series/[[]id]/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/memos/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/masters/tags.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "apps/web/browser-acceptance/author-series-management.test.mjs",
+        "scripts/audit-ui6-trial.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.series-management-ui"
+    ],
+    "changed_ids": [
+      "U27",
+      "A-IA07",
+      "A-MT08"
+    ],
+    "preserved_ids": [
+      "CM-02",
+      "CM-12",
+      "CM-13",
+      "A03",
+      "A17",
+      "A19",
+      "E14"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-navigation",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Binding/driver.json",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.series-management-ui CAT symbolic contract > case.navigation"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-navigation",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Binding/driver.json",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/pages/admin/series/[id]/memos/index.vue",
+        "apps/web/app/pages/admin/series/[id]/masters/tags.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.series-management-ui CAT symbolic contract > case.navigation"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-memo",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Binding/driver.json",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.series-management-ui CAT symbolic contract > case.memo"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-memo",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Binding/driver.json",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/pages/admin/series/[id]/memos/index.vue",
+        "apps/web/app/pages/admin/series/[id]/masters/tags.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.series-management-ui CAT symbolic contract > case.memo"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-tag",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Binding/driver.json",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.series-management-ui CAT symbolic contract > case.tag"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-tag",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Binding/driver.json",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/pages/admin/series/[id]/memos/index.vue",
+        "apps/web/app/pages/admin/series/[id]/masters/tags.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.series-management-ui CAT symbolic contract > case.tag"
+      ],
+      "timeout_seconds": 90
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "id": "case.navigation",
+      "input": {
+        "入力.条件": "シリーズ管理導線"
+      },
+      "state": {},
+      "trigger": "管理操作"
+    },
+    {
+      "id": "case.memo",
+      "input": {
+        "入力.条件": "メモの所属保存削除"
+      },
+      "state": {},
+      "trigger": "管理操作"
+    },
+    {
+      "id": "case.tag",
+      "input": {
+        "入力.条件": "タグマスタの所属管理"
+      },
+      "state": {},
+      "trigger": "管理操作"
+    }
+  ],
+  "process": "eternalia.author.series-management-ui",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
