@@ -1,0 +1,80 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.create-period",
+      "model_ref": "create-period",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.create-period"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create-event",
+      "model_ref": "create-event",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.create-event"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.edit-period",
+      "model_ref": "edit-period",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.edit-period"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.edit-event",
+      "model_ref": "edit-event",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.edit-event"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.unset",
+      "model_ref": "unset",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.unset"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.unknown",
+      "model_ref": "unknown",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.unknown"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.invalid",
+      "model_ref": "invalid",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.invalid"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.unsafe",
+      "model_ref": "unsafe",
+      "order": 8,
+      "status": "pending",
+      "vector_ref": "case.unsafe"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.cancel",
+      "model_ref": "cancel",
+      "order": 9,
+      "status": "pending",
+      "vector_ref": "case.cancel"
+    }
+  ],
+  "model_sha256": "0a366738325cd98131f019b150aef030182ff26ec807cffe20fd7faf968f8994",
+  "process": "eternalia.author.timeline-year-editor",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "ddaf5ad8443dda3213e6ad32499af0abee9d00d4967d9b3736a4129300fe9e0c"
+}
