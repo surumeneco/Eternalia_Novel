@@ -49,6 +49,8 @@ jobs:
           else
             python "$C" run --work "$W" --id green-fields --execute
             python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-fields.json"
+            npm run build:contracts
+            npm exec -w @eternalia/web -- nuxt prepare
             python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
           fi
       - uses: actions/upload-artifact@v4
