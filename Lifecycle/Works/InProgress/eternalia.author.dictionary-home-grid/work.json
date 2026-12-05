@@ -1,0 +1,175 @@
+{
+  "checks": [
+    {
+      "id": "red-home",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/admin/series/[id]/dictionaries/index.vue",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/home-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/home-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.dictionary-home-grid CAT symbolic contract > case.home"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-home",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/admin/series/[id]/dictionaries/index.vue",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/home-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/home-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.dictionary-home-grid CAT symbolic contract > case.home"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/79cf78961f7d89bcb7968c8b9b2c352987672883"
+    }
+  ],
+  "id": "eternalia.author.dictionary-home-grid",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/pages/admin/series/[[]id]/dictionaries/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/dictionaries/languages/index.vue",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/**",
+        "apps/web/tests/admin-node-route.test.mjs",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs",
+        ".github/workflows/cat-dictionary-home-grid.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/pages/admin/series/[[]id]/dictionaries/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/dictionaries/languages/index.vue",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/**",
+        "apps/web/tests/admin-node-route.test.mjs",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs"
+      ]
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.dictionary-home-grid"
+    ],
+    "changed_ids": [
+      "U20",
+      "A12",
+      "A-IA10",
+      "A-GR05"
+    ],
+    "preserved_ids": [
+      "U09",
+      "LG-01",
+      "LG-11",
+      "AC-81",
+      "AC-90"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}
