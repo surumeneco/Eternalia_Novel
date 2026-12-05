@@ -1,0 +1,163 @@
+{
+  "checks": [
+    {
+      "id": "red-scroll",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/assets/css/eternalia.css",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/utils/rich-content-tokenizer.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/publication.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Generated/scroll-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Generated/scroll-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-scroll CAT symbolic contract > case.scroll"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-scroll",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/assets/css/eternalia.css",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/utils/rich-content-tokenizer.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/publication.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Generated/scroll-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Generated/scroll-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-scroll CAT symbolic contract > case.scroll"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/9283f520169e2e6951f5c918462fc813aa415acc"
+    }
+  ],
+  "id": "eternalia.author.grid-scroll",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1I7o6XHzRCqDZXxnL265oA1hZ8VifoNrA/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/**",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs",
+        ".github/workflows/cat-grid-scroll.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/**",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs"
+      ]
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.grid-scroll"
+    ],
+    "changed_ids": [
+      "A-GR07"
+    ],
+    "preserved_ids": [
+      "A-GR05",
+      "A-GR06",
+      "A-GR04"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.grid-scroll/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}

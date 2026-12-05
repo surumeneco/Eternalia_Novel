@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.grid-scroll/.cat-flow/evidence/green-scroll.json",
+      "id": "case.scroll",
+      "model_ref": "scroll",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.scroll"
+    }
+  ],
+  "model_sha256": "2fa15a51a5aa6cbc3895772f708010f95e380fa42edd5af3f02ea7d7bd1c39e2",
+  "process": "eternalia.author.grid-scroll",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "3c744d6204af0d60ec1461701fd303368a59b35bf9aa40ac7d4d90acbbfc0fba"
+}

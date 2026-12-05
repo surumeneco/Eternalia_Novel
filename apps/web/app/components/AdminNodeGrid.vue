@@ -260,7 +260,7 @@ function editorPath(node:AuthorNode):string{
       <p v-if="error" role="alert" class="error-text">{{ t('studioLibraryLoadError') }}
         <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button></p>
       <p v-else-if="pending" role="status">{{ t('loading') }}</p>
-      <div v-else class="admin-grid-scroller">
+      <div v-else class="admin-grid-scroller" tabindex="0" role="region" :aria-label="title">
         <table class="admin-node-grid"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
           <th v-for="parent in parentColumns" :key="parent" scope="col">{{ parentHeading(parent) }}</th>
           <template v-if="kind==='category'">
