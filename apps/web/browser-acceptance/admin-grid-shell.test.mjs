@@ -313,3 +313,116 @@ test('AC-83: an expired server session removes author entry controls on public-p
     await pool.end();await browser.close();
   }
 });
+
+/** A-GR07 / 320 Table: native table scroll, visible keyboard focus and edit
+ * navigation on narrow viewports. 640px is a viewport proxy for 200% desktop
+ * reflow, not a claim of physical device or browser zoom acceptance. */
+const scrollCases=[
+  ['stories/chapters',fixture.chapter],
+  ['settings/tips',fixture.tip],
+  ['dictionaries/words',fixture.word],
+];
+async function scrollGrid(page,group,id){
+  const grid=root+'/'+group, edit=grid+'/'+id+'/edit';
+  await page.goto(base+grid);await ready(page);
+  const scroller=page.locator('main .admin-grid-scroller');
+  const link=scroller.locator('a[href="'+edit+'"]');
+  await link.waitFor();
+  // Wait for the client snapshot after hydration, not the initial SSR table.
+  await page.waitForFunction(({edit})=>{
+    const sc=document.querySelector('main .admin-grid-scroller');
+    if(!sc)return false;
+    const a=Array.from(sc.querySelectorAll('a[href]')).find(el=>el.getAttribute('href')===edit);
+    const row=a?.closest('tr');
+    const text=row?.textContent??'';
+    return !!row&&!text.includes('実効公開状態未取得')&&!text.includes('Publication status unavailable');
+  },{edit});
+  return {scroller,link,edit};
+}
+async function gridGeometry(scroller){
+  return scroller.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,left:el.scrollLeft,
+    documentWidth:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth}));
+}
+test('A-GR07: narrow management tables permit visible keyboard scrolling and edit navigation',{timeout:150000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const width of [320,390,640]){
+      const context=await authorContext(browser,{viewport:{width,height:844},deviceScaleFactor:width===640?2:1,reducedMotion:'reduce'});
+      try{
+        const page=await context.newPage();
+        for(const [group,id] of scrollCases){
+          const {scroller,link,edit}=await scrollGrid(page,group,id);
+          const initial=await gridGeometry(scroller);
+          assert.ok(initial.documentScroll<=initial.documentWidth+1,JSON.stringify({width,group,initial}));
+          // Reach the scroll region using actual Tab navigation. Entering an
+          // off-screen edit link instead of the region leaves no independent
+          // way to compare non-interactive columns with focus visible.
+          for(let i=0;i<100;i++){
+            await page.keyboard.press('Tab');
+            if(await scroller.evaluate(el=>el.contains(document.activeElement)))break;
+          }
+          const focus=await scroller.evaluate(el=>({self:document.activeElement===el,inside:el.contains(document.activeElement),
+            tag:document.activeElement?.tagName,focusVisible:el.matches(':focus-visible'),outline:getComputedStyle(el).outlineStyle,
+            label:el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')}));
+          console.log('A-GR07 keyboard initial',JSON.stringify({width,group,initial,focus}));
+          assert.ok(focus.inside,JSON.stringify({width,group,focus}));
+          if(initial.scroll>initial.width+1){
+            assert.ok(focus.self&&focus.focusVisible&&focus.outline!=='none',JSON.stringify({width,group,focus}));
+            await page.keyboard.press('ArrowRight');
+            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft>0);
+            await page.keyboard.press('ArrowLeft');
+            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft<=1);
+          }
+          let reached=false;
+          for(let i=0;i<100;i++){
+            if(await link.evaluate(el=>el===document.activeElement)){reached=true;break;}
+            await page.keyboard.press('Tab');
+          }
+          assert.ok(reached,JSON.stringify({width,group}));
+          const visible=await link.evaluate(el=>{
+            const r=el.getBoundingClientRect(),s=el.closest('.admin-grid-scroller').getBoundingClientRect();
+            return r.left>=Math.max(s.left,0)-1&&r.right<=Math.min(s.right,innerWidth)+1&&r.top>=0&&r.bottom<=innerHeight+1&&el.matches(':focus-visible');
+          });
+          assert.ok(visible,JSON.stringify({width,group,geometry:await gridGeometry(scroller)}));
+          await page.keyboard.press('Enter');
+          await page.waitForURL(url=>url.pathname===edit);
+          await page.locator('main .studio-editor .publication-editor').waitFor();
+        }
+      }finally{await context.close();}
+    }
+  }finally{await browser.close();}
+});
+test('A-GR07: emulated touch scroll stays inside the table and reaches editing',{timeout:150000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const width of [320,390]){
+      const context=await authorContext(browser,{viewport:{width,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+      try{
+        const page=await context.newPage();
+        const cdp=await context.newCDPSession(page);
+        for(const [group,id] of scrollCases){
+          const {scroller,link,edit}=await scrollGrid(page,group,id);
+          await scroller.scrollIntoViewIfNeeded();
+          const initial=await gridGeometry(scroller);
+          assert.ok(initial.scroll>initial.width+1,JSON.stringify({width,group,initial}));
+          const box=await scroller.boundingBox();
+          assert.ok(box&&box.width>60&&box.height>20);
+          const x=Math.round(box.x+box.width*.75),y=Math.round(Math.min(box.y+box.height/2,800));
+          // Chromium touch input, not JavaScript assignment of scrollLeft.
+          await cdp.send('Input.synthesizeScrollGesture',{x,y,xDistance:-Math.ceil(initial.scroll-initial.width+40),yDistance:0,gestureSourceType:'touch',speed:800});
+          await page.waitForFunction(()=>{const el=document.querySelector('main .admin-grid-scroller');return el&&el.scrollLeft>0;});
+          const after=await gridGeometry(scroller);
+          console.log('A-GR07 touch',JSON.stringify({width,group,initial,after}));
+          assert.ok(after.documentScroll<=after.documentWidth+1,JSON.stringify({width,group,after}));
+          // A genuine tap should reach the same canonical editor after scroll.
+          // Playwright may scroll vertically to the row, but touch scroll must
+          // already have changed the table's horizontal position.
+          await link.tap();
+          await page.waitForURL(url=>url.pathname===edit);
+          await page.locator('main .studio-editor .publication-editor').waitFor();
+        }
+        await cdp.detach();
+      }finally{await context.close();}
+    }
+  }finally{await browser.close();}
+});
