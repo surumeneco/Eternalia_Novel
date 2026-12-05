@@ -1,0 +1,193 @@
+{
+  "checks": [
+    {
+      "id": "red-time",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/index.ts",
+        "packages/contracts/src/language-structure.ts",
+        "packages/contracts/src/manuscript-pages.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts",
+        "packages/contracts/src/publication.ts",
+        "packages/contracts/src/reorder.ts",
+        "packages/contracts/src/spelling-collision.ts",
+        "packages/contracts/src/spelling-diagnostics.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/tip-links.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/word-pos-create-policy.ts",
+        "packages/contracts/src/word-pos-reference.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Generated/draft-time-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.draft-updated-time CAT symbolic contract > case.save"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-time",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/index.ts",
+        "packages/contracts/src/language-structure.ts",
+        "packages/contracts/src/manuscript-pages.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts",
+        "packages/contracts/src/publication.ts",
+        "packages/contracts/src/reorder.ts",
+        "packages/contracts/src/spelling-collision.ts",
+        "packages/contracts/src/spelling-diagnostics.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/tip-links.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/word-pos-create-policy.ts",
+        "packages/contracts/src/word-pos-reference.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Generated/draft-time-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.draft-updated-time CAT symbolic contract > case.save"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/df333c72c1c91824e4e50c8ae15854a0d328283b"
+    }
+  ],
+  "id": "eternalia.author.draft-updated-time",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "db/migrations/009_draft_updated_at.sql",
+        "apps/web/app/types/author.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "packages/contracts/exploratory/draft-timestamps.test.mjs",
+        "apps/api/tests/postgres-alpha.test.mjs",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/**"
+      ],
+      "production_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "db/migrations/009_draft_updated_at.sql",
+        "apps/web/app/types/author.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/composables/useUiLocale.ts"
+      ],
+      "test_paths": [
+        "packages/contracts/exploratory/draft-timestamps.test.mjs",
+        "apps/api/tests/postgres-alpha.test.mjs",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/**"
+      ]
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.draft-updated-time"
+    ],
+    "changed_ids": [
+      "A-GR05",
+      "A07"
+    ],
+    "preserved_ids": [
+      "A-GR06",
+      "A-GR07",
+      "PB-06"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vitest",
+    "PostgreSQL",
+    "NestJS",
+    "Vue",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}
