@@ -3,7 +3,7 @@ import type { AuthorNode } from '~/types/author';
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath } from '~/utils/admin-node-route';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
-import { commonTimelineYear, parseRelativeYear, publicTree, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses } from '@eternalia/contracts';
+import { commonTimelineYear, parseRelativeYear, publicTree, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; editRoot?:string }>();
 const {t,language}=useUiLocale();
@@ -98,7 +98,7 @@ function tagSummary(node:AuthorNode):string{
     return tag?tag.group+' / '+tag.name:id+' ('+t('gridUnavailableTag')+')';
   }).join('、');
 }
-const classesByLanguage=computed(()=>new Map(eligibleParents.value.filter(n=>n.kind==='language').map(n=>{
+const classesByLanguage=computed(()=>new Map<string,readonly LanguageWordClass[]>(eligibleParents.value.filter(n=>n.kind==='language').map(n=>{
   try{return [n.id,parseLanguageWordClasses(n.draft.details.wordClasses??'[]')] as const;}
   catch{return [n.id,[]] as const;}
 })));
