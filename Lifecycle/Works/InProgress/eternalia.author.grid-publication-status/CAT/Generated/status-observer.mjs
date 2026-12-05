@@ -11,7 +11,7 @@ const globals=`import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
 const useFetch=async (path,options)=>{const get=()=>{window.reads.push(path);if(path==='/api/admin/nodes')options?.onResponse?.({response:{headers:new Headers({'X-Eternalia-Server-Time':'1000'})}});return path==='/api/auth/me'?{authenticated:true}:window.nodes;};const data=ref(get());return {data,pending:ref(false),error:ref(null),refresh:async()=>{data.value=get();}};};
 const $fetch=async(path,options)=>{if(options?.method&&options.method!=='GET'){window.writes.push(path);throw Error('unexpected write');}window.reads.push(path);if(path==='/api/admin/series/s/masters/tags')return window.tags;throw Error('unexpected request '+path);};
-$fetch.raw=async path=>{window.reads.push(path);if(path!=='/api/admin/nodes')throw Error('unexpected raw request '+path);return {_data:window.nodes,headers:new Headers({'X-Eternalia-Server-Time':'1000'})};};`;
+$fetch.raw=async path=>{window.reads.push(path);if(path!=='/api/admin/nodes')throw Error('unexpected raw request '+path);return {_data:window.nodes,headers:new Headers(window.clockUnavailable?{}:{'X-Eternalia-Server-Time':'1000'})};};`;
 const entry=`import {createApp,h,Suspense,ref} from 'vue';
 import Grid from '~/components/AdminNodeGrid.vue';
 const kind=ref('tip');window.switchGrid=value=>kind.value=value;
@@ -30,7 +30,7 @@ function make(id,kind,parentId,title,{snapshot=true,visible=true,start=1000,publ
 const fixture=[make('s','series',null,'World'),make('open','category','s','Open category'),make('hidden','category','s','Hidden category',{visible:false}),
  make('no-snapshot','tip','open','No snapshot',{snapshot:false}),make('private','tip','open','Private item',{visible:false}),make('unset','tip','open','Unset date',{start:null}),
  make('blocked','tip','hidden','Blocked item'),make('future','tip','open','Future item',{start:4102444800000}),make('visible','tip','open','Visible item'),
- make('moved','tip','open','Moved item',{publishedParent:'hidden'})];
+ make('moved','tip','open','Moved item',{publishedParent:'hidden'}),make('soon','tip','open','Soon item',{start:11000})];
 export async function observeStatus(){
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  try{
@@ -38,6 +38,7 @@ export async function observeStatus(){
   page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(!['GET','HEAD'].includes(r.method()))writes.push(r.url());});
   await page.route('http://fixture.invalid/',r=>r.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));
   await page.goto('http://fixture.invalid/');
+  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
   await page.evaluate(nodes=>{window.nodes=nodes;window.tags=[];window.reads=[];window.writes=[];},fixture);
   await page.addScriptTag({content:await bundle()});
   const table=page.locator('.admin-node-grid');
@@ -45,18 +46,26 @@ export async function observeStatus(){
   const cell=async(title,key)=>{const headers=await table.locator('thead th').allTextContents();const i=headers.indexOf(key);if(i<0||await row(title).count()!==1)return null;return (await row(title).locator('th,td').allTextContents())[i]?.trim()??null;};
   await row('Visible item').waitFor();
   if(await table.getByRole('columnheader',{name:'gridEffectiveStatus',exact:true}).count()) {
-    await page.waitForFunction(()=>document.querySelector('.admin-node-grid')?.textContent.includes('pubVisible'));
+    await page.getByRole('cell',{name:'pubVisible',exact:true}).first().waitFor();
   }
   const titles=['No snapshot','Private item','Unset date','Blocked item','Future item','Visible item','Moved item'];
   const values=Object.fromEntries(await Promise.all(titles.map(async title=>[title,await cell(title,'gridEffectiveStatus')])));
   const self=await cell('Blocked item','pubSelfLabel'), snapshot=await cell('Blocked item','pubSnapshotLabel');
+  const soonBefore=await cell('Soon item','gridEffectiveStatus');
+  await page.clock.runFor(12000);
+  const soonAfter=await cell('Soon item','gridEffectiveStatus');
+  await page.evaluate(()=>{window.clockUnavailable=true;window.switchGrid('category');});
+  await page.getByRole('heading',{name:'category',exact:true}).waitFor();
+  await page.locator('.error-text').filter({hasText:'studioLibraryLoadError'}).waitFor();
+  const unavailable=await page.getByRole('cell',{name:'pubVisible',exact:true}).count()===0;
   const transport=await page.evaluate(()=>({reads:window.reads,writes:window.writes}));
   const result={'出力.公開設定分離':self==='pubPublic'&&snapshot==='pubYes'&&values['Blocked item']?.startsWith('pubAncestorPrivate')===true,
     '出力.公開版なし':values['No snapshot']==='pubNoSnapshot','出力.自身非公開':values['Private item']==='pubSelfPrivate',
     '出力.日時未設定':values['Unset date']==='pubDateUnset','出力.祖先遮断':values['Blocked item']?.startsWith('pubAncestorPrivate')===true&&values['Blocked item'].includes('Hidden category'),
     '出力.公開予定':values['Future item']?.startsWith('pubPending')===true&&values['Future item'].includes('2100'),
     '出力.閲覧可能':values['Visible item']==='pubVisible','出力.公開所属':values['Moved item']?.startsWith('pubAncestorPrivate')===true&&values['Moved item'].includes('Hidden category'),
-    '出力.書込みなし':writes.length===0&&transport.writes.length===0};
+    '出力.書込みなし':writes.length===0&&transport.writes.length===0,
+    '出力.期限再評価':soonBefore?.startsWith('pubPending')===true&&soonAfter==='pubVisible','出力.時刻未取得':unavailable};
   console.log('grid-publication-status actual',JSON.stringify({result,values,transport}));assert.deepEqual(errors,[]);return result;
  }finally{await browser.close();}
 }

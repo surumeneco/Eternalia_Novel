@@ -25,7 +25,9 @@
         "Lifecycle/Works/InProgress/eternalia.author.grid-publication-status/CAT/Generated/status-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.grid-publication-status/CAT/Binding/driver.json",
         "packages/contracts/src/novel.ts",
-        "packages/contracts/src/publication.ts"
+        "packages/contracts/src/publication.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/utils/dictionary-order.ts"
       ],
       "test_ids": [
         "eternalia.author.grid-publication-status CAT symbolic contract > case.status"
@@ -57,7 +59,10 @@
         "Lifecycle/Works/InProgress/eternalia.author.grid-publication-status/CAT/Generated/status-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.grid-publication-status/CAT/Binding/driver.json",
         "packages/contracts/src/novel.ts",
-        "packages/contracts/src/publication.ts"
+        "packages/contracts/src/publication.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/utils/author-publication-status.ts"
       ],
       "test_ids": [
         "eternalia.author.grid-publication-status CAT symbolic contract > case.status"

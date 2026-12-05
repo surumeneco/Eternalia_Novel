@@ -23,7 +23,7 @@ decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/
 
 ## 項目
 | ID | 方向 | Domain | 存在 |
-| --- | --- | --- |
+| --- | --- | --- | --- |
 | 入力.条件 | 受信 | enum{管理公開状態} | 必須 |
 | 出力.公開設定分離 | 送信 | 真偽 | 必須 |
 | 出力.公開版なし | 送信 | 真偽 | 必須 |
@@ -34,6 +34,8 @@ decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/
 | 出力.閲覧可能 | 送信 | 真偽 | 必須 |
 | 出力.公開所属 | 送信 | 真偽 | 必須 |
 | 出力.書込みなし | 送信 | 真偽 | 必須 |
+| 出力.期限再評価 | 送信 | 真偽 | 必須 |
+| 出力.時刻未取得 | 送信 | 真偽 | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
