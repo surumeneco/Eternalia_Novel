@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "id": "case.category",
+      "input": {
+        "入力.条件": "設定作成編集一連操作"
+      },
+      "state": {},
+      "trigger": "編集操作"
+    },
+    {
+      "id": "case.cancel",
+      "input": {
+        "入力.条件": "未保存離脱取消"
+      },
+      "state": {},
+      "trigger": "編集操作"
+    }
+  ],
+  "process": "eternalia.author.setting-section-editor",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

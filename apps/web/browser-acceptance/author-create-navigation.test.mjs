@@ -13,6 +13,23 @@ const types={
   dictionaries:{kind:'language',label:'このシリーズに新しい言語を作成'},
   timeline:{kind:'periodization',label:'このシリーズに新しい年代区分を作成'},
 };
+const kindLabels={series:'シリーズ',volume:'編',part:'部',chapter:'章',category:'カテゴリ',tip:'設定',tipSection:'設定項目',language:'言語',word:'単語',grammar:'文法',periodization:'年代区分',event:'出来事'};
+async function assertFixedKind(form,kind){
+  assert.equal(await form.locator('.create-kind').innerText(),'種類：'+kindLabels[kind]);
+  assert.equal(await form.locator(':scope > label').getByRole('combobox',{name:'種類',exact:true}).count(),0,
+    'canonical creation must not offer a disabled or editable kind selector');
+}
+async function assertParentContext(page,kind,parents,create){
+  if(kind==='event'){
+    assert.deepEqual(await page.locator('.timeline-year-editor .year-information').first().locator('dd').allTextContents(),parents.map(n=>n.draft.title));
+  }else if(kind==='tipSection'&&!create){
+    assert.equal(await page.locator('.tip-section-parent a').innerText(),'親設定の編集に戻る：'+parents[0].draft.title);
+  }else{
+    const selector=create?(['tip','tipSection'].includes(kind)?'.tip-create-parent':'.create-parent'):'.edit-parent';
+    assert.deepEqual(await page.locator(selector).allTextContents(),parents.map(n=>kindLabels[n.kind]+'：'+n.draft.title));
+  }
+  assert.equal(await page.locator('.studio-sidebar').count(),0);
+}
 
 test('CM-09: author-only home and area creation paths use validated canonical creation and edit routes',
   {timeout:240_000},async()=>{
@@ -42,9 +59,11 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     assert.equal(await seriesCreate.getAttribute('href'),'/admin/series/create');
     await seriesCreate.click();
     await page.getByRole('heading',{name:'項目を追加'}).waitFor();
-    assert.equal(await page.locator('form.create-form select').inputValue(),'series');
+    await assertFixedKind(page.locator('form.create-form'),'series');
+    await assertParentContext(page,'series',[],true);
     const newSeries=fixture.prefix+'-created-from-home';
     await page.locator('form.create-form input[maxlength="150"]').fill(newSeries);
+    await page.locator('form.create-form').getByLabel('概要',{exact:true}).fill('シリーズ概要');
     await page.getByRole('button',{name:'作成',exact:true}).click();
     await page.getByRole('heading',{name:'シリーズ：'+newSeries}).waitFor();
     const list=async()=>{
@@ -56,6 +75,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     assert.ok(created);
     assert.equal(created.kind,'series');
     assert.equal(created.parentId,null);
+    assert.equal(created.draft.body,'シリーズ概要');
     await page.waitForURL(url=>url.pathname==='/admin/series/'+created.id+'/edit');
     assert.equal(new URL(page.url()).pathname,'/admin/series/'+created.id+'/edit',
       'successful deep link creation should navigate to the created node');
@@ -71,16 +91,19 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       assert.equal(new URL(href,base).pathname,'/admin/series/'+fixture.seriesA+'/create/'+expected.kind+'/'+fixture.seriesA,area);
       await link.click();
       await page.getByRole('heading',{name:'項目を追加'}).waitFor();
-      assert.equal(await page.locator('form.create-form select').inputValue(),expected.kind,area);
+      await assertFixedKind(page.locator('form.create-form'),expected.kind);
+      await assertParentContext(page,expected.kind,[],true);
       if(area==='stories'){
         const newArc=fixture.prefix+'-created-from-collection';
         await page.locator('form.create-form input[maxlength="150"]').fill(newArc);
+        await page.locator('form.create-form').getByLabel('概要',{exact:true}).fill('編概要');
         await page.getByRole('button',{name:'作成',exact:true}).click();
         await page.getByRole('heading',{name:'編：'+newArc}).waitFor();
         const item=(await list()).find(n=>n.draft.title===newArc);
         assert.ok(item);
         assert.equal(item.parentId,fixture.seriesA);
         assert.equal(item.kind,'volume');
+        assert.equal(item.draft.body,'編概要');
         await page.waitForURL(url=>url.pathname==='/admin/series/'+fixture.seriesA+'/stories/volumes/'+item.id+'/edit');
       }
     }
@@ -100,8 +123,9 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     await wordLink.click();
     const createForm=page.locator('form.create-form');
     await createForm.waitFor();
-    assert.equal(await createForm.locator('select').first().inputValue(),'word');
-    assert.equal(await createForm.locator('select').first().isDisabled(),true);
+    await assertFixedKind(createForm,'word');
+    const languageParent=(await list()).find(n=>n.id===fixture.language);
+    await assertParentContext(page,'word',[languageParent],true);
     await createForm.locator('input[maxlength="150"]').fill(fixture.prefix+'-canonical-new-word');
     await createForm.getByRole('button',{name:'作成',exact:true}).click();
     await page.getByRole('heading',{name:'単語：'+fixture.prefix+'-canonical-new-word'}).waitFor();
@@ -109,6 +133,8 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     assert.ok(createdWord);
     assert.equal(createdWord.parentId,fixture.language);
     await page.waitForURL(url=>url.pathname==='/admin/series/'+fixture.seriesA+'/dictionaries/words/'+createdWord.id+'/edit');
+    await page.locator('.edit-parent').waitFor();
+    await assertParentContext(page,'word',[languageParent],false);
     assert.equal((await context.request.get(base+'/api/public/items/'+createdWord.id)).status(),404);
     // Every remaining canonical child kind must create under its admitted parent,
     // navigate to its own editor, and remain unpublished until explicit publication.
@@ -124,25 +150,154 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       ['event',fixture.period,'timeline/events'],
     ]){
       const title=fixture.prefix+'-canonical-new-'+kind;
+      let relationFixture;
+      if(kind==='tip'){
+        const headers={Origin:base};
+        const make=async(kind,parentId,name)=>{
+          const r=await context.request.post(base+'/api/admin/nodes',{headers,data:{kind,parentId,content:{title:name,body:'',details:{}}}});
+          assert.equal(r.status(),201,await r.text());return (await r.json()).id;
+        };
+        const categoryA=(await list()).find(n=>n.id===fixture.category).draft.title;
+        const categoryB=fixture.prefix+'-related-category';
+        const otherCategory=await make('category',fixture.seriesA,categoryB);
+        const foreignCategory=await make('category',fixture.seriesB,fixture.prefix+'-foreign-related-category');
+        const sharedTitle=fixture.prefix+'-same-related';
+        relationFixture={categoryA,categoryB,sharedTitle,a:await make('tip',fixture.category,sharedTitle),b:await make('tip',otherCategory,sharedTitle),foreign:await make('tip',foreignCategory,sharedTitle)};
+      }
       await page.goto(base+'/admin/series/'+fixture.seriesA+'/create/'+kind+'/'+parent);
       const form=page.locator('form.create-form');
       await form.waitFor();
       await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-      assert.equal(await form.locator('select').first().inputValue(),kind);
-      assert.equal(await form.locator('select').first().isDisabled(),true);
+      await assertFixedKind(form,kind);
+      const snapshot=await list();
+      const directParent=snapshot.find(n=>n.id===parent);
+      const expectedParents=kind==='chapter'?[snapshot.find(n=>n.id===directParent.parentId),directParent]:directParent.kind==='series'?[]:[directParent];
+      await assertParentContext(page,kind,expectedParents,true);
       await form.locator('input[maxlength="150"]').fill(title);
+      if(kind==='part') await form.getByLabel('あらすじ',{exact:true}).fill('部あらすじ');
+      if(kind==='grammar') await form.getByLabel('解説',{exact:true}).fill('文法解説');
+      if(kind==='language'){
+        await form.getByLabel('使用時期',{exact:true}).fill('古代〜中世');
+        await form.getByLabel('概要',{exact:true}).fill('言語の概要');
+      }
+      let expectedTagIds=[],expectedRelatedIds=[];
+      if(kind==='tip'){
+        const headers={Origin:base},tagApi=id=>base+'/api/admin/series/'+id+'/masters/tags';
+        const ownResponse=await context.request.post(tagApi(fixture.seriesA),{headers,data:{group:'Creation',name:fixture.prefix+'-create-own',order:10}});
+        const foreignResponse=await context.request.post(tagApi(fixture.seriesB),{headers,data:{group:'Creation',name:fixture.prefix+'-create-foreign',order:10}});
+        assert.equal(ownResponse.status(),201,await ownResponse.text());assert.equal(foreignResponse.status(),201,await foreignResponse.text());
+        const own=await ownResponse.json(),foreign=await foreignResponse.json();
+        const picker=form.locator('.tag-picker');const select=picker.locator('select');
+        await form.locator('textarea[maxlength="100000"]').fill('creation summary');
+        await picker.getByRole('button',{name:'再読込',exact:true}).click();
+        await select.locator('option[value="'+own.id+'"]').waitFor({state:'attached'});
+        assert.equal(await select.locator('option[value="'+foreign.id+'"]').count(),0);
+        await select.selectOption(own.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        const managerLink=picker.getByRole('link',{name:'タグ管理',exact:true});await managerLink.scrollIntoViewIfNeeded();
+        const scrollBefore=await page.evaluate(()=>window.scrollY);await managerLink.click();
+        const manager=page.locator('dialog.tag-management-dialog[open]');
+        await manager.getByRole('textbox',{name:'新規タググループ'}).fill('Creation');
+        await manager.getByRole('textbox',{name:'新規名称'}).fill(fixture.prefix+'-create-from-modal');
+        await manager.getByRole('button',{name:'追加',exact:true}).click();
+        await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
+        await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();await manager.waitFor({state:'hidden'});
+        const added=(await (await context.request.get(tagApi(fixture.seriesA))).json()).find(tag=>tag.name===fixture.prefix+'-create-from-modal');assert.ok(added);
+        await select.locator('option[value="'+added.id+'"]').waitFor({state:'attached'});
+        assert.equal(await form.locator('input[maxlength="150"]').inputValue(),title);
+        assert.equal(await form.locator('textarea[maxlength="100000"]').inputValue(),'creation summary');
+        assert.ok((await picker.locator('.tag-list').innerText()).includes(own.name));
+        assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2);
+        assert.ok(!(await list()).some(n=>n.draft.title===title),'tag management must not create a setting');
+        await select.selectOption(added.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        expectedTagIds=[own.id,added.id];
+        const {categoryA,categoryB,sharedTitle,a,b,foreign:foreignTip}=relationFixture;
+        const relationSelect=form.locator('.related-add select');
+        await relationSelect.locator('option[value="'+a+'"]').waitFor({state:'attached'});
+        assert.equal(await relationSelect.locator('option[value="'+foreignTip+'"]').count(),0);
+        assert.equal((await relationSelect.locator('option[value="'+a+'"]').textContent()).trim(),categoryA+' / '+sharedTitle);
+        assert.equal((await relationSelect.locator('option[value="'+b+'"]').textContent()).trim(),categoryB+' / '+sharedTitle);
+        for(const id of [a,b]){
+          await relationSelect.selectOption(id);await form.getByRole('button',{name:'関連に追加',exact:true}).click();
+          assert.equal(await relationSelect.locator('option[value="'+id+'"]').count(),0);
+        }
+        const selectedRelations=form.locator('.related-list li');
+        await selectedRelations.nth(1).getByRole('button',{name:sharedTitle+'を上へ',exact:true}).click();
+        assert.ok((await selectedRelations.nth(0).innerText()).includes(categoryB));
+        assert.ok((await selectedRelations.nth(1).innerText()).includes(categoryA));
+        assert.equal(await form.locator('input[maxlength="150"]').inputValue(),title);
+        assert.deepEqual(await picker.locator('.tag-list li span').allTextContents(),[own.name,added.name]);
+        expectedRelatedIds=[b,a];
+      }
       const response=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
       await form.getByRole('button',{name:'作成',exact:true}).click();
       const createdResponse=await response;
       assert.equal(createdResponse.status(),201,kind);
       const {id}=await createdResponse.json();
       await page.waitForURL(url=>url.pathname==='/admin/series/'+fixture.seriesA+'/'+group+'/'+id+'/edit');
-      await page.locator('main').getByRole('heading',{name:title,exact:false}).first().waitFor();
+      // The creating Studio instance can briefly render the saved node before
+      // the canonical editor mounts. Observe only the admitted edit page.
+      await page.locator('.admin-editor-page .studio-editor').getByRole('heading',{name:kindLabels[kind]+'：'+title,exact:true}).waitFor();
+      await assertParentContext(page,kind,expectedParents,false);
       const node=(await list()).find(n=>n.id===id);
       assert.equal(node?.kind,kind);
       assert.equal(node?.parentId,parent);
       assert.equal(node?.draft.title,title);
+      if(kind==='part') assert.equal(node.draft.body,'部あらすじ');
+      if(kind==='grammar') assert.equal(node.draft.body,'文法解説');
+      if(kind==='tip'){assert.equal(node?.draft.body,'creation summary');assert.deepEqual(JSON.parse(node.draft.details.tagIds),expectedTagIds);assert.deepEqual(JSON.parse(node.draft.details.relatedTipIds),expectedRelatedIds);assert.equal(node.published,null);for(const target of (await list()).filter(n=>expectedRelatedIds.includes(n.id)))assert.ok(!JSON.parse(target.draft.details.relatedTipIds??'[]').includes(id),'related settings must not acquire inverse links');}
       assert.equal((await context.request.get(base+'/api/public/items/'+id)).status(),404,kind);
+      if(kind==='language'){
+        assert.equal(node.draft.details.usagePeriod,'古代〜中世');
+        assert.equal(node.draft.body,'言語の概要');
+        const headers={Origin:base};
+        const grammar=await context.request.post(base+'/api/admin/nodes',{headers,data:{kind:'grammar',parentId:id,content:{title:title+'-grammar',body:'文法説明',details:{}}}});
+        assert.equal(grammar.status(),201,await grammar.text());
+        const grammarId=(await grammar.json()).id;
+        await page.reload();
+        const editor=page.locator('.admin-editor-page .studio-editor > form');
+        await editor.getByLabel('使用時期',{exact:true}).waitFor();
+        assert.equal(await editor.getByLabel('使用時期',{exact:true}).inputValue(),'古代〜中世');
+        assert.equal(await editor.getByLabel('概要',{exact:true}).inputValue(),'言語の概要');
+        const grammarList=editor.locator('.language-grammar-list');
+        const grammarLink=grammarList.locator('li a');
+        await grammarLink.waitFor();
+        assert.deepEqual(await grammarLink.allTextContents(),[title+'-grammar']);
+        assert.equal(await grammarLink.getAttribute('href'),'/admin/series/'+fixture.seriesA+'/dictionaries/grammar/'+grammarId+'/edit');
+        const publish=async()=>{
+          const current=(await list()).find(n=>n.id===id);
+          const r=await context.request.post(base+'/api/admin/nodes/'+id+'/publish',{headers,data:{expectedRevision:current.revision}});
+          assert.equal(r.status(),200,await r.text());
+        };
+        await publish();
+        const readPeriod=async()=>{
+          const r=await fetch(base+'/api/public/items/'+id);
+          assert.equal(r.status,200);
+          return (await r.json()).content.details.usagePeriod;
+        };
+        assert.equal(await readPeriod(),'古代〜中世');
+        await page.reload();
+        await editor.getByLabel('使用時期',{exact:true}).fill('近代');
+        const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/api/admin/nodes/'+id);
+        await editor.getByRole('button',{name:'下書きを保存',exact:true}).click();
+        assert.equal((await saved).status(),200);
+        await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+        assert.equal((await list()).find(n=>n.id===id).draft.details.usagePeriod,'近代');
+        assert.equal(await readPeriod(),'古代〜中世');
+        const reader=await browser.newContext();
+        const readerPage=await reader.newPage();
+        try{
+          const publicRoot='/series/'+fixture.seriesA+'/dictionaries';
+          await readerPage.goto(base+publicRoot);
+          await readerPage.locator('.domain-list').getByText('使用時期：古代〜中世',{exact:false}).waitFor();
+          await readerPage.goto(base+publicRoot+'/'+id+'/details');
+          await readerPage.locator('article dd').getByText('古代〜中世',{exact:true}).waitFor();
+          assert.equal(await readerPage.locator('article').getByText('近代',{exact:true}).count(),0);
+          await publish();
+          await readerPage.reload();
+          await readerPage.locator('article dd').getByText('近代',{exact:true}).waitFor();
+          assert.equal(await readPeriod(),'近代');
+        }finally{await reader.close();}
+      }
     }
     await page.goto(base+'/stories');
     await page.getByRole('link',{name:types.stories.label}).first().waitFor();

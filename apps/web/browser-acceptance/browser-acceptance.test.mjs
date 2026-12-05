@@ -387,7 +387,7 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
       ['chapter', chapter], ['tipSection', section], ['word', word], ['grammar', grammar], ['event', event],
     ]) {
       await page.goto(base + '/studio?item=' + id);
-      const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+      const editor = page.getByRole('textbox', { name: kind==='grammar'?'解説':'本文・説明', exact: true });
       await editor.waitFor();
       assert.equal(await editor.count(), 1, kind + ' must expose exactly one labeled body editor');
       const first = prefix + '-' + kind + '-first-publication';
@@ -556,7 +556,7 @@ test('author memo browser persists tags and handles failed post-write readback',
       'memo save must not claim verified success after failed readback');
 
     await page.unroute('**/api/admin/memos');
-    await page.getByRole('button', { name: '再読込' }).click();
+    await page.locator('.memo-sidebar').getByRole('button', { name: '再読込', exact: true }).click();
     await respondToAppDialog(page, true);
     assert.equal(await editor.inputValue(), '未保存のメモ変更',
       'reloading after a successful write must recover the persisted edit');
@@ -873,39 +873,71 @@ test('category preset editor copies only into newly created setting children', {
       return response.json();
     }
     const series = await create('series', null, 'series');
-    const category = await create('category', series, 'category', { presets: '[]' });
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + category);
-    // AC-47: category nesting is disallowed in the author UI as well as the API.
-    await page.getByRole('button', { name: '子項目を追加' }).click();
-    assert.deepEqual(
-      await page.locator('.create-form select option').evaluateAll(options =>
-        options.map(option => option.value)),
-      ['tip'], 'a category must only offer tip children, never nested categories');
-    await page.getByRole('button', { name: 'キャンセル', exact: true }).click();
-    const presets = page.locator('.presets-editor');
+    const admin = base + '/admin/series/' + series;
+    const edit = (kind,id) => admin + '/settings/' + kind + '/' + id + '/edit';
+    await page.goto(admin + '/create/category/' + series);
+    let form = page.locator('form.create-form');
+    await form.waitFor();
+    await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    await form.locator(':scope > label input[maxlength="150"]').fill(prefix+'-category');
+    let presets = form.locator('.presets-editor');
     await presets.getByRole('button', { name: '項目を追加' }).click();
     await presets.locator('input').first().fill('最初の項目');
     await presets.locator('textarea').first().fill('最初の本文');
-    await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
-
-    const firstTip = await create('tip', category, 'first-tip');
-    const firstSection = (await nodes()).find(node => node.kind === 'tipSection' && node.parentId === firstTip);
-    assert.equal(firstSection?.draft.title, '最初の項目');
-    assert.equal(firstSection?.draft.body, '最初の本文');
-
-    await presets.locator('input').first().fill('更新後の項目');
-    await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
-    const oldSection = (await nodes()).find(node => node.id === firstSection.id);
-    assert.equal(oldSection.draft.title, '最初の項目',
-      'existing setting sections must not inherit later preset changes');
-
-    const secondTip = await create('tip', category, 'second-tip');
-    const secondSection = (await nodes()).find(node => node.kind === 'tipSection' && node.parentId === secondTip);
-    assert.equal(secondSection?.draft.title, '更新後の項目');
-    assert.equal(secondSection?.draft.body, '最初の本文');
+    await presets.getByRole('button', { name: '項目を追加' }).click();
+    await presets.locator('input').nth(1).fill('次の項目');
+    await presets.locator('textarea').nth(1).fill('次の本文');
+    let responsePromise = page.waitForResponse(r => r.request().method()==='POST' && new URL(r.url()).pathname==='/api/admin/nodes');
+    await form.getByRole('button',{name:'作成',exact:true}).click();
+    let response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const category=(await response.json()).id;
+    await page.waitForURL(edit('categories',category));
+    assert.deepEqual(JSON.parse((await nodes()).find(n=>n.id===category).draft.details.presets),[
+      {title:'最初の項目',body:'最初の本文'},{title:'次の項目',body:'次の本文'}]);
+    // AC-47: preserve the legacy child-kind admission check until old routes are retired.
+    await page.goto(base + '/studio?item=' + category);
+    await page.getByRole('button', { name: '子項目を追加' }).click();
+    assert.deepEqual(await page.locator('.create-form > label:first-of-type > select > option').evaluateAll(options => options.map(option => option.value)),['tip']);
+    await page.getByRole('button',{name:'キャンセル',exact:true}).click();
+    // The saved category's ordered templates are visible before the new Tip exists.
+    await page.goto(admin + '/create/tip/' + category);
+    form=page.locator('form.create-form');await form.waitFor();
+    const preview=form.locator('.tip-preset-preview');await preview.waitFor();
+    assert.deepEqual(await preview.locator('li strong').allTextContents(),['最初の項目','次の項目']);
+    assert.deepEqual(await preview.locator('li p').allTextContents(),['最初の本文','次の本文']);
+    await form.locator(':scope > label input[maxlength="150"]').fill(prefix+'-first-tip');
+    responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
+    await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const firstTip=(await response.json()).id;await page.waitForURL(edit('tips',firstTip));
+    const firstSections=(await nodes()).filter(n=>n.kind==='tipSection'&&n.parentId===firstTip).sort((a,b)=>a.order-b.order);
+    assert.deepEqual(firstSections.map(n=>[n.draft.title,n.draft.body,n.isPublic,n.published]),[['最初の項目','最初の本文',false,null],['次の項目','次の本文',false,null]]);
+    const firstSection=firstSections[0];
+    let list=page.locator('.tip-section-list');await list.waitFor();
+    assert.deepEqual(await list.locator('li a').allTextContents(),['最初の項目','次の項目']);
+    await list.getByRole('link',{name:'最初の項目',exact:true}).click();await page.waitForURL(edit('sections',firstSection.id));
+    const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[maxlength="100000"]').fill('独立して編集した本文');
+    await sectionForm.getByRole('button',{name:'下書きを保存',exact:true}).click();
+    await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
+    list=page.locator('.tip-section-list');await list.getByRole('link',{name:'設定項目を追加',exact:true}).click();
+    await page.waitForURL(admin+'/create/tipSection/'+firstTip);form=page.locator('form.create-form');
+    await form.locator(':scope > label input[maxlength="150"]').fill('追加した設定項目');await form.locator('textarea[maxlength="100000"]').fill('追加した本文');
+    responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
+    await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const added=(await response.json()).id;await page.waitForURL(edit('sections',added));
+    const newSection=(await nodes()).find(n=>n.id===added);assert.equal(newSection.parentId,firstTip);assert.equal(newSection.draft.body,'追加した本文');assert.equal(newSection.published,null);
+    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
+    await page.locator('.tip-section-list').getByRole('link',{name:'追加した設定項目',exact:true}).waitFor();
+    assert.deepEqual(await page.locator('.tip-section-list li a').allTextContents(),['最初の項目','次の項目','追加した設定項目']);
+    // A later template edit must not change already-created, independently edited children.
+    await page.goto(edit('categories',category));presets=page.locator('.presets-editor');await presets.locator('input').first().fill('更新後の項目');
+    await page.getByRole('button',{name:'下書きを保存',exact:true}).click();
+    await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+    const oldSection=(await nodes()).find(n=>n.id===firstSection.id);assert.equal(oldSection.draft.title,'最初の項目');assert.equal(oldSection.draft.body,'独立して編集した本文');assert.equal(oldSection.published,null);
+    const secondTip=await create('tip',category,'second-tip');
+    const secondSections=(await nodes()).filter(n=>n.kind==='tipSection'&&n.parentId===secondTip).sort((a,b)=>a.order-b.order);
+    assert.deepEqual(secondSections.map(n=>[n.draft.title,n.draft.body]),[['更新後の項目','最初の本文'],['次の項目','次の本文']]);
     await author.close();
   } finally {
     await browser.close();
@@ -942,9 +974,20 @@ test('related setting links exclude hidden targets from public projection', { ti
     const source = await create('tip', category, 'source');
     const target = await create('tip', category, 'target');
     for (const id of [series, category, target]) await publish(id);
+    const foreignSeries = await create('series', null, 'foreign-series');
+    const foreignTagResponse = await author.request.post(base + '/api/admin/series/' + foreignSeries + '/masters/tags', {
+      headers:{ Origin:base },data:{group:prefix,name:'別シリーズ',order:0},
+    });
+    assert.equal(foreignTagResponse.status(),201,await foreignTagResponse.text());
+    const foreignTag = await foreignTagResponse.json();
+    const legacyTagResponse = await author.request.post(base + '/api/admin/masters/tags', {
+      headers:{ Origin:base },data:{group:prefix,name:'旧未所属',order:0},
+    });
+    assert.equal(legacyTagResponse.status(),201,await legacyTagResponse.text());
+    const legacyTag = await legacyTagResponse.json();
     const catalogTags = [];
     for (const name of ['人物','地名']) {
-      const response = await author.request.post(base + '/api/admin/masters/tags', {
+      const response = await author.request.post(base + '/api/admin/series/' + series + '/masters/tags', {
         headers:{ Origin:base },data:{group:prefix,name,order:catalogTags.length},
       });
       assert.equal(response.status(),201,await response.text());
@@ -953,10 +996,41 @@ test('related setting links exclude hidden targets from public projection', { ti
     const page = await author.newPage();
     await page.goto(base + '/studio?item=' + source);
     const links = page.locator('.tip-links-editor');
-    for (const tag of catalogTags) {
-      await links.locator('.tag-add select').selectOption(tag.id);
-      await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
-    }
+    const options = links.locator('.tag-add select option');
+    await options.filter({hasText:'人物'}).waitFor({state:'attached'});
+    const candidateIds = await options.evaluateAll(items => items.map(item => item.value).filter(Boolean));
+    assert.deepEqual(candidateIds, catalogTags.map(tag => tag.id));
+    assert.ok(!candidateIds.includes(foreignTag.id) && !candidateIds.includes(legacyTag.id));
+    assert.equal(await links.getByRole('link',{name:'タグ管理',exact:true}).getAttribute('href'), '/admin/series/' + series + '/masters/tags');
+    await links.locator('.tag-add select').selectOption(catalogTags[0].id);
+    await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
+    const form=page.locator('.studio-editor form');
+    await form.locator('input[maxlength="150"]').fill(prefix+'-edited-source');
+    await form.locator('textarea').fill('タグ管理からの復帰で保持する未保存の設定本文');
+    await links.locator('.related-add select').selectOption(target);
+    const manage=links.getByRole('link',{name:'タグ管理',exact:true});
+    await manage.scrollIntoViewIfNeeded();
+    const scrollBefore=await page.evaluate(()=>window.scrollY);
+    await manage.click();
+    const manager=page.locator('dialog.tag-management-dialog[open]');
+    await manager.getByRole('textbox',{name:'新規タググループ'}).fill(prefix);
+    await manager.getByRole('textbox',{name:'新規名称'}).fill('復帰検証用');
+    await manager.getByRole('button',{name:'追加',exact:true}).click();
+    await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
+    await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
+    await manager.waitFor({state:'hidden'});
+    await options.filter({hasText:'復帰検証用'}).waitFor({state:'attached'});
+    assert.equal(new URL(page.url()).searchParams.get('item'),source);
+    assert.equal(await form.locator('input[maxlength="150"]').inputValue(),prefix+'-edited-source');
+    assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
+    assert.equal(await links.locator('.related-add select').inputValue(),target);
+    assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));
+    assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,'parent scroll is retained');
+    const unchanged=(await (await author.request.get(base+'/api/admin/nodes')).json()).find(node=>node.id===source);
+    assert.equal(unchanged.draft.title,prefix+'-source');
+    assert.equal(unchanged.draft.body,'');
+    await links.locator('.tag-add select').selectOption(catalogTags[1].id);
+    await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
     await links.locator('.related-add select').selectOption(target);
     await links.getByRole('button', { name: '関連に追加' }).click();
     await page.getByRole('button', { name: '下書きを保存' }).click();
@@ -2091,7 +2165,7 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
     const id = (await createResponse.json()).id;
     const page = await author.newPage();
     await page.goto(base + '/studio?item=' + id);
-    const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+    const editor = page.getByRole('textbox', { name: '概要', exact: true });
     const unsaved = '通信断の間も保持すべき原稿。\n再試行後に永続化する。';
     await editor.fill(unsaved);
     const path = '**/api/admin/nodes/' + id;
@@ -2118,7 +2192,7 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
     assert.equal(nodes.find(node => node.id === id).draft.body, unsaved);
     assert.equal(nodes.find(node => node.id === id).published, null);
     await page.reload();
-    assert.equal(await page.getByRole('textbox', { name: '本文・説明', exact: true }).inputValue(), unsaved);
+    assert.equal(await page.getByRole('textbox', { name: '概要', exact: true }).inputValue(), unsaved);
     await page.close();
     await author.close();
   } finally {
@@ -2294,7 +2368,7 @@ test('AC-47: category editing works but nested categories are blocked in UI and 
     assert.equal(category.parentId, series);
 
     await page.getByRole('button', { name: '子項目を追加' }).click();
-    const options = await page.getByRole('combobox', { name: '種類' }).locator('option')
+    const options = await page.locator('.create-form > label:first-of-type > select > option')
       .evaluateAll(elements => elements.map(element => element.value));
     assert.deepEqual(options, ['tip'], 'nested categories must not be offered as child kinds');
     await page.getByRole('button', { name: 'キャンセル' }).click();
@@ -2738,7 +2812,7 @@ test('AC-06: related Tip reorder and removal affect readers only after explicit 
       await links.locator('.related-add select').selectOption(target);
       await links.getByRole('button', { name: '関連に追加' }).click();
     }
-    const titles = links.locator('.related-list li > span');
+    const titles = links.locator('.related-list li .related-label > span');
     assert.deepEqual(await titles.allInnerTexts(), [prefix + '-target-A', prefix + '-target-B']);
     await links.getByRole('button', { name: prefix + '-target-Bを上へ' }).click();
     assert.deepEqual(await titles.allInnerTexts(), [prefix + '-target-B', prefix + '-target-A']);

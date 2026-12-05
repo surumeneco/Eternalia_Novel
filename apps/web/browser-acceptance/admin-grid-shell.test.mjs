@@ -34,13 +34,66 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
     const nodes=await (await context.request.get(base+'/api/admin/nodes')).json();
     const byId=new Map(nodes.map(n=>[n.id,n]));
     const page=await context.newPage();
+    await page.goto(base+root+'/timeline');
+    await page.waitForURL(url=>url.pathname===root+'/timeline/periods');
+    await ready(page);
+    const timelineNav=page.locator('main nav[aria-label="年表"]');
+    const timelineTable=page.locator('main .admin-node-grid');
+    for(const group of ['periods','events','periods']){
+      const path=root+'/timeline/'+group;
+      if(new URL(page.url()).pathname!==path)await timelineNav.locator('a[href="'+path+'"]').click();
+      await page.waitForURL(url=>url.pathname===path);
+      await timelineTable.locator('a[href="'+path+'/'+(group==='periods'?fixture.period:fixture.event)+'/edit"]').waitFor();
+      assert.equal(await timelineNav.locator('a[aria-current="page"]').getAttribute('href'),path);
+    }
     for(const [group,id] of groups){
-      const grid=root+'/'+group, edit=grid+'/'+id+'/edit';
+      const grid=root+'/'+(group==='dictionaries/languages'?'dictionaries':group), edit=root+'/'+group+'/'+id+'/edit';
       await page.goto(base+grid); await ready(page);
       const row=page.locator('main .admin-node-grid tr').filter({has:page.locator('a[href="'+edit+'"]')});
       await row.waitFor();
       assert.equal(await row.locator('th[scope="row"]').innerText(),byId.get(id).draft.title,grid);
       assert.equal(await page.locator('main .admin-node-grid a[href*="'+fixture.languageB+'"]').count(),0,grid);
+      if(group==='settings/categories'){
+        const table=page.locator('main .admin-node-grid');
+        const headers=await table.locator('thead th').allTextContents();
+        const managedIndex=headers.indexOf('管理設定数');
+        const publicIndex=headers.indexOf('公開設定数（取得時点）');
+        assert.ok(managedIndex>0&&publicIndex>managedIndex);
+        const response=await context.request.get(base+'/api/admin/nodes');
+        assert.match(response.headers()['x-eternalia-server-time']??'',/^\d+$/);
+        const fresh=await response.json();
+        const published=await (await context.request.get(base+'/api/public/series/'+fixture.seriesA+'/tree')).json();
+        const count=(items,kind,parent)=>items.filter(n=>n.kind===kind&&n.parentId===parent).length;
+        await row.locator('th,td').nth(publicIndex).filter({hasText:/^\d+$/}).waitFor().catch(async error=>{
+          console.error('category count row',await row.innerText().catch(()=>'<missing>'));throw error;
+        });
+        assert.equal(Number(await row.locator('th,td').nth(managedIndex).innerText()),count(fresh,'tip',id));
+        assert.equal(Number(await row.locator('th,td').nth(publicIndex).innerText()),count(published,'tip',id));
+      }
+      if(group==='settings/tips'||group==='dictionaries/words'){
+        const table=page.locator('main .admin-node-grid');
+        const isWord=group==='dictionaries/words';
+        assert.equal(await table.getByRole('columnheader',{name:isWord?'品詞・意味':'タグ',exact:true}).count(),1);
+        if(isWord)assert.equal(await page.getByRole('combobox',{name:'品詞',exact:true}).count(),1);
+        const search=page.getByRole('searchbox',{name:isWord?'単語を検索':'設定を検索',exact:true});
+        await search.fill(byId.get(id).draft.title);
+        await row.waitFor();
+        assert.deepEqual(await table.locator('tbody th[scope="row"]').allTextContents(),[byId.get(id).draft.title]);
+      }
+      if(group==='dictionaries/languages'){
+        const table=page.locator('main .admin-node-grid');
+        assert.equal(await table.getByRole('columnheader',{name:'使用時期',exact:true}).count(),1);
+        assert.equal(await row.locator('td').first().innerText(),byId.get(id).draft.details.usagePeriod||'未設定');
+        assert.equal(await page.locator('main a[href="'+root+'/dictionaries/languages"]').count(),0);
+        for(const target of ['words','grammar'])assert.equal(await page.locator('main a[href="'+root+'/dictionaries/'+target+'"]').count(),1);
+        const createPath=root+'/create/language/'+fixture.seriesA;
+        await page.locator('main .grid-create a[href="'+createPath+'"]').click();
+        await page.locator('form.create-form').waitFor();
+        await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+        await page.locator('form.create-form').getByRole('button',{name:'キャンセル',exact:true}).click();
+        await page.waitForURL(url=>url.pathname===grid);
+        await row.waitFor();
+      }
       await row.locator('a[href="'+edit+'"]').click();
       await page.waitForURL(url=>url.pathname===edit);
       // The page route may mount before the asynchronous author data/selection settles.

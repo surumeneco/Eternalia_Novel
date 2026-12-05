@@ -65,7 +65,7 @@ const periodEvents=computed(()=>props.kind==='periodization'&&timelinePeriod.val
 const displayDetails=computed(()=>Object.fromEntries(Object.entries(item.value?.content.details??{}).filter(([key])=>
   !(item.value?.kind==='tip'&&['tags','relatedTips'].includes(key))&&
   !(item.value?.kind==='word'&&key==='meanings')&&
-  !(item.value?.kind==='language'&&['characters','wordClasses'].includes(key))&&
+  !(item.value?.kind==='language'&&['characters','wordClasses','usagePeriod'].includes(key))&&
   !(item.value?.kind==='periodization'&&key==='relativeYears')&&
   !(item.value?.kind==='event'&&key==='year'))));
 const sequence=computed(()=>props.kind==='chapter'?publishedChapterSequence(tree.value??[],props.seriesId):[]);
@@ -103,6 +103,9 @@ const languageHome=computed(()=>{
             </template>
           </dl>
         </div>
+        <dl v-if="kind==='language'&&item.content.details.usagePeriod" class="reader-details">
+          <dt>{{ t('languageUsagePeriod') }}</dt><dd>{{ item.content.details.usagePeriod }}</dd>
+        </dl>
         <RichContent :source="item.content.body" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
         <TipLinksReader v-if="kind==='tip'" :tags="item.content.details.tags" :related-tips="item.content.details.relatedTips" />
         <WordMeaningsReader v-if="kind==='word'" :serialized="item.content.details.meanings" />

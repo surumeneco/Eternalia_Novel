@@ -1,4 +1,4 @@
 <script setup lang="ts">
-import StudioEditor from '~/pages/studio.vue';
+import AuthorNodeEditor from '~/components/AuthorNodeEditor.vue';
 </script>
-<template><StudioEditor :canonical-create="{seriesId:null,parentId:null,kind:'series'}" /></template>
+<template><AuthorNodeEditor :canonical-create="{seriesId:null,parentId:null,kind:'series'}" /></template>

@@ -9,11 +9,11 @@ const groups: Record<Exclude<ReaderKind,'series'>,string> = {
 export function adminGridPath(seriesId: string|null, kind:ReaderKind):string {
   if(kind==='series')return '/admin/series';
   if(!seriesId)throw new Error('series required');
-  return '/admin/series/'+encodeURIComponent(seriesId)+'/'+groups[kind];
+  return '/admin/series/'+encodeURIComponent(seriesId)+'/'+(kind==='language'?'dictionaries':groups[kind]);
 }
 export function adminEditPath(seriesId:string,kind:ReaderKind,id:string):string {
   if(kind==='series')return '/admin/series/'+encodeURIComponent(id)+'/edit';
-  return adminGridPath(seriesId,kind)+'/'+encodeURIComponent(id)+'/edit';
+  return '/admin/series/'+encodeURIComponent(seriesId)+'/'+groups[kind]+'/'+encodeURIComponent(id)+'/edit';
 }
 export function adminCreatePath(seriesId:string|null,kind:ReaderKind,parentId:string|null):string {
   if(kind==='series')return '/admin/series/create';

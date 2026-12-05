@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type {AuthorNode} from '~/types/author';
 import type {ReaderKind} from '~/types/reader';
-import StudioEditor from '~/pages/studio.vue';
+import AuthorNodeEditor from '~/components/AuthorNodeEditor.vue';
 import { useDuplicateWordHandoff } from '~/composables/useDuplicateWordHandoff';
 const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind }>();
 const {t}=useUiLocale();
@@ -37,7 +37,7 @@ const valid=computed(()=>{
 </script>
 <template><div class="admin-editor-page">
   <div v-if="!auth?.authenticated" role="alert"><ReaderPanel>{{ t('studioLoginRequired') }}</ReaderPanel></div>
-  <StudioEditor v-else-if="valid || handoffApplies || handoffEntryKey === editorKey" :key="JSON.stringify([seriesId,nodeId,kind])" :canonical-target="{seriesId,nodeId,kind}" />
+  <AuthorNodeEditor v-else-if="valid || handoffApplies || handoffEntryKey === editorKey" :key="JSON.stringify([seriesId,nodeId,kind])" :canonical-target="{seriesId,nodeId,kind}" />
   <ReaderPanel v-else><h1>{{ t('readerErrorNotPublic') }}</h1></ReaderPanel>
 </div></template>
 <style scoped>

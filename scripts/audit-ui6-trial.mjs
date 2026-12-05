@@ -13,6 +13,7 @@ export const UI6_TRIAL_ASSIGNMENTS = Object.freeze({
   // Integrated pages and work areas (room), plus the modal focus boundary (partition).
   AdminChapterPreview: 'room',
   AdminEditBridge: 'room',
+  AuthorNodeEditor: 'room',
   AdminMasterIndex: 'room',
   AdminMasterCatalog: 'room',
   AuthorMemoEditor: 'room',
@@ -39,6 +40,7 @@ export const UI6_TRIAL_ASSIGNMENTS = Object.freeze({
   RichContent: 'furniture',
   TimelineYearEditor: 'furniture',
   TipLinksEditor: 'furniture',
+  TagPicker: 'furniture',
   TipLinksReader: 'furniture',
   TopicPath: 'furniture',
   WordMeaningsEditor: 'furniture',

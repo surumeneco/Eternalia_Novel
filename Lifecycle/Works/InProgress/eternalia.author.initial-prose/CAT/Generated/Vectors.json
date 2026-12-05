@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.prose",
+      "input": {
+        "入力.条件": "初期文章"
+      },
+      "state": {},
+      "trigger": "検証"
+    }
+  ],
+  "process": "eternalia.author.initial-prose",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

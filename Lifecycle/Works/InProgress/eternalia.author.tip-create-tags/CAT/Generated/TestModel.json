@@ -1,0 +1,396 @@
+{
+  "coverage_checks": {
+    "作成操作": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.tip-create-tags.tce#cancel:1:1:出力.候補適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#cancel:1:2:出力.入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#cancel:1:3:出力.書込み適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#cancel:1:4:出力.離脱適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#create:1:1:出力.候補適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#create:1:2:出力.入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#create:1:3:出力.書込み適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#create:1:4:出力.離脱適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#reject:1:1:出力.候補適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#reject:1:2:出力.入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#reject:1:3:出力.書込み適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-create-tags.tce#reject:1:4:出力.離脱適合": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "作成",
+          "作成拒否",
+          "取消"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.tip-create-tags.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.候補適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tip-create-tags.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tip-create-tags.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.書込み適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tip-create-tags.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.離脱適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tip-create-tags.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.tip-create-tags.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.tip-create-tags.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.tip-create-tags.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "operate",
+      "source_pi": "eternalia.author.tip-create-tags.pi",
+      "trigger": "作成操作"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.tip-create-tags",
+  "process_interfaces": [
+    "eternalia.author.tip-create-tags.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.候補適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.書込み適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.離脱適合"
+            }
+          ]
+        }
+      ],
+      "id": "create",
+      "source_artifact": "eternalia.author.tip-create-tags.tce",
+      "trigger": "作成操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "作成"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.候補適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.書込み適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.離脱適合"
+            }
+          ]
+        }
+      ],
+      "id": "reject",
+      "source_artifact": "eternalia.author.tip-create-tags.tce",
+      "trigger": "作成操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "作成拒否"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.候補適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.書込み適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.離脱適合"
+            }
+          ]
+        }
+      ],
+      "id": "cancel",
+      "source_artifact": "eternalia.author.tip-create-tags.tce",
+      "trigger": "作成操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "取消"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.tip-create-tags",
+    "eternalia.author.tip-create-tags.pi",
+    "eternalia.author.tip-create-tags.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.tip-create-tags",
+      "kind": "process",
+      "sha256": "852c470dd5153db874e4a9e841afd8877eb6ca9a30bad21031ff3cd3a3cdd66c"
+    },
+    {
+      "id": "eternalia.author.tip-create-tags.pi",
+      "kind": "pi",
+      "sha256": "3fcb7d6249af30847cb29d62a376472e9d9b1f84e319976d1be9235b024b96c9"
+    },
+    {
+      "id": "eternalia.author.tip-create-tags.tce",
+      "kind": "tce",
+      "sha256": "5afe188e2dc6aba0e8403faf93c2bca41102e03eeb86f5d43dc1dead86e2cc41"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.tip-create-tags.pi",
+      "artifacts": [
+        "eternalia.author.tip-create-tags.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.候補適合",
+        "出力.入力保持",
+        "出力.書込み適合",
+        "出力.離脱適合"
+      ],
+      "operations": [
+        "operate"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.tip-create-tags",
+      "interfaces": [
+        "eternalia.author.tip-create-tags.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "作成操作"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.tip-create-tags.tce",
+        "local_coverage": "closed",
+        "outcome_count": 3,
+        "rules": [
+          "create",
+          "reject",
+          "cancel"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "3fcb7d6249af30847cb29d62a376472e9d9b1f84e319976d1be9235b024b96c9",
+    "process": "852c470dd5153db874e4a9e841afd8877eb6ca9a30bad21031ff3cd3a3cdd66c",
+    "tce": "5afe188e2dc6aba0e8403faf93c2bca41102e03eeb86f5d43dc1dead86e2cc41"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "作成操作",
+      "origin": "eternalia.author.tip-create-tags.pi/operate"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/.cat-flow/evidence/green-home.json",
+      "id": "case.home",
+      "model_ref": "home",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.home"
+    }
+  ],
+  "model_sha256": "3a1d2f52df9bb5c7f26937f894cdf0645979e2c3ae71312d689f006841c4eae6",
+  "process": "eternalia.author.dictionary-home-grid",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "aa18616c974a24ef3e4240c3af2ed0f4cc2049a463b3b65f5f638928b814af86"
+}

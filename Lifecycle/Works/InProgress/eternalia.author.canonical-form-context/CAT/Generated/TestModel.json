@@ -1,0 +1,252 @@
+{
+  "coverage_checks": {
+    "編集操作": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.canonical-form-context.tce#context:1:1:出力.種別表示適合": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-form-context.tce#context:1:2:出力.所属表示適合": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-form-context.tce#context:1:3:出力.書込みなし": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "全正規フォーム"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.canonical-form-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.種別表示適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-form-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.所属表示適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-form-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.書込みなし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-form-context.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.canonical-form-context.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.canonical-form-context.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.canonical-form-context.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "operate",
+      "source_pi": "eternalia.author.canonical-form-context.pi",
+      "trigger": "編集操作"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.canonical-form-context",
+  "process_interfaces": [
+    "eternalia.author.canonical-form-context.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.種別表示適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.所属表示適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.書込みなし"
+            }
+          ]
+        }
+      ],
+      "id": "context",
+      "source_artifact": "eternalia.author.canonical-form-context.tce",
+      "trigger": "編集操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "全正規フォーム"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.canonical-form-context",
+    "eternalia.author.canonical-form-context.pi",
+    "eternalia.author.canonical-form-context.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.canonical-form-context",
+      "kind": "process",
+      "sha256": "ecab5b2a696bed240bae0cece93e1fa8674654ad1cc1044a55d3ad78b9b96c57"
+    },
+    {
+      "id": "eternalia.author.canonical-form-context.pi",
+      "kind": "pi",
+      "sha256": "61367e8ec6626e3f8d6c3887d3751996dde130949509aa95b1ad6f01d1db048f"
+    },
+    {
+      "id": "eternalia.author.canonical-form-context.tce",
+      "kind": "tce",
+      "sha256": "8e14f99ae8407b8ba14799ce5e737a8e1f2304d1b1d72696b04cd91524946d91"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.canonical-form-context.pi",
+      "artifacts": [
+        "eternalia.author.canonical-form-context.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.種別表示適合",
+        "出力.所属表示適合",
+        "出力.書込みなし"
+      ],
+      "operations": [
+        "operate"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.canonical-form-context",
+      "interfaces": [
+        "eternalia.author.canonical-form-context.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "編集操作"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.canonical-form-context.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "context"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "61367e8ec6626e3f8d6c3887d3751996dde130949509aa95b1ad6f01d1db048f",
+    "process": "ecab5b2a696bed240bae0cece93e1fa8674654ad1cc1044a55d3ad78b9b96c57",
+    "tce": "8e14f99ae8407b8ba14799ce5e737a8e1f2304d1b1d72696b04cd91524946d91"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "編集操作",
+      "origin": "eternalia.author.canonical-form-context.pi/operate"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

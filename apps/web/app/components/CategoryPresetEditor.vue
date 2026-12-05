@@ -50,9 +50,9 @@ function edit(index: number, field: keyof Preset, event: Event) {
     <p class="note">{{ t('presetNote') }}</p>
     <div v-if="rows === null">
       <p role="alert" class="error-text">{{ t('presetParseError') }}</p>
-      <textarea :value="modelValue" rows="5" @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)" />
     </div>
     <template v-else>
+      <button type="button" class="inline-action" :disabled="rows.length >= 30" @click="add">{{ t('studioAddItem') }}</button>
       <ol class="preset-list">
         <li v-for="(preset, index) in rows" :key="index" class="preset-item">
           <label>{{ t('presetName') }}
@@ -68,7 +68,6 @@ function edit(index: number, field: keyof Preset, event: Event) {
           </div>
         </li>
       </ol>
-      <button type="button" class="inline-action" :disabled="rows.length >= 30" @click="add">{{ t('studioAddItem') }}</button>
     </template>
   </fieldset>
 </template>

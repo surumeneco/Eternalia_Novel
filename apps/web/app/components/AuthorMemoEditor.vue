@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TagPicker from '~/components/TagPicker.vue';
 import { localizeApiError } from '~/utils/api-error-localization';
 const props = defineProps<{seriesId?: string}>();
 const { t, language } = useUiLocale();
@@ -28,20 +29,24 @@ const newMemo = ref(false);
 const search = ref('');
 const title = ref('');
 const body = ref('');
-interface TagEntry { id: string; group: string; name: string; order: number; }
+interface TagEntry { seriesId?: string; id: string; group: string; name: string; order: number; }
 const tagCatalog = ref<TagEntry[]>([]);
 const tagIds = ref<string[]>([]);
-const selectedTagId = ref('');
+const tagPickerGeneration = ref(0);
+const tagLoadError = ref(false);
 const catalogNames = computed(() => new Map(tagCatalog.value.map(tag => [tag.id,tag.name])));
-const availableTags = computed(() => tagCatalog.value.filter(tag => !tagIds.value.includes(tag.id)));
 const localized = (ja: string, en: string) => language.value === 'en' ? en : ja;
-function addTag() {
-  if (selectedTagId.value && availableTags.value.some(tag => tag.id === selectedTagId.value)) {
-    tagIds.value = [...tagIds.value, selectedTagId.value];
-    selectedTagId.value = '';
-  }
+async function refreshTagCatalog() {
+  const api = tagApi.value;
+  const id = props.seriesId;
+  try {
+    const catalog = await $fetch<TagEntry[]>(api);
+    if (api !== tagApi.value) return;
+    if (id && catalog.some(tag => tag.seriesId !== id)) { tagLoadError.value = true; return; }
+    tagCatalog.value = catalog;
+    tagLoadError.value = false;
+  } catch { if (api === tagApi.value) tagLoadError.value = true; }
 }
-function removeTag(id: string) { tagIds.value = tagIds.value.filter(value => value !== id); }
 const errorText = ref('');
 const statusText = ref('');
 const selected = computed(() => memos.value.find(memo => memo.id === selectedId.value) ?? null);
@@ -63,7 +68,7 @@ function applySelected() {
   title.value = newMemo.value ? '' : selected.value?.title ?? '';
   body.value = newMemo.value ? '' : selected.value?.body ?? '';
   tagIds.value = newMemo.value ? [] : [...(selected.value?.tags ?? [])];
-  selectedTagId.value = '';
+  tagPickerGeneration.value++;
 }
 async function selectMemo(id: string) {
   if (busy.value) return;
@@ -92,7 +97,12 @@ async function load(): Promise<boolean> {
       $fetch<TagEntry[]>(tagApi.value),
     ]);
     memos.value = records;
-    tagCatalog.value = catalog;
+    if (props.seriesId && catalog.some(tag => tag.seriesId !== props.seriesId)) {
+      tagLoadError.value = true;
+    } else {
+      tagCatalog.value = catalog;
+      tagLoadError.value = false;
+    }
     if (selectedId.value && !memos.value.some(memo => memo.id === selectedId.value)) {
       selectedId.value = null;
     }
@@ -200,31 +210,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
               <h2>{{ newMemo ? t('memoNew') : t('memoEdit') }}</h2>
               <label>{{ t('studioTitleLabel') }} <input v-model="title" maxlength="150" required /></label>
               <label>{{ t('memoBody') }} <textarea v-model="body" rows="14" maxlength="100000" /></label>
-              <div class="memo-tag-selector">
-                <label>{{ t('memoTags') }}
-                  <select v-model="selectedTagId" :aria-label="t('memoTags')">
-                    <option value="">{{ t('tipSelect') }}</option>
-                    <option v-for="tag in availableTags" :key="tag.id" :value="tag.id">
-                      {{ tag.group }} / {{ tag.name }}
-                    </option>
-                  </select>
-                </label>
-                <button type="button" class="inline-action" :disabled="!selectedTagId" @click="addTag">
-                  {{ localized('タグを追加', 'Add tag') }}
-                </button>
-                <ul class="memo-tag-list">
-                  <li v-for="id in tagIds" :key="id">
-                    <span>{{ catalogNames.get(id) ?? id }}</span>
-                    <button type="button" class="inline-action"
-                      :aria-label="(catalogNames.get(id) ?? id) + t('tipRemoveSuffix')"
-                      @click="removeTag(id)">{{ t('tipRemove') }}</button>
-                  </li>
-                </ul>
-                <p class="note">
-                  {{ localized('タグは共通マスタから選択します。', 'Tags are selected from the shared catalog.') }}
-                  <NuxtLink :to="(scopedRoot || '/admin') + '/masters/tags'">{{ t('tagMaster') }}</NuxtLink>
-                </p>
-              </div>
+              <TagPicker v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
+                :reset-key="tagPickerGeneration" :load-error="tagLoadError" :legacy-management="!seriesId" @refresh="refreshTagCatalog" />
               <p v-if="!seriesId && selected && !newMemo" class="note">{{ t('memoRevision') }} {{ selected.revision }}</p>
               <button type="submit" class="inline-action action-primary" :disabled="busy">{{ t('memoSave') }}</button>
               <button v-if="seriesId && selected && !newMemo" type="button" class="inline-action action-danger" :disabled="busy || loading" @click="removeMemo"><i class="bi bi-trash" aria-hidden="true" />{{ localized('メモを削除','Delete note') }}</button>
@@ -249,7 +236,5 @@ label { display:block;margin:1rem 0; }
 input,textarea,select { display:block;width:100%;min-width:0;margin-top:.4rem;padding:.6rem;background:var(--color-background-input);color:var(--color-text-base);border:1px solid var(--color-border-base);border-radius:var(--radius-input); }
 textarea { min-height:10rem;resize:vertical; }
 .memo-tag-selector{margin-block:1rem;}
-.memo-tag-list{list-style:none;padding:0;display:flex;gap:.5rem;flex-wrap:wrap;}
-.memo-tag-list li{display:flex;align-items:center;gap:.35rem;}
 @media (max-width:800px) { .memo-grid { grid-template-columns:minmax(0,1fr); } }
 </style>

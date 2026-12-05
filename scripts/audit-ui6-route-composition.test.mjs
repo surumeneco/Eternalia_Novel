@@ -81,14 +81,16 @@ test('UI6-ROUTE-02: relative Vue imports resolve by actual path, never same base
 
 test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normative source observation', async () => {
   const report = await inspectAppRouteComposition('apps/web/app');
-  assert.equal(report.pageCount, 76);
+  assert.equal(report.pageCount, 75);
   assert.equal(report.layoutCount, 1);
-  assert.equal(report.sourceCount, 78);
-  assert.equal(report.componentCount, 32);
+  assert.equal(report.sourceCount, 77);
+  assert.equal(report.componentCount, 34);
   for(const path of ['pages/admin/series/create.vue','pages/admin/series/[id]/create/[kind]/[parentId].vue']) {
     const owner=report.owners.find(item=>item.source===path);
     assert.ok(owner, path);
-    assert.ok(owner.staticVueImports.some(item=>item.specifier==='~/pages/studio.vue'),path);
+    assert.ok(owner.staticVueImports.some(item=>item.specifier==='~/components/AuthorNodeEditor.vue'),path);
+    assert.ok(owner.localComponents.includes('AuthorNodeEditor'),path);
+    assert.ok(!owner.staticVueImports.some(item=>item.specifier==='~/pages/studio.vue'),path);
   }
   assert.ok(report.owners.find(item => item.source === 'pages/index.vue')?.localComponents.includes('ReaderPanel'));
   for (const source of ['pages/admin/index.vue','pages/admin/series/[id]/index.vue','pages/series/[id]/index.vue']) {
@@ -98,10 +100,15 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
   }
   assert.ok(report.owners.find(item => item.source === 'pages/series/[id]/stories/[volumeId]/parts/[partId]/chapters/[chapterId].vue')?.localComponents.includes('ReaderDomainDetail'));
   assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/stories/chapters/index.vue')?.localComponents.includes('AdminNodeGrid'));
+  assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/dictionaries/index.vue')?.localComponents.includes('AdminNodeGrid'));
+  assert.ok(!report.owners.some(item => item.source === 'pages/admin/series/[id]/dictionaries/languages/index.vue'));
   assert.ok(report.owners.find(item => item.source === 'pages/studio/memos.vue')?.localComponents.includes('AuthorMemoEditor'));
   assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/memos/index.vue')?.localComponents.includes('AuthorMemoEditor'));
   assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/masters/tags.vue')?.localComponents.includes('AdminMasterCatalog'));
-  assert.ok(report.owners.find(item => item.source === 'pages/studio.vue')?.localComponents.includes('TimelineYearEditor'));
+  const studio = report.owners.find(item => item.source === 'pages/studio.vue');
+  assert.ok(studio?.localComponents.includes('AuthorNodeEditor'));
+  assert.deepEqual(studio?.frameworkOutlets, ['NuxtPage']);
+  assert.ok(!studio?.localComponents.includes('TimelineYearEditor'));
   assert.deepEqual(report.owners.find(item => item.source === 'app.vue')?.frameworkOutlets,
     ['NuxtLayout', 'NuxtPage']);
   assert.deepEqual(report.owners.find(item => item.source === 'layouts/default.vue')?.slotOutlets, ['default']);
