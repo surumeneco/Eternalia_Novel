@@ -1,0 +1,292 @@
+{
+  "coverage_checks": {
+    "検証": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.grid-scroll.tce#scroll:1:1:出力.表内横移動": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-scroll.tce#scroll:1:2:出力.領域フォーカス": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-scroll.tce#scroll:1:3:出力.領域名": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-scroll.tce#scroll:1:4:出力.編集到達": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-scroll.tce#scroll:1:5:出力.ページ横はみ出しなし": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "狭幅表操作"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.grid-scroll.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.表内横移動",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-scroll.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.領域フォーカス",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-scroll.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.領域名",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-scroll.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.編集到達",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-scroll.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.ページ横はみ出しなし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-scroll.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.grid-scroll.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.grid-scroll.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.grid-scroll.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "operate",
+      "source_pi": "eternalia.author.grid-scroll.pi",
+      "trigger": "検証"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.grid-scroll",
+  "process_interfaces": [
+    "eternalia.author.grid-scroll.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表内横移動"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.領域フォーカス"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.領域名"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.編集到達"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.ページ横はみ出しなし"
+            }
+          ]
+        }
+      ],
+      "id": "scroll",
+      "source_artifact": "eternalia.author.grid-scroll.tce",
+      "trigger": "検証",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "狭幅表操作"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.grid-scroll",
+    "eternalia.author.grid-scroll.pi",
+    "eternalia.author.grid-scroll.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.grid-scroll",
+      "kind": "process",
+      "sha256": "3f4411aad436ddeddfd2183d435c3e329ab78dae6e91eba2a7005d35336ce59c"
+    },
+    {
+      "id": "eternalia.author.grid-scroll.pi",
+      "kind": "pi",
+      "sha256": "ce4ef4640db9fcb38a77fe046ac9657eb0a349d6631065c7a81ceab6f914a781"
+    },
+    {
+      "id": "eternalia.author.grid-scroll.tce",
+      "kind": "tce",
+      "sha256": "1adb941d9137dfb6845c42f1e07ccbdf2d238b3138408e77a437b75848fb0776"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.grid-scroll.pi",
+      "artifacts": [
+        "eternalia.author.grid-scroll.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.表内横移動",
+        "出力.領域フォーカス",
+        "出力.領域名",
+        "出力.編集到達",
+        "出力.ページ横はみ出しなし"
+      ],
+      "operations": [
+        "operate"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.grid-scroll",
+      "interfaces": [
+        "eternalia.author.grid-scroll.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "検証"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.grid-scroll.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "scroll"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "ce4ef4640db9fcb38a77fe046ac9657eb0a349d6631065c7a81ceab6f914a781",
+    "process": "3f4411aad436ddeddfd2183d435c3e329ab78dae6e91eba2a7005d35336ce59c",
+    "tce": "1adb941d9137dfb6845c42f1e07ccbdf2d238b3138408e77a437b75848fb0776"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "検証",
+      "origin": "eternalia.author.grid-scroll.pi/operate"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}
