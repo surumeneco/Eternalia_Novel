@@ -1,0 +1,312 @@
+{
+  "coverage_checks": {
+    "検証": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.language-profile.tce#profile:1:1:出力.作成入力保存": {
+      "result": "proved"
+    },
+    "eternalia.author.language-profile.tce#profile:1:2:出力.編集入力保存": {
+      "result": "proved"
+    },
+    "eternalia.author.language-profile.tce#profile:1:3:出力.取消保護": {
+      "result": "proved"
+    },
+    "eternalia.author.language-profile.tce#profile:1:4:出力.公開投影": {
+      "result": "proved"
+    },
+    "eternalia.author.language-profile.tce#profile:1:5:出力.読者表示": {
+      "result": "proved"
+    },
+    "eternalia.author.language-profile.tce#profile:1:6:出力.文法一覧": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "言語プロフィール"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.language-profile.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.作成入力保存",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.language-profile.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.編集入力保存",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.language-profile.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.取消保護",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.language-profile.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開投影",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.language-profile.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.読者表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.language-profile.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.文法一覧",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.language-profile.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.language-profile.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.language-profile.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.language-profile.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "operate",
+      "source_pi": "eternalia.author.language-profile.pi",
+      "trigger": "検証"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.language-profile",
+  "process_interfaces": [
+    "eternalia.author.language-profile.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.作成入力保存"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.編集入力保存"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消保護"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開投影"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.読者表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.文法一覧"
+            }
+          ]
+        }
+      ],
+      "id": "profile",
+      "source_artifact": "eternalia.author.language-profile.tce",
+      "trigger": "検証",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "言語プロフィール"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.language-profile",
+    "eternalia.author.language-profile.pi",
+    "eternalia.author.language-profile.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.language-profile",
+      "kind": "process",
+      "sha256": "7df4a3ced1d5ac8c454249e0cac87b5b7c70116b850f3f1725999f75662d2ab2"
+    },
+    {
+      "id": "eternalia.author.language-profile.pi",
+      "kind": "pi",
+      "sha256": "03a8e3c2069fb9e8debb05ffb906fb67f9f4db8a7ed6d68e72d608b071f5a316"
+    },
+    {
+      "id": "eternalia.author.language-profile.tce",
+      "kind": "tce",
+      "sha256": "608cb789459f6e5137a86619db34c8d4fc007b492b5d5607cdd4d5b059535dc7"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.language-profile.pi",
+      "artifacts": [
+        "eternalia.author.language-profile.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.作成入力保存",
+        "出力.編集入力保存",
+        "出力.取消保護",
+        "出力.公開投影",
+        "出力.読者表示",
+        "出力.文法一覧"
+      ],
+      "operations": [
+        "operate"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.language-profile",
+      "interfaces": [
+        "eternalia.author.language-profile.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "検証"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.language-profile.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "profile"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "03a8e3c2069fb9e8debb05ffb906fb67f9f4db8a7ed6d68e72d608b071f5a316",
+    "process": "7df4a3ced1d5ac8c454249e0cac87b5b7c70116b850f3f1725999f75662d2ab2",
+    "tce": "608cb789459f6e5137a86619db34c8d4fc007b492b5d5607cdd4d5b059535dc7"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "検証",
+      "origin": "eternalia.author.language-profile.pi/operate"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}
