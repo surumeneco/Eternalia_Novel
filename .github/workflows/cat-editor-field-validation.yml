@@ -28,7 +28,7 @@ jobs:
       - run: |
           test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = 71f8d239489dd891af0f026c83dc021de0a506ed
           npm ci
-          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12
           npx playwright install --with-deps chromium
       - name: Execute canonical work
         shell: bash
