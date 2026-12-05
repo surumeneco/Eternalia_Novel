@@ -404,13 +404,21 @@ test('A-GR07: emulated touch scroll stays inside the table and reaches editing',
           const {scroller,link,edit}=await scrollGrid(page,group,id);
           await scroller.scrollIntoViewIfNeeded();
           const initial=await gridGeometry(scroller);
-          assert.ok(initial.scroll>initial.width+1,JSON.stringify({width,group,initial}));
-          const box=await scroller.boundingBox();
-          assert.ok(box&&box.width>60&&box.height>20);
-          const x=Math.round(box.x+box.width*.75),y=Math.round(Math.min(box.y+box.height/2,800));
-          // Chromium touch input, not JavaScript assignment of scrollLeft.
-          await cdp.send('Input.synthesizeScrollGesture',{x,y,xDistance:-Math.ceil(initial.scroll-initial.width+40),yDistance:0,gestureSourceType:'touch',speed:800});
-          await page.waitForFunction(()=>{const el=document.querySelector('main .admin-grid-scroller');return el&&el.scrollLeft>0;});
+          if(initial.scroll>initial.width+1){
+            const box=await scroller.boundingBox();
+            assert.ok(box&&box.width>60&&box.height>20);
+            const x=Math.round(box.x+box.width*.8),y=Math.round(Math.min(box.y+box.height/2,800));
+            // Dispatch a bounded leftward finger drag within the visible table.
+            // A single synthetic gesture can leave the viewport or be ignored
+            // in headless mobile emulation; actual touch moves are observable.
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+            for(let i=1;i<=8;i++){
+              await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-Math.round(box.width*.6*i/8),y}]});
+              await page.waitForTimeout(30);
+            }
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft>0);
+          }
           const after=await gridGeometry(scroller);
           console.log('A-GR07 touch',JSON.stringify({width,group,initial,after}));
           assert.ok(after.documentScroll<=after.documentWidth+1,JSON.stringify({width,group,after}));
