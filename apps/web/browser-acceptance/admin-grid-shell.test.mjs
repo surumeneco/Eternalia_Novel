@@ -41,6 +41,29 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
       await row.waitFor();
       assert.equal(await row.locator('th[scope="row"]').innerText(),byId.get(id).draft.title,grid);
       assert.equal(await page.locator('main .admin-node-grid a[href*="'+fixture.languageB+'"]').count(),0,grid);
+      if(group==='settings/categories'){
+        const table=page.locator('main .admin-node-grid');
+        const headers=await table.locator('thead th').allTextContents();
+        const managedIndex=headers.indexOf('管理設定数');
+        const publicIndex=headers.indexOf('公開設定数（取得時点）');
+        assert.ok(managedIndex>0&&publicIndex>managedIndex);
+        const fresh=await (await context.request.get(base+'/api/admin/nodes')).json();
+        const published=await (await context.request.get(base+'/api/public/series/'+fixture.seriesA+'/tree')).json();
+        const count=(items,kind,parent)=>items.filter(n=>n.kind===kind&&n.parentId===parent).length;
+        await row.locator('th,td').nth(publicIndex).filter({hasText:/^\d+$/}).waitFor();
+        assert.equal(Number(await row.locator('th,td').nth(managedIndex).innerText()),count(fresh,'tip',id));
+        assert.equal(Number(await row.locator('th,td').nth(publicIndex).innerText()),count(published,'tip',id));
+      }
+      if(group==='settings/tips'||group==='dictionaries/words'){
+        const table=page.locator('main .admin-node-grid');
+        const isWord=group==='dictionaries/words';
+        assert.equal(await table.getByRole('columnheader',{name:isWord?'品詞・意味':'タグ',exact:true}).count(),1);
+        if(isWord)assert.equal(await page.getByRole('combobox',{name:'品詞',exact:true}).count(),1);
+        const search=page.getByRole('searchbox',{name:isWord?'単語を検索':'設定を検索',exact:true});
+        await search.fill(byId.get(id).draft.title);
+        await row.waitFor();
+        assert.deepEqual(await table.locator('tbody th[scope="row"]').allTextContents(),[byId.get(id).draft.title]);
+      }
       if(group==='dictionaries/languages'){
         const table=page.locator('main .admin-node-grid');
         assert.equal(await table.getByRole('columnheader',{name:'使用時期',exact:true}).count(),1);

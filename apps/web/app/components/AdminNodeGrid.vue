@@ -3,16 +3,41 @@ import type { AuthorNode } from '~/types/author';
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath } from '~/utils/admin-node-route';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
-import { commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';
+import { commonTimelineYear, parseRelativeYear, publicTree, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses } from '@eternalia/contracts';
+import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; editRoot?:string }>();
 const {t,language}=useUiLocale();
 const upperFilter=ref('');
 const parentFilter=ref('');
-watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';});
+const query=ref('');
+const speech=ref('');
+const serverTime=ref<number|null>(null);
+watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';});
 const {data:auth,pending:authPending,refresh:refreshAuth}=await useFetch<{authenticated:boolean}>('/api/auth/me');
 const {data:nodes,pending,error,refresh}=await useFetch<AuthorNode[]>('/api/admin/nodes',{
   immediate:!!auth.value?.authenticated,watch:[auth],default:()=>[],
+  onResponse({response}){
+    // The SSR payload does not include the response header; sample the client refresh.
+    if(typeof window==='undefined')return;
+    const value=response.headers.get('X-Eternalia-Server-Time');
+    const sampled=value===null?NaN:Number(value);
+    serverTime.value=Number.isSafeInteger(sampled)&&sampled>0?sampled:null;
+  },
 });
+interface GridTag { id:string; seriesId?:string; group:string; name:string; }
+const tagCatalog=ref<GridTag[]>([]);
+const tagStatus=ref<'idle'|'loading'|'loaded'|'error'>('idle');
+// The catalog is author-only and scoped to the same series as this grid.
+onMounted(()=>watch([()=>props.kind,()=>props.seriesId,()=>auth.value?.authenticated],async ([kind,id,authenticated],_,onCleanup)=>{
+  tagCatalog.value=[];tagStatus.value='idle';
+  if(kind!=='tip'||!id||!authenticated)return;
+  let active=true;onCleanup(()=>{active=false;});
+  tagStatus.value='loading';
+  try{
+    const catalog=await $fetch<GridTag[]>('/api/admin/series/'+encodeURIComponent(id)+'/masters/tags');
+    if(active){tagCatalog.value=catalog.filter(tag=>tag.seriesId===id);tagStatus.value='loaded';}
+  }catch{if(active)tagStatus.value='error';}
+},{immediate:true}));
 onMounted(async()=>{await refreshAuth();if(auth.value?.authenticated)await refresh();});
 const byId=computed(()=>new Map((nodes.value??[]).map(n=>[n.id,n])));
 function ancestry(node:AuthorNode):AuthorNode[]{
@@ -36,10 +61,88 @@ watch(eligibleParents,parents=>{
 },{immediate:true});
 watch(upperParents,parents=>{if(!parents.some(n=>n.id===upperFilter.value))upperFilter.value='';});
 const hasParentFilter=computed(()=>!!directKind.value&&directKind.value!=='series');
+const managedTipCounts=computed(()=>{
+  const counts=new Map<string,number>();
+  if(props.kind==='category')for(const node of nodes.value??[]){
+    if(node.kind==='tip'&&node.parentId&&inSeries(node))counts.set(node.parentId,(counts.get(node.parentId)??0)+1);
+  }
+  return counts;
+});
+const publicTipCounts=computed(()=>{
+  if(props.kind!=='category'||!props.seriesId||serverTime.value===null)return null;
+  const counts=new Map<string,number>();
+  // Reuse the reader projection (published parent, snapshot and visibility).
+  // No need to project unrelated story, dictionary or timeline content.
+  const library={nodes:(nodes.value??[]).filter(n=>n.kind==='series'||n.kind==='category'||n.kind==='tip')};
+  for(const node of publicTree(library,props.seriesId,serverTime.value)){
+    if(node.kind==='tip'&&node.parentId)counts.set(node.parentId,(counts.get(node.parentId)??0)+1);
+  }
+  return counts;
+});
+const tagsById=computed(()=>new Map(tagCatalog.value.map(tag=>[tag.id.toLowerCase(),tag])));
+function tagIds(node:AuthorNode):string[]|null{
+  try{return parseTipTagIds(node.draft.details.tagIds??'[]');}catch{return null;}
+}
+function tagNames(node:AuthorNode):string[]{
+  return (tagIds(node)??[]).flatMap(id=>{
+    const tag=tagsById.value.get(id);return tag?[tag.group,tag.name]:[];
+  });
+}
+function tagSummary(node:AuthorNode):string{
+  const ids=tagIds(node);
+  if(ids===null||(!node.draft.details.tagIds&&node.draft.details.tags))return t('gridUnavailableTag');
+  if(!ids.length)return t('pubUnset');
+  if(tagStatus.value==='loading')return t('loading');
+  return ids.map(id=>{
+    const tag=tagsById.value.get(id);
+    return tag?tag.group+' / '+tag.name:id+' ('+t('gridUnavailableTag')+')';
+  }).join('、');
+}
+const classesByLanguage=computed(()=>new Map(eligibleParents.value.filter(n=>n.kind==='language').map(n=>{
+  try{return [n.id,parseLanguageWordClasses(n.draft.details.wordClasses??'[]')] as const;}
+  catch{return [n.id,[]] as const;}
+})));
+const speechOptions=computed(()=>eligibleParents.value.filter(n=>n.kind==='language'&&(!selectedParent.value||n.id===selectedParent.value.id)).flatMap(n=>
+  (classesByLanguage.value.get(n.id)??[]).map(cls=>({value:n.id+'/'+cls.id,label:selectedParent.value?cls.name:n.draft.title+' / '+cls.name}))));
+watch(speechOptions,options=>{if(!options.some(option=>option.value===speech.value))speech.value='';});
+function wordMeanings(node:AuthorNode){
+  try{return parseWordMeanings(node.draft.details.meanings??'[]');}catch{return [];}
+}
+function includesText(value:string,needle:string){return value.toLocaleLowerCase().includes(needle);}
+function matchingMeanings(node:AuthorNode,needle:string){
+  const eligible=wordMeanings(node).filter(meaning=>!speech.value||node.parentId+'/'+meaning.partOfSpeechId===speech.value);
+  return !needle||includesText(node.draft.title,needle)?eligible:eligible.filter(meaning=>includesText(meaning.definition,needle));
+}
+function excerpt(source:string,limit:number){
+  const plain=tokenizeRichContent(source).map(token=>token.base).join('').replace(/\s+/gu,' ').trim();
+  const chars=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(plain),part=>part.segment);
+  return chars.length<=limit?plain:chars.slice(0,limit).join('')+'…';
+}
+function wordSummary(node:AuthorNode):string{
+  const meanings=matchingMeanings(node,query.value.trim().toLocaleLowerCase());
+  if(!meanings.length)return excerpt(node.draft.body,150)||t('readerMeaningUnregistered');
+  const classes=classesByLanguage.value.get(node.parentId??'')??[];
+  const rows=meanings.slice(0,3).map(meaning=>{
+    const name=classes.find(cls=>cls.id===meaning.partOfSpeechId)?.name??t('gridUnavailableWordClass');
+    return name+'：'+excerpt(meaning.definition,65);
+  });
+  if(meanings.length>3)rows.push(t('readerMoreMeanings')+' '+(meanings.length-3));
+  return rows.join('\n');
+}
+function matchesSearch(node:AuthorNode):boolean{
+  const needle=query.value.trim().toLocaleLowerCase();
+  if(node.kind==='tip')return !needle||[node.draft.title,parentTitle(node,'category'),...tagNames(node)].some(value=>includesText(value,needle));
+  if(node.kind==='word'){
+    if(!speech.value&&includesText(node.draft.title,needle))return true;
+    if(!speech.value&&!wordMeanings(node).length)return includesText(node.draft.body,needle);
+    return matchingMeanings(node,needle).length>0;
+  }
+  return true;
+}
 const records=computed(()=>{
   const rows=(nodes.value??[]).filter(node=>node.kind===props.kind&&inSeries(node)&&
     (props.kind!=='chapter'||!upperFilter.value||ancestry(node).some(n=>n.kind==='volume'&&n.id===upperFilter.value))&&
-    (!selectedParent.value||node.parentId===selectedParent.value.id));
+    (!selectedParent.value||node.parentId===selectedParent.value.id)&&matchesSearch(node));
   if(props.kind!=='word')return rows.sort((a,b)=>a.order-b.order||a.draft.title.localeCompare(b.draft.title,'ja'));
   // When showing all languages, group by their own manual order, then compare
   // only words belonging to the same language using that language's draft alphabet.
@@ -106,7 +209,22 @@ function editorPath(node:AuthorNode):string{
               <option v-for="parent in eligibleParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
             </select>
           </label>
+          <label v-if="kind==='tip'">{{ t('readerTipSearch') }}
+            <input v-model="query" type="search" :aria-label="t('readerTipSearch')" :placeholder="t('gridTipSearchPlaceholder')" />
+          </label>
+          <template v-if="kind==='word'">
+            <label>{{ t('readerWordSearch') }}
+              <input v-model="query" type="search" :aria-label="t('readerWordSearch')" :placeholder="t('readerWordSearchPlaceholder')" />
+            </label>
+            <label>{{ t('readerPartOfSpeechFilter') }}
+              <select v-model="speech" :aria-label="t('readerPartOfSpeechFilter')">
+                <option value="">{{ t('readerAllPartsOfSpeech') }}</option>
+                <option v-for="option in speechOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+              </select>
+            </label>
+          </template>
         </div>
+        <p v-if="kind==='tip'&&tagStatus==='error'" role="alert" class="error-text">{{ t('gridTagLoadError') }}</p>
         <div class="grid-create">
           <NuxtLink v-if="kind==='series'" :to="adminCreatePath(null,'series',null)">{{ t('studioNewSeries') }}</NuxtLink>
           <NuxtLink v-else-if="selectedParent&&seriesId" :to="adminCreatePath(seriesId,kind,selectedParent.id)">
@@ -121,6 +239,11 @@ function editorPath(node:AuthorNode):string{
       <div v-else class="admin-grid-scroller">
         <table class="admin-node-grid"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
           <th v-for="parent in parentColumns" :key="parent" scope="col">{{ parentHeading(parent) }}</th>
+          <template v-if="kind==='category'">
+            <th scope="col">{{ t('gridManagedTipCount') }}</th><th scope="col">{{ t('gridPublicTipCount') }}</th>
+          </template>
+          <th v-if="kind==='tip'" scope="col">{{ t('readerTags') }}</th>
+          <th v-if="kind==='word'" scope="col">{{ t('gridWordSenses') }}</th>
           <th v-if="kind==='language'" scope="col">{{ t('languageUsagePeriod') }}</th>
           <th v-if="kind==='periodization'" scope="col">{{ t('readerPeriodZeroCommonYear') }}</th>
           <template v-if="kind==='event'">
@@ -131,6 +254,12 @@ function editorPath(node:AuthorNode):string{
           <tbody><tr v-for="node in records" :key="node.id">
             <th scope="row"><NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ node.draft.title }}</NuxtLink><template v-else>{{ node.draft.title }}</template></th>
             <td v-for="parent in parentColumns" :key="parent">{{ parentTitle(node,parent) }}</td>
+            <template v-if="kind==='category'">
+              <td>{{ managedTipCounts.get(node.id)??0 }}</td>
+              <td>{{ publicTipCounts===null?t('gridCountUnavailable'):(publicTipCounts.get(node.id)??0) }}</td>
+            </template>
+            <td v-if="kind==='tip'">{{ tagSummary(node) }}</td>
+            <td v-if="kind==='word'" class="grid-senses">{{ wordSummary(node) }}</td>
             <td v-if="kind==='language'">{{ node.draft.details.usagePeriod || t('pubUnset') }}</td>
             <td v-if="kind==='periodization'">{{ parseRelativeYear(node.draft.details.relativeYears) ?? t('readerRefYearUnavailable') }}</td>
             <template v-if="kind==='event'">
@@ -151,11 +280,12 @@ function editorPath(node:AuthorNode):string{
 <style scoped>
 .grid-filters { display:flex; flex-wrap:wrap; gap:1rem; }
 .grid-filters label { display:grid; gap:.4rem; min-width:0; }
-.grid-filters select { min-width:0; max-width:100%; padding:.5rem; }
+.grid-filters select,.grid-filters input { min-width:0; max-width:100%; padding:.5rem; }
 .grid-create { display:flex;flex-wrap:wrap;gap:.65rem;margin:1rem 0; }
 .grid-create a { padding:.35rem .6rem;border:1px solid var(--color-border-base); }
 .admin-grid-scroller { overflow-x:auto; }
 .admin-node-grid { width:100%;border-collapse:collapse; }
 .admin-node-grid td,.admin-node-grid th { padding:.65rem;text-align:left;border-bottom:1px solid var(--color-border-base); }
+.grid-senses { white-space:pre-line; overflow-wrap:anywhere; min-width:10rem; }
 .admin-node-grid tbody tr:hover { background:var(--color-background-soft); }
 </style>
