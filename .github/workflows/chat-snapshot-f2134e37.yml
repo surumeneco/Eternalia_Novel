@@ -1,0 +1,26 @@
+name: Fixed source snapshot f2134e37
+on:
+  push:
+    branches: ['infra/chat-snapshot-f2134e37-20261205']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f2134e37dbee3b3edcdab531aeb5879f120d65cd
+          persist-credentials: false
+      - run: |
+          test "$(git rev-parse HEAD^{tree})" = c9345d1f63c0ec97654160a3bdf564ffa0fb2e07
+          git archive --format=tar HEAD > /tmp/project.tar
+          cd /tmp
+          sha256sum project.tar > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixed-source-f2134e37
+          path: |
+            /tmp/project.tar
+            /tmp/SHA256SUMS
+          retention-days: 3
