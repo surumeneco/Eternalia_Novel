@@ -39,7 +39,7 @@ export async function observeGrid(){const browser=await chromium.launch({headles
  await page.route('http://fixture.invalid/',r=>r.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));await page.goto('http://fixture.invalid/');
  await page.evaluate(({nodes,tags})=>{window.nodes=nodes;window.tags=tags;window.reads=[];window.writes=[];},{nodes:fixture,tags:[{id:tag,seriesId:'s',group:'Lore',name:'Magic'},{id:foreignTag,seriesId:'foreign',group:'Secret',name:'Foreign tag secret'}]});
  await page.addScriptTag({content:await bundle()});
- const table=page.locator('.admin-node-grid');const row=title=>table.locator('tbody tr').filter({has:table.getByRole('rowheader',{name:title,exact:true})});const names=()=>table.locator('tbody th[scope="row"]').allTextContents();
+ const table=page.locator('.admin-node-grid');const row=title=>table.locator('tbody tr').filter({has:page.getByRole('rowheader',{name:title,exact:true})});const names=()=>table.locator('tbody th[scope="row"]').allTextContents();
  const cell=async(title,key)=>{const headers=await table.locator('thead th').allTextContents();const i=headers.indexOf(key);if(i<0||await row(title).count()!==1)return null;return (await row(title).locator('th,td').allTextContents())[i]?.trim()??null;};
  await table.locator('tbody tr').first().waitFor();
  const countRows=await Promise.all(['Category A','Category B','Hidden category','Empty category'].map(async title=>[title,await cell(title,'gridManagedTipCount'),await cell(title,'gridPublicTipCount')]));
