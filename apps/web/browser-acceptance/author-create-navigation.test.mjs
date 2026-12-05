@@ -63,6 +63,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     await assertParentContext(page,'series',[],true);
     const newSeries=fixture.prefix+'-created-from-home';
     await page.locator('form.create-form input[maxlength="150"]').fill(newSeries);
+    await page.locator('form.create-form').getByLabel('概要',{exact:true}).fill('シリーズ概要');
     await page.getByRole('button',{name:'作成',exact:true}).click();
     await page.getByRole('heading',{name:'シリーズ：'+newSeries}).waitFor();
     const list=async()=>{
@@ -74,6 +75,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     assert.ok(created);
     assert.equal(created.kind,'series');
     assert.equal(created.parentId,null);
+    assert.equal(created.draft.body,'シリーズ概要');
     await page.waitForURL(url=>url.pathname==='/admin/series/'+created.id+'/edit');
     assert.equal(new URL(page.url()).pathname,'/admin/series/'+created.id+'/edit',
       'successful deep link creation should navigate to the created node');
@@ -94,12 +96,14 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       if(area==='stories'){
         const newArc=fixture.prefix+'-created-from-collection';
         await page.locator('form.create-form input[maxlength="150"]').fill(newArc);
+        await page.locator('form.create-form').getByLabel('概要',{exact:true}).fill('編概要');
         await page.getByRole('button',{name:'作成',exact:true}).click();
         await page.getByRole('heading',{name:'編：'+newArc}).waitFor();
         const item=(await list()).find(n=>n.draft.title===newArc);
         assert.ok(item);
         assert.equal(item.parentId,fixture.seriesA);
         assert.equal(item.kind,'volume');
+        assert.equal(item.draft.body,'編概要');
         await page.waitForURL(url=>url.pathname==='/admin/series/'+fixture.seriesA+'/stories/volumes/'+item.id+'/edit');
       }
     }
@@ -170,6 +174,8 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       const expectedParents=kind==='chapter'?[snapshot.find(n=>n.id===directParent.parentId),directParent]:directParent.kind==='series'?[]:[directParent];
       await assertParentContext(page,kind,expectedParents,true);
       await form.locator('input[maxlength="150"]').fill(title);
+      if(kind==='part') await form.getByLabel('あらすじ',{exact:true}).fill('部あらすじ');
+      if(kind==='grammar') await form.getByLabel('解説',{exact:true}).fill('文法解説');
       if(kind==='language'){
         await form.getByLabel('使用時期',{exact:true}).fill('古代〜中世');
         await form.getByLabel('概要',{exact:true}).fill('言語の概要');
@@ -236,6 +242,8 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       assert.equal(node?.kind,kind);
       assert.equal(node?.parentId,parent);
       assert.equal(node?.draft.title,title);
+      if(kind==='part') assert.equal(node.draft.body,'部あらすじ');
+      if(kind==='grammar') assert.equal(node.draft.body,'文法解説');
       if(kind==='tip'){assert.equal(node?.draft.body,'creation summary');assert.deepEqual(JSON.parse(node.draft.details.tagIds),expectedTagIds);assert.deepEqual(JSON.parse(node.draft.details.relatedTipIds),expectedRelatedIds);assert.equal(node.published,null);for(const target of (await list()).filter(n=>expectedRelatedIds.includes(n.id)))assert.ok(!JSON.parse(target.draft.details.relatedTipIds??'[]').includes(id),'related settings must not acquire inverse links');}
       assert.equal((await context.request.get(base+'/api/public/items/'+id)).status(),404,kind);
       if(kind==='language'){

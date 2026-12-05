@@ -387,7 +387,7 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
       ['chapter', chapter], ['tipSection', section], ['word', word], ['grammar', grammar], ['event', event],
     ]) {
       await page.goto(base + '/studio?item=' + id);
-      const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+      const editor = page.getByRole('textbox', { name: kind==='grammar'?'解説':'本文・説明', exact: true });
       await editor.waitFor();
       assert.equal(await editor.count(), 1, kind + ' must expose exactly one labeled body editor');
       const first = prefix + '-' + kind + '-first-publication';

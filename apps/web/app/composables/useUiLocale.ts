@@ -89,6 +89,8 @@ export const uiMessages = {
     studioKindLanguage: "言語",
     languageUsagePeriod: '使用時期',
     studioOverviewLabel: '概要',
+    studioSynopsisLabel: 'あらすじ',
+    studioGrammarExplanationLabel: '解説',
     languageGrammarAdd: '文法を追加',
     studioKindPeriodization: "年代区分",
     studioFilterAll: "すべて",

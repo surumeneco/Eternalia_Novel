@@ -319,6 +319,16 @@ const createTitle = ref('');
 const createTimelineYear = ref('');
 const createBody = ref('');
 const createUsagePeriod = ref('');
+function initialBodyLabel(kind:ReaderKind):'studioOverviewLabel'|'studioSynopsisLabel'|'studioGrammarExplanationLabel'|'studioBodyLabel'|null {
+  switch(kind){
+    case 'series': case 'volume': case 'language': return 'studioOverviewLabel';
+    case 'part': return 'studioSynopsisLabel';
+    case 'grammar': return 'studioGrammarExplanationLabel';
+    case 'tip': case 'tipSection': case 'periodization': case 'event': return 'studioBodyLabel';
+    default: return null;
+  }
+}
+const createBodyLabel = computed(()=>initialBodyLabel(createKind.value));
 const createCategoryPresets = ref('[]');
 const createTipTags = ref('[]');
 const createTipRelatedIds = ref('[]');
@@ -346,11 +356,11 @@ const editorDirty = computed(() => {
 });
 const creationDirty = computed(() => createOpen.value &&
   (createTitle.value.trim().length > 0 ||
-    (timelineYearKey(createKind.value)!==null && (createTimelineYear.value.length>0 || createBody.value.length>0)) ||
+    (!!createBodyLabel.value && createBody.value.length > 0) ||
+    (timelineYearKey(createKind.value)!==null && createTimelineYear.value.length>0) ||
     (createKind.value === 'category' && createCategoryPresets.value !== '[]') ||
-    (createKind.value === 'tipSection' && createBody.value.length > 0) ||
-    (createKind.value === 'language' && (createUsagePeriod.value.length > 0 || createBody.value.length > 0)) ||
-    (createKind.value === 'tip' && (createBody.value.length > 0 || createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
+    (createKind.value === 'language' && createUsagePeriod.value.length > 0) ||
+    (createKind.value === 'tip' && (createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
     (!createWordIsPublic.value || createWordPartOfSpeech.value.length > 0 || createWordDefinition.value.length > 0))));
 const hasUnsavedChanges = computed(() => editorDirty.value || creationDirty.value);
@@ -916,7 +926,7 @@ async function createItem() {
           kind: createKind.value, parentId:createParentId.value,
           ...(createKind.value === 'word' ? { isPublic: createWordIsPublic.value } : {}),
           content:{
-            title:createTitle.value.trim(), body:yearKey || createKind.value === 'tip' || createKind.value === 'tipSection' || createKind.value === 'language' ? createBody.value : '',
+            title:createTitle.value.trim(), body:createBodyLabel.value ? createBody.value : '',
             ...(createKind.value === 'chapter' ? { pages:[''] } : {}),
             details:createKind.value === 'category' ? { presets:createCategoryPresets.value } :
               createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition
@@ -1135,7 +1145,7 @@ async function logout() {
               <label>{{ t('studioTitleLabel') }}<input v-model="createTitle" maxlength="150" required /></label>
               <TimelineYearEditor v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" />
               <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" maxlength="10000" /></label>
-              <label v-if="createKind==='periodization'||createKind==='event'||createKind==='tip'||createKind==='tipSection'||createKind==='language'">{{ createKind==='language'?t('studioOverviewLabel'):t('studioBodyLabel') }}
+              <label v-if="createBodyLabel">{{ t(createBodyLabel) }}
                 <textarea v-model="createBody" rows="5" maxlength="100000" />
               </label>
               <CategoryPresetEditor v-if="createKind==='category'" v-model="createCategoryPresets" />
@@ -1228,7 +1238,7 @@ async function logout() {
                     @compositionstart="composingBody = true" @compositionend="composingBody = false; scheduleChapterAutosave()"
                     :placeholder="t('studioMarkupPlaceholder')"></textarea>
                 </label>
-                <label v-else>{{ selected.kind==='language'?t('studioOverviewLabel'):t('studioBodyLabel') }}
+                <label v-else>{{ t(initialBodyLabel(selected.kind)??'studioBodyLabel') }}
                   <textarea v-model="form.body" rows="14" maxlength="100000"></textarea>
                 </label>
                 <CategoryPresetEditor v-if="selected.kind === 'category'" v-model="categoryPresets" />

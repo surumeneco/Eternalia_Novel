@@ -86,6 +86,8 @@ export const enUiMessages = {
   "studioKindLanguage": "Language",
   "languageUsagePeriod": "Period of use",
   "studioOverviewLabel": "Overview",
+  "studioSynopsisLabel": "Synopsis",
+  "studioGrammarExplanationLabel": "Explanation",
   "languageGrammarAdd": "Add grammar",
   "studioKindPeriodization": "Period",
   "studioFilterAll": "All",
