@@ -10,7 +10,8 @@ const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=reso
 const globals=`import {ref,computed,watch,onMounted} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
 const useFetch=async (path,options)=>{const get=()=>{window.reads.push(path);if(path==='/api/admin/nodes')options?.onResponse?.({response:{headers:new Headers({'X-Eternalia-Server-Time':'1000'})}});return path==='/api/auth/me'?{authenticated:true}:window.nodes;};const data=ref(get());return {data,pending:ref(false),error:ref(null),refresh:async()=>{data.value=get();}};};
-const $fetch=async(path,options)=>{if(options?.method&&options.method!=='GET'){window.writes.push(path);throw Error('unexpected write');}window.reads.push(path);if(path==='/api/admin/series/s/masters/tags')return window.tags;throw Error('unexpected request '+path);};`;
+const $fetch=async(path,options)=>{if(options?.method&&options.method!=='GET'){window.writes.push(path);throw Error('unexpected write');}window.reads.push(path);if(path==='/api/admin/series/s/masters/tags')return window.tags;throw Error('unexpected request '+path);};
+$fetch.raw=async path=>{window.reads.push(path);if(path!=='/api/admin/nodes')throw Error('unexpected raw request '+path);return {_data:window.nodes,headers:new Headers({'X-Eternalia-Server-Time':'1000'})};};`;
 const entry=`import {createApp,h,Suspense,ref} from 'vue';
 import Grid from '~/components/AdminNodeGrid.vue';
 const kind=ref('category');window.switchGrid=value=>kind.value=value;
@@ -42,6 +43,7 @@ export async function observeGrid(){const browser=await chromium.launch({headles
  const table=page.locator('.admin-node-grid');const row=title=>table.locator('tbody tr').filter({has:page.getByRole('rowheader',{name:title,exact:true})});const names=()=>table.locator('tbody th[scope="row"]').allTextContents();
  const cell=async(title,key)=>{const headers=await table.locator('thead th').allTextContents();const i=headers.indexOf(key);if(i<0||await row(title).count()!==1)return null;return (await row(title).locator('th,td').allTextContents())[i]?.trim()??null;};
  await table.locator('tbody tr').first().waitFor();
+ if(await table.getByRole('columnheader',{name:'gridPublicTipCount'}).count())await page.waitForFunction(()=>Array.from(document.querySelectorAll('.admin-node-grid tbody tr:first-child td')).some(cell=>cell.textContent?.trim()==='2'));
  const countRows=await Promise.all(['Category A','Category B','Hidden category','Empty category'].map(async title=>[title,await cell(title,'gridManagedTipCount'),await cell(title,'gridPublicTipCount')]));
  const counts=JSON.stringify(countRows)===JSON.stringify([['Category A','2','2'],['Category B','2','0'],['Hidden category','1','0'],['Empty category','0','0']])&&!(await names()).includes('Foreign category');
  async function switchGrid(kind){await page.evaluate(kind=>window.switchGrid(kind),kind);await page.getByRole('heading',{name:kind,exact:true}).waitFor();await table.locator('tbody tr').first().waitFor();}

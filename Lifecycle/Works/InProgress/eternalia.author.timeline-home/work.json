@@ -96,17 +96,17 @@
       "path": "../../../..",
       "branch_pattern": "feature/*",
       "allowed_paths": [
-        "apps/web/app/pages/admin/series/[id]/timeline/index.vue",
-        "apps/web/app/pages/admin/series/[id]/timeline/periods/index.vue",
-        "apps/web/app/pages/admin/series/[id]/timeline/events/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/timeline/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/timeline/periods/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/timeline/events/index.vue",
         "apps/web/browser-acceptance/admin-grid-shell.test.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.timeline-home/**",
         ".github/workflows/cat-timeline-home.yml"
       ],
       "production_paths": [
-        "apps/web/app/pages/admin/series/[id]/timeline/index.vue",
-        "apps/web/app/pages/admin/series/[id]/timeline/periods/index.vue",
-        "apps/web/app/pages/admin/series/[id]/timeline/events/index.vue"
+        "apps/web/app/pages/admin/series/[[]id]/timeline/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/timeline/periods/index.vue",
+        "apps/web/app/pages/admin/series/[[]id]/timeline/events/index.vue"
       ],
       "test_paths": [
         "Lifecycle/Works/InProgress/eternalia.author.timeline-home/**",

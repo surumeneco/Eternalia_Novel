@@ -34,6 +34,18 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
     const nodes=await (await context.request.get(base+'/api/admin/nodes')).json();
     const byId=new Map(nodes.map(n=>[n.id,n]));
     const page=await context.newPage();
+    await page.goto(base+root+'/timeline');
+    await page.waitForURL(url=>url.pathname===root+'/timeline/periods');
+    await ready(page);
+    const timelineNav=page.locator('main nav[aria-label="年表"]');
+    const timelineTable=page.locator('main .admin-node-grid');
+    for(const group of ['periods','events','periods']){
+      const path=root+'/timeline/'+group;
+      if(new URL(page.url()).pathname!==path)await timelineNav.locator('a[href="'+path+'"]').click();
+      await page.waitForURL(url=>url.pathname===path);
+      await timelineTable.locator('a[href="'+path+'/'+(group==='periods'?fixture.period:fixture.event)+'/edit"]').waitFor();
+      assert.equal(await timelineNav.locator('a[aria-current="page"]').getAttribute('href'),path);
+    }
     for(const [group,id] of groups){
       const grid=root+'/'+(group==='dictionaries/languages'?'dictionaries':group), edit=root+'/'+group+'/'+id+'/edit';
       await page.goto(base+grid); await ready(page);
@@ -47,10 +59,14 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
         const managedIndex=headers.indexOf('管理設定数');
         const publicIndex=headers.indexOf('公開設定数（取得時点）');
         assert.ok(managedIndex>0&&publicIndex>managedIndex);
-        const fresh=await (await context.request.get(base+'/api/admin/nodes')).json();
+        const response=await context.request.get(base+'/api/admin/nodes');
+        assert.match(response.headers()['x-eternalia-server-time']??'',/^\d+$/);
+        const fresh=await response.json();
         const published=await (await context.request.get(base+'/api/public/series/'+fixture.seriesA+'/tree')).json();
         const count=(items,kind,parent)=>items.filter(n=>n.kind===kind&&n.parentId===parent).length;
-        await row.locator('th,td').nth(publicIndex).filter({hasText:/^\d+$/}).waitFor();
+        await row.locator('th,td').nth(publicIndex).filter({hasText:/^\d+$/}).waitFor().catch(async error=>{
+          console.error('category count row',await row.innerText().catch(()=>'<missing>'));throw error;
+        });
         assert.equal(Number(await row.locator('th,td').nth(managedIndex).innerText()),count(fresh,'tip',id));
         assert.equal(Number(await row.locator('th,td').nth(publicIndex).innerText()),count(published,'tip',id));
       }

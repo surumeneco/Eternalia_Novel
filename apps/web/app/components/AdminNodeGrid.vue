@@ -11,19 +11,32 @@ const upperFilter=ref('');
 const parentFilter=ref('');
 const query=ref('');
 const speech=ref('');
-const serverTime=ref<number|null>(null);
 watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';});
 const {data:auth,pending:authPending,refresh:refreshAuth}=await useFetch<{authenticated:boolean}>('/api/auth/me');
-const {data:nodes,pending,error,refresh}=await useFetch<AuthorNode[]>('/api/admin/nodes',{
-  immediate:!!auth.value?.authenticated,watch:[auth],default:()=>[],
-  onResponse({response}){
-    // The SSR payload does not include the response header; sample the client refresh.
-    if(typeof window==='undefined')return;
-    const value=response.headers.get('X-Eternalia-Server-Time');
-    const sampled=value===null?NaN:Number(value);
-    serverTime.value=Number.isSafeInteger(sampled)&&sampled>0?sampled:null;
-  },
+const {data:fetchedNodes,pending:fetchPending,error:fetchError,refresh:refreshNodes}=await useFetch<AuthorNode[]>('/api/admin/nodes',{
+  immediate:!!auth.value?.authenticated,watch:props.kind==='category'?false:[auth],default:()=>[],
 });
+// Retain the clock together with the response it describes. A useFetch SSR
+// payload contains the array, not response headers; category counts are
+// unavailable until the authenticated client has received the actual snapshot.
+const categorySnapshot=ref<{nodes:AuthorNode[];serverTime:number}|null>(null);
+const categoryStatus=ref<'initial'|'pending'|'ready'|'error'>('initial');
+const nodes=computed(()=>props.kind==='category'&&categorySnapshot.value?categorySnapshot.value.nodes:fetchedNodes.value??[]);
+const serverTime=computed(()=>categorySnapshot.value?.serverTime??null);
+const pending=computed(()=>props.kind==='category'&&categoryStatus.value!=='initial'?categoryStatus.value==='pending':fetchPending.value);
+const error=computed(()=>props.kind==='category'&&categoryStatus.value!=='initial'?categoryStatus.value==='error':!!fetchError.value);
+async function refresh(){
+  if(props.kind!=='category'){await refreshNodes();return;}
+  categoryStatus.value='pending';
+  try{
+    const response=await $fetch.raw<AuthorNode[]>('/api/admin/nodes');
+    const incoming=response._data;
+    const sampled=Number(response.headers.get('X-Eternalia-Server-Time'));
+    if(!Array.isArray(incoming)||!Number.isSafeInteger(sampled)||sampled<=0)throw new Error('Missing author snapshot');
+    categorySnapshot.value={nodes:incoming,serverTime:sampled};
+    categoryStatus.value='ready';
+  }catch{categorySnapshot.value=null;categoryStatus.value='error';}
+}
 interface GridTag { id:string; seriesId?:string; group:string; name:string; }
 const tagCatalog=ref<GridTag[]>([]);
 const tagStatus=ref<'idle'|'loading'|'loaded'|'error'>('idle');
