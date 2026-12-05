@@ -22,9 +22,14 @@ test('IA-05: settings sections and grammar grids are reachable from their area h
     const root = '/admin/series/' + fixture.seriesA;
     for (const [area, group] of [['settings', 'sections'], ['dictionaries', 'grammar']]) {
       await page.goto(base + root + '/' + area);
-      await page.locator('main a[href="' + root + '/' + area + '/' + group + '"]').click();
-      await page.locator('main .admin-node-grid').waitFor();
-      assert.equal(new URL(page.url()).pathname, root + '/' + area + '/' + group);
+      const target = root + '/' + area + '/' + group;
+      await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+      await page.locator('main a[href="' + target + '"]').click();
+      // The dictionary home is itself a grid; the old grid can still be mounted during navigation.
+      await page.waitForURL(url=>url.pathname===target);
+      const nodeId = group === 'sections' ? fixture.section : fixture.grammar;
+      await page.locator('main .admin-node-grid a[href="' + target + '/' + nodeId + '/edit"]').waitFor();
+      assert.equal(new URL(page.url()).pathname, target);
     }
     await context.close();
   } finally { await browser.close(); }
