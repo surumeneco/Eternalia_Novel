@@ -2516,7 +2516,7 @@ test('AC-56: shared author navigation works while anonymous editor and API write
     await page.goto(base + '/series/' + series);
     await page.getByRole('link', { name: 'この項目を編集' }).click();
     await page.waitForURL(url => url.pathname === '/admin/series/' + series + '/edit');
-    await page.locator('.studio-editor').getByRole('heading', { name: 'シリーズ：' + title, exact: true }).waitFor();
+    await page.locator('.page-title').getByRole('heading', { name: 'シリーズ：' + title, exact: true }).waitFor();
 
     const readerPage = await anonymous.newPage();
     await readerPage.goto(base + '/read/' + fixture.chapter);
