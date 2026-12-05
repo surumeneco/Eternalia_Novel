@@ -5,6 +5,8 @@ import { adminCreatePath, adminEditPath } from '~/utils/admin-node-route';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
 import { commonTimelineYear, parseRelativeYear, publicTree, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
+import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
+import { formatJstDisplay } from '~/utils/jst-publication-time';
 const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; editRoot?:string }>();
 const {t,language}=useUiLocale();
 const upperFilter=ref('');
@@ -13,29 +15,31 @@ const query=ref('');
 const speech=ref('');
 watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';});
 const {data:auth,pending:authPending,refresh:refreshAuth}=await useFetch<{authenticated:boolean}>('/api/auth/me');
-const {data:fetchedNodes,pending:fetchPending,error:fetchError,refresh:refreshNodes}=await useFetch<AuthorNode[]>('/api/admin/nodes',{
-  immediate:!!auth.value?.authenticated,watch:props.kind==='category'?false:[auth],default:()=>[],
+const {data:fetchedNodes,pending:fetchPending,error:fetchError}=await useFetch<AuthorNode[]>('/api/admin/nodes',{
+  immediate:!!auth.value?.authenticated,watch:false,default:()=>[],
 });
-// Retain the clock together with the response it describes. A useFetch SSR
-// payload contains the array, not response headers; category counts are
-// unavailable until the authenticated client has received the actual snapshot.
-const categorySnapshot=ref<{nodes:AuthorNode[];serverTime:number}|null>(null);
-const categoryStatus=ref<'initial'|'pending'|'ready'|'error'>('initial');
-const nodes=computed(()=>props.kind==='category'&&categorySnapshot.value?categorySnapshot.value.nodes:fetchedNodes.value??[]);
-const serverTime=computed(()=>categorySnapshot.value?.serverTime??null);
-const pending=computed(()=>props.kind==='category'&&categoryStatus.value!=='initial'?categoryStatus.value==='pending':fetchPending.value);
-const error=computed(()=>props.kind==='category'&&categoryStatus.value!=='initial'?categoryStatus.value==='error':!!fetchError.value);
+// Retain the server clock together with the response it describes. SSR data
+// has no response headers, so effective status is unknown until client refresh.
+const snapshot=ref<{nodes:AuthorNode[];serverTime:number}|null>(null);
+const snapshotStatus=ref<'initial'|'pending'|'ready'|'error'>('initial');
+const nodes=computed(()=>snapshot.value?.nodes??fetchedNodes.value??[]);
+const serverTime=computed(()=>snapshot.value?.serverTime??null);
+const pending=computed(()=>snapshotStatus.value!=='initial'?snapshotStatus.value==='pending':fetchPending.value);
+const error=computed(()=>snapshotStatus.value!=='initial'?snapshotStatus.value==='error':!!fetchError.value);
+const {authorityNow,setServerTime,isDisposed}=useAuthorPublicationClock(()=>nodes.value);
 async function refresh(){
-  if(props.kind!=='category'){await refreshNodes();return;}
-  categoryStatus.value='pending';
+  if(!auth.value?.authenticated||isDisposed())return;
+  snapshotStatus.value='pending';
   try{
     const response=await $fetch.raw<AuthorNode[]>('/api/admin/nodes');
     const incoming=response._data;
     const sampled=Number(response.headers.get('X-Eternalia-Server-Time'));
     if(!Array.isArray(incoming)||!Number.isSafeInteger(sampled)||sampled<=0)throw new Error('Missing author snapshot');
-    categorySnapshot.value={nodes:incoming,serverTime:sampled};
-    categoryStatus.value='ready';
-  }catch{categorySnapshot.value=null;categoryStatus.value='error';}
+    if(isDisposed())return;
+    snapshot.value={nodes:incoming,serverTime:sampled};
+    setServerTime(sampled);
+    snapshotStatus.value='ready';
+  }catch{if(!isDisposed()){snapshot.value=null;setServerTime(null);snapshotStatus.value='error';}}
 }
 interface GridTag { id:string; seriesId?:string; group:string; name:string; }
 const tagCatalog=ref<GridTag[]>([]);
@@ -181,6 +185,7 @@ const parentColumns=computed<ReaderKind[]>(()=>{
 const wording=(ja:string,en:string)=>language.value==='en'?en:ja;
 function parentHeading(kind:ReaderKind):string{
   switch(kind){
+    case 'series':return t('studioKindSeries');
     case 'volume':return t('readerKindVolume');
     case 'part':return t('readerKindPart');
     case 'category':return t('readerKindCategory');
@@ -197,6 +202,12 @@ function draftCommonYear(node:AuthorNode):number|null{
   const period=node.parentId?byId.value.get(node.parentId):undefined;
   return period?.kind==='periodization'&&inSeries(period)
     ? commonTimelineYear(period.draft.details.relativeYears,node.draft.details.year):null;
+}
+function effectiveStatus(node:AuthorNode):string{
+  const status=authorPublicationStatus(node,byId.value,authorityNow.value);
+  if(status.label==='pubAncestorPrivate')return t(status.label)+'：'+parentHeading(status.ancestor.kind)+' '+(status.ancestor.published?.value.title??status.ancestor.draft.title);
+  if(status.label==='pubPending')return t(status.label)+'：'+(formatJstDisplay(status.startsAt,language.value)??t('pubUnset'))+' JST';
+  return t(status.label);
 }
 function editorPath(node:AuthorNode):string{
   return adminEditPath(props.seriesId??node.id,node.kind,node.id);
@@ -263,7 +274,7 @@ function editorPath(node:AuthorNode):string{
             <th scope="col">{{ t('readerTimelineLocalYear') }}</th><th scope="col">{{ t('readerCommonYear') }}</th>
           </template>
           <th v-if="kind!=='word'" scope="col">{{ language==='en'?'Order':'表示順' }}</th><th scope="col">{{ t('pubSelfLabel') }}</th>
-          <th scope="col">{{ t('pubSnapshotLabel') }}</th><th scope="col">{{ t('pubEdit') }}</th></tr></thead>
+          <th scope="col">{{ t('pubSnapshotLabel') }}</th><th scope="col">{{ t('gridEffectiveStatus') }}</th><th scope="col">{{ t('pubEdit') }}</th></tr></thead>
           <tbody><tr v-for="node in records" :key="node.id">
             <th scope="row"><NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ node.draft.title }}</NuxtLink><template v-else>{{ node.draft.title }}</template></th>
             <td v-for="parent in parentColumns" :key="parent">{{ parentTitle(node,parent) }}</td>
@@ -282,6 +293,7 @@ function editorPath(node:AuthorNode):string{
             <td v-if="kind!=='word'">{{ node.order }}</td>
             <td>{{ node.isPublic?t('pubPublic'):t('pubPrivate') }}</td>
             <td>{{ node.published?t('pubYes'):t('pubNo') }}</td>
+            <td>{{ effectiveStatus(node) }}</td>
             <td><NuxtLink :to="editorPath(node)">{{ t('pubEdit') }}</NuxtLink></td>
           </tr></tbody>
         </table>

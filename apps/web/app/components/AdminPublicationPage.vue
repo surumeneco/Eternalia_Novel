@@ -3,7 +3,7 @@ import { localizeApiError } from '~/utils/api-error-localization';
 import { parseJstLocalDateTime, formatJstLocalDateTime, formatJstDisplay } from '~/utils/jst-publication-time';
 import type { AuthorNode } from '~/types/author';
 import type { ReaderKind } from '~/types/reader';
-import { canReadPublished } from '@eternalia/contracts';
+import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const route = useRoute();
@@ -18,31 +18,7 @@ const loading = ref(false);
 const busyId = ref<string | null>(null);
 const errorText = ref('');
 const successText = ref('');
-// Never use the user's wall clock for a server-defined publication deadline.
-// Each successful load anchors the server time to the local monotonic clock.
-const authorityNow = ref(0);
-let serverEpoch = 0;
-let anchor = 0;
-let clockTimer: ReturnType<typeof setTimeout> | undefined;
-let disposed = false;
-function stopClock() { if (clockTimer !== undefined) clearTimeout(clockTimer); clockTimer = undefined; }
-function tickClock() {
-  stopClock();
-  if (disposed || !serverEpoch) return;
-  authorityNow.value = Math.floor(serverEpoch + Math.max(0, performance.now() - anchor));
-  let next = Infinity;
-  for (const node of nodes.value) {
-    if (node.publicSince !== null && node.publicSince > authorityNow.value) next = Math.min(next, node.publicSince);
-  }
-  if (Number.isFinite(next)) clockTimer = setTimeout(tickClock, Math.max(1, Math.min(next - authorityNow.value, 2147483647)));
-}
-function resumeClock() { if (!document.hidden) tickClock(); }
-onBeforeUnmount(() => {
-  disposed = true;
-  stopClock();
-  window.removeEventListener('focus', tickClock);
-  document.removeEventListener('visibilitychange', resumeClock);
-});
+const { authorityNow, setServerTime, isDisposed } = useAuthorPublicationClock(() => nodes.value);
 const selectedSeriesId = ref<string>('');
 const section = ref(canonicalSeriesId.value ? 'all' : 'series');
 const loadedOnce = ref(false);
@@ -146,38 +122,27 @@ const kindOrder: Record<ReaderKind, number> = {
   language: 2, word: 0, grammar: 1,
   periodization: 3, event: 0,
 };
-function ancestry(node: AuthorNode, usePublishedParent = false): AuthorNode[] {
+function ancestry(node: AuthorNode): AuthorNode[] {
   const path: AuthorNode[] = [];
   const visited = new Set<string>();
   let current: AuthorNode | undefined = node;
   while (current && !visited.has(current.id)) {
     visited.add(current.id);
     path.unshift(current);
-    // Published ancestry is immutable across draft moves. Missing legacy
-    // snapshot-parent data retains the existing draft-parent fallback.
-    const publishedParentId: string | null | undefined = current.published?.parentId;
-    const parentId: string | null = usePublishedParent && publishedParentId !== undefined
-      ? publishedParentId : current.parentId;
-    current = parentId ? byId.value.get(parentId) : undefined;
+    current = current.parentId ? byId.value.get(current.parentId) : undefined;
   }
   return path;
 }
 function published(node: AuthorNode): boolean {
-  const path = ancestry(node, true);
-  // Keep author filters aligned with the domain gate used by public APIs.
-  return canReadPublished(
-    path.map(item => ({ isPublic: item.isPublic, publicSinceEpochMs: item.publicSince })),
-    path.every(item => item.published !== null), authorityNow.value,
-  );
+  return authorPublicationStatus(node, byId.value, authorityNow.value).label === 'pubVisible';
 }
 function status(node: AuthorNode): string {
-  if (!node.published) return t('pubNoSnapshot');
-  if (!node.isPublic) return t('pubSelfPrivate');
-  if (node.publicSince === null) return t('pubDateUnset');
-  const blocked = ancestry(node, true).slice(0, -1).find(item =>
-    !item.published || !item.isPublic || item.publicSince === null || item.publicSince > authorityNow.value);
-  if (blocked) return t('pubAncestorPrivate') + '：' + types.value[blocked.kind] + ' ' + (blocked.published?.value.title ?? blocked.draft.title);
-  return node.publicSince > authorityNow.value ? t('pubPending') : t('pubVisible');
+  const state = authorPublicationStatus(node, byId.value, authorityNow.value);
+  if (state.label === 'pubAncestorPrivate') {
+    const blocked = state.ancestor;
+    return t(state.label) + '：' + types.value[blocked.kind] + ' ' + (blocked.published?.value.title ?? blocked.draft.title);
+  }
+  return t(state.label);
 }
 const filtered = computed(() => nodes.value.filter(node => {
   // Public management is per-series. Never interleave unrelated worlds.
@@ -235,12 +200,10 @@ async function load(): Promise<boolean> {
     const incoming = response._data;
     const sampled = Number(response.headers.get('X-Eternalia-Server-Time'));
     if (!Array.isArray(incoming) || !Number.isSafeInteger(sampled) || sampled <= 0) throw new Error('Missing server time');
-    if (disposed) return false;
+    if (isDisposed()) return false;
     reconcileSchedule(incoming);
     nodes.value = incoming;
-    serverEpoch = sampled;
-    anchor = performance.now();
-    tickClock();
+    setServerTime(sampled);
     if (canonicalSeriesId.value) {
       selectedSeriesId.value = canonicalSeries.value?.id ?? '';
     } else if (!seriesList.value.some(node => node.id === selectedSeriesId.value)) {
@@ -256,8 +219,6 @@ async function load(): Promise<boolean> {
   }
 }
 onMounted(async () => {
-  window.addEventListener('focus', tickClock);
-  document.addEventListener('visibilitychange', resumeClock);
   await refreshAuth();
   if (!auth.value?.authenticated || !await load()) return;
   const requestedSeries = canonicalSeriesId.value ?? (typeof route.query.series === 'string' ? route.query.series : '');

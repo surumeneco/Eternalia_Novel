@@ -410,6 +410,8 @@ export const uiMessages = {
     readerTags: "タグ",
     gridManagedTipCount: "管理設定数",
     gridPublicTipCount: "公開設定数（取得時点）",
+    gridEffectiveStatus: "実効公開状態",
+    gridStatusUnavailable: "実効公開状態未取得",
     gridCountUnavailable: "未取得",
     gridWordSenses: "品詞・意味",
     gridUnavailableTag: "マスタ未取得・未登録",

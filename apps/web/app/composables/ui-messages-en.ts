@@ -457,6 +457,8 @@ export const enUiMessages = {
   "readerTags": "Tags",
   "gridManagedTipCount": "Managed settings",
   "gridPublicTipCount": "Public settings (at retrieval)",
+  "gridEffectiveStatus": "Effective publication status",
+  "gridStatusUnavailable": "Publication status unavailable",
   "gridCountUnavailable": "Unavailable",
   "gridWordSenses": "Part of speech / meanings",
   "gridUnavailableTag": "Unavailable tag",
