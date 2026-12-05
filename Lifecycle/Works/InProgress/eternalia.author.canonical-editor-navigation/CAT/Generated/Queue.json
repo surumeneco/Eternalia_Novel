@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.canonical-editor-navigation/.cat-flow/evidence/green-navigation.json",
       "id": "case.context",
       "model_ref": "context",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.context"
     }
   ],
