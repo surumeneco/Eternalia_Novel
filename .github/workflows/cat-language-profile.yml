@@ -4,9 +4,12 @@ on:
     branches: ['feature/w04-tag-picker-20261204']
     paths:
       - 'Lifecycle/Works/InProgress/eternalia.author.language-profile/**'
-      - 'apps/web/app/components/AdminNodeGrid.vue'
-      - 'apps/web/app/pages/admin/series/**'
-      - 'apps/web/app/utils/admin-node-route.ts'
+      - 'apps/web/app/components/AuthorNodeEditor.vue'
+      - 'apps/web/app/components/ReaderDomainListing.vue'
+      - 'apps/web/app/components/ReaderDomainDetail.vue'
+      - 'packages/contracts/src/novel.ts'
+      - 'apps/web/app/composables/useUiLocale.ts'
+      - 'apps/web/app/composables/ui-messages-en.ts'
       - '.github/workflows/cat-language-profile.yml'
 permissions:
   contents: read

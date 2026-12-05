@@ -75,7 +75,8 @@ function itemSummary(node:ReaderNode){
   }
   const description=excerpt(node.content.body,150);
   const itemTags=node.kind==='tip'?tipTags(node):[];
-  return [description,itemTags.length?t('readerTags')+'：'+itemTags.join('、'):''].filter(Boolean).join('\n');
+  const usagePeriod=node.kind==='language'?node.content.details.usagePeriod:'';
+  return [usagePeriod?t('languageUsagePeriod')+'：'+usagePeriod:'',description,itemTags.length?t('readerTags')+'：'+itemTags.join('、'):''].filter(Boolean).join('\n');
 }
 const hasFilters=computed(()=>!!query.value.trim()||!!speech.value||!!selectedTag.value||tipOrder.value!=='manual');
 const showsFilters=computed(()=>childKind.value==='word'||childKind.value==='tip');

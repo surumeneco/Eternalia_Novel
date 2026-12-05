@@ -512,6 +512,7 @@ function projectReader(library: Library, id: string, now: number,
     }
   }
   if (node.kind === 'language') {
+    if (published.details.usagePeriod !== undefined) details.usagePeriod = published.details.usagePeriod;
     if (published.details.characters !== undefined) {
       details.characters = JSON.stringify(parseLanguageCharacters(published.details.characters));
     }

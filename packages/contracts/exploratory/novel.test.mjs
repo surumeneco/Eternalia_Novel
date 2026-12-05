@@ -122,3 +122,21 @@ test('language characters, following rules and word classes are published as a s
     title:'L語',body:'',details:{characters:JSON.stringify([{...characters[0],nextIds:[randomUUID()]}])},
   },now+4), e => e.code === 'bad-request','following character must exist in the same language');
 });
+
+
+test('language period remains in its own published snapshot, not in draft or other kinds',()=>{
+  let db=newLibrary();const s=create(db,'series',null,'World',{usagePeriod:'private series field'});db=s.db;
+  const l=create(db,'language',s.id,'Lang',{usagePeriod:'古代'});db=l.db;
+  const other=create(db,'language',s.id,'Other');db=other.db;
+  for(const id of [s.id,l.id,other.id])db=publish(db,id);
+  assert.equal(toReader(db,l.id,now+1).content.details.usagePeriod,'古代');
+  assert.equal(toReader(db,s.id,now+1).content.details.usagePeriod,undefined);
+  assert.equal(toReader(db,other.id,now+1).content.details.usagePeriod,undefined);
+  const revision=db.nodes.find(n=>n.id===l.id).revision;
+  db=editNode(db,l.id,revision,{title:'Lang',body:'new description',details:{usagePeriod:'近代'}},now);
+  assert.equal(publicTree(db,s.id,now+1).find(n=>n.id===l.id).content.details.usagePeriod,'古代');
+  db=publish(db,l.id);
+  assert.equal(toReader(db,l.id,now+1).content.details.usagePeriod,'近代');
+  db=visibility(db,s.id,false);
+  assert.equal(toReader(db,l.id,now+1),null);
+});

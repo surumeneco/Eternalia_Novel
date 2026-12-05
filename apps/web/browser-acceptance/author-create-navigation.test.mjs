@@ -170,6 +170,10 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       const expectedParents=kind==='chapter'?[snapshot.find(n=>n.id===directParent.parentId),directParent]:directParent.kind==='series'?[]:[directParent];
       await assertParentContext(page,kind,expectedParents,true);
       await form.locator('input[maxlength="150"]').fill(title);
+      if(kind==='language'){
+        await form.getByLabel('使用時期',{exact:true}).fill('古代〜中世');
+        await form.getByLabel('概要',{exact:true}).fill('言語の概要');
+      }
       let expectedTagIds=[],expectedRelatedIds=[];
       if(kind==='tip'){
         const headers={Origin:base},tagApi=id=>base+'/api/admin/series/'+id+'/masters/tags';
@@ -234,6 +238,58 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       assert.equal(node?.draft.title,title);
       if(kind==='tip'){assert.equal(node?.draft.body,'creation summary');assert.deepEqual(JSON.parse(node.draft.details.tagIds),expectedTagIds);assert.deepEqual(JSON.parse(node.draft.details.relatedTipIds),expectedRelatedIds);assert.equal(node.published,null);for(const target of (await list()).filter(n=>expectedRelatedIds.includes(n.id)))assert.ok(!JSON.parse(target.draft.details.relatedTipIds??'[]').includes(id),'related settings must not acquire inverse links');}
       assert.equal((await context.request.get(base+'/api/public/items/'+id)).status(),404,kind);
+      if(kind==='language'){
+        assert.equal(node.draft.details.usagePeriod,'古代〜中世');
+        assert.equal(node.draft.body,'言語の概要');
+        const headers={Origin:base};
+        const grammar=await context.request.post(base+'/api/admin/nodes',{headers,data:{kind:'grammar',parentId:id,content:{title:title+'-grammar',body:'文法説明',details:{}}}});
+        assert.equal(grammar.status(),201,await grammar.text());
+        const grammarId=(await grammar.json()).id;
+        await page.reload();
+        const editor=page.locator('.admin-editor-page .studio-editor > form');
+        await editor.getByLabel('使用時期',{exact:true}).waitFor();
+        assert.equal(await editor.getByLabel('使用時期',{exact:true}).inputValue(),'古代〜中世');
+        assert.equal(await editor.getByLabel('概要',{exact:true}).inputValue(),'言語の概要');
+        const grammarList=editor.locator('.language-grammar-list');
+        const grammarLink=grammarList.locator('li a');
+        await grammarLink.waitFor();
+        assert.deepEqual(await grammarLink.allTextContents(),[title+'-grammar']);
+        assert.equal(await grammarLink.getAttribute('href'),'/admin/series/'+fixture.seriesA+'/dictionaries/grammar/'+grammarId+'/edit');
+        const publish=async()=>{
+          const current=(await list()).find(n=>n.id===id);
+          const r=await context.request.post(base+'/api/admin/nodes/'+id+'/publish',{headers,data:{expectedRevision:current.revision}});
+          assert.equal(r.status(),200,await r.text());
+        };
+        await publish();
+        const readPeriod=async()=>{
+          const r=await fetch(base+'/api/public/items/'+id);
+          assert.equal(r.status,200);
+          return (await r.json()).content.details.usagePeriod;
+        };
+        assert.equal(await readPeriod(),'古代〜中世');
+        await page.reload();
+        await editor.getByLabel('使用時期',{exact:true}).fill('近代');
+        const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/api/admin/nodes/'+id);
+        await editor.getByRole('button',{name:'下書きを保存',exact:true}).click();
+        assert.equal((await saved).status(),200);
+        await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+        assert.equal((await list()).find(n=>n.id===id).draft.details.usagePeriod,'近代');
+        assert.equal(await readPeriod(),'古代〜中世');
+        const reader=await browser.newContext();
+        const readerPage=await reader.newPage();
+        try{
+          const publicRoot='/series/'+fixture.seriesA+'/dictionaries';
+          await readerPage.goto(base+publicRoot);
+          await readerPage.locator('.domain-list').getByText('使用時期：古代〜中世',{exact:false}).waitFor();
+          await readerPage.goto(base+publicRoot+'/'+id+'/details');
+          await readerPage.locator('article dd').getByText('古代〜中世',{exact:true}).waitFor();
+          assert.equal(await readerPage.locator('article').getByText('近代',{exact:true}).count(),0);
+          await publish();
+          await readerPage.reload();
+          await readerPage.locator('article dd').getByText('近代',{exact:true}).waitFor();
+          assert.equal(await readPeriod(),'近代');
+        }finally{await reader.close();}
+      }
     }
     await page.goto(base+'/stories');
     await page.getByRole('link',{name:types.stories.label}).first().waitFor();

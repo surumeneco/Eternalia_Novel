@@ -318,6 +318,7 @@ const createKind = ref<ReaderKind>('series');
 const createTitle = ref('');
 const createTimelineYear = ref('');
 const createBody = ref('');
+const createUsagePeriod = ref('');
 const createCategoryPresets = ref('[]');
 const createTipTags = ref('[]');
 const createTipRelatedIds = ref('[]');
@@ -348,6 +349,7 @@ const creationDirty = computed(() => createOpen.value &&
     (timelineYearKey(createKind.value)!==null && (createTimelineYear.value.length>0 || createBody.value.length>0)) ||
     (createKind.value === 'category' && createCategoryPresets.value !== '[]') ||
     (createKind.value === 'tipSection' && createBody.value.length > 0) ||
+    (createKind.value === 'language' && (createUsagePeriod.value.length > 0 || createBody.value.length > 0)) ||
     (createKind.value === 'tip' && (createBody.value.length > 0 || createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
     (!createWordIsPublic.value || createWordPartOfSpeech.value.length > 0 || createWordDefinition.value.length > 0))));
@@ -384,6 +386,7 @@ async function cancelCreate() {
   createTitle.value = '';
   createTimelineYear.value = '';
   createBody.value = '';
+  createUsagePeriod.value = '';
   createWordPartOfSpeech.value = '';
   createWordDefinition.value = '';
   createCategoryPresets.value = '[]';
@@ -418,6 +421,7 @@ onBeforeRouteUpdate(async (to, from) => {
   createTitle.value = '';
   createTimelineYear.value = '';
   createBody.value = '';
+  createUsagePeriod.value = '';
   restoreEditor();
 });
 onBeforeUnmount(() => {
@@ -461,6 +465,10 @@ const createTipPresets = computed(() => {
 });
 const currentTipSections = computed(() => selected.value?.kind === 'tip'
   ? nodes.value.filter(node => node.kind === 'tipSection' && node.parentId === selected.value?.id)
+      .sort((a,b) => a.order-b.order)
+  : []);
+const currentLanguageGrammar = computed(() => selected.value?.kind === 'language'
+  ? nodes.value.filter(node => node.kind === 'grammar' && node.parentId === selected.value?.id)
       .sort((a,b) => a.order-b.order)
   : []);
 const tipSectionParent = computed(() => {
@@ -878,6 +886,7 @@ async function openCreate(parentId: string | null, preferredKind?: ReaderKind) {
   createTitle.value = '';
   createTimelineYear.value = '';
   createBody.value = '';
+  createUsagePeriod.value = '';
   createWordIsPublic.value = true;
   createWordPartOfSpeech.value = '';
   createWordDefinition.value = '';
@@ -907,12 +916,12 @@ async function createItem() {
           kind: createKind.value, parentId:createParentId.value,
           ...(createKind.value === 'word' ? { isPublic: createWordIsPublic.value } : {}),
           content:{
-            title:createTitle.value.trim(), body:yearKey || createKind.value === 'tip' || createKind.value === 'tipSection' ? createBody.value : '',
+            title:createTitle.value.trim(), body:yearKey || createKind.value === 'tip' || createKind.value === 'tipSection' || createKind.value === 'language' ? createBody.value : '',
             ...(createKind.value === 'chapter' ? { pages:[''] } : {}),
             details:createKind.value === 'category' ? { presets:createCategoryPresets.value } :
               createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition
                 ? JSON.stringify([{id:crypto.randomUUID(),...attempt,etymologies:[]}]) : '[]' } :
-              createKind.value === 'language' ? {characters:'[]',wordClasses:'[]'} :
+              createKind.value === 'language' ? {characters:'[]',wordClasses:'[]',usagePeriod:createUsagePeriod.value} :
               createKind.value === 'tip' ? {tagIds:createTipTags.value,relatedTipIds:createTipRelatedIds.value} :
               yearKey ? {[yearKey]:createTimelineYear.value} : {},
           },
@@ -1125,7 +1134,8 @@ async function logout() {
                 :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" />
               <label>{{ t('studioTitleLabel') }}<input v-model="createTitle" maxlength="150" required /></label>
               <TimelineYearEditor v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" />
-              <label v-if="createKind==='periodization'||createKind==='event'||createKind==='tip'||createKind==='tipSection'">{{ t('studioBodyLabel') }}
+              <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" maxlength="10000" /></label>
+              <label v-if="createKind==='periodization'||createKind==='event'||createKind==='tip'||createKind==='tipSection'||createKind==='language'">{{ createKind==='language'?t('studioOverviewLabel'):t('studioBodyLabel') }}
                 <textarea v-model="createBody" rows="5" maxlength="100000" />
               </label>
               <CategoryPresetEditor v-if="createKind==='category'" v-model="createCategoryPresets" />
@@ -1193,6 +1203,7 @@ async function logout() {
                 <TimelineYearEditor v-if="selected.kind==='event'" kind="event" v-model="form.details.year"
                   :period-title="editEventPeriod?.draft.title" :offset="editEventPeriod?.draft.details.relativeYears" />
                 <label>{{ t('studioNameHeading') }}<input v-model="form.title" maxlength="150" required /></label>
+                <label v-if="selected.kind==='language'">{{ t('languageUsagePeriod') }}<input v-model="form.details.usagePeriod" maxlength="10000" /></label>
                 <TimelineYearEditor v-if="selected.kind==='periodization'" kind="periodization" v-model="form.details.relativeYears" />
                 <ul v-if="selected.kind === 'word' && spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
@@ -1217,7 +1228,7 @@ async function logout() {
                     @compositionstart="composingBody = true" @compositionend="composingBody = false; scheduleChapterAutosave()"
                     :placeholder="t('studioMarkupPlaceholder')"></textarea>
                 </label>
-                <label v-else>{{ t('studioBodyLabel') }}
+                <label v-else>{{ selected.kind==='language'?t('studioOverviewLabel'):t('studioBodyLabel') }}
                   <textarea v-model="form.body" rows="14" maxlength="100000"></textarea>
                 </label>
                 <CategoryPresetEditor v-if="selected.kind === 'category'" v-model="categoryPresets" />
@@ -1244,6 +1255,19 @@ async function logout() {
                   :selected-id="selected.id" :nodes="nodes" />
                 <LanguageStructureEditor v-if="selected.kind === 'language'"
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />
+                <section v-if="selected.kind==='language' && selectedSeriesId" class="language-grammar-list">
+                  <div class="section-header">
+                    <h3>{{ t('readerKindGrammar') }}</h3>
+                    <NuxtLink class="inline-action" :to="adminCreatePath(selectedSeriesId,'grammar',selected.id)">{{ t('languageGrammarAdd') }}</NuxtLink>
+                  </div>
+                  <p v-if="!currentLanguageGrammar.length" class="note">{{ t('studioEmpty') }}</p>
+                  <ol v-else>
+                    <li v-for="grammar in currentLanguageGrammar" :key="grammar.id">
+                      <NuxtLink :to="adminEditPath(selectedSeriesId,'grammar',grammar.id)">{{ grammar.draft.title }}</NuxtLink>
+                      <span class="note">{{ !grammar.published ? t('studioUnpublished') : grammar.isPublic ? t('studioPublishedState') : t('studioPrivateState') }}</span>
+                    </li>
+                  </ol>
+                </section>
                 <WordMeaningsEditor v-if="selected.kind === 'word'" v-model="wordMeanings"
                   :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses" />
                 <div class="action-row"><button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter">{{ t('studioSaveDraft') }}</button></div>
@@ -1297,12 +1321,12 @@ async function logout() {
 </template>
 
 <style scoped>
-.tip-preset-preview,.tip-section-list { margin-block:1rem; }
-.tip-preset-list,.tip-section-list ol { padding-inline-start:1.5rem; }
-.tip-preset-list li,.tip-section-list li { margin-block:.5rem; overflow-wrap:anywhere; }
+.tip-preset-preview,.tip-section-list,.language-grammar-list { margin-block:1rem; }
+.tip-preset-list,.tip-section-list ol,.language-grammar-list ol { padding-inline-start:1.5rem; }
+.tip-preset-list li,.tip-section-list li,.language-grammar-list li { margin-block:.5rem; overflow-wrap:anywhere; }
 .preset-template-text { white-space:pre-wrap; margin-block:.25rem .75rem; }
-.tip-section-list .section-header { flex-wrap:wrap; }
-.tip-section-list li .note { margin-inline-start:.5rem; }
+.tip-section-list .section-header,.language-grammar-list .section-header { flex-wrap:wrap; }
+.tip-section-list li .note,.language-grammar-list li .note { margin-inline-start:.5rem; }
 .studio-title, .section-header { display:flex;justify-content:space-between;align-items:center;gap:1rem; }
 .studio-title { margin-bottom:1rem; }
 .studio-title h1 { margin:.25rem 0; }
