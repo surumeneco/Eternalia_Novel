@@ -84,11 +84,13 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
   assert.equal(report.pageCount, 76);
   assert.equal(report.layoutCount, 1);
   assert.equal(report.sourceCount, 78);
-  assert.equal(report.componentCount, 33);
+  assert.equal(report.componentCount, 34);
   for(const path of ['pages/admin/series/create.vue','pages/admin/series/[id]/create/[kind]/[parentId].vue']) {
     const owner=report.owners.find(item=>item.source===path);
     assert.ok(owner, path);
-    assert.ok(owner.staticVueImports.some(item=>item.specifier==='~/pages/studio.vue'),path);
+    assert.ok(owner.staticVueImports.some(item=>item.specifier==='~/components/AuthorNodeEditor.vue'),path);
+    assert.ok(owner.localComponents.includes('AuthorNodeEditor'),path);
+    assert.ok(!owner.staticVueImports.some(item=>item.specifier==='~/pages/studio.vue'),path);
   }
   assert.ok(report.owners.find(item => item.source === 'pages/index.vue')?.localComponents.includes('ReaderPanel'));
   for (const source of ['pages/admin/index.vue','pages/admin/series/[id]/index.vue','pages/series/[id]/index.vue']) {
@@ -101,7 +103,10 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
   assert.ok(report.owners.find(item => item.source === 'pages/studio/memos.vue')?.localComponents.includes('AuthorMemoEditor'));
   assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/memos/index.vue')?.localComponents.includes('AuthorMemoEditor'));
   assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/masters/tags.vue')?.localComponents.includes('AdminMasterCatalog'));
-  assert.ok(report.owners.find(item => item.source === 'pages/studio.vue')?.localComponents.includes('TimelineYearEditor'));
+  const studio = report.owners.find(item => item.source === 'pages/studio.vue');
+  assert.ok(studio?.localComponents.includes('AuthorNodeEditor'));
+  assert.deepEqual(studio?.frameworkOutlets, ['NuxtPage']);
+  assert.ok(!studio?.localComponents.includes('TimelineYearEditor'));
   assert.deepEqual(report.owners.find(item => item.source === 'app.vue')?.frameworkOutlets,
     ['NuxtLayout', 'NuxtPage']);
   assert.deepEqual(report.owners.find(item => item.source === 'layouts/default.vue')?.slotOutlets, ['default']);

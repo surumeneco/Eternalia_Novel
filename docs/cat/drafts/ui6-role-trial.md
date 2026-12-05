@@ -17,7 +17,7 @@ language: ja
 
 ## 位置付けと根拠
 
-010_UI構造契約により六分類 `room/furniture/partition/equipment/structure/decor` の**試用のみ採用済み**。詳細判定条件・許可依存行列・DOM親子契約は未Confirmedである。本Draftは、現行33件のVue SFCの実コードを直接読んだうえで主たる責務に基づき**候補**を割当てる。旧v0.3の共通Shell/公開領域継承と、現行の作者編集・公開閲覧の境界を維持する。名称やファイルサイズ・タグ階層から自動推定しない。
+010_UI構造契約により六分類 `room/furniture/partition/equipment/structure/decor` の**試用のみ採用済み**。詳細判定条件・許可依存行列・DOM親子契約は未Confirmedである。本Draftは、現行34件のVue SFCの実コードを直接読んだうえで主たる責務に基づき**候補**を割当てる。旧v0.3の共通Shell/公開領域継承と、現行の作者編集・公開閲覧の境界を維持する。名称やファイルサイズ・タグ階層から自動推定しない。
 
 ## 対象
 
@@ -28,13 +28,14 @@ language: ja
 | eternalia.ui.role.edges | 既存静的依存観測器の依存先を役割付きで読み、反転の疑いを人手検討候補として出す |
 | eternalia.ui.role.authority | 役割の試用とCATの規範適合・実際のDOM構造を明示的に区別 |
 
-## 33部品の主責務と試用分類
+## 34部品の主責務と試用分類
 
 | 部品 | 候補 | コードから確認した主責務 |
 | --- | --- | --- |
 | PublicCollectionPage | room | 公開領域の一覧取得・エラー/空状態・各UI部品の統合を所有 |
 | AdminChapterPreview | room | 作者の章プレビューを構成し原稿ページを読み取り表示 |
-| AdminEditBridge | room | 編集対象の所属・種別を検証し、既存編集機能を作者画面に統合 |
+| AdminEditBridge | room | 編集対象の所属・種別を検証し、共通編集部品を作者画面に統合 |
+| AuthorNodeEditor | room | 12種の作成・編集・公開操作、入力保持、資料参照を統合。ルートの子ページoutletは所有しない |
 | AdminMasterIndex, AdminMasterCatalog | room | マスタメンテナンスの機能別ナビゲーション・行編集を構成 |
 | AuthorMemoEditor | room | 作者専用メモ一覧・検索・選択・編集とシリーズ別タグ候補・論理削除を統合 |
 | AdminNodeGrid | room | 一つの資料種別の管理グリッド・編集遷移・親選択を構成 |
@@ -65,7 +66,7 @@ language: ja
 | WordMeaningsEditor | furniture | 意味・品詞・語源の複数行編集 |
 | WordMeaningsReader | furniture | 意味と語源の複合公開表示 |
 
-`partition`候補は追加した`AppDialogHost`の1件である。**六分類すべてが存在すること自体は要求しない**。各ページ単位のレイアウトやNuxt内部部品はこの33件の対象外。とくに`RichContent`の表示とページ遷移を単純に`equipment`へ再分類せず、主責務は読書体験の合成として試用する。
+`partition`候補は追加した`AppDialogHost`の1件である。**六分類すべてが存在すること自体は要求しない**。各ページ単位のレイアウトやNuxt内部部品はこの34件の対象外。とくに`RichContent`の表示とページ遷移を単純に`equipment`へ再分類せず、主責務は読書体験の合成として試用する。
 
 ## 規則
 
