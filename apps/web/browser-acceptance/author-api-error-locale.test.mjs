@@ -47,3 +47,50 @@ test('ERROR-01/02/04: stale revision in Studio is English or Japanese without lo
     await context.close();
   }finally{await browser.close()}
 });
+
+test('A-ED07: rejected individual input is associated with its field, retained and never sent',
+ {timeout:90_000},async()=>{
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  const browser=await chromium.launch({headless:true});
+  try {
+    const context=await browser.newContext({viewport:{width:390,height:844}});
+    await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const getEvent=async()=>(await(await context.request.get(base+'/api/admin/nodes')).json()).find(n=>n.id===fixture.event);
+    const initial=await getEvent();assert.ok(initial?.published);
+    const root='/admin/series/'+fixture.seriesA;
+    for(const locale of ['ja','en']) for(const create of [true,false]){
+      const page=await context.newPage(),writes=[];
+      page.on('request',req=>{if(new URL(req.url()).pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(req.method()))writes.push(req.method()+' '+req.url());});
+      try {
+        await page.goto(base+(create?root+'/create/event/'+fixture.period:root+'/timeline/events/'+fixture.event+'/edit'));
+        const form=page.locator(create?'form.create-form':'.studio-editor > form');await form.waitFor();
+        await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+        if(await page.locator('html').getAttribute('lang')!==locale)await selectUiLanguage(page,locale);
+        const title=form.locator('input[required][maxlength="150"]'),year=form.locator('.timeline-year-editor input'),body=form.locator('textarea').first(),submit=form.locator('button[type="submit"]');
+        const assertError=async(field,text)=>{
+          await field.evaluate(el=>{if(el.getAttribute('aria-invalid')!=='true')throw Error('invalid state not exposed');});
+          const id=await field.getAttribute('aria-describedby');assert.ok(id);
+          const error=page.locator('[id='+JSON.stringify(id)+']');await error.waitFor();assert.ok((await error.innerText()).includes(text));
+          assert.equal(await field.evaluate(el=>document.activeElement===el),true);
+        };
+        await body.fill('Retained local input');await year.fill('0');await title.fill('   ');await submit.click();
+        await assertError(title,locale==='ja'?(create?'タイトル':'名称・見出し'):(create?'Title':'Name or heading'));
+        assert.equal(await title.inputValue(),'   ');assert.equal(await body.inputValue(),'Retained local input');assert.equal(await year.inputValue(),'0');
+        await title.fill('Corrected local title');assert.equal(await title.getAttribute('aria-invalid'),null);
+        await year.fill('1.5');await submit.click();await assertError(year,locale==='ja'?'整数':'integer');
+        assert.equal(await year.inputValue(),'1.5');assert.equal(await title.inputValue(),'Corrected local title');
+        await year.fill('-2');assert.equal(await year.getAttribute('aria-invalid'),null);
+        if(!create){
+          const date=page.locator('.publication-editor input[type="datetime-local"]');await date.fill('1960-01-01T00:00');
+          await page.locator('.publication-editor button').last().click();await assertError(date,locale==='ja'?'公開開始日時':'publication start date');
+          assert.equal(await date.inputValue(),'1960-01-01T00:00');assert.equal(await body.inputValue(),'Retained local input');
+          await date.fill('2027-01-01T00:00');assert.equal(await date.getAttribute('aria-invalid'),null);
+        }
+        assert.deepEqual(writes,[],locale+' '+create);
+      }finally{await page.close();}
+    }
+    assert.deepEqual(await getEvent(),initial,'rejected editor input must not change server state');
+    await context.close();
+  }finally{await browser.close();}
+});

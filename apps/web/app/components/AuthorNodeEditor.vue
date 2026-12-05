@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useId } from 'vue';
 import { parseJstLocalDateTime,formatJstLocalDateTime } from '~/utils/jst-publication-time';
 import { wordClassInputPolicy } from '~/utils/word-class-input-policy';
 import type { AuthorNode } from '~/types/author';
@@ -73,7 +74,11 @@ const publicationStatus = computed(() => !selected.value?.published ? t('studioU
 // Publication settings belong to the individual editor, not exclusively to
 // the batch publication page. They must not change the unsaved draft buffer.
 const publicStartInput=ref('');
+const publicStartField=ref<HTMLInputElement|null>(null);
+const publicStartError=ref(false);
+const publicStartErrorId=useId();
 watch(() => [selected.value?.id,selected.value?.publicSince], () => {
+  publicStartError.value=false;
   publicStartInput.value=selected.value?.publicSince===null||!selected.value
     ? '' : formatJstLocalDateTime(selected.value.publicSince)??'';
 }, {immediate:true});
@@ -166,6 +171,7 @@ function scheduleChapterAutosave(delayMs = 1500) {
   cancelAutosaveTimer();
   if (autosaveConflict || busy.value || autosavingChapter.value || composingBody.value ||
       !auth.value?.authenticated || selected.value?.kind !== 'chapter' || !editorDirty.value) return;
+  if (!validateTitle(false)) { autosaveStatus.value = 'idle'; return; }
   autosaveStatus.value = 'pending';
   autosaveTimer = setTimeout(() => { autosaveTimer = null; void autosaveChapter(); }, delayMs);
 }
@@ -173,6 +179,7 @@ async function autosaveChapter() {
   const node = selected.value;
   if (!node || node.kind !== 'chapter' || !editorDirty.value || autosavingChapter.value ||
       busy.value || composingBody.value || autosaveConflict || !auth.value?.authenticated) return;
+  if (!validateTitle(false)) { autosaveStatus.value = 'idle'; return; }
   if (chapterPages.value.length > 1000 || chapterBodyLength.value > 100000) {
     autosaveStatus.value = 'failed';
     errorText.value = t('studioBodyTooLong');
@@ -316,6 +323,30 @@ const createOpen = ref(false);
 const createParentId = ref<string | null>(null);
 const createKind = ref<ReaderKind>('series');
 const createTitle = ref('');
+const titleField = ref<HTMLInputElement|null>(null);
+const titleErrorId = useId();
+const titleValidationRequested = ref(false);
+const titleLabel = computed(() => t(createOpen.value ? 'studioTitleLabel' : 'studioNameHeading'));
+const titleProblem = computed(() => {
+  const value = createOpen.value ? createTitle.value : form.title;
+  return !value.trim() ? 'required' : value.length > 150 ? 'tooLong' : null;
+});
+const titleError = computed(() => !titleValidationRequested.value || !titleProblem.value ? '' :
+  t(titleProblem.value==='required'?'studioRequiredField':'studioTitleTooLong').replace('{field}',titleLabel.value));
+function validateTitle(focus = true): boolean {
+  if (!titleProblem.value) return true;
+  titleValidationRequested.value = true;
+  if (focus) {
+    errorText.value = ''; statusText.value = '';
+    titleField.value?.focus();
+  }
+  return false;
+}
+const timelineYearField = ref<{ focus: () => void }|null>(null);
+function rejectTimelineYear() {
+  errorText.value = ''; statusText.value = '';
+  timelineYearField.value?.focus();
+}
 const createTimelineYear = ref('');
 const createBody = ref('');
 const createUsagePeriod = ref('');
@@ -368,6 +399,7 @@ async function confirmDiscard(): Promise<boolean> {
   return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'));
 }
 function restoreEditor() {
+  titleValidationRequested.value = false;
   recoveredWordRevision.value = null;
   form.title = selected.value?.draft.title ?? '';
   form.body = selected.value?.draft.body ?? '';
@@ -947,9 +979,9 @@ async function openCreate(parentId: string | null, preferredKind?: ReaderKind) {
   createOpen.value = true;
 }
 async function createItem() {
-  if (!createTitle.value.trim()) { errorText.value=t('studioCreateTitleRequired'); return; }
+  if (!validateTitle()) return;
   const yearKey=timelineYearKey(createKind.value);
-  if(yearKey && invalidTimelineYear(createTimelineYear.value)){errorText.value=t('studioInvalidTimelineYear');return;}
+  if(yearKey && invalidTimelineYear(createTimelineYear.value)){rejectTimelineYear();return;}
   const attempt = {
     partOfSpeechId: createWordPartOfSpeech.value.trim(),
     definition: createWordDefinition.value.trim(),
@@ -1006,9 +1038,9 @@ async function createItem() {
 }
 async function saveDraft() {
   let node = selected.value;
-  if (!node || autosavingChapter.value) return;
+  if (!node || autosavingChapter.value || !validateTitle()) return;
   const yearKey=timelineYearKey(node.kind);
-  if(yearKey && invalidTimelineYear(form.details[yearKey])){errorText.value=t('studioInvalidTimelineYear');return;}
+  if(yearKey && invalidTimelineYear(form.details[yearKey])){rejectTimelineYear();return;}
   if (node.kind === 'chapter' && autosaveConflict) {
     if (!await showConfirmation(t('studioAutosaveConflictConfirm'))) return;
     if (!await load()) return;
@@ -1061,7 +1093,10 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
   if(kind==='snapshot'&&!await showConfirmation(t('studioPublishConfirm')))return;
   if(kind==='visibility'&&!node.published){errorText.value=t('pubPublishFirst');return;}
   const nextDate=publicStartInput.value?parseJstLocalDateTime(publicStartInput.value):null;
-  if(kind==='date'&&publicStartInput.value&&nextDate===null){errorText.value=t('studioInvalidDate');return;}
+  if(kind==='date'&&(publicStartField.value?.validity.badInput || (publicStartInput.value && nextDate===null))){
+    publicStartError.value=true;
+    errorText.value=''; statusText.value=''; publicStartField.value?.focus(); return;
+  }
   if(kind==='date'&&!node.published){errorText.value=t('pubPublishFirst');return;}
   await runChange(async()=>{
     const endpoint=kind==='snapshot'?'publish':'visibility';
@@ -1181,10 +1216,12 @@ async function logout() {
               </label>
               <p v-for="parent in createContextParents" :key="parent.id" class="create-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <p v-if="(createKind==='tip'||createKind==='tipSection') && createSettingParent" class="tip-create-parent note">{{ kinds[createSettingParent.kind] }}：{{ createSettingParent.draft.title }}</p>
-              <TimelineYearEditor v-if="createKind==='event'" kind="event" v-model="createTimelineYear"
+              <TimelineYearEditor ref="timelineYearField" v-if="createKind==='event'" kind="event" v-model="createTimelineYear"
                 :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" />
-              <label>{{ t('studioTitleLabel') }}<input v-model="createTitle" maxlength="150" required /></label>
-              <TimelineYearEditor v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" />
+              <label>{{ titleLabel }}<input ref="titleField" v-model="createTitle" maxlength="150" required
+                :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined" @invalid.prevent="validateTitle()" /></label>
+              <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
+              <TimelineYearEditor ref="timelineYearField" v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" />
               <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" maxlength="10000" /></label>
               <label v-if="createBodyLabel">{{ t(createBodyLabel) }}
                 <textarea v-model="createBody" rows="5" maxlength="100000" />
@@ -1251,11 +1288,13 @@ async function logout() {
                 <p v-else-if="autosaveStatus === 'conflict'" class="error-text" role="alert">{{ t('studioAutosaveConflict') }}</p>
               </div>
               <form @submit.prevent="saveDraft">
-                <TimelineYearEditor v-if="selected.kind==='event'" kind="event" v-model="form.details.year"
+                <TimelineYearEditor ref="timelineYearField" v-if="selected.kind==='event'" kind="event" v-model="form.details.year"
                   :period-title="editEventPeriod?.draft.title" :offset="editEventPeriod?.draft.details.relativeYears" />
-                <label>{{ t('studioNameHeading') }}<input v-model="form.title" maxlength="150" required /></label>
+                <label>{{ titleLabel }}<input ref="titleField" v-model="form.title" maxlength="150" required
+                  :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined" @invalid.prevent="validateTitle()" /></label>
+                <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
                 <label v-if="selected.kind==='language'">{{ t('languageUsagePeriod') }}<input v-model="form.details.usagePeriod" maxlength="10000" /></label>
-                <TimelineYearEditor v-if="selected.kind==='periodization'" kind="periodization" v-model="form.details.relativeYears" />
+                <TimelineYearEditor ref="timelineYearField" v-if="selected.kind==='periodization'" kind="periodization" v-model="form.details.relativeYears" />
                 <ul v-if="selected.kind === 'word' && spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
                 </ul>
@@ -1347,8 +1386,10 @@ async function logout() {
                     @click="updateOwnPublication('visibility')">{{ selected.isPublic?t('studioHide'):t('studioShow') }}</button>
                 </div>
                 <label>{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
-                  <input v-model="publicStartInput" type="datetime-local" :disabled="busy||!selected.published" />
+                  <input ref="publicStartField" v-model="publicStartInput" type="datetime-local" :disabled="busy||!selected.published"
+                    :aria-invalid="publicStartError?'true':undefined" :aria-describedby="publicStartError?publicStartErrorId:undefined" @input="publicStartError=false" />
                 </label>
+                <p v-if="publicStartError" :id="publicStartErrorId" class="error-text" role="alert">{{ t('studioPublicationDateFormat') }}</p>
                 <button type="button" class="inline-action" :disabled="busy||!selected.published"
                   @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</button>
               </section>
