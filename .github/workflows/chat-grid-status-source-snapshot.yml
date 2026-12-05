@@ -1,0 +1,30 @@
+name: Chat grid status source snapshot
+on:
+  push:
+    branches: ['infra/chat-grid-status-snapshot-20261205']
+    paths: ['.github/workflows/chat-grid-status-source-snapshot.yml']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 66bb6199b4d14c43628ff95ae3ae7ceede98db89
+          persist-credentials: false
+      - name: Archive exact source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 66bb6199b4d14c43628ff95ae3ae7ceede98db89
+          test "$(git rev-parse HEAD^{tree})" = 52fc9860fe0c838f7b1a8dc378bd1fdf4a8eba8a
+          mkdir -p "$RUNNER_TEMP/source"
+          git archive --format=tar HEAD | gzip -n > "$RUNNER_TEMP/source/project.tar.gz"
+          cd "$RUNNER_TEMP/source"
+          sha256sum project.tar.gz > SHA256SUMS
+          printf '%s\n' 'surumeneco/Eternalia_Novel' '66bb6199b4d14c43628ff95ae3ae7ceede98db89' '52fc9860fe0c838f7b1a8dc378bd1fdf4a8eba8a' > SOURCE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grid-status-source-66bb6199
+          path: ${{ runner.temp }}/source/
+          retention-days: 2
