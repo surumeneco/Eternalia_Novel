@@ -397,3 +397,9 @@ test('IA-06: legacy create query must not replace a canonical edit with a create
     assert.equal(await page.locator('form.create-form').count(),0);
   });
 });
+
+test('A-ED06: independent chapter preview keeps unsaved input, saved-draft isolation and revision protection', {timeout:120000}, async()=>{
+  const {observeChapterPreview}=await import('./chapter-preview-observer.mjs');
+  const observed=await observeChapterPreview();
+  assert.deepEqual(Object.entries(observed).filter(([,value])=>!value),[]);
+});

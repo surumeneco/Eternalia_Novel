@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.preview",
+      "input": {
+        "入力.条件": "編集往復と直接訪問"
+      },
+      "state": {},
+      "trigger": "確認"
+    }
+  ],
+  "process": "eternalia.author.chapter-preview",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
