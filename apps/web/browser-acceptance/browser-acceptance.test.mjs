@@ -2165,7 +2165,7 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
     const id = (await createResponse.json()).id;
     const page = await author.newPage();
     await page.goto(base + '/studio?item=' + id);
-    const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+    const editor = page.getByRole('textbox', { name: '概要', exact: true });
     const unsaved = '通信断の間も保持すべき原稿。\n再試行後に永続化する。';
     await editor.fill(unsaved);
     const path = '**/api/admin/nodes/' + id;
@@ -2192,7 +2192,7 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
     assert.equal(nodes.find(node => node.id === id).draft.body, unsaved);
     assert.equal(nodes.find(node => node.id === id).published, null);
     await page.reload();
-    assert.equal(await page.getByRole('textbox', { name: '本文・説明', exact: true }).inputValue(), unsaved);
+    assert.equal(await page.getByRole('textbox', { name: '概要', exact: true }).inputValue(), unsaved);
     await page.close();
     await author.close();
   } finally {
