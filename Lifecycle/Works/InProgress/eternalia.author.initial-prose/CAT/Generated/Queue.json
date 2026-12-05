@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.initial-prose/.cat-flow/evidence/green-prose.json",
       "id": "case.prose",
       "model_ref": "prose",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.prose"
     }
   ],
