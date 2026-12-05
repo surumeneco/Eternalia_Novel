@@ -1,0 +1,176 @@
+{
+  "checks": [
+    {
+      "id": "red-grid",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Binding/driver.json",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/publication.ts",
+        "packages/contracts/src/language-structure.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/tip-links.ts",
+        "apps/web/app/utils/dictionary-order.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-information CAT symbolic contract > case.grid"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-grid",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Binding/driver.json",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/publication.ts",
+        "packages/contracts/src/language-structure.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/tip-links.ts",
+        "apps/web/app/utils/dictionary-order.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-information CAT symbolic contract > case.grid"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/f62558b2b8d46f1031d0655c4bb61c7cef725492"
+    }
+  ],
+  "id": "eternalia.author.grid-information",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/**",
+        ".github/workflows/cat-grid-information.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.grid-information/**",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs"
+      ]
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.grid-information"
+    ],
+    "changed_ids": [
+      "A-GR05",
+      "A09",
+      "A10",
+      "A13",
+      "LG-07"
+    ],
+    "preserved_ids": [
+      "CM-12",
+      "LG-05",
+      "LG-11",
+      "PB-19",
+      "U09"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.grid-information/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}

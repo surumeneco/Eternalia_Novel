@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.grid",
+      "model_ref": "grid",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.grid"
+    }
+  ],
+  "model_sha256": "cdc2f05572725d642a6bca53031a65d7e1ff03d5c62d9eeb8cd27c299e6ad873",
+  "process": "eternalia.author.grid-information",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "8abda595b64a93c94eb585a3835070e1de2b2aa2a656e64507db4446ae33a88d"
+}
