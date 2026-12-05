@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/tmp/eternalia-current/Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/.cat-flow/evidence/green-time.json",
       "id": "case.save",
       "model_ref": "save",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.save"
     }
   ],

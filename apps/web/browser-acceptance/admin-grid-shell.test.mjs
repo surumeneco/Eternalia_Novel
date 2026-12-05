@@ -53,6 +53,16 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
       await row.waitFor();
       assert.equal(await row.locator('th[scope="row"]').innerText(),byId.get(id).draft.title,grid);
       assert.equal(await page.locator('main .admin-node-grid a[href*="'+fixture.languageB+'"]').count(),0,grid);
+      if(group==='stories/chapters'){
+        const headers=await page.locator('main .admin-node-grid thead th').allTextContents();
+        const draftIndex=headers.indexOf('下書き更新日時'), publishedIndex=headers.indexOf('公開版更新日時');
+        assert.ok(draftIndex>0&&publishedIndex>draftIndex);
+        const node=byId.get(id);
+        const format=stamp=>new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(stamp);
+        assert.ok(Object.hasOwn(node,'draftUpdatedAt'));
+        assert.equal(await row.locator('th,td').nth(draftIndex).innerText(),node.draftUpdatedAt===null?'記録なし':format(node.draftUpdatedAt));
+        assert.equal(await row.locator('th,td').nth(publishedIndex).innerText(),node.published?format(node.published.publishedAt):'公開版なし');
+      }
       if(group==='settings/categories'){
         const table=page.locator('main .admin-node-grid');
         const headers=await table.locator('thead th').allTextContents();

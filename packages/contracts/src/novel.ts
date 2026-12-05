@@ -32,6 +32,8 @@ export interface NovelNode {
   isPublic: boolean;
   publicSince: number | null;
   updatedAt: number;
+  /** Last saved draft content, null when the historical time is not recorded. */
+  draftUpdatedAt: number | null;
   deletedAt?: number | null;
 }
 export interface Library { nodes: NovelNode[]; }
@@ -248,13 +250,13 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
     order, draft: content, revision: 1, published: null,
     deletedAt: null,
     isPublic: input.kind === 'word' ? (input.isPublic ?? true) : false,
-    publicSince: null, updatedAt: input.now });
+    publicSince: null, updatedAt: input.now, draftUpdatedAt: input.now });
   // New Tip copies category presets once, with no future propagation.
   if (input.kind === 'tip' && parent) {
     for (const [i, preset] of copiedPresets.entries()) {
       next.nodes.push({ id: generatedIds[i]!, kind: 'tipSection',
         parentId: input.id, order: i, draft: { title: preset.title, body: preset.body, details: {} },
-        revision: 1, published: null, isPublic: false, publicSince: null, updatedAt: input.now });
+        revision: 1, published: null, isPublic: false, publicSince: null, updatedAt: input.now, draftUpdatedAt: input.now });
     }
   }
   return next;
@@ -301,6 +303,7 @@ export function editNode(library: Library, id: string, expectedRevision: number,
   }
   item.revision += 1;
   item.updatedAt = now;
+  item.draftUpdatedAt = now;
   return next;
 }
 /** Move only a Tip's draft membership. Existing public projections keep the
@@ -603,4 +606,4 @@ export function publicRecent(library: Library, now: number, limit = 10): RecentR
   }
   return recent;
 }
-export function managedList(library: Library): NovelNode[] { return clone(library.nodes.filter(n => n.deletedAt == null)); }
+export function managedList(library: Library): NovelNode[] { return clone(library.nodes.filter(n => n.deletedAt == null).map(n => ({...n, draftUpdatedAt: n.draftUpdatedAt ?? null}))); }

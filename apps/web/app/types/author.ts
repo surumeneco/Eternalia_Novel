@@ -11,4 +11,5 @@ export interface AuthorNode {
   isPublic: boolean;
   publicSince: number | null;
   updatedAt: number;
+  draftUpdatedAt: number | null;
 }
