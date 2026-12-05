@@ -1,2 +1,16 @@
-<script setup lang="ts">const route=useRoute();const {t}=useUiLocale();</script>
-<template><div><ReaderPanel><h1>{{t('dictionaries')}}</h1><nav class="reader-list"><NuxtLink :to="'/admin/series/'+route.params.id+'/dictionaries/languages'">{{t('studioKindLanguage')}}</NuxtLink><NuxtLink :to="'/admin/series/'+route.params.id+'/dictionaries/words'">{{t('word')}}</NuxtLink><NuxtLink :to="'/admin/series/'+route.params.id+'/dictionaries/grammar'">{{t('grammar')}}</NuxtLink></nav></ReaderPanel></div></template>
+<script setup lang="ts">
+const route=useRoute();
+const {t}=useUiLocale();
+const seriesId=computed(()=>String(route.params.id));
+const root=computed(()=>'/admin/series/'+encodeURIComponent(seriesId.value)+'/dictionaries');
+</script>
+<template>
+  <AdminNodeGrid :series-id="seriesId" kind="language" :title="t('dictionaries')">
+    <template #navigation>
+      <nav class="action-row" :aria-label="t('dictionaries')">
+        <NuxtLink :to="root+'/words'" class="inline-action">{{ t('word') }}</NuxtLink>
+        <NuxtLink :to="root+'/grammar'" class="inline-action">{{ t('grammar') }}</NuxtLink>
+      </nav>
+    </template>
+  </AdminNodeGrid>
+</template>

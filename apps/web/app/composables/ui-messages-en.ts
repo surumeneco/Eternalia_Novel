@@ -84,6 +84,7 @@ export const enUiMessages = {
   "studioKindPart": "Volume",
   "studioKindCategory": "Category",
   "studioKindLanguage": "Language",
+  "languageUsagePeriod": "Period of use",
   "studioKindPeriodization": "Period",
   "studioFilterAll": "All",
   "studioFilterStories": "Writing",

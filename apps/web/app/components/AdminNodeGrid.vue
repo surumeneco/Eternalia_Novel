@@ -91,6 +91,7 @@ function editorPath(node:AuthorNode):string{
     <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
     <div v-else-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</div>
     <template v-else>
+      <slot name="navigation" />
       <div v-if="!pending&&!error" class="grid-controls">
         <div v-if="hasParentFilter" class="grid-filters">
           <label v-if="kind==='chapter'">{{ parentHeading('volume') }}
@@ -120,6 +121,7 @@ function editorPath(node:AuthorNode):string{
       <div v-else class="admin-grid-scroller">
         <table class="admin-node-grid"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
           <th v-for="parent in parentColumns" :key="parent" scope="col">{{ parentHeading(parent) }}</th>
+          <th v-if="kind==='language'" scope="col">{{ t('languageUsagePeriod') }}</th>
           <th v-if="kind==='periodization'" scope="col">{{ t('readerPeriodZeroCommonYear') }}</th>
           <template v-if="kind==='event'">
             <th scope="col">{{ t('readerTimelineLocalYear') }}</th><th scope="col">{{ t('readerCommonYear') }}</th>
@@ -129,6 +131,7 @@ function editorPath(node:AuthorNode):string{
           <tbody><tr v-for="node in records" :key="node.id">
             <th scope="row"><NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ node.draft.title }}</NuxtLink><template v-else>{{ node.draft.title }}</template></th>
             <td v-for="parent in parentColumns" :key="parent">{{ parentTitle(node,parent) }}</td>
+            <td v-if="kind==='language'">{{ node.draft.details.usagePeriod || t('pubUnset') }}</td>
             <td v-if="kind==='periodization'">{{ parseRelativeYear(node.draft.details.relativeYears) ?? t('readerRefYearUnavailable') }}</td>
             <template v-if="kind==='event'">
               <td>{{ parseRelativeYear(node.draft.details.year) ?? t('readerRefYearUnavailable') }}</td>

@@ -87,6 +87,7 @@ export const uiMessages = {
     studioKindPart: "部",
     studioKindCategory: "カテゴリ",
     studioKindLanguage: "言語",
+    languageUsagePeriod: '使用時期',
     studioKindPeriodization: "年代区分",
     studioFilterAll: "すべて",
     studioFilterStories: "執筆",

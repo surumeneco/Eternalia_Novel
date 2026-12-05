@@ -35,12 +35,26 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
     const byId=new Map(nodes.map(n=>[n.id,n]));
     const page=await context.newPage();
     for(const [group,id] of groups){
-      const grid=root+'/'+group, edit=grid+'/'+id+'/edit';
+      const grid=root+'/'+(group==='dictionaries/languages'?'dictionaries':group), edit=root+'/'+group+'/'+id+'/edit';
       await page.goto(base+grid); await ready(page);
       const row=page.locator('main .admin-node-grid tr').filter({has:page.locator('a[href="'+edit+'"]')});
       await row.waitFor();
       assert.equal(await row.locator('th[scope="row"]').innerText(),byId.get(id).draft.title,grid);
       assert.equal(await page.locator('main .admin-node-grid a[href*="'+fixture.languageB+'"]').count(),0,grid);
+      if(group==='dictionaries/languages'){
+        const table=page.locator('main .admin-node-grid');
+        assert.equal(await table.getByRole('columnheader',{name:'使用時期',exact:true}).count(),1);
+        assert.equal(await row.locator('td').first().innerText(),byId.get(id).draft.details.usagePeriod||'未設定');
+        assert.equal(await page.locator('main a[href="'+root+'/dictionaries/languages"]').count(),0);
+        for(const target of ['words','grammar'])assert.equal(await page.locator('main a[href="'+root+'/dictionaries/'+target+'"]').count(),1);
+        const createPath=root+'/create/language/'+fixture.seriesA;
+        await page.locator('main .grid-create a[href="'+createPath+'"]').click();
+        await page.locator('form.create-form').waitFor();
+        await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+        await page.locator('form.create-form').getByRole('button',{name:'キャンセル',exact:true}).click();
+        await page.waitForURL(url=>url.pathname===grid);
+        await row.waitFor();
+      }
       await row.locator('a[href="'+edit+'"]').click();
       await page.waitForURL(url=>url.pathname===edit);
       // The page route may mount before the asynchronous author data/selection settles.
