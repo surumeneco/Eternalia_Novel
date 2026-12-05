@@ -9,7 +9,7 @@ const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const studioRoute = useRoute();
 import type { ReaderKind } from '~/types/reader';
-import { adminCreatePath, adminEditPath, adminGridPath } from '~/utils/admin-node-route';
+import { adminCreatePath, adminEditPath, adminGridPath, adminChapterPreviewPath } from '~/utils/admin-node-route';
 import { useDuplicateWordHandoff, type DuplicateWordSource, type DuplicateWordHandoff, type DuplicateWordFailure } from '~/composables/useDuplicateWordHandoff';
 import { canonicalCreateAdmission } from '~/utils/canonical-create-admission';
 import TimelineYearEditor from '~/components/TimelineYearEditor.vue';
@@ -22,7 +22,7 @@ const props = defineProps<{
 const duplicateHandoff = useDuplicateWordHandoff();
 import { parsePresets, parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
 import { insertManuscriptMarkup, type ManuscriptInsertionKind } from '~/utils/manuscript-markup';
-import { chapterRecoveryKey, chapterRecoveryMatches, chapterRecoveryPrefix, isAutosaveRevisionConflict, parseChapterRecovery, type ChapterRecovery } from '~/utils/chapter-autosave';
+import { chapterRecoveryKey, chapterRecoveryMatches, chapterRecoveryPrefix, isAutosaveRevisionConflict, parseChapterRecovery, chapterPreviewHandoffKey, type ChapterRecovery, type ChapterPreviewHandoff } from '~/utils/chapter-autosave';
 
 interface AuthState { configured: boolean; authenticated: boolean }
 const { data: auth, pending: authPending, refresh: refreshAuth } =
@@ -111,6 +111,9 @@ const composingBody = ref(false);
 const autosavingChapter = ref(false);
 const autosaveStatus = ref<'idle'|'pending'|'saved'|'failed'|'conflict'>('idle');
 const chapterRecovery = ref<ChapterRecovery | null>(null);
+const chapterPreviewHandoff = useState<ChapterPreviewHandoff | null>(chapterPreviewHandoffKey, () => null);
+const chapterPreviewPath = computed(() => props.canonicalTarget?.kind === 'chapter' && selected.value?.id === props.canonicalTarget.nodeId
+  ? adminChapterPreviewPath(props.canonicalTarget.seriesId, selected.value.id) : null);
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 let autosaveConflict = false;
 function cancelAutosaveTimer() {
@@ -445,7 +448,39 @@ function beforeUnload(event: BeforeUnloadEvent) {
   event.preventDefault();
   event.returnValue = '';
 }
+function handoffToChapterPreview(): boolean {
+  const node = selected.value;
+  const target = props.canonicalTarget;
+  if (!target || node?.kind !== 'chapter' || node.id !== target.nodeId || !auth.value?.authenticated ||
+      busy.value || autosavingChapter.value || composingBody.value) return false;
+  cancelAutosaveTimer();
+  if (editorDirty.value) persistChapterRecovery();
+  chapterPreviewHandoff.value = {
+    seriesId: target.seriesId, nodeId: node.id, page: selectedPage.value,
+    input: editorDirty.value ? {
+      title: form.title, pages: [...chapterPages.value], details: { ...form.details },
+      baseRevision: autosaveConflict ? recoveryFromTab(node.id)?.baseRevision ?? node.revision : node.revision,
+      conflicted: autosaveConflict,
+    } : null,
+  };
+  return true;
+}
+function restoreChapterPreview(target: AuthorNode, seriesId: string) {
+  const pending = chapterPreviewHandoff.value;
+  if (!pending || pending.seriesId !== seriesId || pending.nodeId !== target.id) return;
+  chapterPreviewHandoff.value = null;
+  if (pending.input) {
+    form.title = pending.input.title;
+    chapterPages.value = [...pending.input.pages];
+    form.details = { ...pending.input.details };
+    chapterRecovery.value = null;
+    autosaveConflict = pending.input.conflicted || pending.input.baseRevision !== target.revision;
+    autosaveStatus.value = autosaveConflict ? 'conflict' : 'idle';
+  }
+  selectedPage.value = Math.min(pending.page, chapterPages.value.length - 1);
+}
 onBeforeRouteLeave(async (to, from) => {
+  if (chapterPreviewPath.value && to.path === chapterPreviewPath.value) return handoffToChapterPreview();
   if (isHandoffNavigation(to.path, from.path)) return;
   if (!await confirmDiscard()) return false;
   cancelAutosaveTimer();
@@ -870,6 +905,7 @@ async function initializeEditor() {
       } else if(handoff?.phase==='recover') {
         restoreEditor();restoreHandoffSource();
       }
+      if (kind === 'chapter') restoreChapterPreview(target, seriesId);
       return;
     }
     if(props.canonicalCreate){
@@ -1126,6 +1162,7 @@ async function logout() {
     await $fetch('/api/auth/logout',{method:'POST',body:{}});
     cancelAutosaveTimer();
     clearAllChapterRecoveries();
+    chapterPreviewHandoff.value = null;
     selectedId.value=null;
     nodes.value=[];
     await refreshAuth();
@@ -1273,8 +1310,6 @@ async function logout() {
               <p v-if="tipSectionParent && selectedSeriesId" class="tip-section-parent">
                 <NuxtLink :to="adminEditPath(selectedSeriesId,'tip',tipSectionParent.id)">{{ t('tipSectionBack') }}：{{ tipSectionParent.draft.title }}</NuxtLink>
               </p>
-              <NuxtLink v-if="props.canonicalTarget && selected.kind === 'chapter'"
-                :to="'/admin/series/'+encodeURIComponent(props.canonicalTarget.seriesId)+'/stories/chapters/'+encodeURIComponent(selected.id)+'/preview'">{{ t('studioDraftPreview') }}</NuxtLink>
               <p class="note">{{ t('studioDraftRevision') }} {{ selected.revision }} ／ {{ publicationStatus }}{{ selected.published ? '（' + t('studioPublishedSnapshot') + '）' : '' }}</p>
               <div v-if="selected.kind === 'chapter'" class="chapter-autosave" role="status">
                 <p v-if="chapterRecovery">{{ t('studioRecoveryAvailable') }}
@@ -1360,7 +1395,11 @@ async function logout() {
                 </section>
                 <WordMeaningsEditor v-if="selected.kind === 'word'" v-model="wordMeanings"
                   :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses" />
-                <div class="action-row"><button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter">{{ t('studioSaveDraft') }}</button></div>
+                <div class="action-row">
+                  <button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter">{{ t('studioSaveDraft') }}</button>
+                  <NuxtLink v-if="chapterPreviewPath" class="inline-action" :to="chapterPreviewPath"
+                    :aria-disabled="busy || autosavingChapter || composingBody ? 'true' : undefined">{{ t('studioDraftPreview') }}</NuxtLink>
+                </div>
               </form>
               <div v-if="selected.kind === 'tip' && movableCategories.length > 1" class="move-category-controls">
                 <label>{{ t('studioCategoryTarget') }}
@@ -1397,9 +1436,11 @@ async function logout() {
                 <button class="inline-action action-danger" type="button" :disabled="busy || autosavingChapter"
                   @click="softDeleteSelected"><i class="bi bi-trash" aria-hidden="true" />{{ t('studioSoftDelete') }}</button>
               </div>
-              <hr />
-              <h3>{{ t('studioDraftPreview') }}</h3>
-              <RichContent :source="form.body" :pages="selected.kind === 'chapter' ? chapterPages : undefined" />
+              <template v-if="!canonicalMode || selected.kind !== 'chapter'">
+                <hr />
+                <h3>{{ t('studioDraftPreview') }}</h3>
+                <RichContent :source="form.body" :pages="selected.kind === 'chapter' ? chapterPages : undefined" />
+              </template>
             </template>
             <div v-else>
               <h2>{{ selectedSeries ? t('studioChooseItem') : t('searchSelectSeries') }}</h2>

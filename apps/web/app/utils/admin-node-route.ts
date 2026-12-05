@@ -20,3 +20,7 @@ export function adminCreatePath(seriesId:string|null,kind:ReaderKind,parentId:st
   if(!seriesId||!parentId)throw new Error('parent and series required');
   return '/admin/series/'+encodeURIComponent(seriesId)+'/create/'+encodeURIComponent(kind)+'/'+encodeURIComponent(parentId);
 }
+
+export function adminChapterPreviewPath(seriesId:string,id:string):string {
+  return adminGridPath(seriesId,'chapter')+'/'+encodeURIComponent(id)+'/preview';
+}
