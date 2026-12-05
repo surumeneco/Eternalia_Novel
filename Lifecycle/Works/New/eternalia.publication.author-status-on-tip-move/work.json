@@ -99,7 +99,8 @@
         "apps/web/tests/generated/cat_author_publication_current.test.ts",
         "apps/web/tests/generated/cat_move07_driver.mjs",
         "Lifecycle/Works/New/eternalia.publication.author-status-on-tip-move/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio/publication.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
         "packages/contracts/src/publication.ts"
       ],
       "test_ids": [
@@ -126,7 +127,8 @@
         "apps/web/tests/generated/cat_author_publication_current.test.ts",
         "apps/web/tests/generated/cat_move07_driver.mjs",
         "Lifecycle/Works/New/eternalia.publication.author-status-on-tip-move/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio/publication.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
         "packages/contracts/src/publication.ts"
       ],
       "test_ids": [
@@ -153,7 +155,8 @@
         "apps/web/tests/generated/cat_author_publication_current.test.ts",
         "apps/web/tests/generated/cat_move07_driver.mjs",
         "Lifecycle/Works/New/eternalia.publication.author-status-on-tip-move/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio/publication.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
         "packages/contracts/src/publication.ts"
       ],
       "test_ids": [
@@ -180,7 +183,8 @@
         "apps/web/tests/generated/cat_author_publication_current.test.ts",
         "apps/web/tests/generated/cat_move07_driver.mjs",
         "Lifecycle/Works/New/eternalia.publication.author-status-on-tip-move/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio/publication.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
         "packages/contracts/src/publication.ts"
       ],
       "test_ids": [
@@ -204,7 +208,8 @@
       ],
       "input_paths": [
         "apps/web/browser-acceptance/author-publication-published-parent.test.mjs",
-        "apps/web/app/pages/studio/publication.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
         "apps/web/app/types/author.ts",
         "packages/contracts/src/publication.ts"
       ],
