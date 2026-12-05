@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.fields",
+      "input": {
+        "入力.条件": "項目別検証"
+      },
+      "state": {},
+      "trigger": "検証"
+    }
+  ],
+  "process": "eternalia.author.editor-field-validation",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

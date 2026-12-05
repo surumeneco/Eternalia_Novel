@@ -1,0 +1,61 @@
+name: CAT editor field validation
+on:
+  push:
+    branches: ['feature/w02-editor-field-errors-20261206']
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.author.editor-field-validation/**'
+      - 'apps/web/app/components/AuthorNodeEditor.vue'
+      - '.github/workflows/cat-editor-field-validation.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: ba2d2769555ad79d4ee0f07495c6d37b7542f73f
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = 71f8d239489dd891af0f026c83dc021de0a506ed
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Execute canonical work
+        shell: bash
+        run: |
+          set -euo pipefail
+          W=Lifecycle/Works/InProgress/eternalia.author.editor-field-validation/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          python "$C" obligations --work "$W"
+          if [[ "$(git log -1 --format=%s)" == CAT-editor-fields-red:* ]]; then
+            python "$C" run --work "$W" --id red-fields --execute
+          else
+            python "$C" run --work "$W" --id green-fields --execute
+            python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-fields.json"
+            python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-field-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.editor-field-validation/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.author.editor-field-validation/CAT/Generated/
