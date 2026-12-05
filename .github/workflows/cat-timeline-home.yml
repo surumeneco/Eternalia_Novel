@@ -40,7 +40,7 @@ jobs:
           python "$C" conformance --work "$W" --kind model-conformance
           python "$C" compile --work "$W" --kind vectors --check
           python "$C" compile --work "$W" --kind tests --check
-          if [[ "$(git log -1 --format=%s)" == CAT-grid-information-red:* ]]; then
+          if [[ "$(git log -1 --format=%s)" == CAT-timeline-home-red:* ]]; then
             python "$C" run --work "$W" --id red-home --execute
           else
             python "$C" run --work "$W" --id green-home --execute
