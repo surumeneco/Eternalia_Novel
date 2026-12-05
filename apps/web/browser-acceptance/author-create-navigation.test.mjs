@@ -58,7 +58,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     await seriesCreate.waitFor();
     assert.equal(await seriesCreate.getAttribute('href'),'/admin/series/create');
     await seriesCreate.click();
-    await page.getByRole('heading',{name:'項目を追加'}).waitFor();
+    await page.getByRole('heading',{name:'シリーズ：作成',exact:true}).waitFor();
     await assertFixedKind(page.locator('form.create-form'),'series');
     await assertParentContext(page,'series',[],true);
     const newSeries=fixture.prefix+'-created-from-home';
@@ -90,7 +90,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       const href=await link.getAttribute('href');
       assert.equal(new URL(href,base).pathname,'/admin/series/'+fixture.seriesA+'/create/'+expected.kind+'/'+fixture.seriesA,area);
       await link.click();
-      await page.getByRole('heading',{name:'項目を追加'}).waitFor();
+      await page.getByRole('heading',{name:kindLabels[expected.kind]+'：作成',exact:true}).waitFor();
       await assertFixedKind(page.locator('form.create-form'),expected.kind);
       await assertParentContext(page,expected.kind,[],true);
       if(area==='stories'){
@@ -236,7 +236,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       await page.waitForURL(url=>url.pathname==='/admin/series/'+fixture.seriesA+'/'+group+'/'+id+'/edit');
       // The creating Studio instance can briefly render the saved node before
       // the canonical editor mounts. Observe only the admitted edit page.
-      await page.locator('.admin-editor-page .studio-editor').getByRole('heading',{name:kindLabels[kind]+'：'+title,exact:true}).waitFor();
+      await page.locator('.admin-editor-page .page-title').getByRole('heading',{name:kindLabels[kind]+'：'+title,exact:true}).waitFor();
       await assertParentContext(page,kind,expectedParents,false);
       const node=(await list()).find(n=>n.id===id);
       assert.equal(node?.kind,kind);

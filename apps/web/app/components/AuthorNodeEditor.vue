@@ -508,6 +508,46 @@ function areaForKind(kind: ReaderKind): Filter {
   if (kind === 'periodization' || kind === 'event') return 'timeline';
   return 'stories';
 }
+const canonicalMode = computed(() => Boolean(props.canonicalTarget || props.canonicalCreate));
+const canonicalKind = computed<ReaderKind | null>(() => {
+  if (!auth.value?.authenticated) return null;
+  if (props.canonicalCreate && createOpen.value) return createKind.value;
+  if (props.canonicalTarget && selected.value?.id === props.canonicalTarget.nodeId) return selected.value.kind;
+  return null;
+});
+const canonicalTitle = computed(() => {
+  const action = props.canonicalCreate ? t('studioCreate') : t('pubEdit');
+  const kind = canonicalKind.value;
+  return kind ? kinds.value[kind] + '：' + (props.canonicalCreate ? action : selected.value?.draft.title ?? action) : action;
+});
+const editorBreadcrumbs = computed<Array<{ label: string; to?: string }>>(() => {
+  if (!canonicalMode.value) return [{label:t('home'),to:'/'},{label:t('studio')}];
+  const items: Array<{ label: string; to?: string }> = [
+    {label:t('home'),to:'/'}, {label:t('adminHome'),to:'/admin'},
+    {label:kinds.value.series,to:adminGridPath(null,'series')},
+  ];
+  const kind = canonicalKind.value;
+  const series = selectedSeries.value;
+  if (kind && kind !== 'series' && series) {
+    const root = '/admin/series/' + encodeURIComponent(series.id);
+    const area = areaForKind(kind);
+    const areaPath = root + '/' + (area === 'tips' ? 'settings' : area);
+    items.push({label:series.draft.title,to:root}, {label:t(area),to:areaPath});
+    if (kind === 'tipSection') {
+      const parentId = props.canonicalCreate ? createParentId.value : selected.value?.parentId;
+      const parent = parentId ? byId.value.get(parentId) : undefined;
+      if (parent?.kind === 'tip') {
+        items.push({label:kinds.value.tip,to:adminGridPath(series.id,'tip')},
+          {label:parent.draft.title,to:adminEditPath(series.id,'tip',parent.id)});
+      }
+    } else {
+      const grid = adminGridPath(series.id,kind);
+      if (grid !== areaPath) items.push({label:kinds.value[kind],to:grid});
+    }
+  }
+  items.push({label:canonicalTitle.value});
+  return items;
+});
 async function chooseArea(next: Filter) {
   if (filter.value === next || busy.value || autosavingChapter.value) return;
   if (!await confirmDiscard()) return;
@@ -1061,9 +1101,10 @@ async function logout() {
 
 <template>
   <div>
-    <TopicPath :items="[{label:t('home'),to:'/'},{label:t('studio')}]" />
+    <TopicPath :items="editorBreadcrumbs" />
     <ReaderPanel>
-      <div class="studio-title">
+      <PageTitle v-if="canonicalMode" :title="canonicalTitle" />
+      <div v-else class="studio-title">
         <div>
                      <h1>{{ t('studio') }}</h1>
           <p>{{ t('studioDraftVsPublication') }}</p>
@@ -1131,7 +1172,7 @@ async function logout() {
           </aside>
           <section class="studio-editor" :aria-label="t('studioEditorForm')">
             <form v-if="createOpen" class="create-form" @submit.prevent="createItem">
-              <h2>{{ t('studioAddItem') }}</h2>
+              <h2 v-if="!canonicalMode">{{ t('studioAddItem') }}</h2>
               <p v-if="props.canonicalCreate" class="create-kind">{{ t('studioKindLabel') }}：{{ kinds[createKind] }}</p>
               <label v-else>{{ t('studioKindLabel') }}
                 <select v-model="createKind">
@@ -1190,7 +1231,7 @@ async function logout() {
               </div>
             </form>
             <template v-else-if="selected">
-              <h2>{{ kinds[selected.kind] }}：{{ selected.draft.title }}</h2>
+              <h2 v-if="!canonicalMode">{{ kinds[selected.kind] }}：{{ selected.draft.title }}</h2>
               <p v-for="parent in editContextParents" :key="parent.id" class="edit-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <p v-if="tipSectionParent && selectedSeriesId" class="tip-section-parent">
                 <NuxtLink :to="adminEditPath(selectedSeriesId,'tip',tipSectionParent.id)">{{ t('tipSectionBack') }}：{{ tipSectionParent.draft.title }}</NuxtLink>

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.context",
+      "input": {
+        "入力.条件": "全種別作成編集"
+      },
+      "state": {},
+      "trigger": "表示"
+    }
+  ],
+  "process": "eternalia.author.canonical-editor-navigation",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
