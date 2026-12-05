@@ -273,7 +273,11 @@ function editorPath(node:AuthorNode):string{
           <template v-if="kind==='event'">
             <th scope="col">{{ t('readerTimelineLocalYear') }}</th><th scope="col">{{ t('readerCommonYear') }}</th>
           </template>
-          <th v-if="kind!=='word'" scope="col">{{ language==='en'?'Order':'表示順' }}</th><th scope="col">{{ t('pubSelfLabel') }}</th>
+          <th v-if="kind!=='word'" scope="col">{{ language==='en'?'Order':'表示順' }}</th>
+          <template v-if="kind==='chapter'">
+            <th scope="col">{{ t('gridDraftUpdated') }}</th><th scope="col">{{ t('gridPublishedUpdated') }}</th>
+          </template>
+          <th scope="col">{{ t('pubSelfLabel') }}</th>
           <th scope="col">{{ t('pubSnapshotLabel') }}</th><th scope="col">{{ t('gridEffectiveStatus') }}</th><th scope="col">{{ t('pubEdit') }}</th></tr></thead>
           <tbody><tr v-for="node in records" :key="node.id">
             <th scope="row"><NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ node.draft.title }}</NuxtLink><template v-else>{{ node.draft.title }}</template></th>
@@ -291,6 +295,10 @@ function editorPath(node:AuthorNode):string{
               <td>{{ draftCommonYear(node) ?? t('readerRefYearUnavailable') }}</td>
             </template>
             <td v-if="kind!=='word'">{{ node.order }}</td>
+            <template v-if="kind==='chapter'">
+              <td>{{ node.draftUpdatedAt == null ? t('gridDraftTimeUnknown') : (formatJstDisplay(node.draftUpdatedAt, language) ?? t('gridDraftTimeUnknown')) }}</td>
+              <td>{{ node.published ? (formatJstDisplay(node.published.publishedAt, language) ?? t('gridDraftTimeUnknown')) : t('pubNoSnapshot') }}</td>
+            </template>
             <td>{{ node.isPublic?t('pubPublic'):t('pubPrivate') }}</td>
             <td>{{ node.published?t('pubYes'):t('pubNo') }}</td>
             <td>{{ effectiveStatus(node) }}</td>

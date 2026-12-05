@@ -295,3 +295,30 @@ test('A-BE08: migration 007 backfills existing published ranks without changing 
     try { await client.query('ROLLBACK'); } finally { await client.end(); }
   }
 });
+
+// A07: read through the actual persistence boundary after each distinct operation.
+test('PostgreSQL preserves independent draft-save and published snapshot timestamps', async () => {
+  const repository = new PostgresLibraryService();
+  const ids = [randomUUID(),randomUUID(),randomUUID(),randomUUID()];
+  const now=Date.UTC(2026,11,6), data=title=>({title,body:'本文',details:{}});
+  const chapter=async()=> (await repository.read()).nodes.find(n=>n.id===ids[3]);
+  try {
+    for (const [i,kind] of ['series','volume','part','chapter'].entries()) {
+      await repository.mutate(db=>createNode(db,{id:ids[i],kind,parentId:i?ids[i-1]:null,content:data(kind),now}));
+      await repository.mutate(db=>publishNode(db,ids[i],1,now+1000));
+    }
+    assert.equal((await chapter()).draftUpdatedAt,now);
+    assert.equal((await chapter()).published.publishedAt,now+1000);
+    await repository.mutate(db=>editNode(db,ids[3],1,data('第二稿'),now+2000));
+    assert.equal((await chapter()).draftUpdatedAt,now+2000);
+    assert.equal((await chapter()).published.publishedAt,now+1000);
+    await repository.mutate(db=>setVisibility(db,ids[3],2,false,null,now+3000));
+    assert.equal((await chapter()).draftUpdatedAt,now+2000);
+    await repository.mutate(db=>publishNode(db,ids[3],3,now+4000));
+    assert.equal((await chapter()).draftUpdatedAt,now+2000);
+    assert.equal((await chapter()).published.publishedAt,now+4000);
+    const reader=toReader(await repository.read(),ids[3],now+5000);
+    assert.equal(reader.content.title,'第二稿');
+    assert.equal(Object.hasOwn(reader,'draftUpdatedAt'),false);
+  } finally { await repository.onModuleDestroy(); }
+});

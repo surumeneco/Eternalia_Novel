@@ -1,0 +1,254 @@
+{
+  "coverage_checks": {
+    "保存": {
+      "abstract_state_count": 3,
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.保存時刻"
+      ],
+      "overlap_count": null,
+      "overlaps": [],
+      "partition_fields": [
+        "入力.保存時刻"
+      ],
+      "proof_method": "integer-literal-partition/v1",
+      "proof_scope": "local-guard-truth-partition-not-effect-or-implementation",
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": null,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.draft-updated-time.tce#save:1:1:出力.下書き更新日時": {
+      "result": "proved"
+    },
+    "eternalia.author.draft-updated-time.tce#save:1:2:出力.公開版更新日時": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 8640000000000000,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.保存時刻",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.draft-updated-time.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 8640000000000000,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.既存公開版更新時刻",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.draft-updated-time.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "max": 8640000000000000,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "出力.下書き更新日時",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.draft-updated-time.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "max": 8640000000000000,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "出力.公開版更新日時",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.draft-updated-time.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.draft-updated-time.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.draft-updated-time.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.draft-updated-time.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "save",
+      "source_pi": "eternalia.author.draft-updated-time.pi",
+      "trigger": "保存"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.draft-updated-time",
+  "process_interfaces": [
+    "eternalia.author.draft-updated-time.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.保存時刻"
+              },
+              "target": "出力.下書き更新日時"
+            },
+            {
+              "expr": {
+                "ref": "入力.既存公開版更新時刻"
+              },
+              "target": "出力.公開版更新日時"
+            }
+          ]
+        }
+      ],
+      "id": "save",
+      "source_artifact": "eternalia.author.draft-updated-time.tce",
+      "trigger": "保存",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.保存時刻"
+          },
+          {
+            "literal": 0
+          }
+        ],
+        "op": "ge"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.draft-updated-time",
+    "eternalia.author.draft-updated-time.pi",
+    "eternalia.author.draft-updated-time.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.draft-updated-time",
+      "kind": "process",
+      "sha256": "53249475cfd976155683710da9d8ef2eccac8a8ece7769b52c87d6803dea60c1"
+    },
+    {
+      "id": "eternalia.author.draft-updated-time.pi",
+      "kind": "pi",
+      "sha256": "688680db6ee9e1cdceac578b4a0cf281905890ab9fd5fef2cbebc5164a8e9e76"
+    },
+    {
+      "id": "eternalia.author.draft-updated-time.tce",
+      "kind": "tce",
+      "sha256": "68f869668c2ab67f35d86a3d65ec93ba1821fcd4331e1695ac6acb7d7103a235"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.draft-updated-time.pi",
+      "artifacts": [
+        "eternalia.author.draft-updated-time.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.保存時刻",
+        "入力.既存公開版更新時刻",
+        "出力.下書き更新日時",
+        "出力.公開版更新日時"
+      ],
+      "operations": [
+        "save"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.draft-updated-time",
+      "interfaces": [
+        "eternalia.author.draft-updated-time.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "保存"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.draft-updated-time.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "save"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "688680db6ee9e1cdceac578b4a0cf281905890ab9fd5fef2cbebc5164a8e9e76",
+    "process": "53249475cfd976155683710da9d8ef2eccac8a8ece7769b52c87d6803dea60c1",
+    "tce": "68f869668c2ab67f35d86a3d65ec93ba1821fcd4331e1695ac6acb7d7103a235"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "保存",
+      "origin": "eternalia.author.draft-updated-time.pi/save"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/tmp/eternalia-current/Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/.cat-flow/evidence/green-time.json",
+      "id": "case.save",
+      "model_ref": "save",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.save"
+    }
+  ],
+  "model_sha256": "87ff4f4db247e6903accbe7d9ab7ec1d3e3e90748c1241e258e1eb95a9abed1c",
+  "process": "eternalia.author.draft-updated-time",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "9e8908ee0dc46b3e0ce59ffce8da6b4358ed6d5dbddbc953e822989c8349bfe3"
+}

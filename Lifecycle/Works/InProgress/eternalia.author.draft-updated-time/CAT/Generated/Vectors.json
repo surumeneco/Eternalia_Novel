@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "case.save",
+      "input": {
+        "入力.保存時刻": 0,
+        "入力.既存公開版更新時刻": 0
+      },
+      "state": {},
+      "trigger": "保存"
+    }
+  ],
+  "process": "eternalia.author.draft-updated-time",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
