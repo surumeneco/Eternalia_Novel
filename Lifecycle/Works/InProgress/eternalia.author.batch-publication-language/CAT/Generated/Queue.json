@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.batch-publication-language/.cat-flow/evidence/green-mixed.json",
       "id": "case.mixed",
       "model_ref": "mixed",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.mixed"
     }
   ],
