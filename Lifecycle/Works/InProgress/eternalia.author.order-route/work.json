@@ -92,6 +92,7 @@
         "apps/web/app/pages/studio/order.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/tests/ui-locale.test.mjs",
         "apps/web/browser-acceptance/browser-acceptance.test.mjs",
         "apps/web/browser-acceptance/author-management-locale-dom.test.mjs",
         "apps/web/browser-acceptance/order-route-observer.mjs",
@@ -111,6 +112,7 @@
         "apps/web/app/composables/ui-messages-en.ts"
       ],
       "test_paths": [
+        "apps/web/tests/ui-locale.test.mjs",
         "apps/web/browser-acceptance/browser-acceptance.test.mjs",
         "apps/web/browser-acceptance/author-management-locale-dom.test.mjs",
         "apps/web/browser-acceptance/order-route-observer.mjs",

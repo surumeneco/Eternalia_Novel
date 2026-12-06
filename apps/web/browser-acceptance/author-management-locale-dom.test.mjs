@@ -9,7 +9,7 @@ const fixture = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8')
 const base = process.env.HTTP_BASE_URL;
 const privateTip = fixture.prefix + '-visible-setting';
 
-test('AUTHOR-L10N-01/02: author management type labels follow live locale without resetting selections',
+test('AUTHOR-L10N-01/02: author management type labels follow live locale without changing fixed scope or authored titles',
   { timeout: 120_000 }, async () => {
     assert.ok(base?.startsWith('http://127.0.0.1:'), 'disposable fixture only');
     const browser = await chromium.launch({ headless: true });
@@ -40,53 +40,26 @@ test('AUTHOR-L10N-01/02: author management type labels follow live locale withou
       assert.match(await kindLabel.innerText(), /^設定$/,
         'published content type must react to en→ja');
 
-      await page.goto(base + '/studio/order?series=' + fixture.seriesA);
-      // Reuse stable structural positions across locale switches: getByRole
-      // with a Japanese accessible name no longer resolves in English.
-      const parent = page.locator('.order-filters select').nth(1);
-      const kind = page.locator('.order-filters select').nth(2);
-      await parent.locator('option[value="' + fixture.seriesA + '"]').waitFor({ state: 'attached' });
-      await parent.selectOption(fixture.seriesA);
-      assert.equal(await parent.inputValue(), fixture.seriesA,
-        'selecting a series parent must retain the selection');
-      await page.waitForFunction(() =>
-        document.querySelectorAll('.order-filters select')[2]?.value === 'volume',
-      );
-      assert.match(await parent.locator('option[value="' + fixture.seriesA + '"]').innerText(), /（シリーズ）$/,
-        'Japanese parent kind before switching');
-      assert.equal(await kind.locator('option[value="volume"]').innerText(), '編');
-
-      await selectUiLanguage(page, 'en');
-      await page.getByRole('heading', { name: 'Reorder' }).waitFor();
-      const orderEnglishState = await page.evaluate(() => {
-        const selects = [...document.querySelectorAll('.order-filters select')];
-        return {
-          url: location.href,
-          selectCount: selects.length,
-          seriesValue: selects[0]?.value,
-          parentValue: selects[1]?.value,
-          parentOptions: [...(selects[1]?.options ?? [])].map(option => ({
-            value: option.value, text: option.textContent,
-          })),
-          kindValue: selects[2]?.value,
-        };
-      });
-      assert.equal(orderEnglishState.seriesValue, fixture.seriesA,
-        'locale switch must preserve selected series: ' + JSON.stringify(orderEnglishState));
-      assert.equal(orderEnglishState.parentValue, fixture.seriesA,
-        'locale switch must preserve selected parent: ' + JSON.stringify(orderEnglishState));
-      assert.match(orderEnglishState.parentOptions.find(item => item.value === fixture.seriesA)?.text ?? '',
-        /（Series）$/, 'parent kind must localize: ' + JSON.stringify(orderEnglishState));
-      assert.equal(await kind.locator('option[value="volume"]').innerText(), 'Arc',
-        'child kind option must react to ja→en');
-      assert.equal(await parent.inputValue(), fixture.seriesA,
-        'locale change must preserve parent selection');
-      assert.equal(await kind.inputValue(), 'volume',
-        'locale change must preserve child kind selection');
-      await selectUiLanguage(page, 'ja');
-      await page.getByRole('heading', { name: '並べ替え' }).waitFor();
-      assert.match(await parent.locator('option[value="' + fixture.seriesA + '"]').innerText(), /（シリーズ）$/);
-      assert.equal(await kind.locator('option[value="volume"]').innerText(), '編');
+      const orderPath='/admin/series/'+fixture.seriesA+'/order/volume/'+fixture.seriesA;
+      const nodesResponse=await context.request.get(base+'/api/admin/nodes');
+      assert.equal(nodesResponse.status(),200);
+      const parentTitle=(await nodesResponse.json()).find(n=>n.id===fixture.seriesA).draft.title;
+      await page.goto(base+orderPath);
+      const scope=page.locator('.order-scope');
+      await scope.waitFor();
+      assert.equal(await scope.innerText(), `親となる項目: ${parentTitle} / 項目の種類: 編`);
+      const titles=page.locator('.order-list li > span');await titles.first().waitFor();
+      const before=await titles.allInnerTexts();
+      assert.equal(await page.locator('main select').count(),0,'scope is fixed by the route');
+      await selectUiLanguage(page,'en');
+      await page.getByRole('heading',{name:'Reorder',exact:true}).waitFor();
+      assert.equal(await scope.innerText(), `Parent item: ${parentTitle} / Item type: Arc`);
+      assert.equal(new URL(page.url()).pathname,orderPath,'locale switch must preserve series, parent and kind');
+      assert.deepEqual(await titles.allInnerTexts(),before,'locale switch must preserve sibling identities and order');
+      await selectUiLanguage(page,'ja');
+      await page.getByRole('heading',{name:'並べ替え',exact:true}).waitFor();
+      assert.equal(await scope.innerText(), `親となる項目: ${parentTitle} / 項目の種類: 編`);
+      assert.deepEqual(await titles.allInnerTexts(),before);
       await context.close();
     } finally { await browser.close(); }
   });
@@ -99,9 +72,9 @@ test('AUTHOR-DOM-01: anonymous visits to author management routes render auth bo
       const context = await browser.newContext();
       for (const [path, expectedPath, heading] of [
         ['/admin/series/' + fixture.seriesA + '/publication', '/login', 'ログイン'],
-        ['/studio/order', '/studio/order', '並べ替え'],
+        ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '/login', 'ログイン'],
       ]) {
-        // Canonical admin routes redirect; legacy routes retain inline auth.
+        // Both canonical admin routes redirect unauthenticated visitors.
         const page = await context.newPage();
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path + ' public login shell');
@@ -109,13 +82,9 @@ test('AUTHOR-DOM-01: anonymous visits to author management routes render auth bo
         const panel = page.locator('main.site-main section.stone-panel');
         await panel.getByRole('heading', { name: heading, exact: true }).waitFor();
         await panel.getByRole('link', { name: 'Discordでログイン', exact: true }).waitFor();
-        if (expectedPath === path) {
-          assert.equal(await panel.locator('[role="alert"]').filter({ has: page.getByRole('link', { name: 'Discordでログイン', exact: true }) }).count(), 1,
-            path + ' legacy login notice must be exposed as an alert');
-        }
         assert.equal(await page.locator('main.site-main nav.topic-path[aria-label]').count(), 1);
         assert.equal(await page.locator('main.site-main section.stone-panel').count(), 1);
-        assert.equal(await page.locator('.publication-filters, .order-filters').count(), 0);
+        assert.equal(await page.locator('.publication-filters, .order-scope').count(), 0);
         assert.equal(await page.locator('.publication-row, .order-list > li').count(), 0);
         assert.ok(!(await page.locator('main').innerText()).includes(privateTip),
           path + ' must not disclose author node titles');
@@ -138,10 +107,10 @@ test('AUTHOR-DOM-02: publication and ordering screens compose shell/panel and fi
         url: base, httpOnly: true, sameSite: 'Lax',
       }]);
       const page = await context.newPage();
-      for (const path of ['/admin/series/' + fixture.seriesA + '/publication', '/studio/order']) {
+      for (const path of ['/admin/series/' + fixture.seriesA + '/publication', '/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA]) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200);
-        const data = path.endsWith('publication') ? '.publication-row' : '.order-filters select';
+        const data = path.endsWith('publication') ? '.publication-row' : '.order-list li';
         await page.locator(data).first().waitFor();
         const dom = await page.evaluate(() => {
           const main = document.querySelector('main.site-main');

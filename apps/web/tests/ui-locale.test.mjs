@@ -192,14 +192,14 @@ test('author memo UI fixed text uses typed Japanese fallback keys', () => {
 test('author ordering UI fixed text uses typed Japanese fallback keys', () => {
   const labels = {
     "orderAllSeries": "全シリーズ",
-    "orderAll": "全体",
     "orderLoadError": "項目を取得できませんでした。",
-    "orderConfirm": "この操作は公開中の項目の表示順にも反映されます。並べ替えますか？",
+    "orderConfirmPublished": "この操作は公開版の表示順にも反映されます。並べ替えますか？",
+    "orderConfirmPrivate": "指定した順序を反映しますか？",
     "orderSaved": "順序を反映しました。",
     "orderReloadFailed": "順序変更の送信後、最新状態を取得できませんでした。再読込して確認してください。",
     "orderSaveFailed": "並べ替えに失敗しました。競合の可能性があります。再読込してください。",
     "orderDiscard": "未反映の並べ替えを破棄しますか？",
-    "orderDescription": "同じ親・同じ種類の項目を並べ替えます。反映すると公開中の表示順も変更されます。",
+    "orderScopedDescription": "同じ親・同じ種類の項目の表示順を変更します。",
     "orderAuthNotConfigured": "作者認証が設定されていません。",
     "orderLoginRequired": "作者としてログインしてください。",
     "orderParentLabel": "親となる項目",
@@ -213,7 +213,7 @@ test('author ordering UI fixed text uses typed Japanese fallback keys', () => {
     "orderUndo": "変更を取り消す",
     "orderReload": "サーバーから再読込",
     "orderApply": "表示順を反映",
-    "orderBack": "執筆・編集に戻る"
+    "orderBackToGrid": "管理一覧に戻る"
 };
   for (const [key, expected] of Object.entries(labels)) {
     assert.equal(translateUiMessage(key, 'ja'), expected, key);

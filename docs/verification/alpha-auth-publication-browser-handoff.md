@@ -12,7 +12,7 @@
 
 | ID / Draft | 操作 | 合格条件 |
 | --- | --- | --- |
-| AUTH-REAL-01 / ANON-AUTH-01,02 | Cookieなしで `/studio`、`/studio/memos`、`/studio/order`、`/admin/series/{id}/publication` を開く | 非公開本文・作者メモ・編集可能UIをDOM/HTML/初期stateへ露出しない。ログイン案内は許可 |
+| AUTH-REAL-01 / ANON-AUTH-01,02 | Cookieなしで `/studio`、`/studio/memos`、`/admin/series/order`、`/admin/series/{id}/order/{kind}/{parentId}`、`/admin/series/{id}/publication` を開く | 非公開本文・作者メモ・編集可能UIをDOM/HTML/初期stateへ露出しない。ログイン案内は許可 |
 | AUTH-REAL-02 / ANON-AUTH-03 | 未認証contextから保護管理APIを読み書きする | HTTP 401、DB・公開状態・作者メモ不変 |
 | AUTH-REAL-03 / ANON-AUTH-04 | 匿名で公開済みの物語・設定・辞書・年代記を読む | 公開四領域を読める一方、非公開祖先・未公開draftはレスポンスに含まれない |
 | AUTH-REAL-04 / author ownership | 実Discordログインした作者と別人が同じ編集対象を開き、更新を試みる | 作者のみ編集可能。非本人の更新は拒否され、DBの版・本文・公開状態を変えない |

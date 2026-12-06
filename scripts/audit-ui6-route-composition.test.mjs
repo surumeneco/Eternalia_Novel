@@ -81,9 +81,9 @@ test('UI6-ROUTE-02: relative Vue imports resolve by actual path, never same base
 
 test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normative source observation', async () => {
   const report = await inspectAppRouteComposition('apps/web/app');
-  assert.equal(report.pageCount, 76);
+  assert.equal(report.pageCount, 75);
   assert.equal(report.layoutCount, 1);
-  assert.equal(report.sourceCount, 78);
+  assert.equal(report.sourceCount, 77);
   assert.equal(report.componentCount, 35);
   for(const path of ['pages/admin/series/create.vue','pages/admin/series/[id]/create/[kind]/[parentId].vue']) {
     const owner=report.owners.find(item=>item.source===path);
@@ -92,7 +92,7 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
     assert.ok(owner.localComponents.includes('AuthorNodeEditor'),path);
     assert.ok(!owner.staticVueImports.some(item=>item.specifier==='~/pages/studio.vue'),path);
   }
-  for(const source of ['pages/admin/series/order.vue','pages/admin/series/[id]/order/[kind]/[parentId].vue','pages/studio/order.vue']) {
+  for(const source of ['pages/admin/series/order.vue','pages/admin/series/[id]/order/[kind]/[parentId].vue']) {
     assert.ok(report.owners.find(item=>item.source===source)?.localComponents.includes('AdminSiblingOrder'),source);
   }
   assert.ok(report.owners.find(item => item.source === 'pages/index.vue')?.localComponents.includes('ReaderPanel'));
@@ -110,6 +110,7 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
   assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/masters/tags.vue')?.localComponents.includes('AdminMasterCatalog'));
   assert.ok(report.owners.find(item => item.source === 'pages/admin/series/[id]/publication/index.vue')?.localComponents.includes('AdminPublicationPage'));
   assert.ok(!report.owners.some(item => item.source === 'pages/studio/publication.vue'));
+  assert.ok(!report.owners.some(item => item.source === 'pages/studio/order.vue'));
   const studio = report.owners.find(item => item.source === 'pages/studio.vue');
   assert.ok(studio?.localComponents.includes('AuthorNodeEditor'));
   assert.deepEqual(studio?.frameworkOutlets, ['NuxtPage']);
