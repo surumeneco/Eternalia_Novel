@@ -87,6 +87,7 @@ async function discardSchedule(id:string) {
 }
 const batchSelection=ref<string[]>([]);
 const batchResults=reactive<Record<string,'success'|'failed'|'unknown'>>({});
+const batchSnapshotOperations=reactive<Record<string,ReturnType<typeof snapshotActionMessages>>>({});
 const selectionTitles=reactive<Record<string,string>>({});
 const batchReasons=reactive<Record<string,string>>({});
 const batchSummary=ref<{failed:number;unknown:number}|null>(null);
@@ -281,8 +282,20 @@ function toggleVisible() {
   batchSelection.value=allVisibleSelected.value?batchSelection.value.filter(id=>!visible.has(id)):[...new Set([...batchSelection.value,...visible])];
 }
 function releaseHidden(){batchSelection.value=batchSelection.value.filter(id=>!hiddenSelected.value.includes(id));}
-function resultLabel(state:'success'|'failed'|'unknown') {
-  return state==='success'?wording('変更完了','Updated'):state==='failed'?wording('変更失敗','Failed'):wording('結果未確認（再読込して確認してください）','Unverified result (reload and check)');
+function batchSnapshotLabel(targets: readonly AuthorNode[]) {
+  const labels = new Set(targets.map(snapshotActionLabel));
+  return labels.size === 1 ? t([...labels][0]!) : t('pubBatchPublish');
+}
+function resultLabel(id:string,state:'success'|'failed'|'unknown') {
+  const operation = batchSnapshotOperations[id];
+  if(state==='success')return operation?t(operation.success):wording('変更完了','Updated');
+  const status = state==='failed'?wording('変更失敗','Failed'):wording('結果未確認（再読込して確認してください）','Unverified result (reload and check)');
+  return operation?t(operation.label)+' — '+status:status;
+}
+function snapshotSuccessSummary(ids: readonly string[]) {
+  const counts = new Map<ReturnType<typeof snapshotActionMessages>['success'],number>();
+  for(const id of ids){const key=batchSnapshotOperations[id]!.success;counts.set(key,(counts.get(key)??0)+1);}
+  return [...counts].map(([key,count])=>wording(count+t('pubResultsUnit')+'：',count+' '+t('pubResultsUnit')+' — ')+t(key)).join(' / ');
 }
 function selectionDescription(node:AuthorNode) {
   return [pathTitle(node),types.value[node.kind]+' '+node.draft.title].filter(Boolean).join(' / ');
@@ -299,16 +312,22 @@ async function updateBatch(kind:'publish'|'show'|'hide') {
   if(!chosen.length)return;
   busyId.value='batch';
   try {
-    const verb=kind==='publish'?t('pubBatchPublish'):kind==='show'?t('pubBatchShow'):t('pubBatchHide');
-    const impact=kind==='publish'?wording('保存済み下書きを公開版へ反映します。予約日時は既存の公開契約に従います。','Publish saved drafts. Dates follow the existing publication contract.'):
+    const verb=kind==='publish'?batchSnapshotLabel(chosen):kind==='show'?t('pubBatchShow'):t('pubBatchHide');
+    const impact=kind==='publish'?wording('対象ごとの操作内容を確認してください。','Review the action for each selected item.'):
       kind==='show'?wording('公開開始日時は保持し、未設定の場合は現在時刻を設定します。','Keep start dates; set missing dates to the current time.'):
       wording('公開開始日時は保持します。','Keep publication start dates.');
-    if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') — '+impact,chosen.map(targetDescription)))return;
+    const details=chosen.map(node=>kind==='publish'
+      ?targetDescription(node)+' — '+t(snapshotActionLabel(node))+'：'+t(snapshotActionMessages(node).confirmation)
+      :targetDescription(node));
+    if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') — '+impact,details,
+      kind==='publish'?{accept:verb,cancel:t('dialogCancel')}:undefined))return;
     errorText.value='';successText.value='';batchSummary.value=null;
     const completed:string[]=[];
     for(const node of chosen){
       delete batchResults[node.id];
       delete batchReasons[node.id];
+      if(kind==='publish')batchSnapshotOperations[node.id]=snapshotActionMessages(node);
+      else delete batchSnapshotOperations[node.id];
       if(kind==='show'&&!node.published){batchResults[node.id]='failed';batchReasons[node.id]=t('pubPublishFirst');continue;}
       try{
         const endpoint=kind==='publish'?'publish':'visibility';
@@ -326,7 +345,7 @@ async function updateBatch(kind:'publish'|'show'|'hide') {
     const loaded=await load();
     for(const id of completed)batchResults[id]=loaded?'success':'unknown';
     if(loaded)batchSelection.value=batchSelection.value.filter(id=>!completed.includes(id));
-    successText.value=loaded&&completed.length?t('pubBatchCompleted')+' '+completed.length:'';
+    successText.value=loaded&&completed.length?(kind==='publish'?snapshotSuccessSummary(completed):t('pubBatchCompleted')+' '+completed.length):'';
     batchSummary.value={failed:chosen.filter(node=>batchResults[node.id]==='failed').length,
       unknown:chosen.filter(node=>batchResults[node.id]==='unknown').length};
     if(!loaded)errorText.value=t('pubLoadError');
@@ -338,6 +357,7 @@ function acknowledgeUnknown(id:string) {
   // is needed for any further operation on this row.
   delete batchResults[id];
   delete batchReasons[id];
+  delete batchSnapshotOperations[id];
   batchSelection.value=batchSelection.value.filter(value=>value!==id);
 }
 async function saveSchedule(node: AuthorNode) {
@@ -470,7 +490,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
           <div class="batch-toolbar">
             <label><input type="checkbox" :checked="allVisibleSelected" :indeterminate="visibleSelected.length>0&&!allVisibleSelected" :disabled="!!busyId||loading||!filtered.length" @change="toggleVisible" /> {{ t('pubBatchSelectAll') }}</label>
             <span>{{ wording('選択','Selected') }} {{ batchSelection.length }} ({{ wording('表示中','Visible') }} {{ visibleSelected.length }})</span>
-            <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('publish')">{{ t('pubBatchPublish') }}</button>
+            <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('publish')">{{ batchSnapshotLabel(visibleSelected) }}</button>
             <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('show')">{{ t('pubBatchShow') }}</button>
             <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('hide')">{{ t('pubBatchHide') }}</button>
           </div>
@@ -511,7 +531,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
               <td><label class="batch-check"><input v-model="batchSelection" type="checkbox" :value="node.id" :disabled="!!busyId" :aria-label="selectionDescription(node)" /></label></td>
               <th scope="row" class="publication-summary">
                 <h2>{{ node.draft.title }}</h2>
-                <p v-if="batchResults[node.id]" :data-batch-result="batchResults[node.id]" role="status">{{ resultLabel(batchResults[node.id]!) }}</p>
+                <p v-if="batchResults[node.id]" :data-batch-result="batchResults[node.id]" role="status">{{ resultLabel(node.id,batchResults[node.id]!) }}</p>
                 <p v-if="batchReasons[node.id]" class="error-text" role="alert">{{ node.draft.title }}：{{ batchReasons[node.id] }}</p>
                 <button v-if="batchResults[node.id]==='unknown'" data-ack-unknown type="button" class="inline-action" :disabled="mutationDisabled" @click="acknowledgeUnknown(node.id)">{{ wording('確認済みとして選択解除','Acknowledge and clear selection') }}</button>
               </th>
