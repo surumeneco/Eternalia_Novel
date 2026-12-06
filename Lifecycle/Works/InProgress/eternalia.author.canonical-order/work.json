@@ -1,0 +1,203 @@
+{
+  "checks": [
+    {
+      "id": "red-order",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/app/pages/studio/order.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/canonical-order-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.canonical-order CAT symbolic contract > case.order"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-order",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/components/AdminSiblingOrder.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/app/pages/admin/series/[id]/order/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/order.vue",
+        "apps/web/app/pages/studio/order.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/canonical-order-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.canonical-order CAT symbolic contract > case.order"
+      ],
+      "timeout_seconds": 240
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/6a0af6ad5c7c8406ed01e974c7a81473ef3d9e45"
+    }
+  ],
+  "id": "eternalia.author.canonical-order",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/components/AdminSiblingOrder.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/pages/admin/series/[[]id[]]/index.vue",
+        "apps/web/app/pages/admin/series/[[]id[]]/order/[[]kind[]]/[[]parentId[]].vue",
+        "apps/web/app/pages/admin/series/order.vue",
+        "apps/web/app/pages/studio/order.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/canonical-order-observer.mjs",
+        "apps/web/browser-acceptance/series-first-ia.test.mjs",
+        "scripts/audit-ui6-trial.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "docs/cat/drafts/ui6-role-trial.md",
+        "docs/ui-component-dependency-inventory.md",
+        "apps/web/browser-acceptance/ui6-public-collection-dom.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/**",
+        ".github/workflows/cat-canonical-order.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/components/AdminSiblingOrder.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/pages/admin/series/[[]id[]]/index.vue",
+        "apps/web/app/pages/admin/series/[[]id[]]/order/[[]kind[]]/[[]parentId[]].vue",
+        "apps/web/app/pages/admin/series/order.vue",
+        "apps/web/app/pages/studio/order.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/canonical-order-observer.mjs",
+        "apps/web/browser-acceptance/series-first-ia.test.mjs",
+        "scripts/audit-ui6-trial.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "docs/cat/drafts/ui6-role-trial.md",
+        "docs/ui-component-dependency-inventory.md",
+        "apps/web/browser-acceptance/ui6-public-collection-dom.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-order/**"
+      ]
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.canonical-order"
+    ],
+    "changed_ids": [
+      "A-IA05"
+    ],
+    "preserved_ids": [
+      "WR-03",
+      "LG-07",
+      "ST-02",
+      "LG-01",
+      "AC-02",
+      "AC-81",
+      "R-06"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.canonical-order/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json"
+  }
+}

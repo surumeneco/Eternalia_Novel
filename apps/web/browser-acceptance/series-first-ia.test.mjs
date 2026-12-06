@@ -403,3 +403,10 @@ test('A-ED06: independent chapter preview keeps unsaved input, saved-draft isola
   const observed=await observeChapterPreview();
   assert.deepEqual(Object.entries(observed).filter(([,value])=>!value),[]);
 });
+
+// A-IA05/E16: real authenticated browser, existing API and isolated database.
+test('A-IA05: canonical ordering keeps scope, changes only siblings, and protects conflicts',{timeout:180000},async()=>{
+  const {observeCanonicalOrder}=await import('./canonical-order-observer.mjs');
+  const observations=await observeCanonicalOrder();
+  assert.ok(Object.values(observations).every(Boolean),JSON.stringify(observations));
+});

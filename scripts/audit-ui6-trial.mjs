@@ -18,6 +18,7 @@ export const UI6_TRIAL_ASSIGNMENTS = Object.freeze({
   AdminMasterCatalog: 'room',
   AuthorMemoEditor: 'room',
   AdminNodeGrid: 'room',
+  AdminSiblingOrder: 'room',
   AdminPublicationPage: 'room',
   AppDialogHost: 'partition',
   ReaderDomainDetail: 'room',

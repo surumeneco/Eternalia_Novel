@@ -1,0 +1,392 @@
+{
+  "coverage_checks": {
+    "並べ替え": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.canonical-order.tce#order:1:10:出力.単語手動順なし": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-order.tce#order:1:1:出力.正規入口": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-order.tce#order:1:2:出力.固定所属種別": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-order.tce#order:1:3:出力.全兄弟のみ": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-order.tce#order:1:4:出力.取消保持": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-order.tce#order:1:5:出力.反映と再取得": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-order.tce#order:1:6:出力.公開順のみ変更": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-order.tce#order:1:7:出力.他親不変": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-order.tce#order:1:8:出力.競合保持": {
+      "result": "proved"
+    },
+    "eternalia.author.canonical-order.tce#order:1:9:出力.不正経路拒否": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "同親兄弟と他系列"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.正規入口",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.固定所属種別",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.全兄弟のみ",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.取消保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.反映と再取得",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開順のみ変更",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.他親不変",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.競合保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.不正経路拒否",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.単語手動順なし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.canonical-order.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.canonical-order.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.canonical-order.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.canonical-order.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "reorder",
+      "source_pi": "eternalia.author.canonical-order.pi",
+      "trigger": "並べ替え"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.canonical-order",
+  "process_interfaces": [
+    "eternalia.author.canonical-order.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.正規入口"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.固定所属種別"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全兄弟のみ"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.反映と再取得"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開順のみ変更"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他親不変"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.競合保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.不正経路拒否"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.単語手動順なし"
+            }
+          ]
+        }
+      ],
+      "id": "order",
+      "source_artifact": "eternalia.author.canonical-order.tce",
+      "trigger": "並べ替え",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "同親兄弟と他系列"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.canonical-order",
+    "eternalia.author.canonical-order.pi",
+    "eternalia.author.canonical-order.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.canonical-order",
+      "kind": "process",
+      "sha256": "cdb534aa0e99f16990b071efd5f88e144b5d088c4e6d5b53529bde2875af89ef"
+    },
+    {
+      "id": "eternalia.author.canonical-order.pi",
+      "kind": "pi",
+      "sha256": "64c1a1d6c0545c2d76957ed2a1e3c6ef7bb0d5105dc71c56a12e5e9484fe59c3"
+    },
+    {
+      "id": "eternalia.author.canonical-order.tce",
+      "kind": "tce",
+      "sha256": "a737b3855883e4a914029ff4e997ccec0f30e8750e07e5a031c8f8da3a9db840"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.canonical-order.pi",
+      "artifacts": [
+        "eternalia.author.canonical-order.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.正規入口",
+        "出力.固定所属種別",
+        "出力.全兄弟のみ",
+        "出力.取消保持",
+        "出力.反映と再取得",
+        "出力.公開順のみ変更",
+        "出力.他親不変",
+        "出力.競合保持",
+        "出力.不正経路拒否",
+        "出力.単語手動順なし"
+      ],
+      "operations": [
+        "reorder"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.canonical-order",
+      "interfaces": [
+        "eternalia.author.canonical-order.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "並べ替え"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.canonical-order.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "order"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "64c1a1d6c0545c2d76957ed2a1e3c6ef7bb0d5105dc71c56a12e5e9484fe59c3",
+    "process": "cdb534aa0e99f16990b071efd5f88e144b5d088c4e6d5b53529bde2875af89ef",
+    "tce": "a737b3855883e4a914029ff4e997ccec0f30e8750e07e5a031c8f8da3a9db840"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "並べ替え",
+      "origin": "eternalia.author.canonical-order.pi/reorder"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}
