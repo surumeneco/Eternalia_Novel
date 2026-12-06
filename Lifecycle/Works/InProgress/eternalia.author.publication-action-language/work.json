@@ -1,0 +1,290 @@
+{
+  "checks": [
+    {
+      "id": "red-private",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "--testTimeout=10000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-action-language CAT symbolic contract > case.private"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-private",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "--testTimeout=10000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Binding/driver.json",
+        "apps/web/app/utils/publication-action.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-action-language CAT symbolic contract > case.private"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-apply",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "--testTimeout=10000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Binding/driver.json",
+        "apps/web/app/utils/publication-action.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-action-language CAT symbolic contract > case.apply"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-apply",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "--testTimeout=10000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Binding/driver.json",
+        "apps/web/app/utils/publication-action.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-action-language CAT symbolic contract > case.apply"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-publish",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "--testTimeout=10000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Binding/driver.json",
+        "apps/web/app/utils/publication-action.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-action-language CAT symbolic contract > case.publish"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-publish",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "--testTimeout=10000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Binding/driver.json",
+        "apps/web/app/utils/publication-action.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-action-language CAT symbolic contract > case.publish"
+      ],
+      "timeout_seconds": 60
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/3d852fa805ae97ea9bb81f5e6c4dacedaa8dd332"
+    }
+  ],
+  "id": "eternalia.author.publication-action-language",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/publication-action.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/**",
+        "apps/web/browser-acceptance/**",
+        "apps/web/tests/**"
+      ],
+      "production_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/publication-action.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/**",
+        "apps/web/browser-acceptance/**",
+        "apps/web/tests/**"
+      ],
+      "base_ref": "3d852fa805ae97ea9bb81f5e6c4dacedaa8dd332"
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.publication-action-language"
+    ],
+    "changed_ids": [
+      "A-PB07",
+      "U26"
+    ],
+    "preserved_ids": [
+      "PB-16",
+      "PB-18",
+      "PB-05",
+      "PB-10",
+      "PB-12"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.publication-action-language/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}
