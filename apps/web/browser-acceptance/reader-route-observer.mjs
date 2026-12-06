@@ -57,11 +57,17 @@ export async function observeReaderRoute(){
     const failed=page.waitForResponse(r=>r.url().endsWith('/api/public/items/'+f.chapter+'/path')&&r.status()===503);
     await link.click();await failed;await page.waitForURL(u=>u.pathname==='/jump/'+f.chapter);
     const button=page.locator('main').getByRole('button',{name:'再試行',exact:true});
+    // URL commit alone does not guarantee that Nuxt has rendered the new page.
+    await page.locator('main [role="alert"]').waitFor();
+    const heading=await page.locator('main h1').innerText();
     if(await button.count()){
-      const heading=await page.locator('main h1').innerText();await page.unroute(routePattern);
+      await page.unroute(routePattern);
       await button.click();await page.waitForURL(u=>u.pathname===part+'/chapters/'+f.chapter);
-      retry=heading==='読み込めませんでした'&&await page.getByRole('heading',{name:f.prefix+'-chapter-A',exact:true}).count()===1;
+      const target=page.getByRole('heading',{name:f.prefix+'-chapter-A',exact:true});
+      await target.waitFor();
+      retry=heading==='読み込めませんでした'&&await target.count()===1;
     }
+    console.log('jump retry observation',JSON.stringify({heading,retry,path:new URL(page.url()).pathname,body:(await page.locator('main').innerText()).slice(0,300)}));
     const stable=ns=>JSON.stringify([...ns].sort((a,b)=>a.id.localeCompare(b.id)));
     const out={'出力.旧閲覧経路廃止':retired,'出力.正規閲覧経路':canonical,'出力.公開境界維持':privacy,'出力.ジャンプ正規化':jump,'出力.作成導線維持':creation,'出力.閲覧時変更なし':stable(before)===stable(await read()),'出力.ジャンプ失敗再試行':retry};
     console.log('reader route observed',JSON.stringify(out));return out;
