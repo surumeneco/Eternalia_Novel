@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 /**
  * LG-05 / DICT-03–04: author orders a language's POS master independently of
  * reader word spelling. Real Nuxt/Nest/PostgreSQL and headless Chromium.
@@ -67,7 +68,7 @@ test('LG-05: POS master starts in creation order, supports adjacent moves, and p
     assert.deepEqual(await publicClasses(languageId), entries, 'creation order must be preserved in first published master');
 
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + languageId);
+    await page.goto(await adminEditorUrl(page, base, languageId));
     await page.getByRole('heading', { name: '言語：' + langName }).waitFor();
     const master = page.locator('.language-structure > fieldset').nth(1);
     const names = () => master.locator('.symbol-entry input[maxlength="80"]').evaluateAll(inputs => inputs.map(input => input.value));

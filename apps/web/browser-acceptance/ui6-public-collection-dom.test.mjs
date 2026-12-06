@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 import { selectUiLanguage } from './ui-language.mjs';
 /** Source-derived UI6-DOM-OBS: actual DOM and no-JS SSR, not a normative CAT Gate. */
 import test from 'node:test';
@@ -274,14 +275,14 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
       await page.locator('main.site-main section.stone-panel > h1').filter({ hasText: 'Notes' }).waitFor();
       assert.equal(await page.locator('main.site-main section.stone-panel > .memo-grid').count(), 1);
 
-      const tipResponse = await page.goto(base + '/studio?item=' + fixture.tip);
+      const tipResponse = await page.goto(await adminEditorUrl(page, base, fixture.tip));
       assert.equal(tipResponse?.status(), 200);
       await page.locator('.studio-editor .author-reference').waitFor();
       const editorStructure = await page.evaluate(() => {
         const main = document.querySelector('main.site-main');
         const nav = main?.querySelector('nav.topic-path');
         const panel = main?.querySelector('section.stone-panel');
-        const title = panel?.querySelector(':scope > .studio-title');
+        const title = panel?.querySelector(':scope > .page-title');
         const grid = panel?.querySelector(':scope > .studio-grid');
         return {
           breadcrumbBeforePanel: nav?.nextElementSibling === panel,

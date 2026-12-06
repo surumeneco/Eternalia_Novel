@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 /** AC-46: real Chromium, Nest/Nuxt and disposable PostgreSQL with synthetic author session. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +38,7 @@ test('AC-46: author category move preserves published tree until explicit public
   const readItem=async()=> (await (await anonymous.request.get(base+'/api/public/items/'+tip)).json());
   const snapshot=(await readItem()).content;
   const page=await author.newPage();
-  await page.goto(base+'/studio?item='+tip);
+  await page.goto(await adminEditorUrl(page, base, tip));
   await page.getByRole('heading',{name:'設定：'+prefix+'-entry'}).waitFor();
   await page.getByRole('combobox',{name:'移動先カテゴリ'}).selectOption(newCategory);
   await page.getByRole('button',{name:'カテゴリを変更'}).click();

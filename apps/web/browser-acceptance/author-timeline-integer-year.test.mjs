@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 /** TL-03: browser checks preserved integer fields, never invents cross-period conversion. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +31,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   const event=await create('event',period,prefix+'-event',{year:'0'});
   for(const id of [period,event])await publish(id);
   const page=await author.newPage();
-  await page.goto(base+'/studio?item='+period);
+  await page.goto(await adminEditorUrl(page, base, period));
   await page.getByRole('heading',{name:'年代区分：'+prefix+'-period'}).waitFor();
   const offset=page.getByRole('textbox',{name:'年代区分の相対年数（整数・年0・負年を使用可）'});
   await offset.fill('-200');
@@ -46,7 +47,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
      content:{title:prefix+'-event',body:'',details:{year:'1.5'}}}});
   assert.equal(invalid.status(),400,'fractional years must be rejected at the API');
   assert.equal((await get(event)).draft.details.year,'0');
-  await page.goto(base+'/studio?item='+event);
+  await page.goto(await adminEditorUrl(page, base, event));
   await page.getByRole('heading',{name:'出来事：'+prefix+'-event'}).waitFor();
   await page.getByRole('textbox',{name:'区分内年',exact:true}).fill('-1');
   assert.equal(await page.locator('.timeline-year-editor output').innerText(),'-201');

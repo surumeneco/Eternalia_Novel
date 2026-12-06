@@ -43,7 +43,7 @@ export async function observePublicationRoute() {
     out['出力.未登録シリーズ保護']=await page.locator('.publication-row').count()===0&&(await page.getByRole('link',{name:'シリーズ管理へ戻る',exact:true}).getAttribute('href'))==='/admin/series';
     const anonResponse=await anon.goto(base+path);await anon.getByRole('link',{name:'Discordでログイン'}).waitFor();
     out['出力.匿名保護']=anonResponse.status()===200&&await anon.locator('.publication-filters,.publication-row').count()===0&&!(await anon.locator('main').innerText()).includes(byId.get(f.hiddenTip).draft.title)&&(await anonymous.request.get(base+'/api/admin/nodes')).status()===401;
-    await page.goto(base+'/studio');await page.getByRole('button',{name:'新規シリーズ'}).waitFor();
+    await page.goto(base+'/admin/series/'+f.seriesA+'/edit');await page.locator('.studio-editor input[maxlength="150"]').first().waitFor();
     const oldLink=await page.locator('main a[href^="/studio/publication"]').count();
     const oldPath='/studio/publication?series='+f.seriesA;
     const oldAuthor=await page.goto(base+oldPath),oldAnonymous=await anon.goto(base+oldPath);

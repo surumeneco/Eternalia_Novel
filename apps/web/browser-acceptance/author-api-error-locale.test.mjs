@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 import { selectUiLanguage } from './ui-language.mjs';
 /** AC-59: real author conflict must be expressed in the selected UI language. */
 import { test } from 'node:test';
@@ -16,7 +17,7 @@ test('ERROR-01/02/04: stale revision in Studio is English or Japanese without lo
     const context=await browser.newContext();
     await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const page=await context.newPage();
-    await page.goto(base+'/studio?item='+fixture.tip);
+    await page.goto(await adminEditorUrl(page, base, fixture.tip));
     const title=fixture.prefix+'-visible-setting';
     await page.getByRole('heading',{name:'設定：'+title}).waitFor();
     await selectUiLanguage(page, 'en');

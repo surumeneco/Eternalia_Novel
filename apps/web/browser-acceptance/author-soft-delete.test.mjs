@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 /** AC-76 disposable-DB author/anonymous Chromium acceptance. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,7 +56,7 @@ test('AC-76: nonpublic leaf soft-delete, dependent refusal and reader privacy', 
   assert.ok([401,403].includes(denied.status()));
   // Actual editor button asks for explicit destructive-action confirmation.
   const page=await author.newPage();
-  await page.goto(base+'/studio?item='+tip);
+  await page.goto(await adminEditorUrl(page, base, tip));
   await page.getByRole('heading',{name:'設定：'+prefix+'-leaf'}).waitFor();
   await page.getByRole('button',{name:'この項目を削除'}).click();
   const dialog=page.locator('dialog.eternalia-dialog[open]');
@@ -71,7 +72,7 @@ test('AC-76: nonpublic leaf soft-delete, dependent refusal and reader privacy', 
     data:{expectedRevision:originalRevision+1}});
   assert.equal(response.status(),404,'deleted IDs cannot be republished');
   const draft=await create('tip',category,'unpublished');
-  await page.goto(base+'/studio?item='+draft);
+  await page.goto(await adminEditorUrl(page, base, draft));
   await page.getByRole('heading',{name:'設定：'+prefix+'-unpublished'}).waitFor();
   await page.getByRole('button',{name:'この項目を削除'}).click();
   await dialog.waitFor();

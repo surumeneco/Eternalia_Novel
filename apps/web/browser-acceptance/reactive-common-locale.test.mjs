@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 import { selectUiLanguage } from './ui-language.mjs';
 /** CM-08 / AC-59,66,75: live ja/en across writer labels, dictionaries and dates. */
 import test from 'node:test';
@@ -17,7 +18,7 @@ test('LABEL-01/02/03/04: writer filter/kind labels and public fixed dates follow
     await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const page=await context.newPage();
     const title=fixture.prefix+'-visible-setting';
-    await page.goto(base+'/studio?item='+fixture.tip);
+    await page.goto(await adminEditorUrl(page, base, fixture.tip));
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
     await page.getByRole('heading',{name:'設定：'+title}).waitFor();
     await page.getByRole('group',{name:'資料種別'}).getByRole('button',{name:'設定',exact:true}).waitFor();

@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 /** PB-05 / AC-45 / AC-54: JST author schedule independent of browser timezone. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +39,7 @@ test('PB-05: LA/UTC browsers input JST in the publication screen across author t
     assert.equal(await row.locator('input[type="datetime-local"]').inputValue(),'2031-02-03T09:15');
 
     const studio=await author.newPage();
-    await studio.goto(base+'/studio?item='+fixture.scheduled);
+    await studio.goto(await adminEditorUrl(studio, base, fixture.scheduled));
     await studio.getByRole('heading',{name:'章：'+title}).waitFor();
     assert.equal(await studio.locator('.publication-editor input[type="datetime-local"]').count(),1,
       'publication date must be editable in every individual editor as well as the bulk grid');

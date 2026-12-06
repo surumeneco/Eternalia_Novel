@@ -119,6 +119,7 @@ export const enUiMessages = {
   "studioReorder": "Reorder",
   "studioMemos": "Notes",
   "studioLogout": "Sign out",
+  "shellLogoutFailed": "Could not sign out. Please try again.",
   "studioDraftVsPublication": "Saving a draft and updating its published snapshot are separate actions.",
   "studioAuthChecking": "Checking your session…",
   "studioAuthNotConfigured": "Writer authentication is not configured. Configure Discord OAuth2 and PostgreSQL on the server.",

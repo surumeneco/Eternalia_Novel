@@ -8,7 +8,7 @@ const memoApi = computed(() => '/api' + (scopedRoot.value || '/admin') + '/memos
 const tagApi = computed(() => '/api' + (scopedRoot.value || '/admin') + '/masters/tags');
 const breadcrumbs = computed(() => scopedRoot.value
   ? [{label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'},{label:t('studioKindSeries'),to:scopedRoot.value},{label:t('studioMemos')}]
-  : [{label:t('home'),to:'/'},{label:t('studio'),to:'/studio'},{label:t('studioMemos')}]);
+  : [{label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'},{label:t('studioMemos')}]);
 const { confirm: showConfirmation } = useAppDialog();
 interface Memo {
   id: string;

@@ -110,38 +110,29 @@ test('IA-05/06/07: author editing and publication each require their own series/
       httpOnly: true, sameSite: 'Lax',
     }]);
     const page = await context.newPage();
-    await page.goto(base + '/studio');
-    await page.getByRole('heading', { name: '執筆・編集' }).waitFor();
-    assert.equal(await page.locator('.studio-sidebar li').count(), 0,
-      'edit library must not merge items from every series before selection');
-    await page.getByLabel('シリーズを選択').selectOption(fixture.seriesA);
-    await page.getByRole('button', { name: '執筆' }).first().waitFor();
-    assert.equal(await page.locator('.studio-sidebar').innerText()
-      .then(value => value.includes(fixture.prefix + '-visible-setting')), false,
-      'story editing tree must not mix settings nodes');
-    await page.getByRole('button', { name: '設定' }).first().click();
-    await page.locator('.studio-sidebar .node-button').filter({hasText:fixture.prefix + '-visible-setting'}).waitFor();
-    await page.getByRole('button', { name: '項目を追加', exact: true }).click();
-    await page.locator('form.create-form select').waitFor();
-    assert.equal(await page.locator('form.create-form select').inputValue(), 'category',
-      'creating from the settings domain must propose a series-owned category');
+    const root = '/admin/series/' + fixture.seriesA;
+    await page.goto(base + '/admin/series');
+    await page.locator('main a[href="'+root+'"]').click();
+    await page.locator('main a[href="'+root+'/stories"]').click();
+    await page.locator('main a[href="'+root+'/stories/chapters"]').click();
+    await page.locator('.admin-node-grid').waitFor();
+    assert.equal(await page.locator('.studio-sidebar').count(),0);
+    assert.ok(!(await page.locator('main .admin-node-grid').innerText()).includes(fixture.prefix+'-visible-setting'),'story grid must not mix settings nodes');
+    await page.goto(base+root+'/settings/categories');
+    await page.locator('main a[href="'+root+'/create/category/'+fixture.seriesA+'"]').click();
+    await page.locator('form.create-form').waitFor();
+    assert.equal(await page.locator('.create-kind').innerText(),'種類：カテゴリ');
+    assert.equal(await page.getByRole('combobox',{name:'種類',exact:true}).count(),0);
     await page.getByRole('button', { name: 'キャンセル', exact: true }).click();
-
-    // Switching editing domains must not leave the previous domain's editor
-    // visible under an unrelated filter.
-    await page.goto(base + '/studio?item=' + fixture.chapter);
-    const selectedChapterHeading = page.locator('.studio-editor h2').filter({ hasText: /^章：/ });
-    await selectedChapterHeading.waitFor();
-    // Earlier acceptance suites may legitimately rename this seeded draft.
-    // Assert the restored kind and stable item identity, not an obsolete title.
-    const chapterHeadingText = await selectedChapterHeading.innerText();
-    assert.match(chapterHeadingText, /^章：/);
-    await page.locator('.studio-editor button').filter({hasText:'公開'}).first().waitFor();
-    await page.getByRole('group', { name: '資料種別' })
-      .getByRole('button', { name: '設定', exact: true }).click();
-    assert.equal(await page.getByRole('heading', {
-      name: chapterHeadingText, exact: true,
-    }).count(), 0, 'domain change must clear the previous chapter editing scope');
+    await page.waitForURL(u=>u.pathname===root+'/settings/categories');
+    await page.goto(base+root+'/stories/chapters/'+fixture.chapter+'/edit');
+    const heading=page.locator('.page-title h1').filter({hasText:/^章：/});
+    await heading.waitFor();
+    const chapterHeadingText=await heading.innerText();
+    await page.locator('main nav.topic-path a[href="'+root+'"]').click();
+    await page.locator('main a[href="'+root+'/settings"]').click();
+    await page.waitForURL(u=>u.pathname===root+'/settings');
+    assert.equal(await page.getByRole('heading',{name:chapterHeadingText,exact:true}).count(),0,'domain change must clear the previous chapter editing scope');
 
     await page.goto(base + '/admin/series/' + fixture.seriesA + '/publication');
     await page.locator('.publication-row').first().waitFor();
@@ -230,7 +221,7 @@ test('UI-3: cancellation in the shared in-document dialog does not publish an au
     await context.addCookies([{ name:'eternalia_author', value:fixture.authorToken,
       url:base, httpOnly:true, sameSite:'Lax' }]);
     const page = await context.newPage();
-    const url = base + '/studio?item=' + fixture.tip;
+    const url = base + '/admin/series/' + fixture.seriesA + '/settings/tips/' + fixture.tip + '/edit';
     await page.goto(url);
     await page.getByRole('heading', { name: fixture.prefix + '-visible-setting' }).waitFor();
     const snapshot = page.locator('.publication-editor').getByRole('button', {

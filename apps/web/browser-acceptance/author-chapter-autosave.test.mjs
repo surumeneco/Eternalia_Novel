@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 /** Chapter-only WR-07 autosave/recovery against built Nuxt + Nest + disposable PostgreSQL.
  * This uses a seeded synthetic author session, not an external Discord OAuth login.
  */
@@ -30,7 +31,7 @@ test('AC-11 chapter autosave, offline recovery, conflict and unpublished snapsho
     const publicBefore = await reader.request.get(base + '/api/public/items/' + fixture.chapter);
     assert.equal(publicBefore.status(), 200);
     const originalPublished = (await publicBefore.json()).content;
-    await page.goto(base + '/studio?item=' + fixture.chapter);
+    await page.goto(await adminEditorUrl(page, base, fixture.chapter));
     const editor = page.locator('.studio-editor textarea').first();
     await editor.waitFor();
     const first = '自動保存A-' + fixture.prefix;

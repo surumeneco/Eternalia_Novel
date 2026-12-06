@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import type { RecentReaderNode } from '~/types/reader';
+import { chapterRecoveryPrefix } from '~/utils/chapter-autosave';
 import { mobileBackgroundAllowed } from '~/utils/mobile-shell-background';
 const { t, language } = useUiLocale();
 const route = useRoute();
+const router = useRouter();
+const logoutBusy = ref(false);
+const logoutFailed = ref(false);
 const clientReady = ref(false);
 const navOpen = ref(false);
 const asideOpen = ref(false);
@@ -70,6 +74,32 @@ async function recheckMenuAuth() {
   if (authError.value) clearAuth();
 }
 usePublicReaderRevalidation([{clear:clearAuth,refresh:recheckMenuAuth}]);
+async function signOut() {
+  if (logoutBusy.value || auth.value?.authenticated !== true) return;
+  logoutBusy.value = true;
+  logoutFailed.value = false;
+  try {
+    // Close the mobile overlay before the editor's existing route-leave dialog.
+    if (overlayOpen.value) await closeMobileMenu(false);
+    if (router.currentRoute.value.path !== '/login') {
+      const failure = await router.push('/login');
+      if (failure || router.currentRoute.value.path !== '/login') return;
+    }
+    await $fetch('/api/auth/logout', { method: 'POST', body: {} });
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith(chapterRecoveryPrefix)) sessionStorage.removeItem(key);
+      }
+    } catch { /* storage unavailable */ }
+    // A full navigation discards private Nuxt payloads and author handoffs.
+    window.location.replace('/login');
+  } catch {
+    logoutFailed.value = true;
+    await recheckMenuAuth();
+  } finally {
+    logoutBusy.value = false;
+  }
+}
 function onAuthFocus() {
   if (document.visibilityState === 'visible') void recheckMenuAuth();
 }
@@ -172,6 +202,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
         <nav ref="navPanel" id="global-navigation" tabindex="-1" :inert="asideOpen" :aria-label="t('shellGlobalNav')" class="header-nav" :class="{ 'is-open': navOpen }">
           <NuxtLink v-for="link in navigation" :key="link.to" :to="link.to" @click="followMobileLink()">{{ link.label }}</NuxtLink>
           <NuxtLink v-if="!auth?.authenticated" class="login-link" to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
+          <button v-else type="button" data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</button>
         </nav>
         <div class="header-actions">
           <div ref="localeContainer" class="locale-container">
@@ -221,6 +252,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
         </section>
       </aside>
       <main ref="mainContent" id="main-content" :inert="overlayOpen" class="site-main" tabindex="-1">
+        <p v-if="logoutFailed" role="alert" class="error-text">{{ t('shellLogoutFailed') }}</p>
         <slot />
         <div class="page-top-panel"><a href="#top"><i class="bi bi-arrow-up-circle" aria-hidden="true" /> {{ t('backToTop') }}</a></div>
       </main>
@@ -258,7 +290,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   .header-nav { position:absolute;top:100%;right:.5rem;width:min(18rem,calc(100vw - 1rem));max-height:calc(100dvh - 4.5rem);overflow-y:auto;
     padding:.6rem;background:var(--color-background-base);box-shadow:0 12px 26px #0008;border:1px solid var(--color-border-base); }
   .header-nav.is-open { display:flex; }
-  .header-nav a { color:var(--color-text-base); }
+  .header-nav a, .header-nav button[data-author-logout] { color:var(--color-text-base); }
   .header-nav a:visited { color:var(--color-text-base); }
 }
 </style>
