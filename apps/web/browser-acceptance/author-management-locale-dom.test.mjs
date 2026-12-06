@@ -109,7 +109,7 @@ test('AUTHOR-DOM-01: anonymous visits to author management routes render auth bo
         const panel = page.locator('main.site-main section.stone-panel');
         await panel.getByRole('heading', { name: heading, exact: true }).waitFor();
         await panel.getByRole('link', { name: 'Discordでログイン', exact: true }).waitFor();
-        assert.equal(await panel.locator('[role="alert"]').filter({ has: panel.getByRole('link', { name: 'Discordでログイン', exact: true }) }).count(), 1,
+        assert.equal(await panel.locator('[role="alert"]').filter({ has: page.getByRole('link', { name: 'Discordでログイン', exact: true }) }).count(), 1,
           path + ' login notice must be exposed as an alert');
         assert.equal(await page.locator('main.site-main nav.topic-path[aria-label]').count(), 1);
         assert.equal(await page.locator('main.site-main section.stone-panel').count(), 1);
