@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.reopen",
+      "input": {
+        "入力.条件": "非公開から公開"
+      },
+      "state": {},
+      "trigger": "再公開"
+    }
+  ],
+  "process": "eternalia.author.republication",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

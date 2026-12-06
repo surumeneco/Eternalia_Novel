@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.reopen",
+      "model_ref": "reopen",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.reopen"
+    }
+  ],
+  "model_sha256": "3f1347ec3b508f93d6d451e8536d2beeb429c7826e581a2318f9fca35fee55a5",
+  "process": "eternalia.author.republication",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "5c86811eba6a963cdc16d85e4f5c9ee9e04751db5da11c524ceddf728df7b0a2"
+}
