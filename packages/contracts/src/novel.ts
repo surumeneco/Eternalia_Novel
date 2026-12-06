@@ -385,10 +385,9 @@ export function moveTip(library: Library, id: string, expectedRevision: number, 
   // No new presets and no changes to child TipSections, tags or published value.
   return next;
 }
-export function publishNode(library: Library, id: string, expectedRevision: number, now: number): Library {
-  const next = clone(library);
-  const item = find(next, id);
-  if (expectedRevision !== item.revision) domainError('conflict', '変更が競合しています。');
+/** Capture the current saved draft, including its published ancestry and references. */
+function capturePublishedSnapshot(next: Library, item: NovelNode, now: number): void {
+  const id = item.id;
   // Legacy incomplete meanings remain readable, but may not become a new snapshot.
   if (item.kind === 'word' && item.parentId) validateWordClassIds(next, item.parentId, item.draft);
   // An explicitly published category switch appends the Tip in the destination;
@@ -400,6 +399,12 @@ export function publishNode(library: Library, id: string, expectedRevision: numb
   const value = clone(item.draft);
   if (item.kind === 'word') captureEtymologySpellings(next, value, now);
   item.published = { value, sourceRevision: item.revision, publishedAt: now, parentId: item.parentId, order: item.order };
+}
+export function publishNode(library: Library, id: string, expectedRevision: number, now: number): Library {
+  const next = clone(library);
+  const item = find(next, id);
+  if (expectedRevision !== item.revision) domainError('conflict', '変更が競合しています。');
+  capturePublishedSnapshot(next, item, now);
   // Publishing a word snapshot must not override an explicitly private word.
   // Other kinds retain their established publish-to-visible behavior.
   if (item.kind !== 'word') item.isPublic = true;
@@ -414,6 +419,9 @@ export function setVisibility(library: Library, id: string, expectedRevision: nu
   if (typeof isPublic !== 'boolean') domainError('bad-request', '公開設定が不正です。');
   if (publicSince !== null && (!Number.isSafeInteger(publicSince) || publicSince < 0)) domainError('bad-request', '公開日時が不正です。');
   if (isPublic && item.published === null) domainError('bad-request', '公開版がありません。先に公開版を作成してください。');
+  // PB-18: re-publication is explicit publication of the current saved draft.
+  // Changing only the date of an already-public item must not refresh its snapshot.
+  if (isPublic && !item.isPublic) capturePublishedSnapshot(next, item, now);
   item.isPublic = isPublic;
   item.publicSince = isPublic ? (publicSince ?? now) : publicSince;
   item.revision += 1;

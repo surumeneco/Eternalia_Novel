@@ -322,3 +322,46 @@ test('PostgreSQL preserves independent draft-save and published snapshot timesta
     assert.equal(Object.hasOwn(reader,'draftUpdatedAt'),false);
   } finally { await repository.onModuleDestroy(); }
 });
+
+// PB-18 persistence regression: the same repository transaction used by the
+// individual and batch visibility endpoint must capture the current saved draft.
+test('PostgreSQL re-publication captures the saved version and freezes future reservation', async () => {
+  const repository = new PostgresLibraryService();
+  const series = randomUUID(), category = randomUUID(), tip = randomUUID(), child = randomUUID();
+  const now = Date.UTC(2026,11,6);
+  const content = title => ({title,body:'本文',details:{}});
+  const get = (db,id) => db.nodes.find(n=>n.id===id);
+  try {
+    await repository.mutate(db => {
+      let next = db;
+      for (const [id,kind,parentId] of [[series,'series',null],[category,'category',series],[tip,'tip',category],[child,'tipSection',tip]]) {
+        next=createNode(next,{id,kind,parentId,content:content(kind),now});
+        next=publishNode(next,id,1,now);
+      }
+      return next;
+    });
+    await repository.mutate(db=>setVisibility(db,tip,1,false,null,now+1000));
+    await repository.mutate(db=>editNode(db,tip,2,content('再公開対象'),now+2000));
+    await repository.mutate(db=>editNode(db,child,1,content('未公開の子下書き'),now+2000));
+    const before=await repository.read(), childBefore=structuredClone(get(before,child));
+    await assert.rejects(repository.mutate(db=>setVisibility(db,tip,2,true,now+6000,now+3000)),e=>e.code==='conflict');
+    assert.deepEqual(get(await repository.read(),tip),get(before,tip));
+    await repository.mutate(db=>setVisibility(db,tip,3,true,now+6000,now+3000));
+    const reopened=await repository.read(), node=get(reopened,tip);
+    assert.equal(node.published.value.title,'再公開対象');
+    assert.equal(node.published.sourceRevision,3);
+    assert.equal(node.published.publishedAt,now+3000);
+    assert.equal(node.draftUpdatedAt,now+2000);
+    assert.deepEqual(get(reopened,child),childBefore);
+    assert.equal(toReader(reopened,tip,now+5999),null);
+    assert.equal(toReader(reopened,child,now+5999),null);
+    await repository.mutate(db=>editNode(db,tip,4,content('予約後の下書き'),now+4000));
+    const later=await repository.read();
+    assert.equal(toReader(later,tip,now+6000)?.content.title,'再公開対象');
+    assert.equal(toReader(later,child,now+6000)?.content.title,'tipSection');
+    await repository.mutate(db=>setVisibility(db,tip,5,true,now+8000,now+7000));
+    const redated=await repository.read();
+    assert.deepEqual(get(redated,tip).published,node.published);
+    assert.equal(toReader(redated,tip,now+8000)?.content.title,'再公開対象');
+  } finally { await repository.onModuleDestroy(); }
+});
