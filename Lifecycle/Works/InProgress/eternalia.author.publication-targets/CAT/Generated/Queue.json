@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.publication-targets/.cat-flow/evidence/green-targets.json",
+      "id": "case.targets",
+      "model_ref": "targets",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.targets"
+    }
+  ],
+  "model_sha256": "5d96b8cde620c9f465b2ec47ab9c9b9ba10ef6629262bcc34196db5bdc892fab",
+  "process": "eternalia.author.publication-targets",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "992d74aec4ab98bb7e7293fb6f06864cd4c72694a62f141b27ac88d5f508e151"
+}

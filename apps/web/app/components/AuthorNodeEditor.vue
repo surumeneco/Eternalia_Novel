@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages } from '~/utils/publication-action';
+import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, individualPublicationActions, publicationTargetParents } from '~/utils/publication-action';
 import { useId } from 'vue';
 import { parseJstLocalDateTime,formatJstLocalDateTime,formatJstDisplay } from '~/utils/jst-publication-time';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
@@ -1135,7 +1135,7 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
     : kind==='visibility' ? visibilityActionMessages(node,!node.isPublic) : null;
   if(kind==='visibility'&&operation?.success===null){errorText.value=t('pubPublishFirst');return;}
   if(operation&&!await showConfirmation(t(operation.confirmation), [
-    ...contextParents(node.kind,node.parentId).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),
+    ...publicationTargetParents(node,byId.value,!props.canonicalTarget).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),
     kinds.value[node.kind]+' '+node.draft.title,
     t('pubDateLabel')+(node.publicSince===null?t('pubUnset'):formatJstDisplay(node.publicSince,language.value)),
   ],{accept:t(operation.label),cancel:t('dialogCancel')}))return;
@@ -1433,9 +1433,9 @@ async function logout() {
                 <p class="note">{{ t('pubSelfLabel') }}{{ selected.isPublic ? t('pubPublic') : t('pubPrivate') }} ／ {{ t('pubSnapshotLabel') }}{{ selected.published ? t('pubYes') : t('pubNo') }}</p>
                 <p class="note">{{ t('pubDateLabel') }}{{ selected.publicSince === null ? t('pubUnset') : formatJstDisplay(selected.publicSince, language) }}</p>
                 <div class="action-row">
-                  <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"
+                  <button v-if="individualPublicationActions(selected).snapshot" type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"
                     @click="updateOwnPublication('snapshot')">{{ t(snapshotActionLabel(selected)) }}</button>
-                  <button type="button" class="inline-action" :disabled="busy||autosavingChapter||(!selected.isPublic&&!selected.published)"
+                  <button v-if="individualPublicationActions(selected).visibility" type="button" class="inline-action" :class="{'action-primary': !selected.isPublic && !individualPublicationActions(selected).snapshot}" :disabled="busy||autosavingChapter"
                     @click="updateOwnPublication('visibility')">{{ t(visibilityActionMessages(selected,!selected.isPublic).label) }}</button>
                 </div>
                 <label>{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}

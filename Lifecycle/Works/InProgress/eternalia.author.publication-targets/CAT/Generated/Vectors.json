@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.targets",
+      "input": {
+        "入力.対象断面": "全12種の非公開対象と公開版なし"
+      },
+      "state": {},
+      "trigger": "対象確認"
+    }
+  ],
+  "process": "eternalia.author.publication-targets",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

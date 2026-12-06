@@ -71,7 +71,7 @@ test('AC-93: all canonical editor kinds change their own snapshot, visibility an
       const date=editor.locator('input[type="datetime-local"]');
       const dateButton=editor.getByRole('button',{name:'日時を設定',exact:true});
       const visible=editor.getByRole('button',{name:'非公開にする',exact:true});
-      const hidden=editor.getByRole('button',{name:'公開設定を公開にする',exact:true});
+      const hidden=editor.getByRole('button',{name:'公開する',exact:true});
       assert.equal(await date.isDisabled(),true,path);
       await reader(id,404);
       await publish.click();
@@ -107,7 +107,7 @@ test('AC-93: all canonical editor kinds change their own snapshot, visibility an
         await reader(id,404);
       }
       await hidden.click();
-      await dialog.getByRole('button',{name:'公開設定を公開にする',exact:true}).click();
+      await dialog.getByRole('button',{name:'公開する',exact:true}).click();
       await waitStatus(page,'公開しました。');
       await visible.waitFor();
       await reader(id,200,initial.draft.title);

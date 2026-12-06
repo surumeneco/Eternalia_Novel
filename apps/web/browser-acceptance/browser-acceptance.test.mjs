@@ -20,7 +20,9 @@ async function respondToAppDialog(page, accepted) {
   await dialog.getByRole('button', { name: accepted ? '実行' : 'キャンセル', exact: true }).click();
 }
 async function publishFromEditor(editor) {
-  const action = editor.locator('.publication-editor').getByRole('button', { name: /^(公開する|公開に反映する|非公開のまま反映する)$/ });
+  const section = editor.locator('.publication-editor');
+  const privateApply = section.getByRole('button', { name: '非公開のまま反映する', exact: true });
+  const action = await privateApply.count() ? privateApply : section.getByRole('button', { name: /^(公開する|公開に反映する)$/ });
   const label = await action.innerText();
   await action.click();
   const dialog = editor.locator('dialog.eternalia-dialog[open]');
@@ -30,7 +32,7 @@ async function publishFromEditor(editor) {
 }
 async function setEditorVisibility(editor, visible) {
   const section = editor.locator('.publication-editor');
-  const label=visible?'公開設定を公開にする':'非公開にする';
+  const label=visible?'公開する':'非公開にする';
   await section.getByRole('button',{name:label,exact:true}).click();
   await editor.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:label,exact:true}).click();
   await editor.getByText(visible?'公開しました。':'非公開にしました。',{exact:true}).waitFor();
@@ -950,8 +952,10 @@ test('category preset editor copies only into newly created setting children', {
     const firstSections=(await nodes()).filter(n=>n.kind==='tipSection'&&n.parentId===firstTip).sort((a,b)=>a.order-b.order);
     assert.deepEqual(firstSections.map(n=>[n.draft.title,n.draft.body,n.isPublic,n.published]),[['最初の項目','最初の本文',false,null],['次の項目','次の本文',false,null]]);
     const firstSection=firstSections[0];
-    let list=page.locator('.tip-section-list');await list.waitFor();
-    assert.deepEqual(await list.locator('li a').allTextContents(),['最初の項目','次の項目']);
+    let list=page.locator('.admin-editor-page .tip-section-list');
+    // The outgoing creation page can briefly render the newly saved editor.
+    // Observe the exact ordered list inside the incoming canonical edit page.
+    await page.waitForFunction(expected => JSON.stringify(Array.from(document.querySelectorAll('.admin-editor-page .tip-section-list li a'), link => link.textContent)) === JSON.stringify(expected), ['最初の項目','次の項目']);
     await list.getByRole('link',{name:'最初の項目',exact:true}).click();await page.waitForURL(edit('sections',firstSection.id));
     const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[maxlength="100000"]').fill('独立して編集した本文');
     await sectionForm.getByRole('button',{name:'下書きを保存',exact:true}).click();
