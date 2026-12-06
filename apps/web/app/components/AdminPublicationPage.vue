@@ -9,9 +9,8 @@ import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/auth
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const route = useRoute();
-const props = defineProps<{ seriesId?: string }>();
-const canonicalSeriesId = computed(() => props.seriesId ?? null);
-const canonicalRoot = computed(() => canonicalSeriesId.value ? '/admin/series/' + encodeURIComponent(canonicalSeriesId.value) : null);
+const props = defineProps<{ seriesId: string }>();
+const canonicalRoot = computed(() => '/admin/series/' + encodeURIComponent(props.seriesId));
 
 interface AuthState { configured: boolean; authenticated: boolean }
 const { data: auth, pending: authPending, refresh: refreshAuth } = await useFetch<AuthState>('/api/auth/me');
@@ -21,8 +20,7 @@ const busyId = ref<string | null>(null);
 const errorText = ref('');
 const successText = ref('');
 const { authorityNow, setServerTime, isDisposed } = useAuthorPublicationClock(() => nodes.value);
-const selectedSeriesId = ref<string>('');
-const section = ref(canonicalSeriesId.value ? 'all' : 'series');
+const section = ref('all');
 const loadedOnce = ref(false);
 const lastLoadSucceeded = ref(false);
 const mutationDisabled = computed(() => !!busyId.value || loading.value || !lastLoadSucceeded.value);
@@ -107,7 +105,6 @@ const types = computed<Record<ReaderKind, string>>(() => ({
 }));
 const sections: Record<string, ReaderKind[]> = {
   all: ['volume', 'part', 'chapter', 'category', 'tip', 'tipSection', 'language', 'word', 'grammar', 'periodization', 'event'],
-  series: ['series'],
   stories: ['volume', 'part', 'chapter'],
   tips: ['category', 'tip', 'tipSection'],
   dictionaries: ['language', 'word', 'grammar'],
@@ -116,24 +113,21 @@ const sections: Record<string, ReaderKind[]> = {
 const availableKinds = computed(() => sections[section.value] ?? []);
 watch(section, () => { kindFilter.value = 'all'; });
 const byId = computed(() => new Map(nodes.value.map(node => [node.id, node])));
-const seriesList = computed(() => nodes.value.filter(node => node.kind === 'series' && node.parentId === null)
-  .sort((a, b) => a.order - b.order || a.draft.title.localeCompare(b.draft.title, 'ja')));
-const canonicalSeries = computed(() => auth.value?.authenticated && canonicalSeriesId.value
-  ? seriesList.value.find(node => node.id === canonicalSeriesId.value) : undefined);
-const backPath = computed(() => canonicalRoot.value ? canonicalSeries.value ? canonicalRoot.value : '/admin/series' : '/studio');
-const breadcrumbs = computed(() => canonicalRoot.value ? [
+const canonicalSeries = computed(() => {
+  const node = byId.value.get(props.seriesId);
+  return auth.value?.authenticated && node?.kind === 'series' && node.parentId === null ? node : undefined;
+});
+const selectedSeriesId = computed(() => canonicalSeries.value?.id ?? '');
+const backPath = computed(() => canonicalSeries.value ? canonicalRoot.value : '/admin/series');
+const breadcrumbs = computed(() => [
   { label: t('home'), to: '/' },
   { label: t('adminHome'), to: '/admin' },
   { label: t('studioKindSeries'), to: '/admin/series' },
   ...(canonicalSeries.value ? [{ label: canonicalSeries.value.draft.title, to: canonicalRoot.value }] : []),
   { label: t('studioPublicationManagement') },
-] : [
-  { label: t('home'), to: '/' },
-  { label: t('studio'), to: '/studio' },
-  { label: t('studioPublicationManagement') },
 ]);
 function sectionForKind(kind: ReaderKind): string {
-  if (kind === 'series') return 'series';
+  if (kind === 'series') return 'all';
   if (kind === 'category' || kind === 'tip' || kind === 'tipSection') return 'tips';
   if (kind === 'language' || kind === 'word' || kind === 'grammar') return 'dictionaries';
   if (kind === 'periodization' || kind === 'event') return 'timeline';
@@ -162,7 +156,7 @@ function status(node: AuthorNode): string {
 const filtered = computed(() => nodes.value.filter(node => {
   // Public management is per-series. Never interleave unrelated worlds.
   if (!selectedSeriesId.value || ancestry(node)[0]?.id !== selectedSeriesId.value) return false;
-  if (canonicalSeriesId.value && node.kind === 'series') return false;
+  if (node.kind === 'series') return false;
   if (!sections[section.value]?.includes(node.kind)) return false;
   if (kindFilter.value !== 'all' && node.kind !== kindFilter.value) return false;
   const { start, end, error } = dateRange.value;
@@ -171,7 +165,7 @@ const filtered = computed(() => nodes.value.filter(node => {
   }
   if (search.value.trim()) {
     const needle = search.value.trim().toLocaleLowerCase();
-    if (!ancestry(node).slice(canonicalSeriesId.value ? 1 : 0).some(part => part.draft.title.toLocaleLowerCase().includes(needle))) return false;
+    if (!ancestry(node).slice(1).some(part => part.draft.title.toLocaleLowerCase().includes(needle))) return false;
   }
   if (statusFilter.value === 'visible' && !published(node)) return false;
   if (statusFilter.value === 'hidden' && published(node)) return false;
@@ -192,26 +186,11 @@ const filtered = computed(() => nodes.value.filter(node => {
   }
   return left.length - right.length || a.id.localeCompare(b.id);
 }));
-async function changeSeries(event: Event) {
-  if (canonicalSeriesId.value) return;
-  const id = (event.target as HTMLSelectElement).value;
-  selectedSeriesId.value = seriesList.value.some(item => item.id === id) ? id : '';
-  section.value = 'series';
-  statusFilter.value = 'all';
-  kindFilter.value = 'all';
-  rangeStart.value = '';
-  rangeEnd.value = '';
-  sortMode.value = 'hierarchy';
-  search.value = '';
-  errorText.value = '';
-  successText.value = '';
-  await navigateTo({ path: '/studio/publication', query: selectedSeriesId.value ? { series: selectedSeriesId.value } : {} }, { replace: true });
-}
 function editorPath(node: AuthorNode): string {
   return adminEditPath(selectedSeriesId.value,node.kind,node.id);
 }
 function pathTitle(node: AuthorNode): string {
-  return publicationTargetParents(node,byId.value,!canonicalSeriesId.value).map(item => item.draft.title).join(' / ');
+  return publicationTargetParents(node,byId.value,false).map(item => item.draft.title).join(' / ');
 }
 async function load(): Promise<boolean> {
   if (!auth.value?.authenticated) return false;
@@ -227,11 +206,6 @@ async function load(): Promise<boolean> {
     reconcileSchedule(incoming);
     nodes.value = incoming;
     setServerTime(sampled);
-    if (canonicalSeriesId.value) {
-      selectedSeriesId.value = canonicalSeries.value?.id ?? '';
-    } else if (!seriesList.value.some(node => node.id === selectedSeriesId.value)) {
-      selectedSeriesId.value = '';
-    }
     loadedOnce.value = true;
     lastLoadSucceeded.value = true;
     return true;
@@ -245,15 +219,8 @@ async function load(): Promise<boolean> {
 onMounted(async () => {
   await refreshAuth();
   if (!auth.value?.authenticated || !await load()) return;
-  const requestedSeries = canonicalSeriesId.value ?? (typeof route.query.series === 'string' ? route.query.series : '');
-  const requestedTarget = typeof route.query.target === 'string' ? byId.value.get(route.query.target) : null;
-  const targetSeriesId = requestedTarget ? ancestry(requestedTarget)[0]?.id ?? '' : '';
-  if (requestedSeries && seriesList.value.some(node => node.id === requestedSeries)) {
-    selectedSeriesId.value = requestedSeries;
-  } else if (!canonicalSeriesId.value && targetSeriesId && seriesList.value.some(node => node.id === targetSeriesId)) {
-    selectedSeriesId.value = targetSeriesId;
-  }
-  if (requestedTarget && targetSeriesId === selectedSeriesId.value && (!canonicalSeriesId.value || requestedTarget.kind !== 'series')) {
+  const requestedTarget = typeof route.query.target === 'string' ? byId.value.get(route.query.target) : undefined;
+  if (requestedTarget && requestedTarget.kind !== 'series' && selectedSeriesId.value && ancestry(requestedTarget)[0]?.id === selectedSeriesId.value) {
     section.value = sectionForKind(requestedTarget.kind);
   }
 });
@@ -403,7 +370,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
   <PageFrame :items="breadcrumbs">
     <PageTitle :title="t('studioPublicationManagement')">
       <template #actions>
-        <NuxtLink :to="backPath">{{ canonicalSeriesId ? wording('シリーズ管理へ戻る', 'Back to series management') : t('pubBackToEdit') }}</NuxtLink>
+        <NuxtLink :to="backPath">{{ wording('シリーズ管理へ戻る', 'Back to series management') }}</NuxtLink>
       </template>
     </PageTitle>
       <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
@@ -414,16 +381,9 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
       </div>
       <template v-else>
         <div class="publication-filters">
-          <label v-if="!canonicalSeriesId">{{ t('searchSelectSeries') }}
-            <select :value="selectedSeriesId" :disabled="loading || !!busyId" @change="changeSeries">
-              <option value="">{{ t('searchSelectSeries') }}</option>
-              <option v-for="series in seriesList" :key="series.id" :value="series.id">{{ series.draft.title }}</option>
-            </select>
-          </label>
           <label>{{ t('pubSectionLabel') }}
             <select v-model="section" :aria-label="t('pubSectionLabel')" :disabled="!selectedSeriesId || !!busyId">
-              <option v-if="canonicalSeriesId" value="all">{{ t('studioFilterAll') }}</option>
-              <option v-else value="series">{{ t('studioKindSeries') }}</option>
+              <option value="all">{{ t('studioFilterAll') }}</option>
               <option value="stories">{{ t('pubStories') }}</option>
               <option value="tips">{{ t('tips') }}</option>
               <option value="dictionaries">{{ t('dictionaries') }}</option>
@@ -486,8 +446,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
           <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
         </div>
         <p v-if="loading" role="status">{{ t('pubLoading') }}</p>
-        <p v-else-if="canonicalSeriesId && loadedOnce && !selectedSeriesId" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
-        <p v-else-if="!selectedSeriesId && !canonicalSeriesId" class="note">{{ t('searchChooseSeries') }}</p>
+        <p v-else-if="loadedOnce && !selectedSeriesId" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
         <p v-else-if="!selectedSeriesId" role="status">{{ t('pubLoading') }}</p>
         <p v-else-if="!filtered.length">{{ t('pubEmpty') }}</p>
         <div v-else class="publication-table-scroller" tabindex="0" role="region" :aria-label="t('studioPublicationManagement')">

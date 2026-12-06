@@ -21,7 +21,7 @@ test('AUTHOR-L10N-01/02: author management type labels follow live locale withou
       }]);
       const page = await context.newPage();
 
-      await page.goto(base + '/studio/publication?series=' + fixture.seriesA);
+      await page.goto(base + '/admin/series/' + fixture.seriesA + '/publication');
       await page.getByLabel('領域').selectOption('tips');
       const row = page.locator('.publication-row').filter({
         has: page.getByRole('heading', { name: privateTip, exact: true }),
@@ -97,17 +97,29 @@ test('AUTHOR-DOM-01: anonymous visits to author management routes render auth bo
     const browser = await chromium.launch({ headless: true });
     try {
       const context = await browser.newContext();
-      const page = await context.newPage();
-      for (const path of ['/studio/publication', '/studio/order']) {
+      for (const [path, expectedPath, heading] of [
+        ['/admin/series/' + fixture.seriesA + '/publication', '/login', 'ログイン'],
+        ['/studio/order', '/studio/order', '並べ替え'],
+      ]) {
+        // Canonical admin routes redirect; legacy routes retain inline auth.
+        const page = await context.newPage();
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path + ' public login shell');
-        await page.locator('main.site-main [role="alert"]').waitFor();
+        await page.waitForURL(url => url.pathname === expectedPath);
+        const panel = page.locator('main.site-main section.stone-panel');
+        await panel.getByRole('heading', { name: heading, exact: true }).waitFor();
+        await panel.getByRole('link', { name: 'Discordでログイン', exact: true }).waitFor();
+        if (expectedPath === path) {
+          assert.equal(await panel.locator('[role="alert"]').filter({ has: page.getByRole('link', { name: 'Discordでログイン', exact: true }) }).count(), 1,
+            path + ' legacy login notice must be exposed as an alert');
+        }
         assert.equal(await page.locator('main.site-main nav.topic-path[aria-label]').count(), 1);
         assert.equal(await page.locator('main.site-main section.stone-panel').count(), 1);
         assert.equal(await page.locator('.publication-filters, .order-filters').count(), 0);
         assert.equal(await page.locator('.publication-row, .order-list > li').count(), 0);
         assert.ok(!(await page.locator('main').innerText()).includes(privateTip),
           path + ' must not disclose author node titles');
+        await page.close();
       }
       const response = await context.request.get(base + '/api/admin/nodes');
       assert.equal(response.status(), 401, 'anonymous author API must remain protected');
@@ -126,12 +138,9 @@ test('AUTHOR-DOM-02: publication and ordering screens compose shell/panel and fi
         url: base, httpOnly: true, sameSite: 'Lax',
       }]);
       const page = await context.newPage();
-      for (const path of ['/studio/publication', '/studio/order']) {
+      for (const path of ['/admin/series/' + fixture.seriesA + '/publication', '/studio/order']) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200);
-        if (path.endsWith('publication')) {
-          await page.getByLabel('シリーズを選択').selectOption(fixture.seriesA);
-        }
         const data = path.endsWith('publication') ? '.publication-row' : '.order-filters select';
         await page.locator(data).first().waitFor();
         const dom = await page.evaluate(() => {

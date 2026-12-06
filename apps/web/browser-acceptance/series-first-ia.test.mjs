@@ -143,11 +143,12 @@ test('IA-05/06/07: author editing and publication each require their own series/
       name: chapterHeadingText, exact: true,
     }).count(), 0, 'domain change must clear the previous chapter editing scope');
 
-    await page.goto(base + '/studio/publication');
-    await page.getByRole('heading', { name: '公開管理' }).waitFor();
-    assert.equal(await page.locator('.publication-row').count(), 0,
-      'publication page must require a series before listing records');
-    await page.getByLabel('シリーズを選択').selectOption(fixture.seriesA);
+    await page.goto(base + '/admin/series/' + fixture.seriesA + '/publication');
+    await page.locator('.publication-row').first().waitFor();
+    assert.equal(await page.getByLabel('シリーズを選択').count(), 0,
+      'series-scoped publication management must not offer a series selector');
+    assert.equal(await page.locator('.publication-row input[type=checkbox][value="'+fixture.seriesA+'"]').count(), 0,
+      'the series itself is managed by its individual editor');
     await page.getByLabel('領域').selectOption('tips');
     const visibleTip = page.locator('.publication-row').filter({
       has: page.getByRole('heading', { name: fixture.prefix + '-visible-setting', exact: true }),
@@ -157,9 +158,9 @@ test('IA-05/06/07: author editing and publication each require their own series/
       .then(value => value.includes(fixture.prefix + '-world-B')), false,
       'other series must not enter this management scope');
 
-    await page.goto(base + '/studio/publication?series=' + fixture.seriesA + '&target=' + fixture.word);
+    await page.goto(base + '/admin/series/' + fixture.seriesA + '/publication?target=' + fixture.word);
     await page.getByRole('heading', { name: '公開管理' }).waitFor();
-    await page.waitForFunction(() => document.querySelectorAll('.publication-filters select')[1]?.value === 'dictionaries',
+    await page.waitForFunction(() => document.querySelector('.publication-filters select')?.value === 'dictionaries',
       null, { timeout: 5000 });
     assert.equal(await page.getByLabel('領域').inputValue(), 'dictionaries',
       'publication deep link must select the edited item domain');

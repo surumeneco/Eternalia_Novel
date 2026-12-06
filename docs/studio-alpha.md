@@ -1,6 +1,6 @@
 # 作者Studioの実装と検証境界
 
-`/studio` と `/studio/order`、`/studio/publication`、`/studio/memos` が作者管理UIの入口。**機能の実在は現在の `apps/web/app/pages/` と `apps/web/app/components/`、アクセス制御はNest/Nuxt API実装で確認する。**本書は実装説明であって仕様の採否・実機受入判定を行わない。
+公開管理は `/admin/series/{id}/publication` に一本化し、対象シリーズ自身の公開操作は個別編集画面で行う。`/studio`、`/studio/order`、`/studio/memos` は他の管理機能の移行途上の入口。**機能の実在は現在の `apps/web/app/pages/` と `apps/web/app/components/`、アクセス制御はNest/Nuxt API実装で確認する。**本書は実装説明であって仕様の採否・実機受入判定を行わない。
 
 ## 現行コードに対応する操作
 

@@ -185,22 +185,41 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     await setEditorSchedule(studio, '2100-01-01T00:00');
     assert.equal((await reader.request.get(base + '/api/public/items/' + created.id)).status(), 404,
       'future publication date must hide the direct anonymous endpoint');
-    // Clear the future schedule through the separate publication management
-    // screen. An empty date must be accepted as immediate publication.
+    // A series's own date belongs to its individual editor. The scoped
+    // publication grid edits descendants, not the series itself.
+    await setEditorSchedule(studio, '');
+    const childTitle=title+'-scheduled-arc';
+    const createChild=await author.request.post(base+'/api/admin/nodes',{
+      headers:{Origin:base},data:{kind:'volume',parentId:created.id,content:{title:childTitle,body:childTitle,details:{}}}});
+    assert.equal(createChild.status(),201,await createChild.text());
+    const childId=(await createChild.json()).id;
+    async function changeChild(operation,fields={}) {
+      const readback=await author.request.get(base+'/api/admin/nodes');
+      assert.equal(readback.status(),200);
+      const child=(await readback.json()).find(n=>n.id===childId);
+      assert.ok(child);
+      const response=await author.request.post(base+'/api/admin/nodes/'+childId+'/'+operation,{
+        headers:{Origin:base},data:{expectedRevision:child.revision,...fields}});
+      assert.equal(response.status(),200,await response.text());
+    }
+    await changeChild('publish');
+    await changeChild('visibility',{isPublic:true,publicSince:Date.parse('2099-12-31T15:00:00Z')});
+    assert.equal((await reader.request.get(base+'/api/public/items/'+childId)).status(),404);
     const publicationManagement = await author.newPage();
-    await publicationManagement.goto(base + '/studio/publication?series=' + created.id);
+    await publicationManagement.goto(base + '/admin/series/' + created.id + '/publication');
     const visibilityFilter = publicationManagement.getByLabel('公開状態');
+    const managedRow = publicationManagement.locator('.publication-row').filter({
+      has: publicationManagement.getByRole('heading', { name: childTitle, exact: true }),
+    });
+    await managedRow.waitFor();
     await visibilityFilter.selectOption('visible');
-    assert.equal(await publicationManagement.getByRole('heading', { name: title, exact: true }).count(), 0,
-      'future-scheduled series must not appear in the visible filter');
+    assert.equal(await managedRow.count(), 0,
+      'future-scheduled arc must not appear in the visible filter');
     await visibilityFilter.selectOption('hidden');
-    await publicationManagement.getByRole('heading', { name: title, exact: true }).waitFor();
+    await managedRow.waitFor();
     assert.equal(await publicationManagement.getByRole('heading', { name: fixture.prefix + '-world-A', exact: true }).count(), 0,
       'another series must never appear in the selected series publication list');
     await visibilityFilter.selectOption('all');
-    const managedRow = publicationManagement.locator('.publication-row').filter({
-      has: publicationManagement.getByRole('heading', { name: title, exact: true }),
-    });
     await managedRow.locator('input[type="datetime-local"]').fill('');
     await managedRow.getByRole('button', { name: '日時を保存' }).click();
     await publicationManagement.getByText('公開開始日時を更新しました。').waitFor();
@@ -224,6 +243,9 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     await managedRow.locator('input[type="datetime-local"]').fill('');
     await managedRow.getByRole('button', { name: '日時を保存' }).click();
     await publicationManagement.getByText('公開開始日時を更新しました。').waitFor();
+    const childAfterClear=await reader.request.get(base+'/api/public/items/'+childId);
+    assert.equal(childAfterClear.status(),200,'clearing a descendant schedule restores public access');
+    assert.equal((await childAfterClear.json()).content.body,childTitle);
     await publicationManagement.close();
     const afterScheduleClear = await reader.request.get(base + '/api/public/items/' + created.id);
     assert.equal(afterScheduleClear.status(), 200, 'clearing a schedule restores public access');
@@ -300,7 +322,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     for (const [path, heading] of [
       ['/studio/memos', 'メモ'],
       ['/studio/order', '並べ替え'],
-      ['/studio/publication', '公開管理'],
+      ['/admin/series/' + fixture.seriesA + '/publication', '公開管理'],
     ]) {
       await adminViews.goto(base + path);
       await adminViews.getByRole('heading', { name: heading, exact: true }).waitFor();
@@ -843,7 +865,7 @@ test('anonymous browser cannot access author workspace data or editing controls'
       ['/studio', '.studio-editor textarea'],
       ['/studio/memos', '.memo-editor'],
       ['/studio/order', '.order-list'],
-      ['/studio/publication', '.publication-list'],
+      ['/admin/series/' + fixture.seriesA + '/publication', '.publication-list'],
     ]) {
       await page.goto(base + path);
       await page.getByRole('link', { name: 'Discordでログイン' }).waitFor();

@@ -86,8 +86,7 @@ test('publication: reload after external revision retains unsaved date and preve
     const read=async()=>(await request('GET',path)).find(n=>n.id===created.id);
     await request('POST',path+'/'+created.id+'/publish',{expectedRevision:(await read()).revision});
     const before=await read();
-    await page.goto(base+'/studio/publication?series='+fixture.seriesA);
-    await page.getByLabel('シリーズを選択').selectOption(fixture.seriesA);
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/publication');
     await page.getByLabel('領域').selectOption('stories');
     const row=page.locator('.publication-row').filter({has:page.getByRole('heading',{name:title,exact:true})});
     const date=row.locator('input[type="datetime-local"]');await date.fill('2032-03-04T21:30');
