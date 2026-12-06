@@ -58,7 +58,7 @@ export async function observePublicationGrid() {
     await kinds.selectOption('tip');
     const ids=()=>rows.locator('input[type="checkbox"]').evaluateAll(nodes=>nodes.map(n=>n.value));
     const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
-    await start.fill('2020-02-03T09:15:00');await end.fill('2020-02-03T09:15:00');
+    await start.fill('2020-02-03T09:15');await end.fill('2020-02-03T09:15');
     await page.waitForFunction(id=>document.querySelectorAll('.publication-row').length===1&&document.querySelector('.publication-row input[type=checkbox]')?.value===id,a);
     out['出力.資料種別と日時絞込']=eq(await ids(),[a])&&await row(p).count()===0&&await row(c).count()===0&&await row(u).count()===0;
     await start.fill('');await end.fill('');
@@ -81,7 +81,7 @@ export async function observePublicationGrid() {
     await page.setViewportSize({width:390,height:844});
     await check(b).check();await check(c).check();
     const unsaved='2032-04-05T07:30';await date(b).fill(unsaved);
-    await start.fill('2020-02-03T09:15:00');await end.fill('2020-02-03T09:15:00');
+    await start.fill('2020-02-03T09:15');await end.fill('2020-02-03T09:15');
     out['出力.非表示選択明示']=await hide.isDisabled()&&await page.getByRole('status').filter({hasText:'非表示の選択：'}).count()===1&&await page.getByRole('status').filter({hasText:'非表示の選択：'}).textContent().then(t=>t.includes(prefix+'-category-B')&&t.includes(prefix+'-third'));
     await page.getByRole('button',{name:'非表示の選択を解除',exact:true}).click();
     out['出力.非表示選択明示']&&=await check(a).isChecked()&&!(await hide.isDisabled());
