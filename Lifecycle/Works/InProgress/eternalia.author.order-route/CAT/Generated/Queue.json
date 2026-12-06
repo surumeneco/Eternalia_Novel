@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.route",
+      "model_ref": "route",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.route"
+    }
+  ],
+  "model_sha256": "9c78008075383929bd257c0edbbcd41c8f3b569f4b806e365d10b2eaba9b389a",
+  "process": "eternalia.author.order-route",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "65acd9ce89deecb8696d89beedd67bd3b5a7f35952f8817c892f07d67ae64d40"
+}

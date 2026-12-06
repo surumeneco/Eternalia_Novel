@@ -1,0 +1,99 @@
+name: CAT order route
+on:
+  push:
+    branches: ['feature/w02-order-canonical-only-20261206']
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.author.order-route/**'
+      - 'apps/web/app/components/AdminSiblingOrder.vue'
+      - 'apps/web/browser-acceptance/order-route-observer.mjs'
+      - '.github/workflows/cat-order-route.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: ba2d2769555ad79d4ee0f07495c6d37b7542f73f
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = 71f8d239489dd891af0f026c83dc021de0a506ed
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Execute canonical order route work
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preview-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/preview-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          W=Lifecycle/Works/InProgress/eternalia.author.order-route/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          python "$C" obligations --work "$W"
+          if [[ "$(git log -1 --format=%s)" == CAT-order-route-red:* ]]; then
+            python "$C" run --work "$W" --id red-route --execute
+          else
+            python "$C" run --work "$W" --id green-route --execute
+            python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-route.json"
+            python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order-route-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.order-route/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.author.order-route/CAT/Generated/
