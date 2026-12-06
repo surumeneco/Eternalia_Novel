@@ -97,20 +97,22 @@ test('AUTHOR-DOM-01: anonymous visits to author management routes render auth bo
     const browser = await chromium.launch({ headless: true });
     try {
       const context = await browser.newContext();
-      for (const [path, heading] of [
-        ['/admin/series/' + fixture.seriesA + '/publication', '公開管理'],
-        ['/studio/order', '並べ替え'],
+      for (const [path, expectedPath, heading] of [
+        ['/admin/series/' + fixture.seriesA + '/publication', '/login', 'ログイン'],
+        ['/studio/order', '/studio/order', '並べ替え'],
       ]) {
-        // Use independent documents for each protected route; don't observe a
-        // leaving page during a transition between canonical and legacy shells.
+        // Canonical admin routes redirect; legacy routes retain inline auth.
         const page = await context.newPage();
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path + ' public login shell');
+        await page.waitForURL(url => url.pathname === expectedPath);
         const panel = page.locator('main.site-main section.stone-panel');
         await panel.getByRole('heading', { name: heading, exact: true }).waitFor();
         await panel.getByRole('link', { name: 'Discordでログイン', exact: true }).waitFor();
-        assert.equal(await panel.locator('[role="alert"]').filter({ has: page.getByRole('link', { name: 'Discordでログイン', exact: true }) }).count(), 1,
-          path + ' login notice must be exposed as an alert');
+        if (expectedPath === path) {
+          assert.equal(await panel.locator('[role="alert"]').filter({ has: page.getByRole('link', { name: 'Discordでログイン', exact: true }) }).count(), 1,
+            path + ' legacy login notice must be exposed as an alert');
+        }
         assert.equal(await page.locator('main.site-main nav.topic-path[aria-label]').count(), 1);
         assert.equal(await page.locator('main.site-main section.stone-panel').count(), 1);
         assert.equal(await page.locator('.publication-filters, .order-filters').count(), 0);
