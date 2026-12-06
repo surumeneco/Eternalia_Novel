@@ -23,6 +23,7 @@ const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&valid.value);
 const childKind=computed<ReaderKind>(()=>!props.parentId?expectedKind.value:props.area==='stories'?
   current.value?.kind==='volume'?'part':'chapter':props.area==='settings'?'tip':'word');
+const rootCreateLabel=computed(()=>props.area==='stories'?t('studioNewVolume'):props.area==='settings'?t('studioNewCategory'):t('studioNewLanguage'));
 const entries=computed(()=>{
   const children=(tree.value??[]).filter(n=>n.parentId===(props.parentId??props.seriesId)&&n.kind===childKind.value);
   if(childKind.value==='word'){
@@ -150,6 +151,7 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
       <template v-else>
         <h1>{{ title }}</h1>
         <AuthorEditLink v-if="current" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" :area="parentId?undefined:area" />
+        <AuthorCreateLink v-if="!parentId" :kind="childKind" :parent-id="seriesId" :series-id="seriesId" :label="rootCreateLabel" />
         <RichContent v-if="parentId&&current?.content.body" :source="current.content.body" />
         <NuxtLink v-if="area==='dictionaries'&&parentId" :to="publicAreaRoute(seriesId,'dictionaries')+'/'+encodeURIComponent(parentId)+'/details'">
           {{ t('readerKindLanguage') }} — {{ t('readerDetails') }}

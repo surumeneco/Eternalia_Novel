@@ -47,7 +47,7 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         for (const id of [secondPeriod, later, earlier, referencePeriod, first, sameTime]) await publish(id);
 
         const page = await reader.newPage();
-        const response = await page.goto(base + '/timeline/' + fixture.seriesA);
+        const response = await page.goto(base + '/series/' + fixture.seriesA + '/timeline');
         assert.equal(response?.status(), 200);
         const filter = page.locator('.period-filter');
         const choice = id => filter.locator('input[type="checkbox"][value="'+id+'"]');

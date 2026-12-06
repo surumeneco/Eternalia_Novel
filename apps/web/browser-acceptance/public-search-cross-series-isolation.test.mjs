@@ -173,7 +173,7 @@ test('SEARCH-ISOLATION-01/02/03: identical public tags and dictionary meanings n
         const visibleSearch = await page.locator('main').innerText();
         assert.ok(!visibleSearch.includes(stamp + '-word-B'));
         assert.ok(!visibleSearch.includes(meaning));
-        assert.equal(await page.locator('main a[href="/items/' + b.word + '"]').count(), 0);
+        assert.equal(await page.locator('main a[href="' + wordHref(b) + '"]').count(), 0);
         await page.close();
       } finally { await context.close(); }
     } finally {

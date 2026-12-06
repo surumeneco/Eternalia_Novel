@@ -9,10 +9,10 @@ import { chromium } from 'playwright';
 const fixture = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8'));
 const base = process.env.HTTP_BASE_URL;
 const areas = [
-  ['stories', 'ストーリー'],
-  ['tips', '設定集'],
-  ['dictionaries', '辞書'],
-  ['timeline', '年表'],
+  ['stories', 'ストーリー', 'book-A'],
+  ['settings', '設定集', 'visible-category'],
+  ['dictionaries', '辞書', 'visible-language'],
+  ['timeline', fixture.prefix+'-world-A — 年表', 'visible-event'],
 ];
 
 test('UI6-DOM-OBS-01/03/04: four anonymous public collections preserve semantic composition and mobile width',
@@ -22,12 +22,10 @@ test('UI6-DOM-OBS-01/03/04: four anonymous public collections preserve semantic 
     try {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const page = await context.newPage();
-      for (const [area, label] of areas) {
-        const response = await page.goto(base + '/' + area);
+      for (const [area, label, suffix] of areas) {
+        const response = await page.goto(base + '/series/' + fixture.seriesA + '/' + area);
         assert.equal(response?.status(), 200, area);
-        await page.locator('.site-main .reader-list').getByRole('link', {
-          name: fixture.prefix + '-world-A', exact: true,
-        }).waitFor();
+        await page.locator('main').getByText(fixture.prefix+'-'+suffix,{exact:true}).first().waitFor();
         const dom = await page.evaluate(() => {
           const main = document.querySelector('.site-main');
           const nav = main?.querySelector('nav.topic-path');
@@ -50,7 +48,8 @@ test('UI6-DOM-OBS-01/03/04: four anonymous public collections preserve semantic 
         assert.equal(dom.nav, true, area + ' breadcrumb must have a semantic label');
         assert.equal(dom.navBeforePanel, true, area + ' breadcrumb must precede the content panel');
         assert.equal(dom.heading, label, area + ' heading is inside the stone content panel');
-        assert.equal(dom.readerListCount, 1, area + ' has one series collection');
+        if(area!=='timeline') assert.equal(dom.readerListCount, 1, area + ' has one domain list');
+        else assert.equal(await page.locator('.period-filter').count(),1);
         assert.equal(dom.authorCreateLinkCount, 0, 'anonymous users must not see writer controls');
 
         for (const width of [320, 390, 768, 1280]) {
@@ -75,12 +74,12 @@ test('UI6-DOM-OBS-02: all four published collections are readable in server HTML
     try {
       const context = await browser.newContext({ javaScriptEnabled: false });
       const page = await context.newPage();
-      for (const [area, label] of areas) {
-        const response = await page.goto(base + '/' + area);
+      for (const [area, label, suffix] of areas) {
+        const response = await page.goto(base + '/series/' + fixture.seriesA + '/' + area);
         assert.equal(response?.status(), 200, area);
         assert.equal(await page.locator('.site-main section.stone-panel h1').innerText(), label);
-        assert.ok((await page.locator('.site-main ul.reader-list').innerText())
-          .includes(fixture.prefix + '-world-A'),
+        assert.ok((await page.locator('main section.stone-panel').innerText())
+          .includes(fixture.prefix + '-'+suffix),
           area + ' must render published series in initial HTML');
         assert.equal(await page.locator('.site-main a[href^="/studio"],a[href^="/admin"]').count(), 0);
       }
@@ -90,8 +89,8 @@ test('UI6-DOM-OBS-02: all four published collections are readable in server HTML
 
 const readerDetails = [
   { path: () => '/series/' + fixture.seriesA, title: () => fixture.prefix + '-world-A', kind: 'series' },
-  { path: () => '/items/' + fixture.tip, title: () => fixture.prefix + '-visible-setting', kind: 'tip' },
-  { path: () => '/read/' + fixture.chapter, title: () => fixture.prefix + '-chapter-A', kind: 'chapter' },
+  { path: () => '/series/' + fixture.seriesA + '/settings/' + fixture.category + '/' + fixture.tip, title: () => fixture.prefix + '-visible-setting', kind: 'tip' },
+  { path: () => '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter, title: () => fixture.prefix + '-chapter-A', kind: 'chapter' },
 ];
 
 test('UI6-DETAIL-DOM-01/02: anonymous series, Tip, and chapter readers keep shell-to-content DOM composition across widths',
@@ -215,7 +214,7 @@ test('UI6-SLOT-DOM-01: anonymous SSR projects home and collection default-slot c
         'published series list is inside the second reader panel');
       assert.equal(homeDom.authorLinks, 0, 'SSR never exposes author actions');
 
-      const collection = await page.goto(base + '/stories');
+      const collection = await page.goto(base + '/series');
       assert.equal(collection?.status(), 200);
       const collectionDom = await page.evaluate(() => {
         const main = document.querySelector('main.site-main');
@@ -231,7 +230,7 @@ test('UI6-SLOT-DOM-01: anonymous SSR projects home and collection default-slot c
       });
       assert.equal(collectionDom.mainHasRoute, true);
       assert.equal(collectionDom.breadcrumbBeforePanel, true);
-      assert.equal(collectionDom.headingDirect, 'ストーリー');
+      assert.equal(collectionDom.headingDirect, '公開シリーズ');
       assert.equal(collectionDom.listDirect, true, 'collection list is a direct slot child');
       assert.equal(collectionDom.authorLinks, 0);
       assert.ok((await page.locator('main.site-main section.stone-panel ul.reader-list').innerText())

@@ -1,4 +1,4 @@
-/** Public home and all four collection pages must discard previously public
+/** Public home and series index must discard previously public
  * nodes at lifecycle resume. Synthetic visibility events in headless Chromium
  * and disposable real PostgreSQL; not real device tab/actual BFCache evidence.
  */
@@ -116,7 +116,7 @@ test('PUB-LIST-RESUME-01/02/04: home series and recent vanish, restore, and fail
     }
   });
 
-test('PUB-LIST-RESUME-03: all four shared public collections clear a hidden series before revalidation',
+test('PUB-LIST-RESUME-03: canonical series index clears a hidden series before revalidation',
   { timeout: 120_000 }, async () => {
     const browser = await chromium.launch({ headless: true });
     let seriesId;
@@ -126,22 +126,19 @@ test('PUB-LIST-RESUME-03: all four shared public collections clear a hidden seri
       await publish(seriesId);
       const context = await browser.newContext({ viewport: { width: 320, height: 800 } });
       try {
-        for (const domain of ['stories', 'tips', 'dictionaries', 'timeline']) {
-          await visibility(seriesId, null);
-          const page = await pageAt(context, '/' + domain, title);
-          try {
-            await simulateVisibility(page, 'hidden');
-            await assertNoMarker(page, title);
-            await visibility(seriesId, future);
-            const fresh = await context.request.get(base + '/api/public/series');
-            assert.ok(!(await fresh.json()).some(node => node.id === seriesId));
-            const response = page.waitForResponse(r =>
-              r.url().endsWith('/api/public/series') && r.status() === 200);
-            await simulateVisibility(page, 'visible');
-            await response;
-            await assertNoMarker(page, title);
-          } finally { await page.close(); }
-        }
+        const page = await pageAt(context, '/series', title);
+        try {
+          await simulateVisibility(page, 'hidden');
+          await assertNoMarker(page, title);
+          await visibility(seriesId, future);
+          const fresh = await context.request.get(base + '/api/public/series');
+          assert.ok(!(await fresh.json()).some(node => node.id === seriesId));
+          const response = page.waitForResponse(r =>
+            r.url().endsWith('/api/public/series') && r.status() === 200);
+          await simulateVisibility(page, 'visible');
+          await response;
+          await assertNoMarker(page, title);
+        } finally { await page.close(); }
       } finally { await context.close(); }
     } finally {
       if (seriesId) { try { await visibility(seriesId, null, false); } catch { /* keep test failure */ } }

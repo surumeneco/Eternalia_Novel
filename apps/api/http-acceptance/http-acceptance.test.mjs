@@ -76,7 +76,7 @@ test('published chapter body survives an unpublished draft edit across direct re
   assert.equal(publicResponse.status, 200);
   assert.ok(publicResponse.value.content.body.includes(fixture.prefix + '-published-body'));
   assert.ok(!publicResponse.body.includes(fixture.prefix + '-unpublished-draft'));
-  const reader = await get('/read/' + fixture.chapter + '?series=' + fixture.seriesA);
+  const reader = await get('/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter + '?series=' + fixture.seriesA);
   assert.equal(reader.status, 200);
   assert.ok(reader.body.includes(fixture.prefix + '-published-body'));
   assert.ok(!reader.body.includes(fixture.prefix + '-unpublished-draft'));
@@ -258,7 +258,7 @@ test('SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SS
       await response.text();
     }
   }
-  const hidden = await get('/read/' + fixture.scheduled);
+  const hidden = await get('/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.scheduled);
   assert.match(hidden.headers.get('cache-control') ?? '', /no-store/i);
   assert.ok(!hidden.body.includes(fixture.prefix + '-scheduled-secret'),
     'SSR cannot expose scheduled chapter name even in an error page');
