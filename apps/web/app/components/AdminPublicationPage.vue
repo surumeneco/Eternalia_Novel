@@ -421,7 +421,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
             </select>
           </label>
           <label>{{ t('pubSectionLabel') }}
-            <select v-model="section" :disabled="!selectedSeriesId || !!busyId">
+            <select v-model="section" :aria-label="t('pubSectionLabel')" :disabled="!selectedSeriesId || !!busyId">
               <option v-if="canonicalSeriesId" value="all">{{ t('studioFilterAll') }}</option>
               <option v-else value="series">{{ t('studioKindSeries') }}</option>
               <option value="stories">{{ t('pubStories') }}</option>
@@ -431,7 +431,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
             </select>
           </label>
           <label>{{ wording('資料種別','Material type') }}
-            <select v-model="kindFilter" :disabled="!!busyId">
+            <select v-model="kindFilter" :aria-label="wording('資料種別','Material type')" :disabled="!!busyId">
               <option value="all">{{ t('studioFilterAll') }}</option>
               <option v-for="kind in availableKinds" :key="kind" :value="kind">{{ types[kind] }}</option>
             </select>
@@ -448,13 +448,13 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
             <input v-model="search" :disabled="!!busyId" type="search" :placeholder="t('pubSearchPlaceholder')" />
           </label>
           <label>{{ wording('公開日時（開始・JST）','Publication date from (JST)') }}
-            <input v-model="rangeStart" type="datetime-local" step="1" :disabled="!!busyId" />
+            <input v-model="rangeStart" :aria-label="wording('公開日時（開始・JST）','Publication date from (JST)')" type="datetime-local" step="1" :disabled="!!busyId" />
           </label>
           <label>{{ wording('公開日時（終了・JST）','Publication date through (JST)') }}
-            <input v-model="rangeEnd" type="datetime-local" step="1" :disabled="!!busyId" />
+            <input v-model="rangeEnd" :aria-label="wording('公開日時（終了・JST）','Publication date through (JST)')" type="datetime-local" step="1" :disabled="!!busyId" />
           </label>
           <label>{{ wording('並び順','Sort order') }}
-            <select v-model="sortMode" :disabled="!!busyId">
+            <select v-model="sortMode" :aria-label="wording('並び順','Sort order')" :disabled="!!busyId">
               <option value="hierarchy">{{ wording('所属順','Hierarchy') }}</option>
               <option value="date-desc">{{ wording('公開日時の新しい順','Newest publication date first') }}</option>
               <option value="date-asc">{{ wording('公開日時の古い順','Oldest publication date first') }}</option>
