@@ -336,7 +336,7 @@ test('invalid word meanings reject atomically without changing the published sna
   assert.equal((await json('/api/public/items/' + word)).value.content.body, '承認された新稿');
 });
 
-test('chapter visibility toggle preserves a newer unpublished draft and public sibling', async () => {
+test('chapter re-publication captures the saved draft and preserves public sibling', async () => {
   // AC-34 exploratory HTTP verification; a synthetic author session is not
   // a real Discord OAuth2 acceptance test or a canonical CAT-generated test.
   const cookie = 'eternalia_author=' + fixture.authorToken;
@@ -392,8 +392,9 @@ test('chapter visibility toggle preserves a newer unpublished draft and public s
   assert.equal(restored.status, 200, restored.body);
   const reopened = await json('/api/public/items/' + chapter);
   assert.equal(reopened.status, 200);
-  assert.equal(reopened.value.content.body, '旧公開本文',
-    'reopening visibility must not implicitly publish the newer draft');
+  assert.equal(reopened.value.content.body, '公開前の新稿',
+    'PB-18: explicit re-publication must capture the current saved draft');
+  assert.equal((await json('/api/public/items/' + sibling)).value.content.body, '兄弟本文');
   const nodes = await fetch(base + '/api/admin/nodes', { headers: { Cookie: cookie } });
   assert.equal(nodes.status, 200);
   const stored = (await nodes.json()).find(node => node.id === chapter);

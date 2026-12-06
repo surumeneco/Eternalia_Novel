@@ -297,19 +297,49 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       await adminViews.goto(base + path);
       await adminViews.getByRole('heading', { name: heading, exact: true }).waitFor();
     }
-    // A6/W6.1: exercise the actual studio visibility controls for one
-    // published item from each domain, then restore the original state.
-    // The later HTTP acceptance tests share these disposable fixtures.
+    // PB-18: use independent targets, not the shared fixture whose original
+    // published snapshot is needed by later anonymous search/HTTP tests.
+    await manuscript.close();
     const visibilityPage = await author.newPage();
+    async function createVisibilityTarget(kind, parentId, details = {}) {
+      const title = fixture.prefix + '-reopen-' + kind;
+      const response = await author.request.post(base + '/api/admin/nodes', {
+        headers: { Origin: base }, data: { kind, parentId, content: { title, body: '旧公開本文', details } },
+      });
+      assert.equal(response.status(), 201, await response.text());
+      const id = (await response.json()).id;
+      const publish = await author.request.post(base + '/api/admin/nodes/' + id + '/publish', {
+        headers: { Origin: base }, data: { expectedRevision: 1 },
+      });
+      assert.equal(publish.status(), 200, await publish.text());
+      return id;
+    }
+    const testSeries = await createVisibilityTarget('series', null);
+    const testVolume = await createVisibilityTarget('volume', testSeries);
+    const testPart = await createVisibilityTarget('part', testVolume);
+    const testCategory = await createVisibilityTarget('category', testSeries);
+    const testTip = await createVisibilityTarget('tip', testCategory);
+    const testLanguage = await createVisibilityTarget('language', testSeries);
+    const testPeriod = await createVisibilityTarget('periodization', testSeries);
     for (const [kind, id, directPath] of [
-      ['chapter', fixture.chapter, '/read/'],
-      ['tipSection', fixture.section, '/items/'],
-      ['word', fixture.word, '/items/'],
-      ['event', fixture.event, '/items/'],
+      ['chapter', await createVisibilityTarget('chapter', testPart), '/read/'],
+      ['tipSection', await createVisibilityTarget('tipSection', testTip), '/items/'],
+      ['word', await createVisibilityTarget('word', testLanguage), '/items/'],
+      ['event', await createVisibilityTarget('event', testPeriod, { year: '12' }), '/items/'],
     ]) {
       const beforeResponse = await reader.request.get(base + '/api/public/items/' + id);
       assert.equal(beforeResponse.status(), 200, kind + ' initially public');
       const before = await beforeResponse.json();
+      const saved = (await (await author.request.get(base + '/api/admin/nodes')).json()).find(node => node.id === id);
+      assert.ok(saved);
+      const newBody = '再公開する保存済み本文-' + kind;
+      const edited = await author.request.patch(base + '/api/admin/nodes/' + id, {
+        headers: { Origin: base }, data: { expectedRevision: saved.revision,
+          content: { title: saved.draft.title, body: newBody, details: saved.draft.details } },
+      });
+      assert.equal(edited.status(), 200, await edited.text());
+      assert.deepEqual((await (await reader.request.get(base + '/api/public/items/' + id)).json()).content, before.content,
+        kind + ' saved draft must not change the published snapshot');
       await visibilityPage.goto(base + '/studio?item=' + id);
       await setEditorVisibility(visibilityPage, false);
       assert.equal((await reader.request.get(base + '/api/public/items/' + id)).status(), 404,
@@ -321,8 +351,9 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       const reopenedResponse = await reader.request.get(base + '/api/public/items/' + id);
       assert.equal(reopenedResponse.status(), 200, kind + ' should reopen');
       const reopened = await reopenedResponse.json();
-      assert.deepEqual(reopened.content, before.content,
-        kind + ' visibility changes must preserve the published snapshot');
+      assert.equal(reopened.content.body, newBody, kind + ' re-publication must capture the current saved draft');
+      assert.equal(reopened.content.title, before.content.title);
+      assert.deepEqual(reopened.content.details, before.content.details);
     }
     await visibilityPage.close();
     await author.close();
