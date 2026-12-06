@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.state",
+      "input": {
+        "入力.条件": "公開状態と時刻"
+      },
+      "state": {},
+      "trigger": "個別公開状態"
+    }
+  ],
+  "process": "eternalia.author.editor-publication-status",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
