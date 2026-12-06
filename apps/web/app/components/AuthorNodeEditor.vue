@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId } from 'vue';
-import { parseJstLocalDateTime,formatJstLocalDateTime } from '~/utils/jst-publication-time';
+import { parseJstLocalDateTime,formatJstLocalDateTime,formatJstDisplay } from '~/utils/jst-publication-time';
+import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { wordClassInputPolicy } from '~/utils/word-class-input-policy';
 import type { AuthorNode } from '~/types/author';
 import { localizeApiError } from '~/utils/api-error-localization';
@@ -69,8 +70,14 @@ const movableCategories = computed(() => {
   return nodes.value.filter(n => n.kind === 'category' && n.parentId === origin.parentId);
 });
 watch(() => selected.value?.parentId, parent => { moveCategoryTarget.value = parent ?? ''; }, { immediate: true });
-const publicationStatus = computed(() => !selected.value?.published ? t('studioUnpublished')
-  : selected.value.isPublic ? t('studioPublishedState') : t('studioPrivateState'));
+const { authorityNow, setServerTime, isDisposed } = useAuthorPublicationClock(() => nodes.value);
+const publicationStatus = computed(() => {
+  if (!selected.value) return '';
+  const state = authorPublicationStatus(selected.value, byId.value, authorityNow.value);
+  return state.label === 'pubAncestorPrivate'
+    ? t(state.label) + '：' + kinds.value[state.ancestor.kind] + ' ' + (state.ancestor.published?.value.title ?? state.ancestor.draft.title)
+    : t(state.label);
+});
 // Publication settings belong to the individual editor, not exclusively to
 // the batch publication page. They must not change the unsaved draft buffer.
 const publicStartInput=ref('');
@@ -82,20 +89,7 @@ watch(() => [selected.value?.id,selected.value?.publicSince], () => {
   publicStartInput.value=selected.value?.publicSince===null||!selected.value
     ? '' : formatJstLocalDateTime(selected.value.publicSince)??'';
 }, {immediate:true});
-const inheritedPublicationStatus=computed(()=>{
-  const subject=selected.value;
-  if(!subject)return '';
-  let parentId=subject.published?.parentId??subject.parentId;
-  const seen=new Set<string>([subject.id]);
-  while(parentId&&!seen.has(parentId)){
-    seen.add(parentId);
-    const parent=nodes.value.find(n=>n.id===parentId);
-    if(!parent||!parent.published||!parent.isPublic||parent.publicSince===null||parent.publicSince>Date.now())
-      return t('pubAncestorPrivate');
-    parentId=parent.published?.parentId??parent.parentId;
-  }
-  return '';
-});
+
 
 const filter = ref<Filter>('stories');
 const busy = ref(false);
@@ -717,14 +711,24 @@ watch(() => JSON.stringify({ id: selectedId.value, title: form.title,
 }, { flush: 'post' });
 
 
+async function readAuthorSnapshot() {
+  const response = await $fetch.raw<AuthorNode[]>('/api/admin/nodes');
+  if (!Array.isArray(response._data)) throw new Error('Missing author nodes');
+  const sampled = Number(response.headers.get('X-Eternalia-Server-Time'));
+  return { nodes: response._data, sampled: Number.isSafeInteger(sampled) && sampled > 0 ? sampled : null };
+}
 async function load(): Promise<boolean> {
   try {
-    nodes.value = await $fetch<AuthorNode[]>('/api/admin/nodes');
+    const snapshot = await readAuthorSnapshot();
+    if (isDisposed()) return false;
+    nodes.value = snapshot.nodes;
+    setServerTime(snapshot.sampled);
     if (!nodes.value.some(n => n.id === selectedId.value)) selectedId.value = null;
     if (!seriesList.value.some(n => n.id === selectedSeriesId.value)) selectedSeriesId.value = null;
     errorText.value = '';
     return true;
   } catch (e: unknown) {
+    setServerTime(null);
     errorText.value = t('studioLibraryLoadError');
     return false;
   }
@@ -853,8 +857,8 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
     try { incoming=prepareIncoming(source); } catch { showHandoffFailure('studioWordDuplicateInvalid');return; }
     const targetPath=adminEditPath(source.seriesId,'word',targetId);
     const handoff:DuplicateWordHandoff={source,targetId,targetPath,incoming,phase:'pending'};
-    let snapshot:AuthorNode[];
-    try { snapshot=await $fetch<AuthorNode[]>('/api/admin/nodes'); }
+    let snapshot:AuthorNode[], sampled:number|null;
+    try { const loaded=await readAuthorSnapshot();snapshot=loaded.nodes;sampled=loaded.sampled; }
     catch { showHandoffFailure('studioWordDuplicateNotFound');return; }
     if (JSON.stringify(captureDuplicateSource())!==JSON.stringify(source)) { showHandoffFailure('studioWordDuplicateChanged');return; }
     const prepared=prepareHandoff(snapshot,handoff);
@@ -872,7 +876,7 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
         duplicateHandoff.value=null;showHandoffFailure('studioWordDuplicateNavigationFailed');
       }
     } else {
-      nodes.value=snapshot;createOpen.value=false;selectedId.value=prepared.target.id;
+      nodes.value=snapshot;setServerTime(sampled);createOpen.value=false;selectedId.value=prepared.target.id;
       selectedSeriesId.value=source.seriesId;filter.value='dictionaries';
       await nextTick();restoreEditor();showHandoffSuccess(handoff,prepared);
     }
@@ -1165,6 +1169,7 @@ async function logout() {
     chapterPreviewHandoff.value = null;
     selectedId.value=null;
     nodes.value=[];
+    setServerTime(null);
     await refreshAuth();
     await refreshNuxtData('eternalia-author-menu-auth');
   }, t('studioLoggedOut'), false);
@@ -1310,7 +1315,7 @@ async function logout() {
               <p v-if="tipSectionParent && selectedSeriesId" class="tip-section-parent">
                 <NuxtLink :to="adminEditPath(selectedSeriesId,'tip',tipSectionParent.id)">{{ t('tipSectionBack') }}：{{ tipSectionParent.draft.title }}</NuxtLink>
               </p>
-              <p class="note">{{ t('studioDraftRevision') }} {{ selected.revision }} ／ {{ publicationStatus }}{{ selected.published ? '（' + t('studioPublishedSnapshot') + '）' : '' }}</p>
+              <p class="note">{{ t('studioDraftRevision') }} {{ selected.revision }}</p>
               <div v-if="selected.kind === 'chapter'" class="chapter-autosave" role="status">
                 <p v-if="chapterRecovery">{{ t('studioRecoveryAvailable') }}
                   <button type="button" class="inline-action" @click="restoreChapterRecovery">{{ t('studioRecoverDraft') }}</button>
@@ -1416,8 +1421,9 @@ async function logout() {
               <section class="publication-editor" :aria-label="t('studioPublicationSettings')">
                 <h3>{{ t('studioPublicationSettings') }}</h3>
                 <p class="note">{{ t('studioPublicationNote') }}</p>
-                <p v-if="inheritedPublicationStatus" class="note">{{ inheritedPublicationStatus }}</p>
-                <p class="note">{{ publicationStatus }}</p>
+                <p class="publication-effective-status" role="status">{{ publicationStatus }}</p>
+                <p class="note">{{ t('pubSelfLabel') }}{{ selected.isPublic ? t('pubPublic') : t('pubPrivate') }} ／ {{ t('pubSnapshotLabel') }}{{ selected.published ? t('pubYes') : t('pubNo') }}</p>
+                <p class="note">{{ t('pubDateLabel') }}{{ selected.publicSince === null ? t('pubUnset') : formatJstDisplay(selected.publicSince, language) }}</p>
                 <div class="action-row">
                   <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"
                     @click="updateOwnPublication('snapshot')">{{ t('studioApplyPublishedDraft') }}</button>
