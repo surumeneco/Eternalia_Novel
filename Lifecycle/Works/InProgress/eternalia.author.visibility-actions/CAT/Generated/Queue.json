@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.visibility",
+      "model_ref": "visibility",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.visibility"
+    }
+  ],
+  "model_sha256": "90a2337e9c8bf975539a73165df717cdd3698fbcf4bba7a61e56f87cb01d5b26",
+  "process": "eternalia.author.visibility-actions",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "837b9eb8d1ddd613b337f8025ad7bc0dd1bf1c8d5e0259eb1d77d0a73695ee35"
+}
