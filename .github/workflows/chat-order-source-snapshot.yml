@@ -1,0 +1,30 @@
+name: Chat order source snapshot
+on:
+  push:
+    branches: ['infra/chat-source-snapshot-20261206-f3b5f476']
+    paths: ['.github/workflows/chat-order-source-snapshot.yml']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f3b5f47635e964b0f2f3d0bfa93fd7e37e9b2c63
+          persist-credentials: false
+      - run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = f3b5f47635e964b0f2f3d0bfa93fd7e37e9b2c63
+          test "$(git rev-parse HEAD^{tree})" = c9a38dfda721c3b6559e7cfcb2efaf919cea6b6d
+          mkdir "$RUNNER_TEMP/snapshot"
+          git archive --format=tar HEAD > "$RUNNER_TEMP/snapshot/project.tar"
+          git ls-tree -r HEAD > "$RUNNER_TEMP/snapshot/git-tree.txt"
+          git cat-file commit HEAD > "$RUNNER_TEMP/snapshot/commit.txt"
+          printf 'surumeneco/Eternalia_Novel\n%s\n%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > "$RUNNER_TEMP/snapshot/identity.txt"
+          cd "$RUNNER_TEMP/snapshot"
+          sha256sum project.tar git-tree.txt commit.txt identity.txt > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project-snapshot-f3b5f476
+          path: ${{ runner.temp }}/snapshot/
