@@ -299,9 +299,9 @@ test('AC-94: bulk visibility is scoped to one series and reports conflicts and u
         content: { ...oldSecond.draft, title: prefix + '-second-revised' } },
     });
     assert.equal(external.status(), 200, await external.text());
-    await page.getByRole('button', { name: '選択項目を非公開', exact: true }).click();
-    await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
-    await page.getByText('変更完了件数 1', { exact: true }).waitFor();
+    await page.getByRole('button', { name: '選択項目を非公開にする', exact: true }).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'選択項目を非公開にする',exact:true}).click();
+    await page.getByText('1件：非公開にしました。', { exact: true }).waitFor();
     await page.locator('main [role="alert"]').filter({ hasText: prefix + '-second' }).waitFor();
     assert.equal(await publicStatus(first), 404);
     assert.equal(await publicStatus(second), 200);
@@ -319,10 +319,10 @@ test('AC-94: bulk visibility is scoped to one series and reports conflicts and u
         await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"readback failed"}' });
       } else await route.continue();
     });
-    await page.getByRole('button', { name: '選択項目を公開', exact: true }).click();
-    await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
+    await page.getByRole('button', { name: '選択項目の公開設定を公開にする', exact: true }).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'選択項目の公開設定を公開にする',exact:true}).click();
     await page.getByText('公開管理データを取得できません。', { exact: true }).waitFor();
-    assert.equal(await page.getByText('変更完了件数 1', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('1件：公開しました。', { exact: true }).count(), 0);
     assert.equal(await publicStatus(first), 200, 'write did succeed despite failed readback');
     assert.equal(await check(first).isChecked(),true,'unverified selection must remain');
     assert.equal(await publicStatus(foreign), 200);

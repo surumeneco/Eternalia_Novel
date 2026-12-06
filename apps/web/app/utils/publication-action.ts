@@ -16,3 +16,17 @@ export function snapshotActionMessages(node: SnapshotTarget): { label: UiMessage
   if (label === 'pubActionApply') return { label, confirmation: 'pubConfirmApply', success: 'pubResultApply' };
   return { label, confirmation: 'pubConfirmPublish', success: 'pubResultPublish' };
 }
+
+// Visibility is a separate explicit operation. A transition from private to
+// public captures the current saved draft; preserving a setting never does.
+export function visibilityActionMessages(node: Pick<SnapshotTarget, 'isPublic' | 'published'>, nextVisibility: boolean): {
+  label: UiMessageKey; confirmation: UiMessageKey; success: UiMessageKey | null;
+} {
+  if (nextVisibility) {
+    if (node.published === null) return { label: 'pubVisibilityShow', confirmation: 'pubPublishFirst', success: null };
+    if (node.isPublic) return { label: 'pubKeepPublic', confirmation: 'pubConfirmKeepPublic', success: 'pubResultKeepPublic' };
+    return { label: 'pubVisibilityShow', confirmation: 'pubConfirmPublish', success: 'pubResultPublish' };
+  }
+  if (!node.isPublic) return { label: 'pubKeepPrivate', confirmation: 'pubConfirmKeepPrivate', success: 'pubResultKeepPrivate' };
+  return { label: 'studioHide', confirmation: 'pubConfirmHide', success: 'pubResultHide' };
+}

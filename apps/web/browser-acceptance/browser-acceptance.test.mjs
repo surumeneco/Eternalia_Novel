@@ -30,14 +30,16 @@ async function publishFromEditor(editor) {
 }
 async function setEditorVisibility(editor, visible) {
   const section = editor.locator('.publication-editor');
-  await section.getByRole('button', { name: visible ? '公開に戻す' : '非公開にする' }).click();
-  await editor.getByText('公開条件を変更しました。').waitFor();
+  const label=visible?'公開設定を公開にする':'非公開にする';
+  await section.getByRole('button',{name:label,exact:true}).click();
+  await editor.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:label,exact:true}).click();
+  await editor.getByText(visible?'公開しました。':'非公開にしました。',{exact:true}).waitFor();
 }
 async function setEditorSchedule(editor, date) {
   const section = editor.locator('.publication-editor');
   await section.locator('input[type="datetime-local"]').fill(date);
   await section.getByRole('button', { name: '日時を設定' }).click();
-  await editor.getByText('公開条件を変更しました。').waitFor();
+  await editor.getByText('公開開始日時を更新しました。').waitFor();
 }
 
 

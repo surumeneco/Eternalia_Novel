@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { snapshotActionLabel, snapshotActionMessages } from '~/utils/publication-action';
+import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages } from '~/utils/publication-action';
 import { localizeApiError } from '~/utils/api-error-localization';
 import { parseJstLocalDateTime, formatJstLocalDateTime, formatJstDisplay } from '~/utils/jst-publication-time';
 import type { AuthorNode } from '~/types/author';
@@ -87,7 +87,7 @@ async function discardSchedule(id:string) {
 }
 const batchSelection=ref<string[]>([]);
 const batchResults=reactive<Record<string,'success'|'failed'|'unknown'>>({});
-const batchSnapshotOperations=reactive<Record<string,ReturnType<typeof snapshotActionMessages>>>({});
+const batchOperations=reactive<Record<string,ReturnType<typeof visibilityActionMessages>>>({});
 const selectionTitles=reactive<Record<string,string>>({});
 const batchReasons=reactive<Record<string,string>>({});
 const batchSummary=ref<{failed:number;unknown:number}|null>(null);
@@ -287,14 +287,14 @@ function batchSnapshotLabel(targets: readonly AuthorNode[]) {
   return labels.size === 1 ? t([...labels][0]!) : t('pubBatchPublish');
 }
 function resultLabel(id:string,state:'success'|'failed'|'unknown') {
-  const operation = batchSnapshotOperations[id];
-  if(state==='success')return operation?t(operation.success):wording('変更完了','Updated');
+  const operation = batchOperations[id];
+  if(state==='success'&&operation?.success)return t(operation.success);
   const status = state==='failed'?wording('変更失敗','Failed'):wording('結果未確認（再読込して確認してください）','Unverified result (reload and check)');
   return operation?t(operation.label)+' — '+status:status;
 }
-function snapshotSuccessSummary(ids: readonly string[]) {
+function operationSuccessSummary(ids: readonly string[]) {
   const counts = new Map<ReturnType<typeof snapshotActionMessages>['success'],number>();
-  for(const id of ids){const key=batchSnapshotOperations[id]!.success;counts.set(key,(counts.get(key)??0)+1);}
+  for(const id of ids){const key=batchOperations[id]?.success;if(key)counts.set(key,(counts.get(key)??0)+1);}
   return [...counts].map(([key,count])=>wording(count+t('pubResultsUnit')+'：',count+' '+t('pubResultsUnit')+' — ')+t(key)).join(' / ');
 }
 function selectionDescription(node:AuthorNode) {
@@ -313,22 +313,18 @@ async function updateBatch(kind:'publish'|'show'|'hide') {
   busyId.value='batch';
   try {
     const verb=kind==='publish'?batchSnapshotLabel(chosen):kind==='show'?t('pubBatchShow'):t('pubBatchHide');
-    const impact=kind==='publish'?wording('対象ごとの操作内容を確認してください。','Review the action for each selected item.'):
-      kind==='show'?wording('公開開始日時は保持し、未設定の場合は現在時刻を設定します。','Keep start dates; set missing dates to the current time.'):
-      wording('公開開始日時は保持します。','Keep publication start dates.');
-    const details=chosen.map(node=>kind==='publish'
-      ?targetDescription(node)+' — '+t(snapshotActionLabel(node))+'：'+t(snapshotActionMessages(node).confirmation)
-      :targetDescription(node));
+    const impact=wording('対象ごとの操作内容を確認してください。','Review the action for each selected item.');
+    const operations=chosen.map(node=>({node,messages:kind==='publish'?snapshotActionMessages(node):visibilityActionMessages(node,kind==='show')}));
+    const details=operations.map(({node,messages})=>targetDescription(node)+' — '+t(messages.label)+'：'+t(messages.confirmation));
     if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') — '+impact,details,
-      kind==='publish'?{accept:verb,cancel:t('dialogCancel')}:undefined))return;
+      {accept:verb,cancel:t('dialogCancel')}))return;
     errorText.value='';successText.value='';batchSummary.value=null;
     const completed:string[]=[];
-    for(const node of chosen){
+    for(const {node,messages} of operations){
       delete batchResults[node.id];
       delete batchReasons[node.id];
-      if(kind==='publish')batchSnapshotOperations[node.id]=snapshotActionMessages(node);
-      else delete batchSnapshotOperations[node.id];
-      if(kind==='show'&&!node.published){batchResults[node.id]='failed';batchReasons[node.id]=t('pubPublishFirst');continue;}
+      batchOperations[node.id]=messages;
+      if(messages.success===null){batchResults[node.id]='failed';batchReasons[node.id]=t('pubPublishFirst');continue;}
       try{
         const endpoint=kind==='publish'?'publish':'visibility';
         const body=kind==='publish'?{expectedRevision:node.revision}:{expectedRevision:node.revision,
@@ -345,7 +341,7 @@ async function updateBatch(kind:'publish'|'show'|'hide') {
     const loaded=await load();
     for(const id of completed)batchResults[id]=loaded?'success':'unknown';
     if(loaded)batchSelection.value=batchSelection.value.filter(id=>!completed.includes(id));
-    successText.value=loaded&&completed.length?(kind==='publish'?snapshotSuccessSummary(completed):t('pubBatchCompleted')+' '+completed.length):'';
+    successText.value=loaded&&completed.length?operationSuccessSummary(completed):'';
     batchSummary.value={failed:chosen.filter(node=>batchResults[node.id]==='failed').length,
       unknown:chosen.filter(node=>batchResults[node.id]==='unknown').length};
     if(!loaded)errorText.value=t('pubLoadError');
@@ -357,7 +353,7 @@ function acknowledgeUnknown(id:string) {
   // is needed for any further operation on this row.
   delete batchResults[id];
   delete batchReasons[id];
-  delete batchSnapshotOperations[id];
+  delete batchOperations[id];
   batchSelection.value=batchSelection.value.filter(value=>value!==id);
 }
 async function saveSchedule(node: AuthorNode) {
@@ -389,15 +385,12 @@ async function saveSchedule(node: AuthorNode) {
 }
 async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
   if (rowMutationDisabled(node.id)) return;
-  const snapshot = snapshotActionMessages(node);
-  if (kind === 'publish' && !await showConfirmation(t(snapshot.confirmation), [targetDescription(node)],
-    {accept:t(snapshot.label),cancel:t('dialogCancel')})) return;
-  if (rowMutationDisabled(node.id)) return;
   const nextVisibility = !node.isPublic;
-  if (kind === 'visibility' && nextVisibility && !node.published) {
-    errorText.value = t('pubPublishFirst');
-    return;
-  }
+  const operation = kind === 'publish' ? snapshotActionMessages(node) : visibilityActionMessages(node,nextVisibility);
+  if (operation.success === null) { errorText.value = t('pubPublishFirst'); return; }
+  if (!await showConfirmation(t(operation.confirmation), [targetDescription(node)],
+    {accept:t(operation.label),cancel:t('dialogCancel')})) return;
+  if (rowMutationDisabled(node.id)) return;
   busyId.value = node.id;
   errorText.value = '';
   successText.value = '';
@@ -413,7 +406,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
       });
     }
     if (kind === 'visibility') acknowledge(node);
-    if (await load()) successText.value = kind === 'publish' ? t(snapshot.success) : t('pubUpdated');
+    if (await load()) successText.value = t(operation.success);
   } catch (error: unknown) {
     errorText.value = localizeApiError(error, language.value, t, t('pubUpdateFailed'));
   } finally {
@@ -552,7 +545,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
               <td class="publication-effective-status">{{ status(node) }}</td>
               <td><div class="publication-actions">
                 <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'publish')">{{ t(snapshotActionLabel(node)) }}</button>
-                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'visibility')">{{ node.isPublic ? t('studioHide') : t('pubMakePublic') }}</button>
+                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)||(!node.isPublic&&!node.published)" @click="action(node, 'visibility')">{{ t(visibilityActionMessages(node,!node.isPublic).label) }}</button>
                 <NuxtLink :to="editorPath(node)">{{ t('pubEdit') }}</NuxtLink>
               </div></td>
             </tr>

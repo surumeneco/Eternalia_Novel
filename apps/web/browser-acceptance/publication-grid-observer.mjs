@@ -36,8 +36,8 @@ export async function observePublicationGrid() {
     const row=id=>rows.filter({has:page.locator('input[type="checkbox"][value="'+id+'"]')});
     const check=id=>row(id).locator('input[type="checkbox"]');
     const date=id=>row(id).locator('input[type="datetime-local"]');
-    const hide=page.getByRole('button',{name:'選択項目を非公開',exact:true});
-    const show=page.getByRole('button',{name:'選択項目を公開',exact:true});
+    const hide=page.getByRole('button',{name:'選択項目を非公開にする',exact:true});
+    const show=page.getByRole('button',{name:'選択項目の公開設定を公開にする',exact:true});
     const dialog=page.locator('dialog.eternalia-dialog[open]');
     await row(a).waitFor();
     const table=page.getByRole('table');
@@ -107,7 +107,7 @@ export async function observePublicationGrid() {
     await row(c).locator('[data-batch-result="unknown"]').waitFor();
     const after=new Map((await nodes()).map(n=>[n.id,n]));
     out['出力.対象固定']&&=sent.length===3&&new Set(sent.map(x=>x.id)).size===3&&sent.every(x=>[a,b,c].includes(x.id)&&x.body.expectedRevision===initial.get(x.id).revision&&x.body.isPublic===false&&x.body.publicSince===initial.get(x.id).publicSince);
-    out['出力.部分結果']=cServerStatus===200&&!after.get(a).isPublic&&after.get(b).isPublic&&!after.get(c).isPublic&&!(await check(a).isChecked())&&await check(b).isChecked()&&await check(c).isChecked()&&eq(after.get(u),initial.get(u))&&eq(after.get(foreign.id),foreign)&&await page.getByText('変更完了件数 1',{exact:true}).count()===1&&await page.getByText('失敗 1件、結果未確認 1件',{exact:true}).count()===1;
+    out['出力.部分結果']=cServerStatus===200&&!after.get(a).isPublic&&after.get(b).isPublic&&!after.get(c).isPublic&&!(await check(a).isChecked())&&await check(b).isChecked()&&await check(c).isChecked()&&eq(after.get(u),initial.get(u))&&eq(after.get(foreign.id),foreign)&&await page.getByText('1件：非公開にしました。',{exact:true}).count()===1&&await page.getByText('失敗 1件、結果未確認 1件',{exact:true}).count()===1;
     out['出力.別行日時保持']=await date(b).inputValue()===unsaved&&await row(b).getByRole('alert').filter({hasText:'未保存日時を保持しています。'}).count()===1&&after.get(b).publicSince===initial.get(b).publicSince;
     const ack=row(c).getByRole('button',{name:'確認済みとして選択解除',exact:true});
     out['出力.不明再試行保護']=await hide.isDisabled()&&await row(c).getByRole('button',{name:'公開する',exact:true}).isDisabled()&&!(await ack.isDisabled());
@@ -125,7 +125,7 @@ export async function observePublicationGrid() {
     await page.getByText('公開管理データを取得できません。',{exact:true}).waitFor();
     await row(a).locator('[data-batch-result="unknown"]').waitFor();
     const ackA=row(a).getByRole('button',{name:'確認済みとして選択解除',exact:true});
-    out['出力.読戻し失敗保護']=(await get(a)).isPublic&&await check(a).isChecked()&&await ackA.isDisabled()&&await hide.isDisabled()&&await row(b).getByRole('button',{name:'公開する',exact:true}).isDisabled()&&await date(b).inputValue()===unsaved&&await page.getByText('変更完了件数 1',{exact:true}).count()===0;
+    out['出力.読戻し失敗保護']=(await get(a)).isPublic&&await check(a).isChecked()&&await ackA.isDisabled()&&await hide.isDisabled()&&await row(b).getByRole('button',{name:'公開する',exact:true}).isDisabled()&&await date(b).inputValue()===unsaved&&await page.getByText('1件：公開しました。',{exact:true}).count()===0;
     await page.unroute(readRoute);await page.getByRole('button',{name:'再読込',exact:true}).click();await ackA.waitFor();
     await page.waitForFunction(id=>!document.querySelector('.publication-row input[type=checkbox][value="'+id+'"]').closest('tr').querySelector('button[data-ack-unknown]').disabled,a);
     out['出力.読戻し失敗保護']&&=!(await ackA.isDisabled());await ackA.click();
