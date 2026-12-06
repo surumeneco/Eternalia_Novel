@@ -1,0 +1,332 @@
+{
+  "coverage_checks": {
+    "経路確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.public.reader-route.tce#route:1:1:出力.旧閲覧経路廃止": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-route.tce#route:1:2:出力.正規閲覧経路": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-route.tce#route:1:3:出力.公開境界維持": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-route.tce#route:1:4:出力.ジャンプ正規化": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-route.tce#route:1:5:出力.作成導線維持": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-route.tce#route:1:6:出力.閲覧時変更なし": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-route.tce#route:1:7:出力.ジャンプ失敗再試行": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "読者正規経路と作者作成導線の固定検証断面"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.reader-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.旧閲覧経路廃止",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.正規閲覧経路",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開境界維持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.ジャンプ正規化",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.作成導線維持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.閲覧時変更なし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.ジャンプ失敗再試行",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-route.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.public.reader-route.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.public.reader-route.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.public.reader-route.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.public"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.public"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.public.reader-route.pi",
+      "trigger": "経路確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.public.reader-route",
+  "process_interfaces": [
+    "eternalia.public.reader-route.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.旧閲覧経路廃止"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.正規閲覧経路"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開境界維持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.ジャンプ正規化"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.作成導線維持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.閲覧時変更なし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.ジャンプ失敗再試行"
+            }
+          ]
+        }
+      ],
+      "id": "route",
+      "source_artifact": "eternalia.public.reader-route.tce",
+      "trigger": "経路確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "読者正規経路と作者作成導線の固定検証断面"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.public.reader-route",
+    "eternalia.public.reader-route.pi",
+    "eternalia.public.reader-route.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.public.reader-route",
+      "kind": "process",
+      "sha256": "f5fe4b6ff9c496e8d1a5b96f799c353929fe034aeaeae2304f54ce6341935b96"
+    },
+    {
+      "id": "eternalia.public.reader-route.pi",
+      "kind": "pi",
+      "sha256": "f4e8483c3eb07cddd1919cfc96be3711a574afe967f68c446e56083542f2fbcc"
+    },
+    {
+      "id": "eternalia.public.reader-route.tce",
+      "kind": "tce",
+      "sha256": "e24310ad0de6741b84825261d51e58485193c8fcf4f11ccaa6f40bb51a5d4be1"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.public.reader-route.pi",
+      "artifacts": [
+        "eternalia.public.reader-route.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.旧閲覧経路廃止",
+        "出力.正規閲覧経路",
+        "出力.公開境界維持",
+        "出力.ジャンプ正規化",
+        "出力.作成導線維持",
+        "出力.閲覧時変更なし",
+        "出力.ジャンプ失敗再試行"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.public.reader-route",
+      "interfaces": [
+        "eternalia.public.reader-route.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "経路確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.public.reader-route.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "route"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "f4e8483c3eb07cddd1919cfc96be3711a574afe967f68c446e56083542f2fbcc",
+    "process": "f5fe4b6ff9c496e8d1a5b96f799c353929fe034aeaeae2304f54ce6341935b96",
+    "tce": "e24310ad0de6741b84825261d51e58485193c8fcf4f11ccaa6f40bb51a5d4be1"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "経路確認",
+      "origin": "eternalia.public.reader-route.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

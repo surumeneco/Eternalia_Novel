@@ -1,0 +1,220 @@
+{
+  "checks": [
+    {
+      "id": "red-route",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Generated/current.test.ts",
+        "--testTimeout=240000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "apps/web/app/pages/jump/[id].vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/pages/series/index.vue",
+        "apps/web/app/utils/public-node-route.ts",
+        "apps/web/browser-acceptance/reader-route-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.public.reader-route CAT symbolic contract > case.route"
+      ],
+      "timeout_seconds": 300
+    },
+    {
+      "id": "green-route",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Generated/current.test.ts",
+        "--testTimeout=240000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "apps/web/app/pages/jump/[id].vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/pages/series/index.vue",
+        "apps/web/app/utils/public-node-route.ts",
+        "apps/web/browser-acceptance/reader-route-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.public.reader-route CAT symbolic contract > case.route"
+      ],
+      "timeout_seconds": 300
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/bc734a648719e54a034798e3f94b90a34eb8b2f9"
+    }
+  ],
+  "id": "eternalia.public.reader-route",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/PublicCollectionPage.vue",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/pages/series/index.vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/pages/jump/[id].vue",
+        "scripts/audit-ui6-trial.mjs",
+        "apps/web/app/pages/stories.vue",
+        "apps/web/app/pages/stories/[id].vue",
+        "apps/web/app/pages/tips.vue",
+        "apps/web/app/pages/tips/[id].vue",
+        "apps/web/app/pages/dictionaries.vue",
+        "apps/web/app/pages/dictionaries/[id].vue",
+        "apps/web/app/pages/timeline.vue",
+        "apps/web/app/pages/timeline/[id].vue",
+        "apps/web/app/pages/read/[id].vue",
+        "apps/web/app/pages/items/[id].vue",
+        "apps/web/browser-acceptance/**",
+        "apps/api/http-acceptance/http-acceptance.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/**",
+        ".github/workflows/cat-reader-route.yml",
+        "docs/ui-component-dependency-inventory.md",
+        "docs/alpha-ac-traceability.md"
+      ],
+      "production_paths": [
+        "apps/web/app/components/PublicCollectionPage.vue",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/pages/series/index.vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/pages/jump/[id].vue",
+        "scripts/audit-ui6-trial.mjs",
+        "apps/web/app/pages/stories.vue",
+        "apps/web/app/pages/stories/[id].vue",
+        "apps/web/app/pages/tips.vue",
+        "apps/web/app/pages/tips/[id].vue",
+        "apps/web/app/pages/dictionaries.vue",
+        "apps/web/app/pages/dictionaries/[id].vue",
+        "apps/web/app/pages/timeline.vue",
+        "apps/web/app/pages/timeline/[id].vue",
+        "apps/web/app/pages/read/[id].vue",
+        "apps/web/app/pages/items/[id].vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/**",
+        "apps/api/http-acceptance/http-acceptance.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-route/**"
+      ],
+      "base_ref": "bc734a648719e54a034798e3f94b90a34eb8b2f9"
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.public.reader-route"
+    ],
+    "changed_ids": [
+      "A-IA08",
+      "A-RD06",
+      "U20",
+      "R23"
+    ],
+    "preserved_ids": [
+      "U08",
+      "U09",
+      "U11",
+      "U21",
+      "U24",
+      "AC-55",
+      "AC-56",
+      "AC-66",
+      "AC-79",
+      "AC-80",
+      "AC-82",
+      "AC-92",
+      "AC-95"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.public.reader-route/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json"
+  }
+}
