@@ -1195,7 +1195,7 @@ async function logout() {
           <p>{{ t('studioDraftVsPublication') }}</p>
         </div>
         <div v-if="auth?.authenticated" class="action-row">
-          <NuxtLink :to="selectedSeriesId ? '/admin/series/' + encodeURIComponent(selectedSeriesId) + '/publication' : '/studio/publication'">{{ t('studioPublicationManagement') }}</NuxtLink>
+          <NuxtLink v-if="selectedSeriesId" :to="'/admin/series/' + encodeURIComponent(selectedSeriesId) + '/publication'">{{ t('studioPublicationManagement') }}</NuxtLink>
           <NuxtLink :to="{ path: '/studio/order', query: selectedSeriesId ? { series: selectedSeriesId } : {} }">{{ t('studioReorder') }}</NuxtLink>
           <NuxtLink to="/studio/memos">{{ t('studioMemos') }}</NuxtLink>
           <button class="inline-action" type="button" @click="logout">{{ t('studioLogout') }}</button>

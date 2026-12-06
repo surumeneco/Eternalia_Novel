@@ -21,7 +21,7 @@ test('AUTHOR-L10N-01/02: author management type labels follow live locale withou
       }]);
       const page = await context.newPage();
 
-      await page.goto(base + '/studio/publication?series=' + fixture.seriesA);
+      await page.goto(base + '/admin/series/' + fixture.seriesA + '/publication');
       await page.getByLabel('領域').selectOption('tips');
       const row = page.locator('.publication-row').filter({
         has: page.getByRole('heading', { name: privateTip, exact: true }),
@@ -98,7 +98,7 @@ test('AUTHOR-DOM-01: anonymous visits to author management routes render auth bo
     try {
       const context = await browser.newContext();
       const page = await context.newPage();
-      for (const path of ['/studio/publication', '/studio/order']) {
+      for (const path of ['/admin/series/' + fixture.seriesA + '/publication', '/studio/order']) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path + ' public login shell');
         await page.locator('main.site-main [role="alert"]').waitFor();
@@ -126,12 +126,9 @@ test('AUTHOR-DOM-02: publication and ordering screens compose shell/panel and fi
         url: base, httpOnly: true, sameSite: 'Lax',
       }]);
       const page = await context.newPage();
-      for (const path of ['/studio/publication', '/studio/order']) {
+      for (const path of ['/admin/series/' + fixture.seriesA + '/publication', '/studio/order']) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200);
-        if (path.endsWith('publication')) {
-          await page.getByLabel('シリーズを選択').selectOption(fixture.seriesA);
-        }
         const data = path.endsWith('publication') ? '.publication-row' : '.order-filters select';
         await page.locator(data).first().waitFor();
         const dom = await page.evaluate(() => {

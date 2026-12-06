@@ -77,8 +77,7 @@ export async function observePublication() {
     const a=await make('-A'),b=await make('-B');
     const read=async id=>(await request('GET',path)).find(n=>n.id===id);
     const beforeA=await read(a.id),beforeB=await read(b.id);
-    await page.goto(base+'/studio/publication?series='+fixture.seriesA);
-    await page.getByLabel('シリーズを選択').selectOption(fixture.seriesA);
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/publication');
     await page.getByLabel('領域').selectOption('stories');
     const row=x=>page.locator('.publication-row').filter({has:page.getByRole('heading',{name:x.title,exact:true})});
     const date=x=>row(x).locator('input[type="datetime-local"]');
