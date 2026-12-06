@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.editor-route/.cat-flow/evidence/green-route.json",
       "id": "case.route",
       "model_ref": "route",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.route"
     }
   ],
