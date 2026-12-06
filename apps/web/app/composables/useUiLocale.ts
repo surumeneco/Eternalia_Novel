@@ -122,6 +122,7 @@ export const uiMessages = {
     studioReorder: "並べ替え",
     studioMemos: "メモ",
     studioLogout: "ログアウト",
+    shellLogoutFailed: "ログアウトできませんでした。もう一度お試しください。",
     studioDraftVsPublication: "下書き保存と公開スナップショットの反映は別操作です。",
     studioAuthChecking: "認証状態を確認しています。",
     studioAuthNotConfigured: "作者認証が設定されていません。サーバー側でDiscord OAuth2とPostgreSQLを設定してください。",

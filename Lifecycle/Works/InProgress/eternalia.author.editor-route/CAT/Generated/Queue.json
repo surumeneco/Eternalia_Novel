@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.editor-route/.cat-flow/evidence/green-route.json",
+      "id": "case.route",
+      "model_ref": "route",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.route"
+    }
+  ],
+  "model_sha256": "b228a6862db8164419170f820b082823e8f9357b9256db82699a467aed1959e8",
+  "process": "eternalia.author.editor-route",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "30c4c9122b03f21c9b8286af715ceb47b52dd577904dfb3ccc627b20f662788d"
+}

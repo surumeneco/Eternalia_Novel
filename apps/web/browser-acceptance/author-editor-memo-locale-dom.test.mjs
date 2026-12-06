@@ -94,7 +94,7 @@ test('AUTHOR-MEMO-04: anonymous author memo and edit routes never expose drafts 
     try {
       const context = await browser.newContext();
       const page = await context.newPage();
-      for (const path of ['/studio/memos', '/studio?item=' + fixture.tip]) {
+      for (const path of ['/studio/memos', '/admin/series/' + fixture.seriesA + '/settings/tips/' + fixture.tip + '/edit']) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path);
         await page.locator('main.site-main section.stone-panel h1').waitFor();
@@ -120,8 +120,8 @@ test('AUTHOR-MEMO-03: note and chapter/Tip author screens compose shell, panel a
       const page = await context.newPage();
       for (const [path, selector, hasReference] of [
         ['/studio/memos', '.memo-grid', false],
-        ['/studio?item=' + fixture.tip, '.studio-editor .author-reference', true],
-        ['/studio?item=' + fixture.chapter, '.studio-editor .author-reference', true],
+        ['/admin/series/' + fixture.seriesA + '/settings/tips/' + fixture.tip + '/edit', '.studio-editor .author-reference', true],
+        ['/admin/series/' + fixture.seriesA + '/stories/chapters/' + fixture.chapter + '/edit', '.studio-editor .author-reference', true],
       ]) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path);

@@ -91,12 +91,14 @@ if (!/^\d{15,25}$/.test(testAuthorId)) {
 }
 const authorToken = randomBytes(32).toString('hex');
 const logoutAuthorToken = randomBytes(32).toString('hex');
+const editorRouteLogoutToken = randomBytes(32).toString('hex');
 const outsiderToken = randomBytes(32).toString('hex');
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
 try {
   for (const [token, userId] of [
     [authorToken, testAuthorId],
     [logoutAuthorToken, testAuthorId],
+    [editorRouteLogoutToken, testAuthorId],
     [outsiderToken, '987654321098765432'],
   ]) {
     await pool.query(
@@ -108,7 +110,7 @@ try {
   await pool.end();
 }
 const fixture = {
-  authorToken, logoutAuthorToken, outsiderToken,
+  authorToken, logoutAuthorToken, editorRouteLogoutToken, outsiderToken,
   prefix, seriesA, seriesB, volume, part, chapter, scheduled, category,
   tip, section, hiddenCategory, hiddenTip, unpublishedTip, language, word,
   grammar, period, event, languageB,

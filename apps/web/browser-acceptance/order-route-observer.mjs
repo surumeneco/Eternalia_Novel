@@ -38,7 +38,7 @@ export async function observeOrderRoute() {
     await anon.goto(base+root+'/order/chapter/'+f.part);await anon.waitForURL(u=>u.pathname==='/login');
     await anon.getByRole('link',{name:'Discordでログイン'}).waitFor();
     const authProtected=await anon.locator('.order-list,.order-save').count()===0&&!(await anon.locator('main').innerText()).includes(before.find(n=>n.id===f.chapter).draft.title)&&(await anonymous.request.get(base+'/api/admin/nodes')).status()===401;
-    await page.goto(base+'/studio');await page.getByRole('button',{name:'新規シリーズ'}).waitFor();
+    await page.goto(base+'/admin/series/'+f.seriesA+'/edit');await page.locator('.studio-editor input[maxlength="150"]').first().waitFor();
     const legacyLink=await page.locator('main a[href^="/studio/order"]').count();
     const oldAuthor=await page.goto(base+'/studio/order?series='+f.seriesA),oldAnon=await anon.goto(base+'/studio/order');
     const stable=ns=>JSON.stringify([...ns].sort((a,b)=>a.id.localeCompare(b.id)));

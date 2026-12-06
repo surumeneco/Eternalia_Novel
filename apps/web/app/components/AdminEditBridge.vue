@@ -40,7 +40,3 @@ const valid=computed(()=>{
   <AuthorNodeEditor v-else-if="valid || handoffApplies || handoffEntryKey === editorKey" :key="JSON.stringify([seriesId,nodeId,kind])" :canonical-target="{seriesId,nodeId,kind}" />
   <ReaderPanel v-else><h1>{{ t('readerErrorNotPublic') }}</h1></ReaderPanel>
 </div></template>
-<style scoped>
-.admin-editor-page :deep(.studio-sidebar){display:none;}
-.admin-editor-page :deep(.studio-grid){grid-template-columns:minmax(0,1fr);}
-</style>

@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 /**
  * Exploratory browser acceptance: Chromium mobile/touch emulation, not a
  * physical Android device or real operating-system Japanese IME conversion.
@@ -46,7 +47,7 @@ test('touch toolbar preserves selected Japanese text and separates draft from pu
       try {
         const chapter = await createDraftChapter(author);
         const page = await author.newPage();
-        await page.goto(base + '/studio?item=' + chapter);
+        await page.goto(await adminEditorUrl(page, base, chapter));
         const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
         const ruby = page.getByRole('button', { name: '選択文字にルビを付ける' });
         const marker = page.getByRole('button', { name: 'このページの後に追加' });
@@ -93,7 +94,7 @@ test('touch toolbar preserves selected Japanese text and separates draft from pu
         publicResponse = await author.request.get(base + '/api/public/items/' + chapter);
         assert.equal(publicResponse.status(), 200, 'published chapter must be visible to readers');
         assert.deepEqual((await publicResponse.json()).content.pages, [firstPage, '二頁']);
-        await page.goto(base + '/studio?item=' + chapter);
+        await page.goto(await adminEditorUrl(page, base, chapter));
         assert.equal(await editor.inputValue(), firstPage, 'first page survives reload');
         await page.getByRole('button', { name: '次のページ' }).tap();
         assert.equal(await editor.inputValue(), '二頁', 'second page survives reload');
@@ -114,7 +115,7 @@ test('story, setting, dictionary and timeline author editors fit 320px and 390px
             ['chapter', fixture.chapter], ['tipSection', fixture.section],
             ['word', fixture.word], ['event', fixture.event],
           ]) {
-            await page.goto(base + '/studio?item=' + id);
+            await page.goto(await adminEditorUrl(page, base, id));
             const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
             await editor.waitFor();
             const dimensions = await page.evaluate(() => ({
@@ -199,7 +200,7 @@ test('Chromium touch editor enforces GB4/GB5 fallback without Intl.Segmenter',
         await page.addInitScript(() => {
           Object.defineProperty(Intl, 'Segmenter', { configurable: true, value: undefined });
         });
-        await page.goto(base + '/studio?item=' + chapter);
+        await page.goto(await adminEditorUrl(page, base, chapter));
         assert.equal(await page.evaluate(() => typeof Intl.Segmenter), 'undefined');
         const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
         const marker = page.getByRole('button', { name: '選択文字にルビを付ける' });
@@ -231,7 +232,7 @@ test('Chromium touch editor respects Unicode fallback boundaries across scripts'
         await page.addInitScript(() => {
           Object.defineProperty(Intl, 'Segmenter', { configurable: true, value: undefined });
         });
-        await page.goto(base + '/studio?item=' + chapter);
+        await page.goto(await adminEditorUrl(page, base, chapter));
         assert.equal(await page.evaluate(() => typeof Intl.Segmenter), 'undefined');
         const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
         const marker = page.getByRole('button', { name: '選択文字にルビを付ける' });
@@ -274,7 +275,7 @@ test('MANUSCRIPT-UX-01/02/03: chapter writing surface has readable width and mob
         httpOnly: true, sameSite: 'Lax',
       }]);
       const page = await desktop.newPage();
-      await page.goto(base + '/studio?item=' + fixture.chapter);
+      await page.goto(await adminEditorUrl(page, base, fixture.chapter));
       const chapter = page.getByRole('textbox', { name: '本文・説明', exact: true });
       await chapter.waitFor();
       assert.equal(await page.locator('textarea.manuscript-body').count(), 1,
@@ -317,7 +318,7 @@ test('MANUSCRIPT-UX-01/02/03: chapter writing surface has readable width and mob
         assert.equal(await page.getByRole('button', { name: '下書きを保存' }).isVisible(), true);
       }
       await page.setViewportSize({ width: 1280, height: 900 });
-      await page.goto(base + '/studio?item=' + fixture.section);
+      await page.goto(await adminEditorUrl(page, base, fixture.section));
       const other = page.getByRole('textbox', { name: '本文・説明', exact: true });
       await other.waitFor();
       assert.equal(await page.locator('textarea.manuscript-body').count(), 0,

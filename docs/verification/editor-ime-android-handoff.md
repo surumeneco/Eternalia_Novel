@@ -12,7 +12,7 @@ Use the current integrated **`develop`** commit on an isolated test deployment, 
 2. With Gboard or another Japanese IME, start composition in the chapter textarea. While composition is active, verify that ruby/page toolbar buttons cannot insert markup. Commit the conversion and insert ruby around the committed text. Verify no lost characters or duplicate composition.
 3. Select a supplementary character completely, insert ruby and verify the reading placeholder is selected. Attempt to split its UTF-16 surrogate pair through programmatic selection and verify insertion is rejected. Test CRLF and Unicode line separators through imported content. Distinguish a real textarea/IME test from a direct helper test: browsers may normalize selection boundaries, so a successful UI attempt alone does not prove that a deliberately invalid UTF-16 offset was rejected by the helper.
 4. Insert ruby with and without selection, insert page markers at selection start, and verify all surrounding text is preserved. Use Undo and Redo repeatedly, then edit again and save. Record browser-specific native Undo behavior; fallback model updates are not automatically equivalent to native Undo.
-5. Make unsaved changes and attempt a different item, nested `/studio/*` route, reload, browser back, and tab close. Confirm the warning appears and that cancel preserves the buffer. After save, verify that the warning no longer appears.
+5. Make unsaved changes and attempt a different item, a different canonical `/admin/series/*` route, reload, browser back, and tab close. Confirm the warning appears and that cancel preserves the buffer. After save, verify that the warning no longer appears.
 
 ## Mobile reader / old-design comparison
 
