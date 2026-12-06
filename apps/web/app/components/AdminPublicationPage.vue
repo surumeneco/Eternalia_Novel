@@ -22,6 +22,19 @@ const { authorityNow, setServerTime, isDisposed } = useAuthorPublicationClock(()
 const selectedSeriesId = ref<string>('');
 const section = ref(canonicalSeriesId.value ? 'all' : 'series');
 const loadedOnce = ref(false);
+const lastLoadSucceeded = ref(false);
+const mutationDisabled = computed(() => !!busyId.value || loading.value || !lastLoadSucceeded.value);
+const kindFilter = ref<ReaderKind | 'all'>('all');
+const rangeStart = ref('');
+const rangeEnd = ref('');
+const sortMode = ref<'hierarchy' | 'date-desc' | 'date-asc'>('hierarchy');
+const dateRange = computed(() => {
+  const start = rangeStart.value ? parseJstLocalDateTime(rangeStart.value) : null;
+  const end = rangeEnd.value ? parseJstLocalDateTime(rangeEnd.value) : null;
+  const error = (rangeStart.value && start === null) || (rangeEnd.value && end === null) ? 'invalid'
+    : start !== null && end !== null && start > end ? 'reverse' : null;
+  return { start, end, error };
+});
 const statusFilter = ref('all');
 const search = ref('');
 const scheduled = reactive<Record<string, string>>({});
@@ -74,8 +87,13 @@ async function discardSchedule(id:string) {
 const batchSelection=ref<string[]>([]);
 const batchResults=reactive<Record<string,'success'|'failed'|'unknown'>>({});
 const selectionTitles=reactive<Record<string,string>>({});
+const batchReasons=reactive<Record<string,string>>({});
+const batchSummary=ref<{failed:number;unknown:number}|null>(null);
+function rowMutationDisabled(id:string) {
+  return mutationDisabled.value || batchResults[id] === 'unknown';
+}
 watch(batchSelection,ids=>{
-  for(const id of ids){const node=nodes.value.find(n=>n.id===id);if(node)selectionTitles[id]=node.draft.title;}
+  for(const id of ids){const node=nodes.value.find(n=>n.id===id);if(node)selectionTitles[id]=selectionDescription(node);}
 });
 
 const types = computed<Record<ReaderKind, string>>(() => ({
@@ -92,6 +110,8 @@ const sections: Record<string, ReaderKind[]> = {
   dictionaries: ['language', 'word', 'grammar'],
   timeline: ['periodization', 'event'],
 };
+const availableKinds = computed(() => sections[section.value] ?? []);
+watch(section, () => { kindFilter.value = 'all'; });
 const byId = computed(() => new Map(nodes.value.map(node => [node.id, node])));
 const seriesList = computed(() => nodes.value.filter(node => node.kind === 'series' && node.parentId === null)
   .sort((a, b) => a.order - b.order || a.draft.title.localeCompare(b.draft.title, 'ja')));
@@ -149,6 +169,11 @@ const filtered = computed(() => nodes.value.filter(node => {
   if (!selectedSeriesId.value || ancestry(node)[0]?.id !== selectedSeriesId.value) return false;
   if (canonicalSeriesId.value && node.kind === 'series') return false;
   if (!sections[section.value]?.includes(node.kind)) return false;
+  if (kindFilter.value !== 'all' && node.kind !== kindFilter.value) return false;
+  const { start, end, error } = dateRange.value;
+  if (!error && (start !== null || end !== null)) {
+    if (node.publicSince === null || (start !== null && node.publicSince < start) || (end !== null && node.publicSince > end)) return false;
+  }
   if (search.value.trim()) {
     const needle = search.value.trim().toLocaleLowerCase();
     if (!ancestry(node).slice(canonicalSeriesId.value ? 1 : 0).some(part => part.draft.title.toLocaleLowerCase().includes(needle))) return false;
@@ -158,6 +183,13 @@ const filtered = computed(() => nodes.value.filter(node => {
   if (statusFilter.value === 'unpublished' && node.published) return false;
   return true;
 }).sort((a, b) => {
+  if (sortMode.value !== 'hierarchy') {
+    if (a.publicSince === null && b.publicSince !== null) return 1;
+    if (a.publicSince !== null && b.publicSince === null) return -1;
+    if (a.publicSince !== null && b.publicSince !== null && a.publicSince !== b.publicSince) {
+      return sortMode.value === 'date-asc' ? a.publicSince - b.publicSince : b.publicSince - a.publicSince;
+    }
+  }
   const left = ancestry(a).flatMap(node => [kindOrder[node.kind], node.order]);
   const right = ancestry(b).flatMap(node => [kindOrder[node.kind], node.order]);
   for (let i = 0; i < Math.min(left.length, right.length); i++) {
@@ -171,6 +203,10 @@ async function changeSeries(event: Event) {
   selectedSeriesId.value = seriesList.value.some(item => item.id === id) ? id : '';
   section.value = 'series';
   statusFilter.value = 'all';
+  kindFilter.value = 'all';
+  rangeStart.value = '';
+  rangeEnd.value = '';
+  sortMode.value = 'hierarchy';
   search.value = '';
   errorText.value = '';
   successText.value = '';
@@ -194,6 +230,7 @@ function pathTitle(node: AuthorNode): string {
 async function load(): Promise<boolean> {
   if (!auth.value?.authenticated) return false;
   loading.value = true;
+  lastLoadSucceeded.value = false;
   errorText.value = '';
   try {
     const response = await $fetch.raw<AuthorNode[]>('/api/admin/nodes');
@@ -210,6 +247,7 @@ async function load(): Promise<boolean> {
       selectedSeriesId.value = '';
     }
     loadedOnce.value = true;
+    lastLoadSucceeded.value = true;
     return true;
   } catch {
     errorText.value = t('pubLoadError');
@@ -236,7 +274,7 @@ onMounted(async () => {
 const visibleSelected=computed(()=>filtered.value.filter(n=>batchSelection.value.includes(n.id)));
 const hiddenSelected=computed(()=>batchSelection.value.filter(id=>!filtered.value.some(n=>n.id===id)));
 const allVisibleSelected=computed(()=>filtered.value.length>0&&visibleSelected.value.length===filtered.value.length);
-const batchDisabled=computed(()=>!!busyId.value||loading.value||!batchSelection.value.length||hiddenSelected.value.length>0||batchSelection.value.some(id=>batchResults[id]==='unknown'));
+const batchDisabled=computed(()=>mutationDisabled.value||!!dateRange.value.error||!batchSelection.value.length||hiddenSelected.value.length>0||batchSelection.value.some(id=>batchResults[id]==='unknown'));
 function toggleVisible() {
   const visible=new Set(filtered.value.map(n=>n.id));
   batchSelection.value=allVisibleSelected.value?batchSelection.value.filter(id=>!visible.has(id)):[...new Set([...batchSelection.value,...visible])];
@@ -245,8 +283,11 @@ function releaseHidden(){batchSelection.value=batchSelection.value.filter(id=>!h
 function resultLabel(state:'success'|'failed'|'unknown') {
   return state==='success'?wording('変更完了','Updated'):state==='failed'?wording('変更失敗','Failed'):wording('結果未確認（再読込して確認してください）','Unverified result (reload and check)');
 }
+function selectionDescription(node:AuthorNode) {
+  return [pathTitle(node),types.value[node.kind]+' '+node.draft.title].filter(Boolean).join(' / ');
+}
 function targetDescription(node:AuthorNode) {
-  return [pathTitle(node),types.value[node.kind]+' '+node.draft.title].filter(Boolean).join(' / ')+' — '+
+  return selectionDescription(node)+' — '+
     t('pubDateLabel')+(node.publicSince===null?t('pubUnset'):formatJstDisplay(node.publicSince,language.value));
 }
 async function updateBatch(kind:'publish'|'show'|'hide') {
@@ -262,12 +303,12 @@ async function updateBatch(kind:'publish'|'show'|'hide') {
       kind==='show'?wording('公開開始日時は保持し、未設定の場合は現在時刻を設定します。','Keep start dates; set missing dates to the current time.'):
       wording('公開開始日時は保持します。','Keep publication start dates.');
     if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') — '+impact,chosen.map(targetDescription)))return;
-    errorText.value='';successText.value='';
+    errorText.value='';successText.value='';batchSummary.value=null;
     const completed:string[]=[];
-    const errors:string[]=[];
     for(const node of chosen){
       delete batchResults[node.id];
-      if(kind==='show'&&!node.published){batchResults[node.id]='failed';errors.push(node.draft.title);continue;}
+      delete batchReasons[node.id];
+      if(kind==='show'&&!node.published){batchResults[node.id]='failed';batchReasons[node.id]=t('pubPublishFirst');continue;}
       try{
         const endpoint=kind==='publish'?'publish':'visibility';
         const body=kind==='publish'?{expectedRevision:node.revision}:{expectedRevision:node.revision,
@@ -278,26 +319,28 @@ async function updateBatch(kind:'publish'|'show'|'hide') {
       }catch(error:unknown){
         const code=(error as {statusCode?:number;status?:number})?.statusCode??(error as {status?:number})?.status;
         batchResults[node.id]=typeof code==='number'&&code>=400&&code<500?'failed':'unknown';
-        errors.push(node.draft.title);
+        if(batchResults[node.id]==='failed')batchReasons[node.id]=localizeApiError(error, language.value, t, t('pubUpdateFailed'));
       }
     }
     const loaded=await load();
     for(const id of completed)batchResults[id]=loaded?'success':'unknown';
     if(loaded)batchSelection.value=batchSelection.value.filter(id=>!completed.includes(id));
     successText.value=loaded&&completed.length?t('pubBatchCompleted')+' '+completed.length:'';
-    const failed=errors.length?t('pubUpdateFailed')+' : '+errors.join('、'):'';
-    errorText.value=[!loaded?t('pubLoadError'):'',failed].filter(Boolean).join(' / ');
+    batchSummary.value={failed:chosen.filter(node=>batchResults[node.id]==='failed').length,
+      unknown:chosen.filter(node=>batchResults[node.id]==='unknown').length};
+    if(!loaded)errorText.value=t('pubLoadError');
   } finally {busyId.value=null;}
 }
 function acknowledgeUnknown(id:string) {
-  if(loading.value||busyId.value||!loadedOnce.value||errorText.value===t('pubLoadError'))return;
+  if(mutationDisabled.value||batchResults[id]!=='unknown')return;
   // This acknowledges uncertainty, not success. A fresh deliberate selection
   // is needed for any further operation on this row.
   delete batchResults[id];
+  delete batchReasons[id];
   batchSelection.value=batchSelection.value.filter(value=>value!==id);
 }
 async function saveSchedule(node: AuthorNode) {
-  if (busyId.value || loading.value || !node.published || scheduleConflict(node)) return;
+  if (rowMutationDisabled(node.id) || !node.published || scheduleConflict(node)) return;
   const input = scheduled[node.id];
   // Empty means clear the future schedule. The domain visibility contract
   // normalizes null to the current time for an already-published public item.
@@ -324,8 +367,9 @@ async function saveSchedule(node: AuthorNode) {
   }
 }
 async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
-  if (busyId.value) return;
+  if (rowMutationDisabled(node.id)) return;
   if (kind === 'publish' && !await showConfirmation(t('pubPublishConfirm'))) return;
+  if (rowMutationDisabled(node.id)) return;
   const nextVisibility = !node.isPublic;
   if (kind === 'visibility' && nextVisibility && !node.published) {
     errorText.value = t('pubPublishFirst');
@@ -386,6 +430,12 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
               <option value="timeline">{{ t('timeline') }}</option>
             </select>
           </label>
+          <label>{{ wording('資料種別','Material type') }}
+            <select v-model="kindFilter" :disabled="!!busyId">
+              <option value="all">{{ t('studioFilterAll') }}</option>
+              <option v-for="kind in availableKinds" :key="kind" :value="kind">{{ types[kind] }}</option>
+            </select>
+          </label>
           <label>{{ t('pubVisibilityLabel') }}
             <select v-model="statusFilter" :disabled="!!busyId">
               <option value="all">{{ t('studioFilterAll') }}</option>
@@ -397,7 +447,21 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
           <label>{{ t('pubSearchLabel') }}
             <input v-model="search" :disabled="!!busyId" type="search" :placeholder="t('pubSearchPlaceholder')" />
           </label>
+          <label>{{ wording('公開日時（開始・JST）','Publication date from (JST)') }}
+            <input v-model="rangeStart" type="datetime-local" step="1" :disabled="!!busyId" />
+          </label>
+          <label>{{ wording('公開日時（終了・JST）','Publication date through (JST)') }}
+            <input v-model="rangeEnd" type="datetime-local" step="1" :disabled="!!busyId" />
+          </label>
+          <label>{{ wording('並び順','Sort order') }}
+            <select v-model="sortMode" :disabled="!!busyId">
+              <option value="hierarchy">{{ wording('所属順','Hierarchy') }}</option>
+              <option value="date-desc">{{ wording('公開日時の新しい順','Newest publication date first') }}</option>
+              <option value="date-asc">{{ wording('公開日時の古い順','Oldest publication date first') }}</option>
+            </select>
+          </label>
         </div>
+        <p v-if="dateRange.error" role="alert" class="error-text">{{ dateRange.error==='reverse' ? wording('終了日時は開始日時以降にしてください。','The end date must not precede the start date.') : wording('公開日時の範囲を確認してください。','Check the publication date range.') }}</p>
         <div class="publication-toolbar">
           <p>{{ t('pubResultsLabel') }} {{ filtered.length }} {{ t('pubResultsUnit') }}</p>
           <div class="batch-toolbar">
@@ -410,10 +474,12 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
           <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="load">{{ t('studioReload') }}</button>
         </div>
         <div v-if="hiddenSelected.length" role="status">
-          {{ wording('非表示の選択：','Hidden selection: ') }}{{ hiddenSelected.map(id=>selectionTitles[id]??id).join('、') }}
+          {{ wording('非表示の選択：','Hidden selection: ') }}{{ hiddenSelected.map(id=>byId.has(id)?selectionDescription(byId.get(id)!):selectionTitles[id]??id).join('、') }}
           <button type="button" class="inline-action" :disabled="!!busyId" @click="releaseHidden">{{ wording('非表示の選択を解除','Clear hidden selection') }}</button>
         </div>
         <p v-if="successText" role="status">{{ successText }}</p>
+        <p v-if="batchSummary && (batchSummary.failed || batchSummary.unknown)" role="status">{{ wording('失敗 '+batchSummary.failed+'件、結果未確認 '+batchSummary.unknown+'件', 'Failed: '+batchSummary.failed+', unverified: '+batchSummary.unknown) }}</p>
+        <p v-if="loadedOnce && !lastLoadSucceeded && !loading" role="status">{{ wording('最新の状態を確認できません。再読込するまで更新できません。','The latest state could not be verified. Reload before making changes.') }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <div v-for="[id, saved] in missingSchedules" :key="id" role="alert">
           {{ wording('削除された行の未保存日時：','Unsaved date for deleted row: ') }}{{ saved.title }} — {{ scheduled[id] }}
@@ -424,69 +490,76 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
         <p v-else-if="!selectedSeriesId && !canonicalSeriesId" class="note">{{ t('searchChooseSeries') }}</p>
         <p v-else-if="!selectedSeriesId" role="status">{{ t('pubLoading') }}</p>
         <p v-else-if="!filtered.length">{{ t('pubEmpty') }}</p>
-        <ul v-else class="publication-list">
-          <li v-for="node in filtered" :key="node.id">
-            <div class="publication-row">
-              <label class="batch-check"><input v-model="batchSelection" type="checkbox" :value="node.id" :disabled="!!busyId" :aria-label="node.draft.title" /></label>
-              <div class="publication-summary">
-                <span class="note">{{ types[node.kind] }} · {{ status(node) }}</span>
+        <div v-else class="publication-table-scroller" tabindex="0" role="region" :aria-label="t('studioPublicationManagement')">
+          <table class="publication-list">
+            <thead><tr>
+              <th scope="col">{{ wording('選択','Select') }}</th>
+              <th scope="col">{{ wording('名称','Name') }}</th>
+              <th scope="col">{{ wording('資料種別','Material type') }}</th>
+              <th scope="col">{{ wording('所属','Parent') }}</th>
+              <th scope="col">{{ wording('公開設定','Visibility setting') }}</th>
+              <th scope="col">{{ wording('公開版','Published version') }}</th>
+              <th scope="col">{{ wording('公開開始（JST）','Publication start (JST)') }}</th>
+              <th scope="col">{{ wording('実効状態','Effective status') }}</th>
+              <th scope="col">{{ wording('操作','Actions') }}</th>
+            </tr></thead>
+            <tbody>
+            <tr v-for="node in filtered" :key="node.id" class="publication-row">
+              <td><label class="batch-check"><input v-model="batchSelection" type="checkbox" :value="node.id" :disabled="!!busyId" :aria-label="selectionDescription(node)" /></label></td>
+              <th scope="row" class="publication-summary">
                 <h2>{{ node.draft.title }}</h2>
                 <p v-if="batchResults[node.id]" :data-batch-result="batchResults[node.id]" role="status">{{ resultLabel(batchResults[node.id]!) }}</p>
-                <button v-if="batchResults[node.id]==='unknown'" type="button" class="inline-action" :disabled="loading||!!busyId||!loadedOnce||!!errorText" @click="acknowledgeUnknown(node.id)">{{ wording('確認済みとして選択解除','Acknowledge and clear selection') }}</button>
-                <p v-if="pathTitle(node)" class="note publication-path">{{ pathTitle(node) }}</p>
-                <p class="note">
-                  {{ t('pubSelfLabel') }}{{ node.isPublic ? t('pubPublic') : t('pubPrivate') }} ／ {{ t('pubSnapshotLabel') }}{{ node.published ? t('pubYes') : t('pubNo') }}
-                  ／ {{ t('pubDateLabel') }}{{ node.publicSince === null ? t('pubUnset') : formatJstDisplay(node.publicSince, language) }}
-                </p>
-              </div>
-              <div class="publication-actions">
-                <button type="button" class="inline-action" :disabled="!!busyId" @click="action(node, 'publish')">
-                  {{ t('pubUpdateSnapshot') }}
-                </button>
-                <button type="button" class="inline-action" :disabled="!!busyId" @click="action(node, 'visibility')">
-                  {{ node.isPublic ? t('studioHide') : t('pubMakePublic') }}
-                </button>
+                <p v-if="batchReasons[node.id]" class="error-text" role="alert">{{ node.draft.title }}：{{ batchReasons[node.id] }}</p>
+                <button v-if="batchResults[node.id]==='unknown'" data-ack-unknown type="button" class="inline-action" :disabled="mutationDisabled" @click="acknowledgeUnknown(node.id)">{{ wording('確認済みとして選択解除','Acknowledge and clear selection') }}</button>
+              </th>
+              <td class="publication-kind">{{ types[node.kind] }}</td>
+              <td class="publication-path">{{ pathTitle(node) || '—' }}</td>
+              <td>{{ node.isPublic ? t('pubPublic') : t('pubPrivate') }}</td>
+              <td>{{ node.published ? t('pubYes') : t('pubNo') }}</td>
+              <td class="publication-date">
+                <p>{{ node.publicSince === null ? t('pubUnset') : formatJstDisplay(node.publicSince, language) }}</p>
                 <label class="schedule-field">{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
-                  <input v-model="scheduled[node.id]" type="datetime-local" :disabled="!!busyId || !node.published" />
+                  <input v-model="scheduled[node.id]" type="datetime-local" :disabled="rowMutationDisabled(node.id) || !node.published" />
                 </label>
-                <button type="button" class="inline-action" :disabled="loading || !!busyId || !node.published || scheduleConflict(node)" @click="saveSchedule(node)">
-                  {{ t('pubSaveDate') }}
-                </button>
+                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id) || !node.published || scheduleConflict(node)" @click="saveSchedule(node)">{{ t('pubSaveDate') }}</button>
                 <span v-if="scheduleConflict(node)" role="alert">{{ wording('保存版が変更されました。未保存日時を保持しています。','Saved version changed. Unsaved date retained.') }}</span>
                 <span v-else-if="scheduleDirty(node.id)">{{ wording('未保存','Unsaved') }}</span>
                 <button v-if="scheduleDirty(node.id)" type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(node.id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
+              </td>
+              <td class="publication-effective-status">{{ status(node) }}</td>
+              <td><div class="publication-actions">
+                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'publish')">{{ t('pubUpdateSnapshot') }}</button>
+                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'visibility')">{{ node.isPublic ? t('studioHide') : t('pubMakePublic') }}</button>
                 <NuxtLink :to="editorPath(node)">{{ t('pubEdit') }}</NuxtLink>
-              </div>
-            </div>
-          </li>
-        </ul>
+              </div></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
       </template>
   </PageFrame>
 </template>
 
 <style scoped>
-.publication-toolbar,.publication-row { display:flex;justify-content:space-between;gap:1rem;align-items:flex-start; }
-.publication-row { display:grid;grid-template-columns:2rem minmax(13rem,1fr) minmax(17rem,1.5fr);align-items:start;gap:1rem; }
+.publication-toolbar { display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:flex-start;min-width:0; }
 .batch-check { margin:.4rem 0; }
-.batch-toolbar { display:flex;flex-wrap:wrap;gap:.3rem; }
-@media (max-width:950px) { .publication-row {grid-template-columns:2rem minmax(0,1fr);} .publication-actions{grid-column:2;} }
+.batch-toolbar { display:flex;flex-wrap:wrap;gap:.3rem;min-width:0; }
 .publication-filters { display:flex;flex-wrap:wrap;gap:.8rem;margin:1.25rem 0; }
 .publication-filters label { flex:1 1 11rem;min-width:0; }
 .publication-filters input,.publication-filters select {
-  display:block;width:100%;margin-top:.4rem;padding:.55rem;
+  display:block;width:100%;min-width:0;margin-top:.4rem;padding:.55rem;
   color:var(--color-text-base);background:var(--color-background-input);
   border:1px solid var(--color-border-base);border-radius:var(--radius-input);
 }
-.publication-list { list-style:none;margin:1rem 0;padding:0; }
-.publication-list li { border-top:1px solid var(--color-border-base);padding:1rem 0; }
-.publication-summary { min-width:0;flex:1 1 18rem; }
+.publication-table-scroller { width:100%;max-width:100%;min-width:0;overflow-x:auto;margin:1rem 0; }
+.publication-list { width:100%;border-collapse:collapse;text-align:left; }
+.publication-list th,.publication-list td { border-bottom:1px solid var(--color-border-base);padding:.75rem .5rem;vertical-align:top; }
+.publication-list thead th { white-space:nowrap; }
+.publication-summary { min-width:10rem;max-width:14rem;font-weight:normal;overflow-wrap:anywhere; }
 .publication-summary h2 { font-size:1.15rem;margin:.3rem 0;overflow-wrap:anywhere; }
-.publication-path { overflow-wrap:anywhere; }
+.publication-path,.publication-effective-status { min-width:9rem;max-width:14rem;overflow-wrap:anywhere; }
+.publication-date { min-width:13rem; }
 .schedule-field { display:block;font-size:.8rem; }
-.schedule-field input { margin-top:.25rem;width:auto;max-width:100%; }
-.publication-actions { display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:flex-end;flex:1 1 28rem;min-width:0; }
-@media (max-width:740px) {
-  .publication-row { flex-direction:column; }
-  .publication-actions { justify-content:flex-start; }
-}
+.schedule-field input { display:block;margin:.25rem 0;width:auto;max-width:100%; }
+.publication-actions { display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;min-width:11rem; }
 </style>
