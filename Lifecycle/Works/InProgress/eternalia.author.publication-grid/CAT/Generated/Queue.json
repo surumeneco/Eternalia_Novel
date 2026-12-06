@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.publication-grid/.cat-flow/evidence/green-grid.json",
       "id": "case.grid",
       "model_ref": "grid",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.grid"
     }
   ],
