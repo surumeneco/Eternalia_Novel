@@ -25,7 +25,11 @@ export async function observeEditorRoute() {
       edit&&=await page.locator('.studio-editor input[maxlength="150"]').first().inputValue()===title&&await page.locator('.studio-sidebar').count()===0;
       await page.goto(base+(parent?root+'/create/'+kind+'/'+parent:'/admin/series/create'));
       await page.locator('form.create-form').waitFor();
-      create&&=await page.locator('.create-kind').innerText()==='種類：'+label&&await page.locator('.studio-sidebar').count()===0&&await page.getByRole('combobox',{name:'種類',exact:true}).count()===0;
+      const actualKind=await page.locator('.create-kind').innerText();
+      const sidebarCount=await page.locator('.studio-sidebar').count();
+      const selectorCount=await page.getByRole('combobox',{name:'種類',exact:true}).count();
+      if(actualKind!=='種類：'+label||sidebarCount!==0||selectorCount!==0)console.log('create scope mismatch',JSON.stringify({kind,label,actualKind,sidebarCount,selectorCount}));
+      create&&=actualKind==='種類：'+label&&sidebarCount===0&&selectorCount===0;
     }
     let denied=true;
     for(const path of ['/admin/series/'+f.seriesB+'/settings/tips/'+f.tip+'/edit',root+'/stories/chapters/'+f.tip+'/edit',root+'/create/word/'+f.languageB,root+'/create/chapter/'+randomUUID()]){
