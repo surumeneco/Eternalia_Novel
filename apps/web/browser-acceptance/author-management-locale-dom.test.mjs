@@ -97,17 +97,27 @@ test('AUTHOR-DOM-01: anonymous visits to author management routes render auth bo
     const browser = await chromium.launch({ headless: true });
     try {
       const context = await browser.newContext();
-      const page = await context.newPage();
-      for (const path of ['/admin/series/' + fixture.seriesA + '/publication', '/studio/order']) {
+      for (const [path, heading] of [
+        ['/admin/series/' + fixture.seriesA + '/publication', '公開管理'],
+        ['/studio/order', '並べ替え'],
+      ]) {
+        // Use independent documents for each protected route; don't observe a
+        // leaving page during a transition between canonical and legacy shells.
+        const page = await context.newPage();
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path + ' public login shell');
-        await page.locator('main.site-main [role="alert"]').waitFor();
+        const panel = page.locator('main.site-main section.stone-panel');
+        await panel.getByRole('heading', { name: heading, exact: true }).waitFor();
+        await panel.getByRole('link', { name: 'Discordでログイン', exact: true }).waitFor();
+        assert.equal(await panel.locator('[role="alert"]').filter({ has: panel.getByRole('link', { name: 'Discordでログイン', exact: true }) }).count(), 1,
+          path + ' login notice must be exposed as an alert');
         assert.equal(await page.locator('main.site-main nav.topic-path[aria-label]').count(), 1);
         assert.equal(await page.locator('main.site-main section.stone-panel').count(), 1);
         assert.equal(await page.locator('.publication-filters, .order-filters').count(), 0);
         assert.equal(await page.locator('.publication-row, .order-list > li').count(), 0);
         assert.ok(!(await page.locator('main').innerText()).includes(privateTip),
           path + ' must not disclose author node titles');
+        await page.close();
       }
       const response = await context.request.get(base + '/api/admin/nodes');
       assert.equal(response.status(), 401, 'anonymous author API must remain protected');
