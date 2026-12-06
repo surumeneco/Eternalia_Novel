@@ -600,7 +600,7 @@ test('author memo browser persists tags and handles failed post-write readback',
     await page.getByRole('button', { name: new RegExp(title) }).waitFor();
 
     await editor.fill('未保存のメモ変更');
-    await page.getByLabel('パンくずリスト').getByRole('link', { name: '執筆・編集' }).click();
+    await page.getByLabel('パンくずリスト').getByRole('link', { name: '管理ホーム' }).click();
     await respondToAppDialog(page, false);
     assert.equal(new URL(page.url()).pathname, '/studio/memos');
     assert.equal(await editor.inputValue(), '未保存のメモ変更');
@@ -1082,7 +1082,7 @@ test('related setting links exclude hidden targets from public projection', { ti
     await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
     await manager.waitFor({state:'hidden'});
     await options.filter({hasText:'復帰検証用'}).waitFor({state:'attached'});
-    assert.equal(new URL(page.url()).searchParams.get('item'),source);
+    assert.equal(page.url(),await adminEditorUrl(page, base, source));
     assert.equal(await form.locator('input[maxlength="150"]').inputValue(),prefix+'-edited-source');
     assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
     assert.equal(await links.locator('.related-add select').inputValue(),target);

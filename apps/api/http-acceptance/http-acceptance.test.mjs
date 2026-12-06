@@ -238,7 +238,7 @@ test('SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SS
     '/search?series=' + fixture.seriesA,
     '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter,
     '/series/' + fixture.seriesA + '/settings/' + fixture.category + '/' + fixture.tip,
-    '/studio',
+    '/studio/memos',
   ];
   for (const path of publicPages) {
     const result = await get(path);
@@ -248,7 +248,7 @@ test('SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SS
     assert.ok(directives.includes('no-store'), 'no-store required on ' + path + ': ' + control);
     assert.ok(directives.includes('private'), 'private required on ' + path + ': ' + control);
   }
-  for (const path of ['/admin', '/admin/series']) {
+  for (const path of ['/admin', '/admin/series', '/admin/series/' + fixture.seriesA + '/edit']) {
     for (const method of ['GET', 'HEAD']) {
       const response = await fetch(base + path, { method, redirect: 'manual' });
       assert.ok(response.status < 500, method + ' ' + path);

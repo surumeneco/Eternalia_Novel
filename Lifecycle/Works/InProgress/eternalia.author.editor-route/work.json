@@ -96,6 +96,7 @@
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "apps/web/browser-acceptance/**",
+        "apps/api/http-acceptance/http-acceptance.test.mjs",
         "scripts/check-http-acceptance.mjs",
         "scripts/audit-ui6-route-composition.test.mjs",
         "scripts/seed-http-acceptance.mjs",
@@ -119,6 +120,7 @@
       ],
       "test_paths": [
         "apps/web/browser-acceptance/**",
+        "apps/api/http-acceptance/http-acceptance.test.mjs",
         "scripts/check-http-acceptance.mjs",
         "scripts/audit-ui6-route-composition.test.mjs",
         "scripts/seed-http-acceptance.mjs",
