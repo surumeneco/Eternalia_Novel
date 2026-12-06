@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { snapshotActionLabel, snapshotActionMessages } from '~/utils/publication-action';
+import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages } from '~/utils/publication-action';
 import { useId } from 'vue';
 import { parseJstLocalDateTime,formatJstLocalDateTime,formatJstDisplay } from '~/utils/jst-publication-time';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
@@ -1131,14 +1131,15 @@ async function moveTipCategory() {
 async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
   const node=selected.value;
   if(!node||busy.value||autosavingChapter.value)return;
-  const snapshot = snapshotActionMessages(node);
-  if(kind==='snapshot'&&!await showConfirmation(t(snapshot.confirmation), [
+  const operation = kind==='snapshot' ? snapshotActionMessages(node)
+    : kind==='visibility' ? visibilityActionMessages(node,!node.isPublic) : null;
+  if(kind==='visibility'&&operation?.success===null){errorText.value=t('pubPublishFirst');return;}
+  if(operation&&!await showConfirmation(t(operation.confirmation), [
     ...contextParents(node.kind,node.parentId).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),
     kinds.value[node.kind]+' '+node.draft.title,
     t('pubDateLabel')+(node.publicSince===null?t('pubUnset'):formatJstDisplay(node.publicSince,language.value)),
-  ],{accept:t(snapshot.label),cancel:t('dialogCancel')}))return;
+  ],{accept:t(operation.label),cancel:t('dialogCancel')}))return;
   if(selected.value?.id!==node.id || busy.value || autosavingChapter.value)return;
-  if(kind==='visibility'&&!node.published){errorText.value=t('pubPublishFirst');return;}
   const nextDate=publicStartInput.value?parseJstLocalDateTime(publicStartInput.value):null;
   if(kind==='date'&&(publicStartField.value?.validity.badInput || (publicStartInput.value && nextDate===null))){
     publicStartError.value=true;
@@ -1154,7 +1155,7 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
         publicSince:kind==='date'?nextDate:node.publicSince,
       },
     });
-  },kind==='snapshot'?t(snapshot.success):t('studioVisibilityChanged'));
+  },operation?.success?t(operation.success):t('pubDateSaved'));
 }
 async function softDeleteSelected() {
   const node = selected.value;
@@ -1434,8 +1435,8 @@ async function logout() {
                 <div class="action-row">
                   <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"
                     @click="updateOwnPublication('snapshot')">{{ t(snapshotActionLabel(selected)) }}</button>
-                  <button type="button" class="inline-action" :disabled="busy||autosavingChapter||!selected.published"
-                    @click="updateOwnPublication('visibility')">{{ selected.isPublic?t('studioHide'):t('studioShow') }}</button>
+                  <button type="button" class="inline-action" :disabled="busy||autosavingChapter||(!selected.isPublic&&!selected.published)"
+                    @click="updateOwnPublication('visibility')">{{ t(visibilityActionMessages(selected,!selected.isPublic).label) }}</button>
                 </div>
                 <label>{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
                   <input ref="publicStartField" v-model="publicStartInput" type="datetime-local" :disabled="busy||!selected.published"
