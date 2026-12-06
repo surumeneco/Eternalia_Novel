@@ -26,7 +26,6 @@ const areas=computed(()=>[
   {to:root.value+'/publication',label:t('studioPublicationManagement')},
   {to:root.value+'/memos',label:t('studioMemos')},
   {to:root.value+'/masters/tags',label:t('tagMaster')},
-  {to:{path:'/studio/order',query:{series:id.value}},label:t('studioReorder')},
 ]);
 </script>
 <template>
@@ -43,7 +42,7 @@ const areas=computed(()=>[
     <ReadingSkeleton v-else-if="pending" :label="t('loading')" />
     <p v-else-if="!series" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
     <nav v-else class="admin-areas card-grid row row-cols-1 row-cols-md-2" :aria-label="title">
-      <div v-for="area in areas" :key="typeof area.to === 'string' ? area.to : 'reorder'" class="col"><CardLink :to="area.to" :title="area.label" /></div>
+      <div v-for="area in areas" :key="area.to" class="col"><CardLink :to="area.to" :title="area.label" /></div>
     </nav>
   </PageFrame>
 </template>

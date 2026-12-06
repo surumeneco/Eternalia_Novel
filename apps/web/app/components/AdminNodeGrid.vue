@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AuthorNode } from '~/types/author';
 import type { ReaderKind } from '~/types/reader';
-import { adminCreatePath, adminEditPath } from '~/utils/admin-node-route';
+import { adminCreatePath, adminEditPath, adminOrderPath, isManualOrderKind } from '~/utils/admin-node-route';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
 import { commonTimelineYear, parseRelativeYear, publicTree, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
@@ -77,6 +77,13 @@ watch(eligibleParents,parents=>{
   if(!parents.some(n=>n.id===parentFilter.value))parentFilter.value=parents.length===1?parents[0]!.id:'';
 },{immediate:true});
 watch(upperParents,parents=>{if(!parents.some(n=>n.id===upperFilter.value))upperFilter.value='';});
+const orderPath=computed(()=>{
+  const kind=props.kind;
+  if(!isManualOrderKind(kind))return null;
+  if(kind==='series')return adminOrderPath(null,kind,null);
+  if(!props.seriesId||!selectedParent.value)return null;
+  return adminOrderPath(props.seriesId,kind,selectedParent.value.id);
+});
 const hasParentFilter=computed(()=>!!directKind.value&&directKind.value!=='series');
 const managedTipCounts=computed(()=>{
   const counts=new Map<string,number>();
@@ -255,6 +262,7 @@ function editorPath(node:AuthorNode):string{
             {{ t('studioCreate') }} ({{ selectedParent.draft.title }})
           </NuxtLink>
           <p v-else-if="hasParentFilter&&directKind">{{ wording(parentHeading(directKind)+'を選択してください。','Select '+parentHeading(directKind)+' to add an item.') }}</p>
+          <NuxtLink v-if="orderPath" :to="orderPath" class="inline-action">{{ t('studioReorder') }}</NuxtLink>
         </div>
       </div>
       <p v-if="error" role="alert" class="error-text">{{ t('studioLibraryLoadError') }}
