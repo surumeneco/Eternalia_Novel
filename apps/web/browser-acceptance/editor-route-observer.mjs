@@ -27,7 +27,9 @@ export async function observeEditorRoute() {
       await page.locator('form.create-form').waitFor();
       const actualKind=await page.locator('.create-kind').innerText();
       const sidebarCount=await page.locator('.studio-sidebar').count();
-      const selectorCount=await page.getByRole('combobox',{name:'種類',exact:true}).count();
+      // Only the form's own kind selector is prohibited. The nested reference
+      // search panel retains its independent material-kind filter.
+      const selectorCount=await page.locator('form.create-form > label').getByRole('combobox',{name:'種類',exact:true}).count();
       if(actualKind!=='種類：'+label||sidebarCount!==0||selectorCount!==0)console.log('create scope mismatch',JSON.stringify({kind,label,actualKind,sidebarCount,selectorCount}));
       create&&=actualKind==='種類：'+label&&sidebarCount===0&&selectorCount===0;
     }
