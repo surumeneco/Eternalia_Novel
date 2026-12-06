@@ -13,7 +13,7 @@ test('CHAPTER-NOJS-01/02/03: no-JS SSR shows every chapter page; hydration upgra
     assert.ok(base?.startsWith('http://127.0.0.1:'));
     const browser = await chromium.launch({ headless: true });
     try {
-      const url = base + '/read/' + fixture.chapter;
+      const url = base + '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter;
       const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
       try {
         const page = await noJs.newPage();

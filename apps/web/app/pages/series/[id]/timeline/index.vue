@@ -84,6 +84,7 @@ function localYear(commonYear:number,period:ReaderNode):string {
       <template v-else>
         <h1>{{ series.content.title }} — {{ t('timeline') }}</h1>
         <AuthorEditLink :item-id="series.id" item-kind="series" :series-id="seriesId" area="timeline" />
+        <AuthorCreateLink kind="periodization" :parent-id="seriesId" :series-id="seriesId" :label="t('studioNewPeriodization')" />
         <p v-if="!periods.length">{{ t('readerNoPeriods') }}</p>
         <template v-else>
           <fieldset class="period-filter">

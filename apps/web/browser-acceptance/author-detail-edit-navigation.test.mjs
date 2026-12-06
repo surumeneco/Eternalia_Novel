@@ -11,15 +11,15 @@ const base = process.env.HTTP_BASE_URL;
 assert.match(base ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
 
 const rows = [
-  { id: fixture.chapter, publicPath: '/read/', publishedTitle: fixture.prefix + '-chapter-A',
+  { id: fixture.chapter, publicPath: '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/', publishedTitle: fixture.prefix + '-chapter-A',
     group: 'stories/chapters', kind: '章', draftTitle: fixture.prefix + '-unpublished-draft-title' },
-  { id: fixture.tip, publicPath: '/items/', publishedTitle: fixture.prefix + '-visible-setting',
+  { id: fixture.tip, publicPath: '/series/' + fixture.seriesA + '/settings/' + fixture.category + '/', publishedTitle: fixture.prefix + '-visible-setting',
     group: 'settings/tips', kind: '設定', draftTitle: fixture.prefix + '-visible-setting' },
-  { id: fixture.word, publicPath: '/items/', publishedTitle: fixture.prefix + '-visible-word',
+  { id: fixture.word, publicPath: '/series/' + fixture.seriesA + '/dictionaries/' + fixture.language + '/words/', publishedTitle: fixture.prefix + '-visible-word',
     group: 'dictionaries/words', kind: '単語', draftTitle: fixture.prefix + '-visible-word' },
-  { id: fixture.grammar, publicPath: '/items/', publishedTitle: fixture.prefix + '-visible-grammar',
+  { id: fixture.grammar, publicPath: '/series/' + fixture.seriesA + '/dictionaries/' + fixture.language + '/grammar/', publishedTitle: fixture.prefix + '-visible-grammar',
     group: 'dictionaries/grammar', kind: '文法', draftTitle: fixture.prefix + '-visible-grammar' },
-  { id: fixture.event, publicPath: '/items/', publishedTitle: fixture.prefix + '-visible-event',
+  { id: fixture.event, publicPath: '/series/' + fixture.seriesA + '/timeline/periods/' + fixture.period + '/events/', publishedTitle: fixture.prefix + '-visible-event',
     group: 'timeline/events', kind: '出来事', draftTitle: fixture.prefix + '-visible-event' },
 ];
 

@@ -69,7 +69,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     assert.ok(overflow.content <= overflow.viewport + 2,
       'story page must not require horizontal scrolling on mobile: ' + JSON.stringify(overflow));
 
-    await readerPage.goto(base + '/read/' + fixture.chapter);
+    await readerPage.goto(base + '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter);
     await readerPage.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '次のページ' }).waitFor();
     assert.ok((await readerPage.locator('.rich-body').innerText())
       .includes(fixture.prefix + '-published-body'));
@@ -353,10 +353,10 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     const testLanguage = await createVisibilityTarget('language', testSeries);
     const testPeriod = await createVisibilityTarget('periodization', testSeries);
     for (const [kind, id, directPath] of [
-      ['chapter', await createVisibilityTarget('chapter', testPart), '/read/'],
-      ['tipSection', await createVisibilityTarget('tipSection', testTip), '/items/'],
-      ['word', await createVisibilityTarget('word', testLanguage), '/items/'],
-      ['event', await createVisibilityTarget('event', testPeriod, { year: '12' }), '/items/'],
+      ['chapter', await createVisibilityTarget('chapter', testPart), '/series/' + testSeries + '/stories/' + testVolume + '/parts/' + testPart + '/chapters/'],
+      ['tipSection', await createVisibilityTarget('tipSection', testTip), '/series/' + testSeries + '/settings/' + testCategory + '/' + testTip + '/sections/'],
+      ['word', await createVisibilityTarget('word', testLanguage), '/series/' + testSeries + '/dictionaries/' + testLanguage + '/words/'],
+      ['event', await createVisibilityTarget('event', testPeriod, { year: '12' }), '/series/' + testSeries + '/timeline/periods/' + testPeriod + '/events/'],
     ]) {
       const beforeResponse = await reader.request.get(base + '/api/public/items/' + id);
       assert.equal(beforeResponse.status(), 200, kind + ' initially public');
@@ -900,7 +900,7 @@ test('authenticated non-author reader cannot enter the author workspace', { time
       'a signed-in reader must not receive author editing controls');
     assert.equal((await reader.request.get(base + '/api/admin/nodes')).status(), 401,
       'a signed-in reader must not read private author data');
-    const publicPage = await page.goto(base + '/stories/' + fixture.seriesA);
+    const publicPage = await page.goto(base + '/series/' + fixture.seriesA + '/stories');
     assert.equal(publicPage?.status(), 200,
       'non-author login must not prevent reading public content');
     assert.ok((await page.locator('body').innerText()).includes(fixture.prefix + '-world-A'));
@@ -1254,7 +1254,7 @@ test('reader renders semantic ruby and keyboard-operable page boundaries', { tim
       assert.equal(response.status(), 200);
     }
     const page = await anonymous.newPage();
-    await page.goto(base + '/read/' + chapter);
+    await page.goto(base + '/series/' + series + '/stories/' + volume + '/parts/' + part + '/chapters/' + chapter);
     const body = page.locator('.rich-content .rich-body');
     await page.locator('ruby rt', { hasText: 'かんじ' }).waitFor();
     assert.ok((await body.innerText()).includes('一頁'));
@@ -1356,10 +1356,10 @@ test('published descendants are hidden by private ancestors across all four doma
     for (const id of leaves) await expectPublic(id, false, 'private series blocks descendant ' + id);
     const page = await anonymous.newPage();
     for (const [id, route, suffix] of [
-      [chapter, '/read/', 'chapter'],
-      [section, '/items/', 'section'],
-      [word, '/items/', 'word'],
-      [event, '/items/', 'event'],
+      [chapter, '/series/' + series + '/stories/' + volume + '/parts/' + part + '/chapters/', 'chapter'],
+      [section, '/series/' + series + '/settings/' + category + '/' + tip + '/sections/', 'section'],
+      [word, '/series/' + series + '/dictionaries/' + language + '/words/', 'word'],
+      [event, '/series/' + series + '/timeline/periods/' + period + '/events/', 'event'],
     ]) {
       await page.goto(base + route + id);
       assert.ok(!(await page.locator('body').innerText()).includes(prefix + '-' + suffix),
@@ -2380,7 +2380,7 @@ test('AC-24/27: two same-named story hierarchies remain isolated when one series
     assert.ok(!treeB.some(node => node.id === a.chapter));
 
     const page = await reader.newPage();
-    await page.goto(base + '/read/' + a.chapter);
+    await page.goto(base + '/series/' + a.series + '/stories/' + a.volume + '/parts/' + a.part + '/chapters/' + a.chapter);
     const body = await page.locator('.rich-body').innerText();
     assert.ok(body.includes(prefix + '-body-A'));
     assert.ok(!body.includes(prefix + '-body-B'));
@@ -2556,7 +2556,7 @@ test('AC-56: shared author navigation works while anonymous editor and API write
     const page = await author.newPage();
     for (const route of [
       '/', '/series/' + series + '/stories', '/series/' + series,
-      '/read/' + fixture.chapter + '?series=' + fixture.seriesA,
+      '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter + '?series=' + fixture.seriesA,
       '/series/' + fixture.seriesA + '/settings',
       '/series/' + fixture.seriesA + '/dictionaries',
       '/series/' + fixture.seriesA + '/timeline',
@@ -2568,7 +2568,7 @@ test('AC-56: shared author navigation works while anonymous editor and API write
     }
 
     // Item-specific author navigation must select the exact published chapter.
-    await page.goto(base + '/read/' + fixture.chapter);
+    await page.goto(base + '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter);
     const editLink = page.getByRole('link', { name: 'この項目を編集' });
     await editLink.waitFor();
     await editLink.click();
@@ -2582,7 +2582,7 @@ test('AC-56: shared author navigation works while anonymous editor and API write
     await page.locator('.page-title').getByRole('heading', { name: 'シリーズ：' + title, exact: true }).waitFor();
 
     const readerPage = await anonymous.newPage();
-    await readerPage.goto(base + '/read/' + fixture.chapter);
+    await readerPage.goto(base + '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter);
     await readerPage.locator('.author-edit-link').waitFor({ state: 'hidden' });
     assert.equal(await readerPage.getByRole('link', { name: 'この項目を編集' }).count(), 0);
     await readerPage.goto(base + '/series/' + series);

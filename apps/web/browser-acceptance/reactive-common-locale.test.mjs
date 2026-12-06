@@ -39,13 +39,13 @@ test('LABEL-01/02/03/04: writer canonical context/kind labels and public fixed d
 
     // Do not navigate away without dismissing the intentional unsaved buffer.
     page.once('dialog',dialog=>dialog.accept());
-    await page.goto(base+'/dictionaries');
+    await page.goto(base+'/series/'+fixture.seriesA+'/dictionaries');
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
     await page.getByRole('heading',{name:'辞書',exact:true}).waitFor();
-    await page.getByText('シリーズの創作言語、単語、文法を閲覧します。').waitFor();
+    await page.locator('.domain-list').getByRole('link',{name:fixture.prefix+'-visible-language',exact:true}).waitFor();
     await selectUiLanguage(page, 'en');
     await page.getByRole('heading',{name:'Dictionary',exact:true}).waitFor();
-    await page.getByText('Browse the languages, vocabulary and grammar of each series.').waitFor();
+    await page.locator('.domain-list').getByRole('link',{name:fixture.prefix+'-visible-language',exact:true}).waitFor();
     assert.ok((await page.locator('main').innerText()).includes(fixture.prefix+'-world-A'),
       'authored series title remains untranslated');
 

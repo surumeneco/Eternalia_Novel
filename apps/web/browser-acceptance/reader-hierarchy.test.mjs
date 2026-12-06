@@ -118,11 +118,9 @@ test('AC-82/95: wrong ancestor or series cannot open a canonical item and legacy
         assert.ok(!body.includes(title(secret)), path + ' rendered a body outside its canonical scope');
       }
     }
-    for (const [legacy, canonical] of [
-      ['/stories/', story], ['/tips/', settings], ['/dictionaries/', dictionaries], ['/timeline/', timeline],
-    ]) {
-      await page.goto(base + legacy + fixture.seriesA);
-      await page.waitForURL(url => url.pathname === canonical);
+    for (const legacy of ['/stories/','/tips/','/dictionaries/','/timeline/']) {
+      const response=await page.goto(base + legacy + fixture.seriesA);
+      assert.equal(response.status(),404,legacy);
     }
   });
 });

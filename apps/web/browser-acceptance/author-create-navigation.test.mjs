@@ -9,7 +9,7 @@ const fixture=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
 const base=process.env.HTTP_BASE_URL;
 const types={
   stories:{kind:'volume',label:'このシリーズに新しい編を作成'},
-  tips:{kind:'category',label:'このシリーズに新しいカテゴリを作成'},
+  settings:{kind:'category',label:'このシリーズに新しいカテゴリを作成'},
   dictionaries:{kind:'language',label:'このシリーズに新しい言語を作成'},
   timeline:{kind:'periodization',label:'このシリーズに新しい年代区分を作成'},
 };
@@ -41,7 +41,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     await anon.goto(base+'/');
     await anon.locator('main').getByRole('heading',{name:'公開シリーズ'}).waitFor();
     assert.equal(await anon.getByRole('link',{name:'新規シリーズ'}).count(),0);
-    await anon.goto(base+'/stories');
+    await anon.goto(base+'/series/'+fixture.seriesA+'/stories');
     await anon.getByRole('heading',{name:'ストーリー'}).waitFor();
     assert.equal(await anon.getByRole('link',{name:'新規シリーズ'}).count(),0);
     assert.equal(await anon.getByRole('link',{name:types.stories.label}).count(),0);
@@ -81,11 +81,10 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       'successful deep link creation should navigate to the created node');
 
     for(const [area,expected] of Object.entries(types)){
-      await page.goto(base+'/'+area);
+      await page.goto(base+'/series/'+fixture.seriesA+'/'+area);
       await page.getByRole('heading',{name:area==='stories'?'ストーリー':
-        area==='tips'?'設定集':area==='dictionaries'?'辞書':'年表'}).waitFor();
-      const link=page.locator('.reader-list li').filter({has:page.getByRole('link',{name:fixture.prefix+'-world-A'})})
-        .getByRole('link',{name:expected.label});
+        area==='settings'?'設定集':area==='dictionaries'?'辞書':fixture.prefix+'-world-A — 年表'}).waitFor();
+      const link=page.getByRole('link',{name:expected.label,exact:true});
       await link.waitFor();
       const href=await link.getAttribute('href');
       assert.equal(new URL(href,base).pathname,'/admin/series/'+fixture.seriesA+'/create/'+expected.kind+'/'+fixture.seriesA,area);
@@ -299,7 +298,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         }finally{await reader.close();}
       }
     }
-    await page.goto(base+'/stories');
+    await page.goto(base+'/series/'+fixture.seriesA+'/stories');
     await page.getByRole('link',{name:types.stories.label}).first().waitFor();
     await selectUiLanguage(page, 'en');
     await page.getByRole('link',{name:'Create a new arc in this series'}).first().waitFor();

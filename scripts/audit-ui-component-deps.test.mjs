@@ -51,7 +51,7 @@ test('UI-DEP-OBS-02: actual multi-step and self cycles are reported, not silentl
 test('UI-DEP-OBS-03: current app component graph is observed but not promoted to UI6 approval', async () => {
   const result = await inspectComponentDirectory('apps/web/app/components');
   assert.ok(result.componentCount >= 10);
-  assert.ok(result.components.some(item => item.name === 'PublicCollectionPage'));
+  assert.ok(result.components.some(item => item.name === 'ReaderDomainListing'));
   assert.deepEqual(result.cycles, [], 'unexpected observed static Vue component cycle');
   assert.equal(result.classificationStatus, 'undecided');
 });
@@ -176,7 +176,7 @@ test('UI-DEP-OBS-09: slots and dynamic component sites are unresolved lexical ev
 
 test('UI-DEP-OBS-10: real ReaderPanel slot is observed without inventing UI6 conformance', async () => {
   const graph = await inspectComponentDirectory('apps/web/app/components');
-  assert.equal(graph.componentCount, 35);
+  assert.equal(graph.componentCount, 34);
   assert.deepEqual(graph.compositionEvidence.find(x => x.name === 'ReaderPanel')?.slotOutlets,
     ['default']);
   assert.equal(graph.compositionEvidence.length, graph.componentCount);

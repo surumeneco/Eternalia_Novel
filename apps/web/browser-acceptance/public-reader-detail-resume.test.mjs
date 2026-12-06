@@ -80,7 +80,7 @@ test('PUB-DETAIL-RESUME-01/02: generic Tip detail clears on hidden, rejects revo
       const categoryId = await create('category', seriesId, marker + '-category');
       const tipId = await create('tip', categoryId, marker + '-SECRET-TITLE');
       for (const id of [seriesId, categoryId, tipId]) await publish(id);
-      const { page, context } = await readerPage(browser, '/items/' + tipId, marker + '-SECRET-TITLE');
+      const { page, context } = await readerPage(browser, '/series/' + seriesId + '/settings/' + categoryId + '/' + tipId, marker + '-SECRET-TITLE');
       try {
         await simulateVisibility(page, 'hidden');
         await assertNoBody(page, marker + '-SECRET-TITLE');
@@ -122,7 +122,7 @@ test('PUB-DETAIL-RESUME-03: chapter body and predecessor/successor disappear whe
       const partId = await create('part', volumeId, marker + '-part');
       const chapterId = await create('chapter', partId, marker + '-SECRET-CHAPTER');
       for (const id of [seriesId, volumeId, partId, chapterId]) await publish(id);
-      const { page, context } = await readerPage(browser, '/read/' + chapterId, marker + '-SECRET-CHAPTER');
+      const { page, context } = await readerPage(browser, '/series/' + seriesId + '/stories/' + volumeId + '/parts/' + partId + '/chapters/' + chapterId, marker + '-SECRET-CHAPTER');
       try {
         await simulateVisibility(page, 'hidden');
         await assertNoBody(page, marker + '-SECRET-CHAPTER');
@@ -152,7 +152,7 @@ test('PUB-DETAIL-RESUME-04: BFCache-style pageshow cannot revive stale detail af
       const categoryId = await create('category', seriesId, marker + '-category');
       const tipId = await create('tip', categoryId, marker + '-SECRET-TITLE');
       for (const id of [seriesId, categoryId, tipId]) await publish(id);
-      const { page, context } = await readerPage(browser, '/items/' + tipId, marker + '-SECRET-TITLE');
+      const { page, context } = await readerPage(browser, '/series/' + seriesId + '/settings/' + categoryId + '/' + tipId, marker + '-SECRET-TITLE');
       try {
         await visibility(categoryId, future);
         await page.route('**/api/public/items/' + tipId, async route => {

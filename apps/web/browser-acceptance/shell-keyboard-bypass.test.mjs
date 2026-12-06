@@ -16,7 +16,7 @@ test('SHELL-KEYBOARD-01/02/03: first Tab bypasses navigation and mobile menu wai
       const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
       try {
         const ssr = await noJs.newPage();
-        await ssr.goto(base + '/stories/' + fixture.seriesA);
+        await ssr.goto(base + '/series/' + fixture.seriesA + '/stories');
         const menu = ssr.locator('button.nav-toggle');
         await menu.waitFor({ state: 'visible' });
         assert.equal(await menu.isDisabled(), true,
@@ -27,7 +27,7 @@ test('SHELL-KEYBOARD-01/02/03: first Tab bypasses navigation and mobile menu wai
         const context = await browser.newContext({ viewport: { width, height: 844 } });
         try {
           const page = await context.newPage();
-          await page.goto(base + '/stories/' + fixture.seriesA);
+          await page.goto(base + '/series/' + fixture.seriesA + '/stories');
           const skip = page.locator('a.skip-to-content');
           await skip.waitFor();
           assert.equal(await skip.getAttribute('href'), '#main-content');
