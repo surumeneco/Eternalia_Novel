@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.visibility-actions/.cat-flow/evidence/green-visibility.json",
       "id": "case.visibility",
       "model_ref": "visibility",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.visibility"
     }
   ],
