@@ -1,0 +1,386 @@
+{
+  "coverage_checks": {
+    "公開操作表示": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.公開版",
+        "入力.公開設定",
+        "入力.単語"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.publication-action-language.tce#apply:1:1:出力.操作語": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-action-language.tce#private:1:1:出力.操作語": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-action-language.tce#publish:1:1:出力.操作語": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "入力.単語",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.publication-action-language.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "入力.公開設定",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.publication-action-language.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "入力.公開版",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.publication-action-language.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "公開する",
+          "公開に反映する",
+          "非公開のまま反映する"
+        ]
+      },
+      "id": "出力.操作語",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.publication-action-language.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.publication-action-language.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.publication-action-language.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.publication-action-language.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.author.publication-action-language.pi",
+      "trigger": "公開操作表示"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.publication-action-language",
+  "process_interfaces": [
+    "eternalia.author.publication-action-language.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "非公開のまま反映する"
+              },
+              "target": "出力.操作語"
+            }
+          ]
+        }
+      ],
+      "id": "private",
+      "source_artifact": "eternalia.author.publication-action-language.tce",
+      "trigger": "公開操作表示",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.単語"
+              },
+              {
+                "literal": true
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.公開設定"
+              },
+              {
+                "literal": false
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "公開に反映する"
+              },
+              "target": "出力.操作語"
+            }
+          ]
+        }
+      ],
+      "id": "apply",
+      "source_artifact": "eternalia.author.publication-action-language.tce",
+      "trigger": "公開操作表示",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.公開設定"
+              },
+              {
+                "literal": true
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.公開版"
+              },
+              {
+                "literal": true
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "公開する"
+              },
+              "target": "出力.操作語"
+            }
+          ]
+        }
+      ],
+      "id": "publish",
+      "source_artifact": "eternalia.author.publication-action-language.tce",
+      "trigger": "公開操作表示",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "args": [
+                  {
+                    "ref": "入力.単語"
+                  },
+                  {
+                    "literal": false
+                  }
+                ],
+                "op": "eq"
+              },
+              {
+                "args": [
+                  {
+                    "ref": "入力.公開設定"
+                  },
+                  {
+                    "literal": false
+                  }
+                ],
+                "op": "eq"
+              }
+            ],
+            "op": "and"
+          },
+          {
+            "args": [
+              {
+                "args": [
+                  {
+                    "ref": "入力.公開設定"
+                  },
+                  {
+                    "literal": true
+                  }
+                ],
+                "op": "eq"
+              },
+              {
+                "args": [
+                  {
+                    "ref": "入力.公開版"
+                  },
+                  {
+                    "literal": false
+                  }
+                ],
+                "op": "eq"
+              }
+            ],
+            "op": "and"
+          }
+        ],
+        "op": "or"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.publication-action-language",
+    "eternalia.author.publication-action-language.pi",
+    "eternalia.author.publication-action-language.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.publication-action-language",
+      "kind": "process",
+      "sha256": "3db9ff623d55f2c33dca013a602fd72c01bbb824c982fca44abd10ee7dd607a3"
+    },
+    {
+      "id": "eternalia.author.publication-action-language.pi",
+      "kind": "pi",
+      "sha256": "89f313fd028657edb368c0dd0318908b1642d2ea4d9a658a95758f36d084afa9"
+    },
+    {
+      "id": "eternalia.author.publication-action-language.tce",
+      "kind": "tce",
+      "sha256": "fe4b22e9e2577ffef33b99ca20a48e58ccc12822ec300afb2f456fc146820ed8"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.publication-action-language.pi",
+      "artifacts": [
+        "eternalia.author.publication-action-language.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.単語",
+        "入力.公開設定",
+        "入力.公開版",
+        "出力.操作語"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.publication-action-language",
+      "interfaces": [
+        "eternalia.author.publication-action-language.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "公開操作表示"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.publication-action-language.tce",
+        "local_coverage": "closed",
+        "outcome_count": 3,
+        "rules": [
+          "private",
+          "apply",
+          "publish"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "89f313fd028657edb368c0dd0318908b1642d2ea4d9a658a95758f36d084afa9",
+    "process": "3db9ff623d55f2c33dca013a602fd72c01bbb824c982fca44abd10ee7dd607a3",
+    "tce": "fe4b22e9e2577ffef33b99ca20a48e58ccc12822ec300afb2f456fc146820ed8"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "公開操作表示",
+      "origin": "eternalia.author.publication-action-language.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

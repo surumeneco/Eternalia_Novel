@@ -67,7 +67,7 @@ test('AC-93: all canonical editor kinds change their own snapshot, visibility an
       await page.goto(base+path);
       const editor=page.locator('.publication-editor');
       await editor.waitFor();
-      const publish=editor.getByRole('button',{name:'保存済み下書きを公開版へ反映',exact:true});
+      const publish=editor.getByRole('button',{name:'公開する',exact:true});
       const date=editor.locator('input[type="datetime-local"]');
       const dateButton=editor.getByRole('button',{name:'日時を設定',exact:true});
       const visible=editor.getByRole('button',{name:'非公開にする',exact:true});
@@ -77,8 +77,9 @@ test('AC-93: all canonical editor kinds change their own snapshot, visibility an
       await publish.click();
       const dialog=page.locator('dialog[open]');
       await dialog.waitFor();
-      await dialog.getByRole('button',{name:'実行',exact:true}).click();
-      await waitStatus(page,'公開スナップショットを更新しました。');
+      assert.ok((await dialog.locator('.dialog-targets').innerText()).includes(initial.draft.title));
+      await dialog.getByRole('button',{name:'公開する',exact:true}).click();
+      await waitStatus(page,'公開しました。');
       await reader(id,200,initial.draft.title);
       await date.fill('2099-02-03T09:15');
       await dateButton.click();
@@ -93,6 +94,16 @@ test('AC-93: all canonical editor kinds change their own snapshot, visibility an
       await visible.click();
       await hidden.waitFor();
       await reader(id,404);
+      if (id===word) {
+        const privateApply=editor.getByRole('button',{name:'非公開のまま反映する',exact:true});
+        await privateApply.click();
+        const privateDialog=page.locator('dialog[open]');
+        await privateDialog.getByText(/単語の公開設定は非公開のまま/).waitFor();
+        await privateDialog.getByRole('button',{name:'非公開のまま反映する',exact:true}).click();
+        await waitStatus(page,'非公開のまま反映しました。');
+        assert.equal((await get(id)).isPublic,false);
+        await reader(id,404);
+      }
       await hidden.click();
       await visible.waitFor();
       await reader(id,200,initial.draft.title);
@@ -132,7 +143,7 @@ test('AC-90/93: shared confirmation traps focus and cancel/Escape preserve saved
     const title=page.locator('.studio-editor form input[maxlength="150"]').first();
     await title.waitFor();
     await title.fill(stamp+'-unsaved');
-    const publish=page.locator('.publication-editor').getByRole('button',{name:'保存済み下書きを公開版へ反映',exact:true});
+    const publish=page.locator('.publication-editor').getByRole('button',{name:'公開に反映する',exact:true});
     for(const dismissal of ['escape','cancel']){
       await publish.click();
       const dialog=page.locator('dialog[open]');
@@ -153,8 +164,8 @@ test('AC-90/93: shared confirmation traps focus and cancel/Escape preserve saved
       await reader(tip,200,initial.draft.title);
     }
     await publish.click();
-    await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
-    await waitStatus(page,'公開スナップショットを更新しました。');
+    await page.locator('dialog[open]').getByRole('button',{name:'公開に反映する',exact:true}).click();
+    await waitStatus(page,'公開に反映しました。');
     await reader(tip,200,savedTitle);
     assert.equal(await title.inputValue(),stamp+'-unsaved');
     assert.deepEqual((await get(tip)).draft,baseline.draft);

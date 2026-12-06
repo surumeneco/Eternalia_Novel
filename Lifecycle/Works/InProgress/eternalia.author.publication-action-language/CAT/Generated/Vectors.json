@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "id": "case.private",
+      "input": {
+        "入力.公開版": false,
+        "入力.公開設定": false,
+        "入力.単語": true
+      },
+      "state": {},
+      "trigger": "公開操作表示"
+    },
+    {
+      "id": "case.apply",
+      "input": {
+        "入力.公開版": true,
+        "入力.公開設定": true,
+        "入力.単語": false
+      },
+      "state": {},
+      "trigger": "公開操作表示"
+    },
+    {
+      "id": "case.publish",
+      "input": {
+        "入力.公開版": false,
+        "入力.公開設定": false,
+        "入力.単語": false
+      },
+      "state": {},
+      "trigger": "公開操作表示"
+    }
+  ],
+  "process": "eternalia.author.publication-action-language",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -20,9 +20,13 @@ async function respondToAppDialog(page, accepted) {
   await dialog.getByRole('button', { name: accepted ? '実行' : 'キャンセル', exact: true }).click();
 }
 async function publishFromEditor(editor) {
-  await editor.locator('.publication-editor').getByRole('button', { name: '保存済み下書きを公開版へ反映' }).click();
-  await respondToAppDialog(editor, true);
-  await editor.getByText('公開スナップショットを更新しました。').waitFor();
+  const action = editor.locator('.publication-editor').getByRole('button', { name: /^(公開する|公開に反映する|非公開のまま反映する)$/ });
+  const label = await action.innerText();
+  await action.click();
+  const dialog = editor.locator('dialog.eternalia-dialog[open]');
+  await dialog.getByRole('button', { name: label, exact: true }).click();
+  const result = { '公開する': '公開しました。', '公開に反映する': '公開に反映しました。', '非公開のまま反映する': '非公開のまま反映しました。' };
+  await editor.getByText(result[label], { exact: true }).waitFor();
 }
 async function setEditorVisibility(editor, visible) {
   const section = editor.locator('.publication-editor');

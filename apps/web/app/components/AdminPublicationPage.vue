@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { snapshotActionLabel, snapshotActionMessages } from '~/utils/publication-action';
 import { localizeApiError } from '~/utils/api-error-localization';
 import { parseJstLocalDateTime, formatJstLocalDateTime, formatJstDisplay } from '~/utils/jst-publication-time';
 import type { AuthorNode } from '~/types/author';
@@ -368,7 +369,9 @@ async function saveSchedule(node: AuthorNode) {
 }
 async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
   if (rowMutationDisabled(node.id)) return;
-  if (kind === 'publish' && !await showConfirmation(t('pubPublishConfirm'))) return;
+  const snapshot = snapshotActionMessages(node);
+  if (kind === 'publish' && !await showConfirmation(t(snapshot.confirmation), [targetDescription(node)],
+    {accept:t(snapshot.label),cancel:t('dialogCancel')})) return;
   if (rowMutationDisabled(node.id)) return;
   const nextVisibility = !node.isPublic;
   if (kind === 'visibility' && nextVisibility && !node.published) {
@@ -390,7 +393,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
       });
     }
     if (kind === 'visibility') acknowledge(node);
-    if (await load()) successText.value = t('pubUpdated');
+    if (await load()) successText.value = kind === 'publish' ? t(snapshot.success) : t('pubUpdated');
   } catch (error: unknown) {
     errorText.value = localizeApiError(error, language.value, t, t('pubUpdateFailed'));
   } finally {
@@ -528,7 +531,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
               </td>
               <td class="publication-effective-status">{{ status(node) }}</td>
               <td><div class="publication-actions">
-                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'publish')">{{ t('pubUpdateSnapshot') }}</button>
+                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'publish')">{{ t(snapshotActionLabel(node)) }}</button>
                 <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'visibility')">{{ node.isPublic ? t('studioHide') : t('pubMakePublic') }}</button>
                 <NuxtLink :to="editorPath(node)">{{ t('pubEdit') }}</NuxtLink>
               </div></td>

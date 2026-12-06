@@ -110,7 +110,7 @@ export async function observePublicationGrid() {
     out['出力.部分結果']=cServerStatus===200&&!after.get(a).isPublic&&after.get(b).isPublic&&!after.get(c).isPublic&&!(await check(a).isChecked())&&await check(b).isChecked()&&await check(c).isChecked()&&eq(after.get(u),initial.get(u))&&eq(after.get(foreign.id),foreign)&&await page.getByText('変更完了件数 1',{exact:true}).count()===1&&await page.getByText('失敗 1件、結果未確認 1件',{exact:true}).count()===1;
     out['出力.別行日時保持']=await date(b).inputValue()===unsaved&&await row(b).getByRole('alert').filter({hasText:'未保存日時を保持しています。'}).count()===1&&after.get(b).publicSince===initial.get(b).publicSince;
     const ack=row(c).getByRole('button',{name:'確認済みとして選択解除',exact:true});
-    out['出力.不明再試行保護']=await hide.isDisabled()&&await row(c).getByRole('button',{name:'公開版を更新',exact:true}).isDisabled()&&!(await ack.isDisabled());
+    out['出力.不明再試行保護']=await hide.isDisabled()&&await row(c).getByRole('button',{name:'公開する',exact:true}).isDisabled()&&!(await ack.isDisabled());
     await page.unroute(lostRoute);
     await ack.click();await hide.click();await dialog.waitFor();const retryTargets=await dialog.locator('.dialog-targets li').allInnerTexts();await dialog.locator('button.dialog-confirm').click();
     await row(b).locator('[data-batch-result="success"]').waitFor();
@@ -125,7 +125,7 @@ export async function observePublicationGrid() {
     await page.getByText('公開管理データを取得できません。',{exact:true}).waitFor();
     await row(a).locator('[data-batch-result="unknown"]').waitFor();
     const ackA=row(a).getByRole('button',{name:'確認済みとして選択解除',exact:true});
-    out['出力.読戻し失敗保護']=(await get(a)).isPublic&&await check(a).isChecked()&&await ackA.isDisabled()&&await hide.isDisabled()&&await row(b).getByRole('button',{name:'公開版を更新',exact:true}).isDisabled()&&await date(b).inputValue()===unsaved&&await page.getByText('変更完了件数 1',{exact:true}).count()===0;
+    out['出力.読戻し失敗保護']=(await get(a)).isPublic&&await check(a).isChecked()&&await ackA.isDisabled()&&await hide.isDisabled()&&await row(b).getByRole('button',{name:'公開する',exact:true}).isDisabled()&&await date(b).inputValue()===unsaved&&await page.getByText('変更完了件数 1',{exact:true}).count()===0;
     await page.unroute(readRoute);await page.getByRole('button',{name:'再読込',exact:true}).click();await ackA.waitFor();
     await page.waitForFunction(id=>!document.querySelector('.publication-row input[type=checkbox][value="'+id+'"]').closest('tr').querySelector('button[data-ack-unknown]').disabled,a);
     out['出力.読戻し失敗保護']&&=!(await ackA.isDisabled());await ackA.click();

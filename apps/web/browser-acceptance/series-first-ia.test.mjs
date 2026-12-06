@@ -233,13 +233,13 @@ test('UI-3: cancellation in the shared in-document dialog does not publish an au
     await page.goto(url);
     await page.getByRole('heading', { name: fixture.prefix + '-visible-setting' }).waitFor();
     const snapshot = page.locator('.publication-editor').getByRole('button', {
-      name: '保存済み下書きを公開版へ反映',
+      name: '公開に反映する', exact: true,
     });
     await snapshot.click();
     await page.locator('dialog[open]').waitFor();
     await page.locator('dialog[open]').getByRole('button', { name: 'キャンセル' }).click();
     await page.locator('dialog[open]').waitFor({ state: 'hidden' });
-    assert.equal(await page.locator('.status-success').filter({ hasText: '公開スナップショットを更新しました。' }).count(), 0);
+    assert.equal(await page.locator('.status-success').filter({ hasText: '公開に反映しました。' }).count(), 0);
     await context.close();
   } finally { await browser.close(); }
 });

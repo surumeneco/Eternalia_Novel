@@ -85,11 +85,11 @@ test('touch toolbar preserves selected Japanese text and separates draft from pu
         let publicResponse = await author.request.get(base + '/api/public/items/' + chapter);
         assert.equal(publicResponse.status(), 404, 'a saved mobile draft is not public');
         // Every editor now owns its publication state; the batch grid is an optional bulk entrypoint.
-        await page.getByRole('button', { name: '保存済み下書きを公開版へ反映' }).tap();
+        await page.getByRole('button', { name: '公開する', exact: true }).tap();
         const confirmation = page.locator('dialog.eternalia-dialog[open]');
         await confirmation.waitFor();
-        await confirmation.getByRole('button', { name: '実行' }).tap();
-        await page.getByText('公開スナップショットを更新しました。').waitFor();
+        await confirmation.getByRole('button', { name: '公開する', exact: true }).tap();
+        await page.getByText('公開しました。').waitFor();
         publicResponse = await author.request.get(base + '/api/public/items/' + chapter);
         assert.equal(publicResponse.status(), 200, 'published chapter must be visible to readers');
         assert.deepEqual((await publicResponse.json()).content.pages, [firstPage, '二頁']);
