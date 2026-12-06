@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages } from '~/utils/publication-action';
+import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, individualPublicationActions, publicationDraftAncestry, publicationTargetParents } from '~/utils/publication-action';
+import { adminEditPath } from '~/utils/admin-node-route';
 import { localizeApiError } from '~/utils/api-error-localization';
 import { parseJstLocalDateTime, formatJstLocalDateTime, formatJstDisplay } from '~/utils/jst-publication-time';
 import type { AuthorNode } from '~/types/author';
@@ -145,15 +146,7 @@ const kindOrder: Record<ReaderKind, number> = {
   periodization: 3, event: 0,
 };
 function ancestry(node: AuthorNode): AuthorNode[] {
-  const path: AuthorNode[] = [];
-  const visited = new Set<string>();
-  let current: AuthorNode | undefined = node;
-  while (current && !visited.has(current.id)) {
-    visited.add(current.id);
-    path.unshift(current);
-    current = current.parentId ? byId.value.get(current.parentId) : undefined;
-  }
-  return path;
+  return publicationDraftAncestry(node, byId.value);
 }
 function published(node: AuthorNode): boolean {
   return authorPublicationStatus(node, byId.value, authorityNow.value).label === 'pubVisible';
@@ -215,19 +208,10 @@ async function changeSeries(event: Event) {
   await navigateTo({ path: '/studio/publication', query: selectedSeriesId.value ? { series: selectedSeriesId.value } : {} }, { replace: true });
 }
 function editorPath(node: AuthorNode): string {
-  const root = '/admin/series/' + encodeURIComponent(selectedSeriesId.value);
-  if (node.kind === 'series') return root + '/edit';
-  const groups: Record<Exclude<ReaderKind, 'series'>, string> = {
-    volume:'stories/volumes', part:'stories/parts', chapter:'stories/chapters',
-    category:'settings/categories', tip:'settings/tips', tipSection:'settings/sections',
-    language:'dictionaries/languages', word:'dictionaries/words', grammar:'dictionaries/grammar',
-    periodization:'timeline/periods', event:'timeline/events',
-  };
-  return root + '/' + groups[node.kind] + '/' + encodeURIComponent(node.id) + '/edit';
+  return adminEditPath(selectedSeriesId.value,node.kind,node.id);
 }
 function pathTitle(node: AuthorNode): string {
-  const path = ancestry(node);
-  return (canonicalSeriesId.value ? path.slice(1, -1) : path).map(item => item.draft.title).join(' / ');
+  return publicationTargetParents(node,byId.value,!canonicalSeriesId.value).map(item => item.draft.title).join(' / ');
 }
 async function load(): Promise<boolean> {
   if (!auth.value?.authenticated) return false;
@@ -544,8 +528,8 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
               </td>
               <td class="publication-effective-status">{{ status(node) }}</td>
               <td><div class="publication-actions">
-                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'publish')">{{ t(snapshotActionLabel(node)) }}</button>
-                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)||(!node.isPublic&&!node.published)" @click="action(node, 'visibility')">{{ t(visibilityActionMessages(node,!node.isPublic).label) }}</button>
+                <button v-if="individualPublicationActions(node).snapshot" type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'publish')">{{ t(snapshotActionLabel(node)) }}</button>
+                <button v-if="individualPublicationActions(node).visibility" type="button" class="inline-action" :disabled="rowMutationDisabled(node.id)" @click="action(node, 'visibility')">{{ t(visibilityActionMessages(node,!node.isPublic).label) }}</button>
                 <NuxtLink :to="editorPath(node)">{{ t('pubEdit') }}</NuxtLink>
               </div></td>
             </tr>

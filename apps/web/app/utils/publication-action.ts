@@ -1,4 +1,5 @@
 import type { UiMessageKey } from '../composables/useUiLocale';
+import type { AuthorNode } from '../types/author';
 
 type SnapshotTarget = { kind: string; isPublic: boolean; published: object | null };
 
@@ -25,8 +26,36 @@ export function visibilityActionMessages(node: Pick<SnapshotTarget, 'isPublic' |
   if (nextVisibility) {
     if (node.published === null) return { label: 'pubVisibilityShow', confirmation: 'pubPublishFirst', success: null };
     if (node.isPublic) return { label: 'pubKeepPublic', confirmation: 'pubConfirmKeepPublic', success: 'pubResultKeepPublic' };
-    return { label: 'pubVisibilityShow', confirmation: 'pubConfirmPublish', success: 'pubResultPublish' };
+    return { label: 'pubActionPublish', confirmation: 'pubConfirmPublish', success: 'pubResultPublish' };
   }
   if (!node.isPublic) return { label: 'pubKeepPrivate', confirmation: 'pubConfirmKeepPrivate', success: 'pubResultKeepPrivate' };
   return { label: 'studioHide', confirmation: 'pubConfirmHide', success: 'pubResultHide' };
+}
+
+// The two individual endpoints overlap only for a private non-word with a
+// snapshot. Use the existing visibility transition there (revision change
+// and saved-draft capture); never collapse the private-word snapshot action.
+export function individualPublicationActions(node: SnapshotTarget): { snapshot: boolean; visibility: boolean } {
+  return {
+    snapshot: node.kind === 'word' || node.isPublic || node.published === null,
+    visibility: node.isPublic || node.published !== null,
+  };
+}
+
+// Publication confirmation identifies the saved draft that is being acted on,
+// not the previous published hierarchy used for effective reader visibility.
+export function publicationDraftAncestry(node: AuthorNode, byId: ReadonlyMap<string, AuthorNode>): AuthorNode[] {
+  const path: AuthorNode[] = [];
+  const visited = new Set<string>();
+  let current: AuthorNode | undefined = node;
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    path.unshift(current);
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+  }
+  return path;
+}
+
+export function publicationTargetParents(node: AuthorNode, byId: ReadonlyMap<string, AuthorNode>, includeSeries: boolean): AuthorNode[] {
+  return publicationDraftAncestry(node, byId).slice(0, -1).filter(parent => includeSeries || parent.kind !== 'series');
 }
