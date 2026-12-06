@@ -215,9 +215,10 @@ test('AC-94: canonical publication batch updates across story, dictionary and ti
     assert.equal(await page.getByLabel('シリーズを選択').count(),0);
     const check=id=>page.locator('.publication-row input[type="checkbox"][value="'+id+'"]');
     const batch=async(kind,count)=>{
-      await page.getByRole('button',{name:kind,exact:true}).click();
-      await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
-      await page.getByText('変更完了件数 '+count,{exact:true}).waitFor();
+      const snapshot=kind==='公開に反映する';
+      await page.locator('.batch-toolbar').getByRole('button',{name:kind,exact:true}).click();
+      await page.locator('dialog[open]').getByRole('button',{name:snapshot?kind:'実行',exact:true}).click();
+      await page.getByText(snapshot?count+'件：公開に反映しました。':'変更完了件数 '+count,{exact:true}).waitFor();
     };
     for(const [section,first,second] of [['stories',chapter1,chapter2],['dictionaries',word,grammar],['timeline',event1,event2]]){
       await page.getByLabel('領域').selectOption(section);
@@ -254,7 +255,7 @@ test('AC-94: canonical publication batch updates across story, dictionary and ti
       await page.getByRole('heading',{name:initialFirst.draft.title+'-updated',exact:true}).waitFor();
       await check(first).check();
       await check(second).check();
-      await batch('選択項目の公開版更新',2);
+      await batch('公開に反映する',2);
       await reader(first,200,initialFirst.draft.title+'-updated');
       await reader(second,404);
       assert.equal((await get(second)).publicSince,future);
