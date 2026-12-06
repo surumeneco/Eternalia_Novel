@@ -250,9 +250,9 @@ export const uiMessages = {
     memoSave: "保存",
     memoChoose: "左の一覧からメモを選ぶか、新しく作成してください。",
     orderAllSeries: "全シリーズ",
-    orderAll: "全体",
+
     orderLoadError: "項目を取得できませんでした。",
-    orderConfirm: "この操作は公開中の項目の表示順にも反映されます。並べ替えますか？",
+
     orderScopedDescription: "同じ親・同じ種類の項目の表示順を変更します。",
     orderConfirmPublished: "この操作は公開版の表示順にも反映されます。並べ替えますか？",
     orderConfirmPrivate: "指定した順序を反映しますか？",
@@ -261,7 +261,7 @@ export const uiMessages = {
     orderReloadFailed: "順序変更の送信後、最新状態を取得できませんでした。再読込して確認してください。",
     orderSaveFailed: "並べ替えに失敗しました。競合の可能性があります。再読込してください。",
     orderDiscard: "未反映の並べ替えを破棄しますか？",
-    orderDescription: "同じ親・同じ種類の項目を並べ替えます。反映すると公開中の表示順も変更されます。",
+
     orderAuthNotConfigured: "作者認証が設定されていません。",
     orderLoginRequired: "作者としてログインしてください。",
     orderParentLabel: "親となる項目",
@@ -275,7 +275,7 @@ export const uiMessages = {
     orderUndo: "変更を取り消す",
     orderReload: "サーバーから再読込",
     orderApply: "表示順を反映",
-    orderBack: "執筆・編集に戻る",
+
     wordMeaningsLegend: "単語の意味と語源",
     wordMeaningsNote: "意味は品詞が同じでも別々に保持します。語源は意味ごとに登録できます。",
     wordMeaningParseError: "意味データを読み込めません。元データの確認が必要です。",

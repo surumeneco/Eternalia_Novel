@@ -1,1 +1,0 @@
-<template><AdminSiblingOrder /></template>

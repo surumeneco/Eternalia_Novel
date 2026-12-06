@@ -247,9 +247,9 @@ export const enUiMessages = {
   "memoSave": "Save",
   "memoChoose": "Choose a note on the left or create one.",
   "orderAllSeries": "All series",
-  "orderAll": "All",
+
   "orderLoadError": "Unable to load items.",
-  "orderConfirm": "This also changes the display order of published items. Reorder now?",
+
   "orderScopedDescription": "Change the display order of items of the same kind under the same parent.",
   "orderConfirmPublished": "This also changes the display order in published versions. Reorder now?",
   "orderConfirmPrivate": "Apply the specified order?",
@@ -258,7 +258,7 @@ export const enUiMessages = {
   "orderReloadFailed": "The order change was sent, but the latest data could not be loaded. Reload to verify.",
   "orderSaveFailed": "Reordering failed. Reload to check for conflicting revisions.",
   "orderDiscard": "Discard unapplied order changes?",
-  "orderDescription": "Reorder sibling items of the same type and parent. Applying this changes their published display order too.",
+
   "orderAuthNotConfigured": "Writer authentication is not configured.",
   "orderLoginRequired": "Sign in as the writer.",
   "orderParentLabel": "Parent item",
@@ -272,7 +272,7 @@ export const enUiMessages = {
   "orderUndo": "Undo changes",
   "orderReload": "Reload from server",
   "orderApply": "Apply order",
-  "orderBack": "Back to writing and editing",
+
   "wordMeaningsLegend": "Word meanings and etymologies",
   "wordMeaningsNote": "Different meanings remain separate even when they share a part of speech. Each meaning can have its own etymology.",
   "wordMeaningParseError": "Unable to read meaning data. Review the original record.",

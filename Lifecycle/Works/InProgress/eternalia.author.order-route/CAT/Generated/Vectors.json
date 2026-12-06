@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.route",
+      "input": {
+        "入力.対象断面": "作者と匿名の10種正規並べ替え経路"
+      },
+      "state": {},
+      "trigger": "経路確認"
+    }
+  ],
+  "process": "eternalia.author.order-route",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

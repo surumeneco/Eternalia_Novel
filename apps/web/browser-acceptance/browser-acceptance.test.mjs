@@ -321,7 +321,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     const adminViews = await author.newPage();
     for (const [path, heading] of [
       ['/studio/memos', 'メモ'],
-      ['/studio/order', '並べ替え'],
+      ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '並べ替え'],
       ['/admin/series/' + fixture.seriesA + '/publication', '公開管理'],
     ]) {
       await adminViews.goto(base + path);
@@ -656,9 +656,8 @@ test('author browser reorders only sibling chapters and protects unapplied chang
     const first = await create('chapter', part, 'first');
     const second = await create('chapter', part, 'second');
     const page = await author.newPage();
-    await page.goto(base + '/studio/order?series=' + series);
-    await page.getByLabel('親となる項目').selectOption(part);
-    await page.getByLabel('項目の種類').selectOption('chapter');
+    const orderPath='/admin/series/'+series+'/order/chapter/'+part;
+    await page.goto(base + orderPath);
     const list = page.locator('.order-list li');
     await list.first().waitFor();
     assert.ok((await list.nth(0).innerText()).includes(prefix + '-first'));
@@ -666,9 +665,9 @@ test('author browser reorders only sibling chapters and protects unapplied chang
     await list.nth(0).getByRole('button', { name: '下へ' }).click();
     assert.ok((await list.nth(0).innerText()).includes(prefix + '-second'));
 
-    await page.getByRole('link', { name: '執筆・編集に戻る' }).click();
+    await page.getByRole('link', { name: '管理一覧に戻る' }).click();
     await respondToAppDialog(page, false);
-    assert.equal(new URL(page.url()).pathname, '/studio/order',
+    assert.equal(new URL(page.url()).pathname, orderPath,
       'cancelling the discard dialog must retain unapplied ordering');
     assert.ok((await list.nth(0).innerText()).includes(prefix + '-second'));
 
@@ -864,7 +863,7 @@ test('anonymous browser cannot access author workspace data or editing controls'
     for (const [path, privateSelector] of [
       ['/studio', '.studio-editor textarea'],
       ['/studio/memos', '.memo-editor'],
-      ['/studio/order', '.order-list'],
+      ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '.order-list'],
       ['/admin/series/' + fixture.seriesA + '/publication', '.publication-list'],
     ]) {
       await page.goto(base + path);
@@ -2164,8 +2163,7 @@ test('AC-02: author reorders sibling volumes and renames one without changing id
     const first = await create('volume', series, firstTitle);
     const second = await create('volume', series, secondTitle);
     const page = await author.newPage();
-    await page.goto(base + '/studio/order?series=' + series);
-    await page.getByRole('combobox', { name: '親となる項目' }).selectOption(series);
+    await page.goto(base + '/admin/series/'+series+'/order/volume/'+series);
     await page.getByRole('button', { name: firstTitle + 'を下へ移動' }).waitFor();
     assert.deepEqual(await page.locator('.order-list li > span').allInnerTexts(), [firstTitle, secondTitle]);
     await page.getByRole('button', { name: firstTitle + 'を下へ移動' }).click();
@@ -2182,7 +2180,6 @@ test('AC-02: author reorders sibling volumes and renames one without changing id
     assert.equal(firstNode.parentId, series);
     assert.equal(secondNode.parentId, series);
     await page.reload();
-    await page.getByRole('combobox', { name: '親となる項目' }).selectOption(series);
     await page.getByRole('button', { name: secondTitle + 'を下へ移動' }).waitFor();
     assert.deepEqual(await page.locator('.order-list li > span').allInnerTexts(), [secondTitle, firstTitle]);
 
@@ -2781,9 +2778,7 @@ test('AC-02: part ordering and part/chapter renames preserve identity and ancest
     const second = await create('part', volume, 'part-B');
     const chapter = await create('chapter', first, 'chapter');
     const page = await author.newPage();
-    await page.goto(base + '/studio/order?series=' + series);
-    await page.getByRole('combobox', { name: '親となる項目' }).selectOption(volume);
-    await page.getByRole('combobox', { name: '項目の種類' }).selectOption('part');
+    await page.goto(base + '/admin/series/'+series+'/order/part/'+volume);
     const list = page.locator('.order-list li > span');
     await page.getByRole('button', { name: prefix + '-part-Aを下へ移動' }).waitFor();
     assert.deepEqual(await list.allInnerTexts(), [prefix + '-part-A', prefix + '-part-B']);
@@ -2792,8 +2787,6 @@ test('AC-02: part ordering and part/chapter renames preserve identity and ancest
     await respondToAppDialog(page, true);
     await page.getByRole('status').getByText('順序を反映しました。').waitFor();
     await page.reload();
-    await page.getByRole('combobox', { name: '親となる項目' }).selectOption(volume);
-    await page.getByRole('combobox', { name: '項目の種類' }).selectOption('part');
     await page.getByRole('button', { name: prefix + '-part-Bを下へ移動' }).waitFor();
     assert.deepEqual(await list.allInnerTexts(), [prefix + '-part-B', prefix + '-part-A']);
 
