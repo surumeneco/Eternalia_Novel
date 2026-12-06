@@ -107,6 +107,7 @@
       "input_paths": [
         "apps/web/app/components/AdminPublicationPage.vue",
         "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/app/utils/author-publication-status.ts",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-clock/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-clock/CAT/Generated/context-driver.mjs",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-clock/CAT/Binding/driver.json"
@@ -134,6 +135,7 @@
       "input_paths": [
         "apps/web/app/components/AdminPublicationPage.vue",
         "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/app/utils/author-publication-status.ts",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-clock/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-clock/CAT/Generated/context-driver.mjs",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-clock/CAT/Binding/driver.json"

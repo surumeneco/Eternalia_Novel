@@ -27,17 +27,17 @@ test('AUTHOR-L10N-01/02: author management type labels follow live locale withou
         has: page.getByRole('heading', { name: privateTip, exact: true }),
       });
       await row.locator('input[type="datetime-local"]').waitFor();
-      const kindLabel = row.locator('.publication-summary > span.note');
-      assert.match(await kindLabel.innerText(), /^設定 · /, 'Japanese Tip label before switching');
+      const kindLabel = row.locator('.publication-kind');
+      assert.match(await kindLabel.innerText(), /^設定$/, 'Japanese Tip label before switching');
       await selectUiLanguage(page, 'en');
       await page.getByRole('heading', { name: 'Publication management' }).waitFor();
-      assert.match(await kindLabel.innerText(), /^Setting · /,
+      assert.match(await kindLabel.innerText(), /^Setting$/,
         'published content type must react to ja→en without navigation');
       assert.equal(await row.locator('h2').innerText(), privateTip,
         'author-authored Tip title must not be translated');
       await selectUiLanguage(page, 'ja');
       await page.getByRole('heading', { name: '公開管理' }).waitFor();
-      assert.match(await kindLabel.innerText(), /^設定 · /,
+      assert.match(await kindLabel.innerText(), /^設定$/,
         'published content type must react to en→ja');
 
       await page.goto(base + '/studio/order?series=' + fixture.seriesA);

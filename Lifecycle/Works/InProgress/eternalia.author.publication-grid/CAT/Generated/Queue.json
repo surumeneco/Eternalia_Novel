@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.publication-grid/.cat-flow/evidence/green-grid.json",
+      "id": "case.grid",
+      "model_ref": "grid",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.grid"
+    }
+  ],
+  "model_sha256": "cc3696b9e4a8400c133169cfb4cc4c2fd430cae2d336ccf19576e34c1affb3ae",
+  "process": "eternalia.author.publication-grid",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "03798b5c5676a08b73a562ce503e2d1d8280b3e9cde2f01e40431be63e114477"
+}
