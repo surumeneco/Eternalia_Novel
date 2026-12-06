@@ -71,7 +71,7 @@ export async function observeCanonicalOrder(){
       output['出力.公開順のみ変更']=eq(pubSiblings,[b,a])&&[a,b].every(id=>eq(changed.get(id).draft,initial.get(id).draft)&&eq(changed.get(id).published.value,initial.get(id).published.value));
       output['出力.他親不変']=eq(changed.get(c),initial.get(c));
       await up().click();assert.deepEqual(await list.allInnerTexts(),beforeNames);
-      const stale=await get(a);const remote=await ctx.request.patch(base+'/api/admin/nodes/'+a,{headers:header,data:{expectedRevision:stale.revision,content:{...stale.draft,body:'remote edit'}}});assert.equal(remote.status(),200,await remote.text());
+      const stale=await get(a);const remote=await ctx.request.patch(base+'/api/admin/nodes/'+a,{headers:header,data:{expectedRevision:stale.revision,content:{...stale.draft,body:'remote edit',pages:['remote edit']}}});assert.equal(remote.status(),200,await remote.text());
       await page.getByRole('button',{name:'表示順を反映',exact:true}).click();await dialog.waitFor();await confirm();
       await main.locator('[role="alert"]').filter({hasText:/競合|更新|失敗/}).waitFor();
       const after=await get(a);
