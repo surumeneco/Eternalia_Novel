@@ -58,7 +58,9 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   async function checkYearCell(title,heading,expected){
    const table=page.locator('main .admin-node-grid');
    const row=table.locator('tbody tr').filter({has:page.getByRole('rowheader',{name:title,exact:true})});
-   await row.waitFor();
+   // SSR and client-side refresh may replace the table. Wait for the
+   // published row's server-clock status before observing columns and cells.
+   await row.getByRole('cell',{name:'閲覧可能',exact:true}).waitFor();
    const headings=await table.locator('thead th').allTextContents();
    const index=headings.indexOf(heading);
    assert.ok(index>0,'missing year column '+heading);
@@ -67,6 +69,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   await page.goto(gridRoot+'/periods');
   await checkYearCell(prefix+'-period','この区分の0年に当たる共通年','-200');
   await page.goto(gridRoot+'/events');
+  await page.locator('main .admin-node-grid tbody tr').filter({has:page.getByRole('rowheader',{name:prefix+'-event',exact:true})}).getByRole('cell',{name:'閲覧可能',exact:true}).waitFor();
   await page.locator('[data-parent-filter="periodization"]').selectOption(period);
   await checkYearCell(prefix+'-event','区分内年','-1');
   await checkYearCell(prefix+'-event','共通年','-201');

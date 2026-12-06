@@ -31,7 +31,7 @@ export function createDriver(){
    await skew.addInitScript(()=>{const original=Date.now.bind(Date);Date.now=()=>original()+3*86400000});const other=await skew.newPage();
    await Promise.all([open(root+'/publication'),open(root+'/publication',other)]);
    await Promise.all([row(f.scheduled).waitFor(),row(f.scheduled,other).waitFor()]);
-   const status=(id,p=page)=>row(id,p).locator('.publication-summary .note').first().innerText();
+   const status=(id,p=page)=>row(id,p).locator('.publication-effective-status').first().innerText();
    const before=await status(f.scheduled), skewBefore=await status(f.scheduled,other), parent=await status(f.hiddenTip);
    assert.ok(Date.now()<deadline,'fixture deadline passed before observation');
    assert.equal((await ctx.request.get(base+'/api/public/items/'+f.scheduled)).status(),404);
