@@ -952,7 +952,10 @@ test('category preset editor copies only into newly created setting children', {
     const firstSections=(await nodes()).filter(n=>n.kind==='tipSection'&&n.parentId===firstTip).sort((a,b)=>a.order-b.order);
     assert.deepEqual(firstSections.map(n=>[n.draft.title,n.draft.body,n.isPublic,n.published]),[['最初の項目','最初の本文',false,null],['次の項目','次の本文',false,null]]);
     const firstSection=firstSections[0];
-    let list=page.locator('.tip-section-list');await list.waitFor();
+    let list=page.locator('.tip-section-list');
+    // The section wrapper can render before the route's loaded children.
+    await list.getByRole('link',{name:'最初の項目',exact:true}).waitFor();
+    await list.getByRole('link',{name:'次の項目',exact:true}).waitFor();
     assert.deepEqual(await list.locator('li a').allTextContents(),['最初の項目','次の項目']);
     await list.getByRole('link',{name:'最初の項目',exact:true}).click();await page.waitForURL(edit('sections',firstSection.id));
     const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[maxlength="100000"]').fill('独立して編集した本文');
