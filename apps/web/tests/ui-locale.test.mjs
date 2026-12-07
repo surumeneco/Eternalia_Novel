@@ -23,7 +23,7 @@ test('studio editing and publication fixed messages have Japanese fallback keys'
     studioNewItemDiscard: '未保存の新規項目を破棄しますか？',
     studioRubyInvalid: 'ルビ記号または改行を含む選択範囲にはルビを付けられません。',
     studioBodyTooLong: '本文の文字数上限を超えています。',
-    studioLibraryLoadError: 'ライブラリを取得できませんでした。認証・DB設定を確認してください。',
+    studioLibraryLoadError: 'ライブラリを読み込めませんでした。',
     studioPostUpdateRefreshError: '更新の送信後に最新の状態を取得できませんでした。再読込して内容を確認してください。',
     studioSaveError: '保存に失敗しました。再読込して競合状態を確認してください。',
     studioCreateTitleRequired: 'タイトルを入力してください。',
@@ -329,4 +329,19 @@ test('public search UI fixed text uses typed Japanese fallback keys', () => {
     assert.equal(translateUiMessage(key, 'ja'), expected, key);
     assert.equal(translateUiMessage(key, 'unknown'), expected, key + ' fallback');
   }
+});
+
+test('management grid feedback is localized without conjecturing a failure cause', () => {
+  const labels = {
+    gridInitialEmpty: ['設定はまだありません。','No Setting entries yet.'],
+    gridNoMatches: ['条件に一致する設定はありません。','No Setting entries match the filters.'],
+    gridParentMissing: ['先に設定を作成してください。','Create a Setting first.'],
+    gridManageParent: ['設定管理へ','Manage Setting'],
+    gridLoadError: ['設定一覧を読み込めませんでした。','Could not load the Setting list.'],
+  };
+  for (const [key, [ja, en]] of Object.entries(labels)) {
+    assert.equal(translateUiMessage(key, 'ja').replace('{target}', '設定'), ja);
+    assert.equal(translateUiMessage(key, 'en').replace('{target}', 'Setting'), en);
+  }
+  assert.equal(translateUiMessage('studioLibraryLoadError', 'en'), 'Unable to load the library.');
 });
