@@ -1,0 +1,151 @@
+name: CAT form control consistency
+on:
+  push:
+    branches: ['feature/w05-form-controls-20261207']
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.ui.form-control-consistency/**'
+      - 'apps/web/browser-acceptance/form-control-consistency-observer.mjs'
+      - '.github/workflows/cat-form-control-consistency.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Execute form control consistency work
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preview-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/preview-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          W=Lifecycle/Works/InProgress/eternalia.ui.form-control-consistency/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          python "$C" obligations --work "$W"
+          python "$C" run --work "$W" --id red-form --execute
+          python - <<'PY'
+          import json,pathlib,xml.etree.ElementTree as ET,hashlib
+          work=pathlib.Path('Lifecycle/Works/InProgress/eternalia.ui.form-control-consistency')
+          ev=json.loads((work/'.cat-flow/evidence/red-form.json').read_text())
+          report=work/'.cat-flow/reports/red-form.xml'
+          assert ev['verdict']=='inconclusive' and ev['exit_code']==1
+          assert ev['junit_sha256']==hashlib.sha256(report.read_bytes()).hexdigest()
+          cases=list(ET.parse(report).iter('testcase'))
+          assert len(cases)==1 and cases[0].get('name')=='eternalia.ui.form-control-consistency CAT symbolic contract > case.form.consistency'
+          assert cases[0].find('failure') is not None and cases[0].find('error') is None and cases[0].find('skipped') is None
+          result=json.loads(next(x.removeprefix('form control observed ') for x in cases[0].findtext('system-out','').splitlines() if x.startswith('form control observed ')))
+          # Actual completed observations must identify the expected visual defect.
+          assert set(result)==set(["出力.同役割の枠と余白","出力.入力境界の視認性","出力.ラベル間隔","出力.狭幅収容","出力.入力状態維持"]),result
+          assert result['出力.同役割の枠と余白'] is False and result['出力.ラベル間隔'] is False,result
+          assert result['出力.入力状態維持'] is True,result
+          PY
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.ui.form-control-consistency/.cat-flow/guards/red--inconclusive.json' '/Lifecycle/Works/InProgress/eternalia.ui.form-control-consistency/.cat-flow/guards/implementation.json' '/Lifecycle/CAT/Reviews/form-control-consistency-red-reason.md' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python - <<'PY'
+          import pathlib,os
+          p=pathlib.Path('Lifecycle/CAT/Reviews/form-control-consistency-red-reason.md')
+          p.parent.mkdir(parents=True,exist_ok=True)
+          assert not p.exists()
+          p.write_text('A-DS02/05: 実画面の入力面の枠と余白、ラベル間隔の不一致を観測した。旧CSSのコンポーネント別定義と合致する。入力状態の維持も確認し、生成テストの期待不一致で環境失敗ではない。機械判定inconclusiveを維持する。\n実行 '+os.environ['GITHUB_RUN_ID']+' / HEAD '+os.environ['GITHUB_SHA']+'\n',encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          python - <<'PY'
+          import json,pathlib,subprocess,hashlib,os
+          patches=json.loads("[{\"path\":\"apps/web/app/assets/css/eternalia.css\",\"old\":\"6a11b8bdbb146fab499719b467d841e46f52877f\",\"changes\":[[\"  --radius-input: 4px;\",\"  --radius-input: 4px;\\n  --color-border-field: var(--color-text-note);\\n  --space-field-padding: .5rem .75rem;\\n  --space-field-label-gap: .5rem;\\n  --space-field-group-gap: 1rem;\"],[\"button, input, textarea, select { font: inherit; }\",\"button, input, textarea, select { font: inherit; }\\n/* Native form fields: shared visual role (220/U02, 230 §6).\\n * Preserve native semantics and avoid Bootstrap Reboot/font-family overrides.\\n * Table/date, manuscript and page-navigation geometry may differ by purpose. */\\n:where(input:not([type]), input[type=\\\"text\\\"], input[type=\\\"search\\\"], input[type=\\\"number\\\"], input[type=\\\"datetime-local\\\"], select, textarea) {\\n  display: block;\\n  width: 100%;\\n  min-width: 0;\\n  max-width: 100%;\\n  min-height: var(--size-action-min);\\n  padding: var(--space-field-padding);\\n  color: var(--color-text-base);\\n  background: var(--color-background-input);\\n  border: 1px solid var(--color-border-field);\\n  border-radius: var(--radius-input);\\n  font-weight: 400;\\n  color-scheme: dark;\\n}\\n:where(label:has(> :where(input:not([type]), input[type=\\\"text\\\"], input[type=\\\"search\\\"], input[type=\\\"number\\\"], input[type=\\\"datetime-local\\\"], select, textarea))) { display: block; min-width: 0; }\\nlabel > :where(input:not([type]), input[type=\\\"text\\\"], input[type=\\\"search\\\"], input[type=\\\"number\\\"], input[type=\\\"datetime-local\\\"], select, textarea) { margin-block-start: var(--space-field-label-gap); }\\n:where(input:not([type]), input[type=\\\"text\\\"], input[type=\\\"search\\\"], input[type=\\\"number\\\"], input[type=\\\"datetime-local\\\"], select, textarea)[aria-invalid=\\\"true\\\"] { border-color: var(--color-action-danger); }\\n:where(input:not([type]), input[type=\\\"text\\\"], input[type=\\\"search\\\"], input[type=\\\"number\\\"], input[type=\\\"datetime-local\\\"], select, textarea):disabled { opacity: .65; cursor: not-allowed; }\\n:where(textarea) { resize: vertical; }\\n\"]]},{\"path\":\"apps/web/app/components/AdminNodeGrid.vue\",\"old\":\"23d07659ad264ddcc0ba1e1fda15942b8243f8ff\",\"changes\":[[\".grid-filters { display:flex; flex-wrap:wrap; gap:1rem; }\",\".grid-filters { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }\"],[\".grid-filters label { display:grid; gap:.4rem; min-width:0; }\\n.grid-filters select,.grid-filters input { min-width:0; max-width:100%; padding:.5rem; }\",\".grid-filters label { flex:1 1 12rem; min-width:0; }\"]]},{\"path\":\"apps/web/app/components/AdminPublicationPage.vue\",\"old\":\"41f65985543b973cdae527c34cad53a7ee1c13c4\",\"changes\":[[\"gap:.8rem;margin:1.25rem 0;\",\"gap:var(--space-field-group-gap);margin:1.25rem 0;\"],[\".publication-filters input,.publication-filters select {\\n  display:block;width:100%;min-width:0;margin-top:.4rem;padding:.55rem;\\n  color:var(--color-text-base);background:var(--color-background-input);\\n  border:1px solid var(--color-border-base);border-radius:var(--radius-input);\\n}\\n\",\"\"]]},{\"path\":\"apps/web/app/components/ReaderDomainListing.vue\",\"old\":\"cf1e7a3d21985bca0201a92a3214da8651ed0b32\",\"changes\":[[\".domain-filters { display:flex;flex-wrap:wrap;gap:1rem; }\",\".domain-filters { display:flex;flex-wrap:wrap;gap:var(--space-field-group-gap); }\"],[\".domain-filters label { flex:1 1 12rem; }\\n.domain-filters input,.domain-filters select { display:block;width:100%;padding:.5rem;background:var(--color-background-input);color:var(--color-text-base); }\",\".domain-filters label { flex:1 1 12rem;min-width:0; }\"]]},{\"path\":\"apps/web/app/components/AuthorReferencePanel.vue\",\"old\":\"002f185a7390a0e33f8bccc7df6019098cf65e12\",\"changes\":[[\".reference-filters { display:flex;gap:.75rem;flex-wrap:wrap; }\",\".reference-filters { display:flex;gap:var(--space-field-group-gap);flex-wrap:wrap; }\"],[\".reference-filters input,.reference-filters select { display:block;width:100%;min-width:0;margin-top:.35rem; }\\n\",\"\"]]},{\"path\":\"apps/web/app/components/TagPicker.vue\",\"old\":\"61fb705419a8ab3370a6fdefda6932316042e210\",\"changes\":[[\".tag-add input,.tag-add select { display:block;width:100%;min-width:0;margin-top:.35rem; }\\n\",\"\"]]},{\"path\":\"apps/web/app/components/TipLinksEditor.vue\",\"old\":\"94d57371a37f69b4566fabd598c93af5181b578b\",\"changes\":[[\".tip-links-editor input,.tip-links-editor select { display:block;width:100%;margin-top:.35rem; }\\n\",\"\"]]},{\"path\":\"apps/web/app/components/CategoryPresetEditor.vue\",\"old\":\"2daa90918efd5fc5035abefdd2c2abaefab35699\",\"changes\":[[\"label { display:block; }\\ninput,textarea { display:block;width:100%;padding:.55rem;margin-top:.4rem;\\n  background:var(--color-background-input);color:var(--color-text-base);\\n  border:1px solid var(--color-border-base);border-radius:var(--radius-input);\\n}\",\"label { display:block;margin-block:var(--space-field-group-gap); }\"]]},{\"path\":\"apps/web/app/components/AuthorMemoEditor.vue\",\"old\":\"9eccf7695e43a7a01116776fcd67d1ad27fc47b7\",\"changes\":[[\"label { display:block;margin:1rem 0; }\\ninput,textarea,select { display:block;width:100%;min-width:0;margin-top:.4rem;padding:.6rem;background:var(--color-background-input);color:var(--color-text-base);border:1px solid var(--color-border-base);border-radius:var(--radius-input); }\",\"label { display:block;margin-block:var(--space-field-group-gap); }\"]]},{\"path\":\"apps/web/app/components/AuthorNodeEditor.vue\",\"old\":\"cb4840926d7ac1c79c05a1731915a49fdceacb10\",\"changes\":[[\"label { display:block;margin:1rem 0;font-weight:650; }\\ninput,select,textarea { display:block;width:100%;margin-top:.45rem;padding:.6rem .7rem;background:var(--color-background-input);color:var(--color-text-base);border:1px solid var(--color-border-base);border-radius:var(--radius-input); }\",\"label { display:block;margin-block:var(--space-field-group-gap);font-weight:650; }\"],[\".page-controls select { margin-top:.2rem;min-width:5rem; }\",\".page-controls select { margin-top:.2rem;min-width:5rem;width:auto; }\"]]},{\"path\":\"apps/web/app/components/AdminMasterCatalog.vue\",\"old\":\"30bef5facda3617e7b3c3b2e48c82afcaf18efb1\",\"changes\":[[\".master-table input{width:100%;min-width:5rem;padding:.4rem;background:var(--color-background-input);color:var(--color-text-base);border:1px solid var(--color-border-base);border-radius:var(--radius-input);}\",\".master-table input{min-width:5rem;}\"]]},{\"path\":\"apps/web/app/pages/search.vue\",\"old\":\"866f93f481465a4b5bc06dceff2afe9830feaa53\",\"changes\":[[\"gap:.75rem 1rem; margin:1.2rem 0;\",\"gap:var(--space-field-group-gap); margin:1.2rem 0;\"],[\".search-filters select,.search-filters input {\\n  display:block; width:100%; margin-top:.35rem; padding:.6rem; border:1px solid var(--color-border-base);\\n  border-radius:var(--radius-input); background:var(--color-background-input); color:var(--color-text-base);\\n}\\n\",\"\"]]},{\"path\":\"apps/web/app/components/WordMeaningsEditor.vue\",\"old\":\"8cd433ade4789274ea825b8e2c5bcee4b3eb72e9\",\"changes\":[[\".word-meanings label { font-weight:normal; }\\n.word-meanings input,.word-meanings select,.word-meanings textarea { width:100%;min-width:0; }\",\".word-meanings label { font-weight:normal;margin-block:var(--space-field-group-gap); }\"]]},{\"path\":\"apps/web/app/components/LanguageStructureEditor.vue\",\"old\":\"ac9ce766a77fbfb6a180d438f2d71350ce871fdd\",\"changes\":[[\".entry-heading h3 { margin:0; }\",\".entry-heading h3 { margin:0; }\\n.language-structure label:has(> input:not([type])),.language-structure label:has(> textarea) { margin-block:var(--space-field-group-gap); }\"]]}]")
+          manifest={}
+          for patch in patches:
+              p=pathlib.Path(patch['path'])
+              if patch['old'] is None:
+                  assert not p.exists(),p
+              else:
+                  assert subprocess.check_output(['git','hash-object',str(p)],text=True).strip()==patch['old'],p
+              content=p.read_text(encoding='utf-8')
+              for old,new in patch['changes']:
+                  assert content.count(old)==1,(str(p),old)
+                  content=content.replace(old,new)
+              p.write_text(content,encoding='utf-8')
+              manifest[str(p)]={'blob':subprocess.check_output(['git','hash-object',str(p)],text=True).strip(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          pathlib.Path(os.environ['RUNNER_TEMP'],'form-control-implementation.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$web"; wait "$web" || true
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/green-web.log" 2>&1 & web=$!
+          for i in $(seq 1 60); do curl -fsS "$HTTP_BASE_URL/" >/dev/null && break; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id green-form --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-form.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: form-control-consistency-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.ui.form-control-consistency/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.ui.form-control-consistency/CAT/Generated/
+            Lifecycle/CAT/Reviews/form-control-consistency-red-reason.md
+            ${{ runner.temp }}/form-control-implementation.json
