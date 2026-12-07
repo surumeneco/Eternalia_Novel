@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.excerpts-history/.cat-flow/evidence/green-excerpt.json",
       "id": "case.excerpt",
       "model_ref": "excerpt",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.excerpt"
     }
   ],
