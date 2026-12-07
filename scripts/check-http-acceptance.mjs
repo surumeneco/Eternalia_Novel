@@ -5,7 +5,7 @@
  * This is HTTP/SSR integration, not an actual browser or Discord OAuth E2E.
  */
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -164,6 +164,12 @@ try {
     try { await command(['scripts/run-test-junit.mjs', 'browser-mutation-feedback', 'apps/web/browser-acceptance/mutation-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-mutation-feedback', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-order-editor-feedback', 'apps/web/browser-acceptance/order-editor-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-order-editor-feedback', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-contract-verification', 'apps/web/browser-acceptance/reader-contract-verification.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-contract-verification', error: String(error) }); console.error(String(error)); }
+    // Generated reader IA requires the same real services and Chromium as acceptance.
+    // Keep its exact-ID JUnit receipt separate from Node test-runner manifests.
+    try {
+      await mkdir('artifacts/alpha-cat-junit', { recursive: true });
+      await command(['scripts/run-cat-vitest-suite-junit.mjs', '--report', 'artifacts/alpha-cat-junit/reader-required-ia.xml', '--process', 'eternalia.ui.reader-required-ia', '--ids', 'case.reader.required.ia', '--', 'apps/web/tests/generated/cat_case_reader_required_ia_080440471660.test.ts']);
+    } catch (error) { failures.push({ suite: 'cat-reader-required-ia', error: String(error) }); console.error(String(error)); }
   }  // Run separate boundary tests before the main suite revokes the synthetic author session.
   await command(['scripts/run-test-junit.mjs', 'http-write-boundary', 'apps/api/http-acceptance/author-write-boundary.test.mjs']);
   await command(['scripts/run-test-junit.mjs', 'http-revision-conflict', 'apps/api/http-acceptance/author-revision-conflict.test.mjs']);
