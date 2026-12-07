@@ -201,7 +201,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
         <div class="memo-grid">
           <aside class="memo-sidebar">
             <div class="memo-actions">
-              <button type="button" class="inline-action" :disabled="busy || loading" @click="startNew">{{ t('memoNew') }}</button>
+              <button type="button" class="inline-action action-primary" :disabled="busy || loading" @click="startNew">{{ t('memoNew') }}</button>
               <button type="button" class="inline-action" :disabled="loading || busy" @click="reload">{{ t('studioReload') }}</button>
             </div>
             <label>{{ t('memoSearch') }}
@@ -241,7 +241,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
 <style scoped>
 .memo-grid { display:grid;grid-template-columns:minmax(200px,290px) minmax(0,1fr);gap:1rem;margin-top:1rem; }
 .memo-sidebar,.memo-editor { min-width:0;padding:1rem;background:var(--color-background-soft);border:1px solid var(--color-border-base);border-radius:var(--radius-panel); }
-.memo-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
+.memo-actions { display:flex;flex-wrap:wrap;gap:var(--space-action-gap); }
 .memo-list { list-style:none;padding:0;max-height:70vh;overflow:auto; }
 .memo-list button { width:100%;text-align:left;background:transparent;border:0;color:var(--color-text-base);padding:.5rem;overflow-wrap:anywhere; }
 .memo-list button[aria-pressed="true"] { background:#005f7f; }

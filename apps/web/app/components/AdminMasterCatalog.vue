@@ -186,8 +186,8 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
       <p v-if="errorText" role="alert" class="error-text">{{ errorText }}</p>
       <p v-if="statusText" role="status">{{ statusText }}</p>
       <button type="button" class="inline-action" :disabled="pending" @click="load">{{ t('studioReload') }}</button>
-      <div class="master-table-wrap">
-        <table class="master-table">
+      <div class="master-table-wrap management-table-scroll" tabindex="0" role="region" :aria-label="title">
+        <table class="master-table management-table">
           <thead><tr>
             <th scope="col">{{ isTag ? wording('グループ','Group') : wording('種別','Kind') }}</th>
             <th scope="col">{{ wording('名称','Name') }}</th>
@@ -226,10 +226,10 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
   </ReaderPanel>
 </template>
 <style scoped>
-.master-table-wrap{overflow-x:auto;max-width:100%;margin-top:1rem;}
-.master-table{width:100%;border-collapse:collapse;min-width:36rem;}
-.master-table th,.master-table td{padding:.5rem;border-bottom:1px solid var(--color-border-base);text-align:start;}
+.master-table{min-width:36rem;}
 .master-table input{min-width:5rem;}
-.master-actions{white-space:nowrap;}
-.master-actions button+button{margin-inline-start:.3rem;}
+.master-actions{min-width:12rem;}
+.master-actions button{margin-block:.125rem;}
+.master-actions button+button{margin-inline-start:var(--space-action-gap);}
+.master-actions span{display:block;}
 </style>
