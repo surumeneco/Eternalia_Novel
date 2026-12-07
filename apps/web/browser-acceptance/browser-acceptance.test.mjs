@@ -456,10 +456,10 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
       const second = prefix + '-' + kind + '-second-publication';
       await editor.fill(first);
       if (kind === 'word') {
-        await page.getByRole('button', { name: '意味を追加' }).click();
+        await page.getByRole('button', { name: '意味を追加' }).first().click();
         await page.locator('.word-meaning select').first().selectOption(nounId);
         await page.locator('.word-meaning textarea').first().fill('第一の意味');
-        await page.getByRole('button', { name: '語源を追加' }).click();
+        await page.getByRole('button', { name: '語源を追加' }).first().click();
         await page.locator('.word-origin textarea').first().fill('語源は意味単位で保存');
       }
       await page.getByRole('button', { name: '下書きを保存' }).click();
@@ -1151,15 +1151,15 @@ test('language editor persists character adjacency and word classes before publi
     const page = await author.newPage();
     await page.goto(await adminEditorUrl(page, base, language));
     const structure = page.locator('.language-structure');
-    await structure.getByRole('button', { name: '文字を追加' }).click();
-    await structure.getByRole('button', { name: '文字を追加' }).click();
+    await structure.getByRole('button', { name: '文字を追加' }).first().click();
+    await structure.getByRole('button', { name: '文字を追加' }).first().click();
     const entries = structure.locator(':scope > fieldset').first().locator('.symbol-entry');
     await entries.nth(0).locator('input').nth(0).fill('a');
     await entries.nth(0).locator('input').nth(1).fill('a');
     await entries.nth(1).locator('input').nth(0).fill('b');
     await entries.nth(1).locator('input').nth(1).fill('b');
     await entries.nth(0).locator('.following-grid input').nth(1).check();
-    await structure.getByRole('button', { name: '品詞を追加' }).click();
+    await structure.getByRole('button', { name: '品詞を追加' }).first().click();
     const wordClass = structure.locator(':scope > fieldset').nth(1).locator('.symbol-entry');
     await wordClass.locator('input').fill('名詞');
     await wordClass.locator('textarea').fill('物事の名称');
@@ -1742,8 +1742,8 @@ test('two same-class word meanings retain independent etymologies through draft 
     for (const id of [series, language]) await publish(id);
     const page = await author.newPage();
     await page.goto(await adminEditorUrl(page, base, word));
-    await page.getByRole('button', { name: '意味を追加' }).click();
-    await page.getByRole('button', { name: '意味を追加' }).click();
+    await page.getByRole('button', { name: '意味を追加' }).first().click();
+    await page.getByRole('button', { name: '意味を追加' }).first().click();
     const meanings = page.locator('.word-meaning');
     assert.equal(await meanings.count(), 2);
     for (const [index, definition, origin] of [
@@ -1753,7 +1753,7 @@ test('two same-class word meanings retain independent etymologies through draft 
       const meaning = meanings.nth(index);
       await meaning.locator('select').first().selectOption(nounId);
       await meaning.getByRole('textbox', { name: '意味・説明' }).fill(definition);
-      await meaning.getByRole('button', { name: '語源を追加' }).click();
+      await meaning.getByRole('button', { name: '語源を追加' }).first().click();
       await meaning.getByRole('textbox', { name: '語源の説明' }).fill(origin);
     }
     await page.getByRole('button', { name: '下書きを保存' }).click();

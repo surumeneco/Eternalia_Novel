@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.add",
+      "model_ref": "add",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.add"
+    }
+  ],
+  "model_sha256": "b885019b728b5f6976eccd8e9ad95e7cf3a70d50010adcc2b52a2c49fe3ca0ca",
+  "process": "eternalia.dictionary.fixed-collection-add",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "11576c5647ddd5886ceabb92be30f026c773a69cd857a0b30e8a2d76ad282478"
+}

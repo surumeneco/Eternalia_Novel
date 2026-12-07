@@ -60,7 +60,7 @@ test('LG-05: author creation and meaning editor never offer unregistered POS fre
 
       await page.goto(await adminEditorUrl(page, base, emptyWord));
       await page.getByRole('heading', { name: '単語：' + prefix + '-word' }).waitFor();
-      await page.getByRole('button', { name: '意味を追加' }).click();
+      await page.getByRole('button', { name: '意味を追加' }).first().click();
       const meaningEditor = page.locator('fieldset.word-meanings section.word-meaning');
       await meaningEditor.waitFor();
       const emptyEdit = meaningEditor.locator('select').first();
