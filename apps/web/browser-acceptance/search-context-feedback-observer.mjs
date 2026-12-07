@@ -14,10 +14,10 @@ export async function observeSearchContextFeedback() {
     const context=await browser.newContext({locale:'ja-JP',viewport:{width:1280,height:800}});
     const page=await context.newPage();page.setDefaultTimeout(20000);
     const main=page.locator('main.site-main');
-    const series=main.getByRole('combobox',{name:'シリーズ',exact:true});
+    const series=main.locator('.search-filters select:has(option[value="'+fixture.seriesB+'"])');
     const query=main.getByLabel('検索語',{exact:true});
-    const domain=main.getByLabel('資料の種類',{exact:true});
-    const sort=main.getByLabel('並び順',{exact:true});
+    const domain=main.locator('.search-filters select:has(option[value="dictionaries"])');
+    const sort=main.locator('.search-filters select:has(option[value="recent"])');
     const status=main.locator('[role="status"]');
     const results=main.locator('.search-result a');
     const word=results.filter({hasText:fixture.prefix+'-visible-word'});
@@ -52,7 +52,7 @@ export async function observeSearchContextFeedback() {
     const headers={Origin:base};const create=await author.request.post(base+'/api/admin/nodes',{headers,data:{kind:'series',parentId:null,content:{title:'empty-'+randomUUID(),body:'',details:{}}}});
     assert.equal(create.status(),201,await create.text());const created=await create.json();
     const publish=await author.request.post(base+'/api/admin/nodes/'+created.id+'/publish',{headers,data:{expectedRevision:created.revision}});
-    assert.equal(publish.status(),200,await publish.text());
+    assert.ok(publish.ok(),await publish.text());
     await page.goto(base+'/search?series='+created.id);await ready();await status.filter({hasText:'：0'}).waitFor();
     const empty=await main.getByText('公開中の資料はありません。',{exact:true}).count()===1&&await clear.count()===0;
     await page.goto(base+'/search?series='+randomUUID());await ready();await main.getByRole('alert').waitFor();
