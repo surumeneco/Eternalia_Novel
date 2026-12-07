@@ -32,7 +32,7 @@ decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/
 
 ## 観測能力
 | ID | 情報源 | Domain |
-| --- | --- |
+| --- | --- | --- |
 
 ## 作用能力
 | ID | 対象 | Domain |
