@@ -13,6 +13,8 @@ export interface ReaderNode {
     pages?: string[];
     details: Record<string, string>;
   };
+  /** Configured public start; publishedAt is the snapshot update time. */
+  publicSince: number;
   publishedAt: number;
   /** Present on recent-feed items: already-public ancestor series. */
   seriesId?: string;
@@ -22,5 +24,4 @@ export interface ReaderNode {
 export interface RecentReaderNode extends ReaderNode {
   seriesId: string;
   seriesTitle: string;
-  publicSince: number;
 }

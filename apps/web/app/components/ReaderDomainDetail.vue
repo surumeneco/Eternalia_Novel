@@ -89,6 +89,7 @@ const languageHome=computed(()=>{
         <p class="note">{{ t('readerPublishedUpdated') }}
           <time :datetime="new Date(item.publishedAt).toISOString()">{{ formatJstDisplay(item.publishedAt,language) }}</time>
         </p>
+        <p class="note">{{ t('pubDateLabel') }} <time :datetime="new Date(item.publicSince).toISOString()">{{ formatJstDisplay(item.publicSince,language) }}</time></p>
         <div v-if="kind==='periodization'||kind==='event'" class="timeline-detail">
           <p v-if="kind==='event'&&timelinePeriod" class="timeline-detail-period">
             {{ t('readerKindPeriodization') }}：<NuxtLink :to="publicNodeRoute(tree??[],timelinePeriod.id)??'#'">{{ timelinePeriod.content.title }}</NuxtLink>

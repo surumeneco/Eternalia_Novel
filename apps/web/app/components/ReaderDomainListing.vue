@@ -1,16 +1,27 @@
 <script setup lang="ts">
 import type { ReaderNode, ReaderKind } from '~/types/reader';
-import { parseTipTags } from '@eternalia/contracts';
+import { parseTipTags, publicChildSummaries } from '@eternalia/contracts';
+import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
 import { publicAreaRoute, publicNodeRoute, belongsToPublicSeries } from '~/utils/public-node-route';
 const props=defineProps<{ seriesId:string; area:'stories'|'settings'|'dictionaries'; parentId?:string }>();
-const { t }=useUiLocale();
+const { t, language }=useUiLocale();
 const route=useRoute();
 const { data:tree,pending,error,refresh,clear }=await useFetch<ReaderNode[]>(
   ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/tree');
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>tree.value?.find(n=>n.kind==='series'&&n.id===props.seriesId));
+const summaries=computed(()=>publicChildSummaries(tree.value??[]));
+function latestRows(id:string){
+  const summary=summaries.value.get(id);
+  if(!summary?.latestPublication||!summary.latestUpdate)return [];
+  const publication={kind:'publication' as const,label:'readerLatestPublication' as const,at:summary.latestPublication.publicSince};
+  const update={kind:'update' as const,label:'readerLatestUpdate' as const,at:summary.latestUpdate.publishedAt};
+  return summary.latestPublication.id===summary.latestUpdate.id
+    ? [{node:summary.latestPublication,dates:[publication,update]}]
+    : [{node:summary.latestPublication,dates:[publication]},{node:summary.latestUpdate,dates:[update]}];
+}
 const byId=computed(()=>new Map((tree.value??[]).map(n=>[n.id,n])));
 const current=computed(()=>props.parentId?byId.value.get(props.parentId):series.value);
 const expectedKind=computed<ReaderKind>(()=>props.area==='stories'?'volume':props.area==='settings'?'category':'language');
@@ -182,9 +193,24 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
         </div>
         <ul v-if="filtered.length" class="reader-list domain-list card-grid row row-cols-1"
           :class="{ 'row-cols-md-2': !parentId }">
-          <li v-for="item in filtered" :key="item.id" class="col">
+          <li v-for="item in filtered" :key="item.id" class="col"
+            :class="{ 'with-publication-summary': summaries.has(item.id) || item.kind==='chapter' }">
             <CardLink :to="publicNodeRoute(tree??[],item.id)??'#'" :title="item.content.title"
               :description="itemSummary(item)" />
+            <div v-if="summaries.has(item.id) && (item.kind==='category'||latestRows(item.id).length)"
+              class="public-child-summary" :data-reader-summary="item.id">
+              <p v-if="item.kind==='category'" data-public-setting-count>{{ t('readerPublishedSettingCount') }}：{{ summaries.get(item.id)?.count }}</p>
+              <ul v-if="latestRows(item.id).length">
+                <li v-for="row in latestRows(item.id)" :key="row.node.id">
+                  <NuxtLink :to="publicNodeRoute(tree??[],row.node.id)??'#'">{{ row.node.content.title }}</NuxtLink>
+                  <span v-for="date in row.dates" :key="date.kind">{{ t(date.label) }}：<time
+                    :data-summary-date="date.kind" :datetime="new Date(date.at).toISOString()">{{ formatJstDisplay(date.at,language) }}</time></span>
+                </li>
+              </ul>
+            </div>
+            <div v-else-if="item.kind==='chapter'" class="public-child-summary">
+              <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt" />
+            </div>
           </li>
         </ul>
         <p v-else class="note">{{ t(emptyMessage) }}</p>
@@ -200,6 +226,12 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
 </template>
 <style scoped>
 .domain-list { margin-top:1rem; }
+.domain-list > li.with-publication-summary { display:flex;flex-direction:column;gap:.35rem;min-width:0; }
+.with-publication-summary > .card-link { height:auto;flex:1 1 auto; }
+.public-child-summary { padding:.5rem var(--space-card-padding);color:var(--color-text-note);font-size:var(--font-size-s);overflow-wrap:anywhere; }
+.public-child-summary p { margin:0; }
+.public-child-summary ul { display:grid;gap:.5rem;list-style:none;margin:0;padding:0; }
+.public-child-summary li { display:grid;gap:.2rem; }
 .domain-results { display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:.75rem; }
 .domain-results p { margin:0; }
 .domain-filters { display:flex;flex-wrap:wrap;gap:1rem; }
