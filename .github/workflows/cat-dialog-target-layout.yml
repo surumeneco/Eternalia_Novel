@@ -123,10 +123,17 @@ jobs:
           data=data.replace(before,after)
           before='.dialog-targets { max-height: min(45vh, 18rem); overflow:auto;'
           assert data.count(before)==1
-          data=data.replace(before,'.dialog-targets { flex:1 1 auto; min-height:0; max-height: min(45vh, 18rem); overflow:auto;')
+          data=data.replace(before,'.dialog-targets { flex:1 1 auto; min-height:0; margin:1rem 0 0; max-height: min(45vh, 18rem); overflow:auto;')
           before='.dialog-actions { display:flex;'
           assert data.count(before)==1
           data=data.replace(before,'.dialog-actions { flex:0 0 auto; display:flex;')
+          assert data.count('</style>')==1
+          data=data.replace('</style>', '''@media (max-height: 420px) {
+            .eternalia-dialog { padding:1rem; }
+            .dialog-targets { margin-top:.5rem; padding-block:.5rem; }
+            .dialog-actions { margin-top:.75rem; gap:var(--space-action-gap); }
+          }
+          </style>''')
           p.write_text(data,encoding='utf-8')
           manifest={str(p):{'blob':subprocess.check_output(['git','hash-object',str(p)],text=True).strip(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}}
           pathlib.Path(os.environ['RUNNER_TEMP'],'dialog-target-implementation.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
