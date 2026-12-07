@@ -247,12 +247,8 @@ function parentName(node: ReaderNode): string {
 </template>
 
 <style scoped>
-.search-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); gap:.75rem 1rem; margin:1.2rem 0; }
+.search-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); gap:var(--space-field-group-gap); margin:1.2rem 0; }
 .search-filters label { display:block; min-width:0; }
-.search-filters select,.search-filters input {
-  display:block; width:100%; margin-top:.35rem; padding:.6rem; border:1px solid var(--color-border-base);
-  border-radius:var(--radius-input); background:var(--color-background-input); color:var(--color-text-base);
-}
 .search-result { padding:.8rem 0; overflow-wrap:anywhere; }
 .result-summary { white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical;
   -webkit-line-clamp:3; line-clamp:3; overflow:hidden; margin:.4rem 0; }

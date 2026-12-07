@@ -41,6 +41,10 @@
   --font-size-xxl: 28px;
   --radius-panel: 10px;
   --radius-input: 4px;
+  --color-border-field: var(--color-text-note);
+  --space-field-padding: .5rem .75rem;
+  --space-field-label-gap: .5rem;
+  --space-field-group-gap: 1rem;
   --radius-button: 0px;
   --space-panel-margin: 10px 15px;
   --space-panel-padding: 10px 20px;
@@ -69,6 +73,29 @@ a:visited { color: #009fbf; }
 a:hover { color: #7fe9ff; }
 :focus-visible { outline: 3px solid #e9ff7f; outline-offset: 3px; }
 button, input, textarea, select { font: inherit; }
+/* Native form fields: shared visual role (220/U02, 230 §6).
+ * Preserve native semantics and avoid Bootstrap Reboot/font-family overrides.
+ * Table/date, manuscript and page-navigation geometry may differ by purpose. */
+:where(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="datetime-local"], select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--size-action-min);
+  padding: var(--space-field-padding);
+  color: var(--color-text-base);
+  background: var(--color-background-input);
+  border: 1px solid var(--color-border-field);
+  border-radius: var(--radius-input);
+  font-weight: 400;
+  color-scheme: dark;
+}
+:where(label:has(> :where(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="datetime-local"], select, textarea))) { display: block; min-width: 0; }
+label > :where(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="datetime-local"], select, textarea) { margin-block-start: var(--space-field-label-gap); }
+:where(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="datetime-local"], select, textarea)[aria-invalid="true"] { border-color: var(--color-action-danger); }
+:where(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="datetime-local"], select, textarea):disabled { opacity: .65; cursor: not-allowed; }
+:where(textarea) { resize: vertical; }
+
 button { cursor: pointer; border-radius: var(--radius-button); }
 button:disabled { cursor: not-allowed; opacity: .65; }
 /* WCAG 2.4.1: first keyboard focus jumps over repeated header/aside navigation. */

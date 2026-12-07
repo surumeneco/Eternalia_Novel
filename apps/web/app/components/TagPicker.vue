@@ -102,7 +102,6 @@ async function requestClose() {
 <style scoped>
 .tag-add { display:flex;align-items:end;gap:.5rem;flex-wrap:wrap; }
 .tag-add label { display:block;flex:1;min-width:8rem; }
-.tag-add input,.tag-add select { display:block;width:100%;min-width:0;margin-top:.35rem; }
 .tag-list { list-style:none;padding:0;display:flex;gap:.5rem;flex-wrap:wrap; }
 .tag-list li { display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;overflow-wrap:anywhere; }
 .tag-management-dialog { width:min(56rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;padding:1rem;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);background:var(--color-background-base);color:var(--color-text-base); }
