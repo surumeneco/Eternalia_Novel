@@ -1,0 +1,199 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.ui.confirmation-dialog-context",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1I7o6XHzRCqDZXxnL265oA1hZ8VifoNrA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/3463789871854df513f128921822c221308f2f07"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "3463789871854df513f128921822c221308f2f07",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AdminSiblingOrder.vue",
+        "apps/web/app/components/AdminChapterPreview.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/confirmation-dialog-context-observer.mjs",
+        "apps/web/browser-acceptance/confirmation-dialog-context.test.mjs",
+        "apps/web/browser-acceptance/author-soft-delete.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/**",
+        ".github/workflows/cat-confirmation-dialog-context.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AdminSiblingOrder.vue",
+        "apps/web/app/components/AdminChapterPreview.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/confirmation-dialog-context-observer.mjs",
+        "apps/web/browser-acceptance/confirmation-dialog-context.test.mjs",
+        "apps/web/browser-acceptance/author-soft-delete.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/**"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.ui.confirmation-dialog-context"
+    ],
+    "changed_ids": [
+      "A-DS10",
+      "A-DS13"
+    ],
+    "preserved_ids": [
+      "A-MT03",
+      "A-PB07",
+      "U17",
+      "U18",
+      "U23",
+      "U26",
+      "U27"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-dialog",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AdminSiblingOrder.vue",
+        "apps/web/app/components/AdminChapterPreview.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/confirmation-dialog-context-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.confirmation-dialog-context CAT symbolic contract > case.dialog.context"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-dialog",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AdminSiblingOrder.vue",
+        "apps/web/app/components/AdminChapterPreview.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/confirmation-dialog-context-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.confirmation-dialog-context CAT symbolic contract > case.dialog.context"
+      ],
+      "timeout_seconds": 420
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json"
+  }
+}
