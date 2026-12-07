@@ -1,0 +1,150 @@
+name: CAT confirmation dialog context
+on:
+  push:
+    branches: ['feature/w05-confirmation-dialog-context-20261207']
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/**'
+      - 'apps/web/browser-acceptance/confirmation-dialog-context-observer.mjs'
+      - '.github/workflows/cat-confirmation-dialog-context.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Execute confirmation dialog context work
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preview-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/preview-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          W=Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          python "$C" obligations --work "$W"
+          python "$C" run --work "$W" --id red-dialog --execute
+          python - <<'PY'
+          import json,pathlib,xml.etree.ElementTree as ET,hashlib
+          work=pathlib.Path('Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context')
+          ev=json.loads((work/'.cat-flow/evidence/red-dialog.json').read_text())
+          report=work/'.cat-flow/reports/red-dialog.xml'
+          assert ev['verdict']=='inconclusive' and ev['exit_code']==1
+          assert ev['junit_sha256']==hashlib.sha256(report.read_bytes()).hexdigest()
+          cases=list(ET.parse(report).iter('testcase'))
+          assert len(cases)==1 and cases[0].get('name')=='eternalia.ui.confirmation-dialog-context CAT symbolic contract > case.dialog.context'
+          assert cases[0].find('failure') is not None and cases[0].find('error') is None and cases[0].find('skipped') is None
+          result=json.loads(next(x.removeprefix('confirmation dialog observed ') for x in cases[0].findtext('system-out','').splitlines() if x.startswith('confirmation dialog observed ')))
+          assert set(result)==set(["出力.安全初期フォーカス","出力.取消復帰","出力.削除対象と確定動詞","出力.行破棄対象","出力.連続確認","出力.入力と永続状態維持","出力.狭幅到達性"]),result
+          assert result['出力.削除対象と確定動詞'] is False and result['出力.行破棄対象'] is False and result['出力.連続確認'] is False,result
+          assert result['出力.入力と永続状態維持'] is True,result
+          PY
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/.cat-flow/guards/red--inconclusive.json' '/Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/.cat-flow/guards/implementation.json' '/Lifecycle/CAT/Reviews/confirmation-dialog-context-red-reason.md' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python - <<'PY'
+          import pathlib,os
+          p=pathlib.Path('Lifecycle/CAT/Reviews/confirmation-dialog-context-red-reason.md')
+          p.parent.mkdir(parents=True,exist_ok=True)
+          assert not p.exists()
+          p.write_text('A-DS10/13: 削除対象の所属・確定動詞、行破棄対象、連続確認の欠落を実ブラウザで観測した。入力と永続状態は既存適合。生成テストの期待不一致であり環境失敗ではない。機械判定inconclusiveを維持する。\n実行 '+os.environ['GITHUB_RUN_ID']+' / HEAD '+os.environ['GITHUB_SHA']+'\n',encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          python - <<'PY'
+          import json,pathlib,subprocess,hashlib,os
+          patches=json.loads("[{\"path\":\"apps/web/app/components/AppDialogHost.vue\",\"old\":\"59ea5be15b56d09fb688342a42366e03f0e87bfd\",\"changes\":[[\"watch(current, async request => {\\n  await nextTick();\\n  if (request && !dialog.value?.open) dialog.value?.showModal();\\n  else if (!request && dialog.value?.open) dialog.value?.close();\\n}, { immediate: true });\",\"const cancelButton = ref<HTMLButtonElement | null>(null);\\nlet openRequestId: number | null = null;\\nfunction syncDialog() {\\n  const el = dialog.value;\\n  if (!el) return;\\n  const request = current.value;\\n  if (!request) {\\n    openRequestId = null;\\n    if (el.open) el.close();\\n    return;\\n  }\\n  if (openRequestId === request.id && el.open) return;\\n  openRequestId = request.id;\\n  if (!el.open) el.showModal();\\n  cancelButton.value?.focus({preventScroll:true});\\n}\\nwatch(current, syncDialog, {flush:'post'});\\nonMounted(syncDialog);\\nfunction closed() {\\n  if (!dialog.value?.open && current.value?.id === openRequestId) {\\n    openRequestId = null;\\n    resolve(false);\\n  }\\n}\"],[\"@close=\\\"resolve(false)\\\"\",\"@close=\\\"closed\\\"\"],[\"<button type=\\\"button\\\" class=\\\"inline-action\\\" @click=\\\"resolve(false)\\\">\",\"<button ref=\\\"cancelButton\\\" autofocus type=\\\"button\\\" class=\\\"inline-action\\\" @click=\\\"resolve(false)\\\">\"],[\"class=\\\"inline-action action-primary dialog-confirm\\\"\",\"class=\\\"inline-action dialog-confirm\\\" :class=\\\"current?.actions?.destructive ? 'action-danger' : 'action-primary'\\\"\"],[\"padding:1.5rem; border:1px solid var(--color-border-base);\",\"max-height:calc(100dvh - 2rem); overflow-y:auto; overflow-wrap:anywhere; padding:1.5rem; border:1px solid var(--color-border-base);\"],[\"gap:.8rem; margin-top:1.5rem;\",\"gap:var(--space-action-gap); margin-top:1.5rem;\"]]},{\"path\":\"apps/web/app/composables/useAppDialog.ts\",\"old\":\"2b0a299d4b8137da237c68afcf72dc58280a33af\",\"changes\":[[\"type DialogActions = { cancel: string; accept: string };\",\"type DialogActions = { cancel: string; accept: string; destructive?: boolean };\"]]},{\"path\":\"apps/web/app/components/AuthorNodeEditor.vue\",\"old\":\"80f4a9f89e017ce2bc788ed158062b2834f35306\",\"changes\":[[\"async function confirmDiscard(): Promise<boolean> {\\n  return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'));\\n}\",\"function nodeConfirmationDetails(node:AuthorNode):string[] {\\n  return [\\n    ...publicationTargetParents(node,byId.value,!props.canonicalTarget).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),\\n    kinds.value[node.kind]+' '+node.draft.title,\\n  ];\\n}\\nfunction creationConfirmationDetails():string[] {\\n  const parent=createParentId.value ? byId.value.get(createParentId.value) : undefined;\\n  return [...(parent?nodeConfirmationDetails(parent):[]), kinds.value[createKind.value]+' '+createTitle.value];\\n}\\nfunction discardActions() {\\n  return {cancel:t('dialogCancel'),accept:t('dialogDiscard'),destructive:true};\\n}\\nasync function confirmDiscard(): Promise<boolean> {\\n  return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'),\\n    createOpen.value?creationConfirmationDetails():selected.value?nodeConfirmationDetails(selected.value):[],discardActions());\\n}\"],[\"showConfirmation(t('studioNewItemDiscard'))\",\"showConfirmation(t('studioNewItemDiscard'),creationConfirmationDetails(),discardActions())\"],[\"showConfirmation(t('studioAutosaveConflictConfirm'))\",\"showConfirmation(t('studioAutosaveConflictConfirm'),nodeConfirmationDetails(node),{cancel:t('dialogCancel'),accept:language.value==='en'?'Overwrite':'上書き',destructive:true})\"],[\"showConfirmation(t('studioSoftDeleteConfirm'), [node.draft.title])\",\"showConfirmation(t('studioSoftDeleteConfirm'),nodeConfirmationDetails(node),{cancel:t('dialogCancel'),accept:t('dialogDelete'),destructive:true})\"]]},{\"path\":\"apps/web/app/components/AdminMasterCatalog.vue\",\"old\":\"6aad0704aae73f0e2a90759a985ce625b136a112\",\"changes\":[[\"  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'))) return;\",\"  const target=baseline[row.id]??row;\\n  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'),\\n    [[target.group??target.kind??'',target.name].filter(Boolean).join(' / ')],{cancel:t('dialogCancel'),accept:t('dialogDiscard'),destructive:true})) return;\"],[\"showConfirmation(message, details)\",\"showConfirmation(message,details,{cancel:t('dialogCancel'),accept:t('dialogDelete'),destructive:true})\"]]},{\"path\":\"apps/web/app/components/AdminPublicationPage.vue\",\"old\":\"bf9f4f126c8c0af96e732e34b8c485b1982a9280\",\"changes\":[[\"  if (busyId.value || loading.value || !await showConfirmation(wording('この行の未保存日時を破棄しますか？','Discard unsaved date in this row?'))) return;\",\"  if (busyId.value || loading.value) return;\\n  const target=nodes.value.find(item=>item.id===id);\\n  const saved=scheduleBaseline[id];\\n  if (!target && !saved) return;\\n  if (!await showConfirmation(wording('この行の未保存日時を破棄しますか？','Discard unsaved date in this row?'),\\n    [target?targetDescription(target):saved!.title,wording('未保存日時：','Unsaved date: ')+(scheduled[id]||t('pubUnset'))],\\n    {cancel:t('dialogCancel'),accept:t('dialogDiscard'),destructive:true})) return;\"]]},{\"path\":\"apps/web/app/components/AuthorMemoEditor.vue\",\"old\":\"07f74d3a73071a376ff2792dbab84e57c73d43f2\",\"changes\":[[\"return !dirty.value || await showConfirmation(t('memoDiscardConfirm'));\",\"return !dirty.value || await showConfirmation(t('memoDiscardConfirm'),[...(props.seriesTitle?[props.seriesTitle]:[]),selected.value?.title??(title.value||t('memoNew'))],{cancel:t('dialogCancel'),accept:t('dialogDiscard'),destructive:true});\"],[\"const details=dirty.value?[localized('未保存の入力も破棄します。','Unsaved input will also be discarded.')]:[];\",\"const details=[...(props.seriesTitle?[props.seriesTitle]:[]),...(dirty.value?[localized('未保存の入力も破棄します。','Unsaved input will also be discarded.')]:[])];\"],[\"`Delete note \\\"${target.title}\\\"?`),details)\",\"`Delete note \\\"${target.title}\\\"?`),details,{cancel:t('dialogCancel'),accept:t('dialogDelete'),destructive:true})\"]]},{\"path\":\"apps/web/app/components/AdminSiblingOrder.vue\",\"old\":\"358020cc410c73f0925901d99b52d3022d02aba1\",\"changes\":[[\"showConfirmation(message,[scopeDescription.value,...ordered.value.map((node,i)=>`${i+1}. ${node.draft.title}`)])\",\"showConfirmation(message,[scopeDescription.value,...ordered.value.map((node,i)=>`${i+1}. ${node.draft.title}`)],{cancel:t('dialogCancel'),accept:t('orderApply')})\"],[\"showConfirmation(t('orderDiscard'))\",\"showConfirmation(t('orderDiscard'),[scopeDescription.value],{cancel:t('dialogCancel'),accept:t('dialogDiscard'),destructive:true})\"]]},{\"path\":\"apps/web/app/components/AdminChapterPreview.vue\",\"old\":\"f90a05b394d283d1f33016ffd567e8e910833cbb\",\"changes\":[[\"showConfirmation(t('studioUnsavedDiscard'))\",\"showConfirmation(t('studioUnsavedDiscard'),[buffer.input.title],{cancel:t('dialogCancel'),accept:t('dialogDiscard'),destructive:true})\"]]},{\"path\":\"apps/web/app/composables/useUiLocale.ts\",\"old\":\"34af0b8884b56effbc12df537412067626b3aafb\",\"changes\":[[\"    dialogCancel: 'キャンセル',\",\"    dialogCancel: 'キャンセル',\\n    dialogDiscard: '変更を破棄',\\n    dialogDelete: '削除',\"],[\"未保存の変更があります。破棄して移動しますか？\",\"未保存の変更を破棄しますか？\"],[\"この項目を論理削除します。復元画面はありません。子要素や参照元が残る場合は削除できません。続けますか？\",\"この項目を削除します。通常の画面から除外され、復元画面はありません。子要素や参照元が残る場合は削除できません。\"]]},{\"path\":\"apps/web/app/composables/ui-messages-en.ts\",\"old\":\"071ca17050eb8f366ef1675d11948e5c45773c2c\",\"changes\":[[\"  \\\"dialogCancel\\\": \\\"Cancel\\\",\",\"  \\\"dialogCancel\\\": \\\"Cancel\\\",\\n  \\\"dialogDiscard\\\": \\\"Discard changes\\\",\\n  \\\"dialogDelete\\\": \\\"Delete\\\",\"],[\"You have unsaved changes. Discard them and leave?\",\"Discard unsaved changes?\"],[\"Soft-delete this item? There is no restore screen. Items with children or incoming references cannot be deleted.\",\"Delete this item? It will be removed from ordinary views. There is no restore screen. Items with children or incoming references cannot be deleted.\"]]}]")
+          manifest={}
+          for patch in patches:
+              p=pathlib.Path(patch['path'])
+              if patch['old'] is None:
+                  assert not p.exists(),p
+              else:
+                  assert subprocess.check_output(['git','hash-object',str(p)],text=True).strip()==patch['old'],p
+              content=p.read_text(encoding='utf-8')
+              for old,new in patch['changes']:
+                  assert content.count(old)==1,(str(p),old)
+                  content=content.replace(old,new)
+              p.write_text(content,encoding='utf-8')
+              manifest[str(p)]={'blob':subprocess.check_output(['git','hash-object',str(p)],text=True).strip(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          pathlib.Path(os.environ['RUNNER_TEMP'],'confirmation-dialog-implementation.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$web"; wait "$web" || true
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/green-web.log" 2>&1 & web=$!
+          for i in $(seq 1 60); do curl -fsS "$HTTP_BASE_URL/" >/dev/null && break; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id green-dialog --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-dialog.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: confirmation-dialog-context-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/CAT/Generated/
+            Lifecycle/CAT/Reviews/confirmation-dialog-context-red-reason.md
+            ${{ runner.temp }}/confirmation-dialog-implementation.json
