@@ -1129,7 +1129,6 @@ async function softDeleteSelected() {
               <p v-if="tipSectionParent && selectedSeriesId" class="tip-section-parent">
                 <NuxtLink :to="adminEditPath(selectedSeriesId,'tip',tipSectionParent.id)">{{ t('tipSectionBack') }}：{{ tipSectionParent.draft.title }}</NuxtLink>
               </p>
-              <p class="note">{{ t('studioDraftRevision') }} {{ selected.revision }}</p>
               <div v-if="selected.kind === 'chapter'" class="chapter-autosave" role="status">
                 <p v-if="chapterRecovery">{{ t('studioRecoveryAvailable') }}
                   <button type="button" class="inline-action" @click="restoreChapterRecovery">{{ t('studioRecoverDraft') }}</button>

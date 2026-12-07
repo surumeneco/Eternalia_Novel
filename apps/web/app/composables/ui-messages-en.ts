@@ -123,7 +123,7 @@ export const enUiMessages = {
   "shellLogoutFailed": "Could not sign out. Please try again.",
   "studioDraftVsPublication": "Saving a draft and updating its published snapshot are separate actions.",
   "studioAuthChecking": "Checking your session…",
-  "studioAuthNotConfigured": "Writer authentication is not configured. Configure Discord OAuth2 and PostgreSQL on the server.",
+  "studioAuthNotConfigured": "Author tools are currently unavailable.",
   "studioAnonymousReadable": "Published content can be read without signing in.",
   "studioLoginRequired": "Sign in with the authorized writer's Discord account to edit.",
   "studioDiscordLogin": "Sign in with Discord",
@@ -260,7 +260,7 @@ export const enUiMessages = {
   "orderBackToGrid": "Back to management list",
   "orderSaved": "Order updated.",
   "orderReloadFailed": "The order change was sent, but the latest data could not be loaded. Reload to verify.",
-  "orderSaveFailed": "Reordering failed. Reload to check for conflicting revisions.",
+  "orderSaveFailed": "Reordering failed.",
   "orderDiscard": "Discard unapplied order changes?",
 
   "orderAuthNotConfigured": "Writer authentication is not configured.",
