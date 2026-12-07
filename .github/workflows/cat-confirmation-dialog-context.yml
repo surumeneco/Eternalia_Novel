@@ -1,7 +1,7 @@
 name: CAT confirmation dialog context
 on:
   push:
-    branches: ['feature/w05-confirmation-dialog-context-20261207']
+    branches: ['feature/w05-dialog-context-20261207']
     paths:
       - 'Lifecycle/Works/InProgress/eternalia.ui.confirmation-dialog-context/**'
       - 'apps/web/browser-acceptance/confirmation-dialog-context-observer.mjs'
