@@ -2,6 +2,7 @@
 import type { ReaderKind, ReaderNode } from '~/types/reader';
 import { publicNodeRoute } from '~/utils/public-node-route';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
+import { isPublicUnavailable } from '~/composables/usePublicReaderRevalidation';
 
 type Domain = 'all' | 'stories' | 'tips' | 'dictionaries' | 'timeline';
 type SortOrder = 'recent' | 'title' | 'manual';
