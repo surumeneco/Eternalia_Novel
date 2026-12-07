@@ -1366,11 +1366,10 @@ test('published descendants are hidden by private ancestors across all four doma
         'private ancestor must not leak ' + suffix + ' in direct reader page');
     }
     await page.goto(base + '/search?series=' + series);
-    await page.getByLabel('検索語').fill(prefix + '-word');
-    // A private series is absent from the public series selector; the search
-    // page may show a generic unavailable-series alert rather than an empty
-    // results message. Both are safe provided the private title never leaks.
+    // A private series cannot establish a search scope. The unavailable state
+    // must not expose its title, inputs or search results.
     await page.getByRole('alert').waitFor();
+    assert.equal(await page.getByLabel('検索語').count(), 0);
     assert.equal(await page.getByRole('link', { name: prefix + '-word', exact: true }).count(), 0,
       'private ancestor must hide word from anonymous search');
     assert.ok(!(await page.locator('body').innerText()).includes(prefix + '-word'),
