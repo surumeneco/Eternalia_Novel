@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.feedback",
+      "model_ref": "feedback",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.feedback"
+    }
+  ],
+  "model_sha256": "6826f7c295162ea267387d890710cefac4b36e5c4ea75732f9adcc7928a9dfad",
+  "process": "eternalia.author.order-editor-feedback",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "3f03c8a213f8622f634bbaf1e0f7b334316aaeb2187d2a5e18a14398b0f65cc7"
+}
