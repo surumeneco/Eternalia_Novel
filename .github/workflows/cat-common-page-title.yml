@@ -1,0 +1,115 @@
+name: CAT common page title
+on:
+  push:
+    branches: ['feature/w05-common-page-title-20261207']
+    paths:
+      - '.github/workflows/cat-common-page-title.yml'
+permissions:
+  contents: read
+jobs:
+  refactor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare disposable runtime
+        run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Baseline, guarded refactor and identical regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          W=Lifecycle/Works/InProgress/eternalia.ui.common-page-title/work.json
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preview-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/preview-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          wait_ready() {
+            for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+              for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+              curl -fsS "$endpoint" >/dev/null
+            done
+          }
+          wait_ready
+          python "$C" validate --work "$W"
+          python cat-runtime/.cat-system/scripts/cat_scope_order.py "$W"
+          python "$C" run --work "$W" --id refactor-baseline --execute
+          python "$C" guard --work "$W" --stage refactor --phase start
+          python - <<'PY'
+          import json, pathlib, subprocess
+          patches = json.loads("{\"apps/web/app/components/ReaderDomainListing.vue\":[[\"<h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>\",\"<PageTitle :title=\\\"t(unavailable?'readerErrorNotPublic':'readerLoadFailure')\\\" />\"],[\"        <h1>{{ title }}</h1>\\n        <AuthorEditLink v-if=\\\"current\\\" :item-id=\\\"current.id\\\" :item-kind=\\\"current.kind\\\" :series-id=\\\"seriesId\\\" :area=\\\"parentId?undefined:area\\\" />\\n        <AuthorCreateLink v-if=\\\"!parentId\\\" :kind=\\\"childKind\\\" :parent-id=\\\"seriesId\\\" :series-id=\\\"seriesId\\\" :label=\\\"rootCreateLabel\\\" />\",\"        <PageTitle :title=\\\"title\\\">\\n          <template #actions>\\n            <AuthorEditLink v-if=\\\"current\\\" :item-id=\\\"current.id\\\" :item-kind=\\\"current.kind\\\" :series-id=\\\"seriesId\\\" :area=\\\"parentId?undefined:area\\\" />\\n            <AuthorCreateLink v-if=\\\"!parentId\\\" :kind=\\\"childKind\\\" :parent-id=\\\"seriesId\\\" :series-id=\\\"seriesId\\\" :label=\\\"rootCreateLabel\\\" />\\n          </template>\\n        </PageTitle>\"]],\"apps/web/app/components/ReaderDomainDetail.vue\":[[\"<h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>\",\"<PageTitle :title=\\\"t(unavailable?'readerErrorNotPublic':'readerLoadFailure')\\\" />\"],[\"        <h1>{{ item.content.title }}</h1><AuthorEditLink :item-id=\\\"item.id\\\" :item-kind=\\\"kind\\\" :series-id=\\\"seriesId\\\" />\",\"        <PageTitle :title=\\\"item.content.title\\\">\\n          <template #actions>\\n            <AuthorEditLink :item-id=\\\"item.id\\\" :item-kind=\\\"kind\\\" :series-id=\\\"seriesId\\\" />\\n          </template>\\n        </PageTitle>\"]],\"apps/web/app/components/AdminNodeGrid.vue\":[[\"<h1>{{ title }}</h1>\",\"<PageTitle :title=\\\"title\\\" />\"]],\"apps/web/app/components/AdminSiblingOrder.vue\":[[\"<h1>{{ t('studioReorder') }}</h1>\",\"<PageTitle :title=\\\"t('studioReorder')\\\" />\"]],\"apps/web/app/components/AuthorMemoEditor.vue\":[[\"<h1>{{ t('studioMemos') }}</h1>\",\"<PageTitle :title=\\\"t('studioMemos')\\\" />\"]],\"apps/web/app/components/AdminChapterPreview.vue\":[[\"<h1>{{ t('studioDraftPreview') }}</h1>\",\"<PageTitle :title=\\\"t('studioDraftPreview')\\\" />\"]],\"apps/web/app/pages/series/[id]/timeline/index.vue\":[[\"<h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>\",\"<PageTitle :title=\\\"t(unavailable?'readerErrorNotPublic':'readerLoadFailure')\\\" />\"],[\"        <h1>{{ series.content.title }} — {{ t('timeline') }}</h1>\\n        <AuthorEditLink :item-id=\\\"series.id\\\" item-kind=\\\"series\\\" :series-id=\\\"seriesId\\\" area=\\\"timeline\\\" />\\n        <AuthorCreateLink kind=\\\"periodization\\\" :parent-id=\\\"seriesId\\\" :series-id=\\\"seriesId\\\" :label=\\\"t('studioNewPeriodization')\\\" />\",\"        <PageTitle :title=\\\"series.content.title + ' — ' + t('timeline')\\\">\\n          <template #actions>\\n            <AuthorEditLink :item-id=\\\"series.id\\\" item-kind=\\\"series\\\" :series-id=\\\"seriesId\\\" area=\\\"timeline\\\" />\\n            <AuthorCreateLink kind=\\\"periodization\\\" :parent-id=\\\"seriesId\\\" :series-id=\\\"seriesId\\\" :label=\\\"t('studioNewPeriodization')\\\" />\\n          </template>\\n        </PageTitle>\"]],\"apps/web/app/pages/series/index.vue\":[[\"<h1>{{ t('publishedSeries') }}</h1>\\n    <AuthorCreateLink kind=\\\"series\\\" :label=\\\"t('studioNewSeries')\\\" />\",\"<PageTitle :title=\\\"t('publishedSeries')\\\">\\n    <template #actions><AuthorCreateLink kind=\\\"series\\\" :label=\\\"t('studioNewSeries')\\\" /></template>\\n  </PageTitle>\"]],\"apps/web/app/pages/admin/masters/index.vue\":[[\"<h1>{{t('masterMaintenance')}}</h1>\",\"<PageTitle :title=\\\"t('masterMaintenance')\\\" />\"]],\"apps/web/app/pages/admin/series/[id]/stories/index.vue\":[[\"<h1>{{t('stories')}}</h1>\",\"<PageTitle :title=\\\"t('stories')\\\" />\"]],\"apps/web/app/pages/admin/series/[id]/settings/index.vue\":[[\"<h1>{{t('tips')}}</h1>\",\"<PageTitle :title=\\\"t('tips')\\\" />\"]],\"apps/web/app/pages/search.vue\":[[\"<h1>{{ t('searchTitle') }}</h1>\",\"<PageTitle :title=\\\"t('searchTitle')\\\" />\"]],\"apps/web/app/pages/login.vue\":[[\"<h1>{{ t('loginTitle') }}</h1>\",\"<PageTitle :title=\\\"t('loginTitle')\\\" />\"]]}")
+          for name, replacements in patches.items():
+              path = pathlib.Path(name)
+              expected = subprocess.check_output(['git','rev-parse','b42ae69e569ada5d70d6d673b22adbff82f9fd3c:'+name],text=True).strip()
+              assert subprocess.check_output(['git','hash-object',name],text=True).strip() == expected, name
+              original=path.read_text(encoding='utf-8')
+              for old,new in replacements:
+                  assert original.count(old)==1, name
+                  original=original.replace(old,new)
+              path.write_text(original,encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage refactor --phase finish
+          git diff --check
+          git diff --binary --full-index > "$RUNNER_TEMP/common-page-title.patch"
+          git diff --raw --no-abbrev > "$RUNNER_TEMP/common-page-title.raw"
+          kill "$web"; wait "$web" || true
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node scripts/seed-http-acceptance.mjs
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          wait_ready
+          python "$C" run --work "$W" --id regression --execute
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: common-page-title-evidence
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.ui.common-page-title/.cat-flow/
+            ${{ runner.temp }}/common-page-title.patch
+            ${{ runner.temp }}/common-page-title.raw
