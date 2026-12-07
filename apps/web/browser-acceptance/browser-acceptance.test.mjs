@@ -236,7 +236,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       }
     });
     await managedRow.getByRole('button', { name: '日時を保存' }).click();
-    await publicationManagement.getByText('公開管理データを取得できません。').waitFor();
+    await publicationManagement.getByText('更新の送信後に最新の状態を取得できませんでした。再読込して内容を確認してください。',{exact:true}).waitFor();
     assert.equal(await publicationManagement.getByText('公開開始日時を更新しました。').count(), 0,
       'a failed post-write readback must not be reported as verified success');
     await publicationManagement.unroute('**/api/admin/nodes');
@@ -560,7 +560,7 @@ test('long multilingual manuscript survives browser reload and explicit publicat
   }
 });
 
-test('author memo browser persists tags and handles failed post-write readback', { timeout: 90_000 }, async () => {
+test('author memo browser persists tags and acknowledges committed saves independently of collection readback', { timeout: 90_000 }, async () => {
   assert.ok(base?.startsWith('http://127.0.0.1:'), 'loopback acceptance URL required');
   const browser = await chromium.launch({ headless: true });
   try {
@@ -613,13 +613,24 @@ test('author memo browser persists tags and handles failed post-write readback',
       }
     });
     await page.getByRole('button', { name: '保存', exact: true }).click();
-    await page.getByText('メモを取得できませんでした。').waitFor();
-    assert.equal(await page.getByText('メモを保存しました。').count(), 0,
-      'memo save must not claim verified success after failed readback');
+    // The mutation response itself contains the committed memo and revision.
+    await page.getByText('メモを保存しました。',{exact:true}).waitFor();
+    assert.equal(await editor.inputValue(),'未保存のメモ変更');
+    assert.equal(await page.getByRole('button',{name:new RegExp(title)}).count(),1);
+    const confirmedResponse=await author.request.get(base+'/api/admin/memos');
+    assert.equal(confirmedResponse.status(),200);
+    const confirmed=(await confirmedResponse.json()).find(memo=>memo.id===created.id);
+    assert.equal(confirmed.body,'未保存のメモ変更');
+    assert.equal(confirmed.revision,created.revision+1);
+    await page.locator('.memo-sidebar').getByRole('button',{name:'再読込',exact:true}).click();
+    await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor();
+    assert.equal(await editor.inputValue(),'未保存のメモ変更','failed explicit readback must not discard the acknowledged edit');
+    assert.equal(await page.locator('dialog[open]').count(),0,'acknowledged edits are not dirty');
 
     await page.unroute('**/api/admin/memos');
     await page.locator('.memo-sidebar').getByRole('button', { name: '再読込', exact: true }).click();
-    await respondToAppDialog(page, true);
+    await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.querySelector('.memo-editor button[type=submit]')?.disabled===false);
     assert.equal(await editor.inputValue(), '未保存のメモ変更',
       'reloading after a successful write must recover the persisted edit');
     const finalResponse = await author.request.get(base + '/api/admin/memos');
@@ -2242,7 +2253,7 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
       }
     });
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByRole('alert').getByText('保存に失敗しました。再読込して競合状態を確認してください。').waitFor();
+    await page.getByRole('alert').getByText('操作結果を確認できませんでした。最新の状態を確認してください。').waitFor();
     assert.equal(interrupted, true);
     assert.equal(await editor.inputValue(), unsaved, 'network failure must retain the unsaved buffer');
     let nodes = await (await author.request.get(base + '/api/admin/nodes')).json();

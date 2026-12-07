@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, individualPublicationActions, publicationDraftAncestry, publicationTargetParents } from '~/utils/publication-action';
 import { adminEditPath } from '~/utils/admin-node-route';
-import { localizeApiError } from '~/utils/api-error-localization';
+import { localizeApiError, localizeMutationError } from '~/utils/api-error-localization';
 import { parseJstLocalDateTime, formatJstLocalDateTime, formatJstDisplay } from '~/utils/jst-publication-time';
 import type { AuthorNode } from '~/types/author';
 import type { ReaderKind } from '~/types/reader';
@@ -328,8 +328,9 @@ async function saveSchedule(node: AuthorNode) {
     acknowledge(node, input);
     // A successful POST is not a verified final state if the readback fails.
     if (await load()) successText.value = t('pubDateSaved');
-  } catch {
-    errorText.value = t('pubDateSaveFailed');
+    else errorText.value = t('studioPostUpdateRefreshError');
+  } catch (error: unknown) {
+    errorText.value = localizeMutationError(error, language.value, t, t('pubDateSaveFailed'), t('apiMutationResultUnknown'));
   } finally {
     busyId.value = null;
   }
@@ -358,8 +359,9 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
     }
     if (kind === 'visibility') acknowledge(node);
     if (await load()) successText.value = t(operation.success);
+    else errorText.value = t('studioPostUpdateRefreshError');
   } catch (error: unknown) {
-    errorText.value = localizeApiError(error, language.value, t, t('pubUpdateFailed'));
+    errorText.value = localizeMutationError(error, language.value, t, t('pubUpdateFailed'), t('apiMutationResultUnknown'));
   } finally {
     busyId.value = null;
   }

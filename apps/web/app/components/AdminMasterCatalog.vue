@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { localizeApiError } from '~/utils/api-error-localization';
+import { localizeApiError, localizeMutationError } from '~/utils/api-error-localization';
 
 type MasterType = 'tags' | 'classifications';
 interface MasterRow {
@@ -116,7 +116,7 @@ async function create() {
     }
     if (await load()) statusText.value = wording('項目を追加しました。','Entry created.');
   } catch (error: unknown) {
-    errorText.value = localizeApiError(error, language.value, t, t('studioSaveError'));
+    errorText.value = localizeMutationError(error, language.value, t, t('studioSaveError'), t('apiMutationResultUnknown'));
   } finally { pending.value = false; }
 }
 async function save(row: MasterRow) {
@@ -141,7 +141,7 @@ async function save(row: MasterRow) {
     Object.assign(row, working);
     if (await load()) statusText.value = wording('更新しました。','Updated.');
   } catch (error: unknown) {
-    errorText.value = localizeApiError(error, language.value, t, t('studioSaveError'));
+    errorText.value = localizeMutationError(error, language.value, t, t('studioSaveError'), t('apiMutationResultUnknown'));
   } finally { pending.value = false; }
 }
 async function remove(row: MasterRow) {
@@ -169,7 +169,7 @@ async function remove(row: MasterRow) {
     delete baseline[row.id]; delete latest[row.id];
     if (await load()) statusText.value = wording('削除しました。','Deleted.');
   } catch (error: unknown) {
-    errorText.value = localizeApiError(error, language.value, t, t('studioSaveError'));
+    errorText.value = localizeMutationError(error, language.value, t, t('studioSaveError'), t('apiMutationResultUnknown'));
   } finally { pending.value = false; removingId.value = null; }
 }
 onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) await load(); });

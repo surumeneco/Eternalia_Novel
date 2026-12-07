@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/.cat-flow/evidence/green-feedback.json",
+      "id": "case.feedback",
+      "model_ref": "feedback",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.feedback"
+    }
+  ],
+  "model_sha256": "838577febec7713b7f15f6500986f0f3def1c14e08659f3259af7dbc3dc9ed34",
+  "process": "eternalia.author.mutation-feedback",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "e96a3c86dfa29cbb4b1bc7f0af41af31534061c231854469a0484462c973798a"
+}

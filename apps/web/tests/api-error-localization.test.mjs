@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { localizeApiError } from '../app/utils/api-error-localization.ts';
+import { localizeApiError, localizeMutationError } from '../app/utils/api-error-localization.ts';
 import { translateUiMessage } from '../app/composables/useUiLocale.ts';
 
 const tr = lang => key => translateUiMessage(key,lang);
@@ -28,4 +28,22 @@ test('AC-59: unsupported language follows Japanese fallback without mutation',()
   const before=JSON.stringify(err);
   assert.equal(localizeApiError(err,'other',tr('ja'),'fallback'),'変更が競合しています。');
   assert.equal(JSON.stringify(err),before);
+});
+
+
+test('A-CW02: mutation uncertainty differs from rejection and conflict in both locales',()=>{
+  for (const lang of ['ja','en']) {
+    const t=tr(lang), rejected=t('studioSaveError'), unknown=t('apiMutationResultUnknown');
+    const translate=e=>localizeMutationError(e,lang,t,rejected,unknown);
+    for (const error of [new Error('network unavailable'),undefined,failure(408,'timeout'),failure(500,'internal'),failure(503,'internal')]) {
+      assert.equal(translate(error),unknown);
+    }
+    for (const [code,key] of [[400,'apiErrorInvalid'],[401,'apiErrorUnauthenticated'],[403,'apiErrorForbidden'],[404,'apiErrorNotFound'],[409,'apiErrorConflict']]) {
+      assert.equal(translate({statusCode:code}),t(key));
+    }
+    assert.equal(translate({statusCode:422}),rejected);
+    assert.equal(translate(failure(409,'メモが他の編集により更新されました。')),lang==='ja'?'メモが他の編集により更新されました。':t('apiErrorConflict'));
+  }
+  assert.match(tr('ja')('memoSaveResultUnknown'),/保存結果を確認できませんでした/);
+  assert.match(tr('en')('memoSaveResultUnknown'),/could not be confirmed/);
 });

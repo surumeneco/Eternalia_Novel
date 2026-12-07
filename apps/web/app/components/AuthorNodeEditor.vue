@@ -5,7 +5,7 @@ import { parseJstLocalDateTime,formatJstLocalDateTime,formatJstDisplay } from '~
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { wordClassInputPolicy } from '~/utils/word-class-input-policy';
 import type { AuthorNode } from '~/types/author';
-import { localizeApiError } from '~/utils/api-error-localization';
+import { localizeMutationError } from '~/utils/api-error-localization';
 import { localizeSpellingWarning } from '~/utils/spelling-warning-localization';
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
@@ -867,7 +867,7 @@ async function runChange(work: () => Promise<void | false>, okText:string, reloa
       errorText.value = t('studioPostUpdateRefreshError');
     }
   } catch (e: unknown) {
-    errorText.value = localizeApiError(e, language.value, t, t('studioSaveError'));
+    errorText.value = localizeMutationError(e, language.value, t, t('studioSaveError'), t('apiMutationResultUnknown'));
   } finally {
     busy.value = false;
     if (selected.value?.kind === 'chapter' && editorDirty.value) scheduleChapterAutosave();
