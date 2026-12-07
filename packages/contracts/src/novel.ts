@@ -37,13 +37,11 @@ export interface NovelNode {
   deletedAt?: number | null;
 }
 export interface Library { nodes: NovelNode[]; }
-export interface ReaderNode { id: string; kind: Kind; parentId: string | null; order: number; content: Content; publishedAt: number; seriesId?: string; }
+export interface ReaderNode { id: string; kind: Kind; parentId: string | null; order: number; content: Content; /** Configured own publication start, not historical first publication. */ publicSince: number; publishedAt: number; seriesId?: string; }
 /** Recent-feed metadata comes only from the effective public path and snapshot. */
 export interface RecentReaderNode extends ReaderNode {
   seriesId: string;
   seriesTitle: string;
-  /** Configured own publication start, not an historical first-publication timestamp. */
-  publicSince: number;
 }
 export interface DomainError { code: 'bad-request' | 'not-found' | 'conflict' | 'duplicate-spelling'; message: string; existingWordId?: string; }
 const parentKinds: Record<Kind, Kind | null> = {
@@ -496,7 +494,7 @@ function projectReader(library: Library, id: string, now: number,
   if (!canReadPublished(path.map(n => ({ isPublic: n.isPublic, publicSinceEpochMs: n.publicSince })),
       path.every(n => n.published !== null), now)) return null;
   const node = path[path.length - 1];
-  if (!node?.published) return null;
+  if (!node?.published || node.publicSince === null) return null;
   const published = node.published.value;
   // Only fields explicitly designed for readers may cross the API boundary.
   // In particular, category presets are AUTHOR metadata, even if category is public.
@@ -540,7 +538,7 @@ function projectReader(library: Library, id: string, now: number,
   return { id: node.id, kind: node.kind, parentId: node.published.parentId !== undefined ? node.published.parentId : node.parentId,
     order: node.published.order ?? node.order, content: { title: published.title, body: published.body, details,
       ...(node.kind === 'chapter' ? { pages: pagesForChapter(published) } : {}) },
-    publishedAt: node.published.publishedAt };
+    publicSince: node.publicSince, publishedAt: node.published.publishedAt };
 }
 export function publicTree(library: Library, seriesId: string, now: number): ReaderNode[] {
   const series = toReader(library, seriesId, now);
@@ -573,6 +571,42 @@ export function publicTree(library: Library, seriesId: string, now: number): Rea
   }
   return result.sort((a,b) => a.order - b.order || a.content.title.localeCompare(b.content.title));
 }
+export interface PublicChildSummary {
+  count: number;
+  latestPublication: ReaderNode | null;
+  latestUpdate: ReaderNode | null;
+}
+/** Aggregate one already-filtered public series tree, never author data. */
+export function publicChildSummaries(tree: readonly ReaderNode[]): Map<string, PublicChildSummary> {
+  const byId = new Map(tree.map(node => [node.id, node]));
+  const summaries = new Map<string, PublicChildSummary>();
+  for (const node of tree) {
+    if (['volume', 'part', 'category', 'language'].includes(node.kind)) {
+      summaries.set(node.id, { count: 0, latestPublication: null, latestUpdate: null });
+    }
+  }
+  function add(parent: ReaderNode, node: ReaderNode) {
+    const summary = summaries.get(parent.id)!;
+    summary.count++;
+    const publication = summary.latestPublication;
+    const update = summary.latestUpdate;
+    if (!publication || node.publicSince > publication.publicSince ||
+        (node.publicSince === publication.publicSince && node.id < publication.id)) summary.latestPublication = node;
+    if (!update || node.publishedAt > update.publishedAt ||
+        (node.publishedAt === update.publishedAt && node.id < update.id)) summary.latestUpdate = node;
+  }
+  for (const node of tree) {
+    const parent = node.parentId === null ? undefined : byId.get(node.parentId);
+    if (!parent) continue;
+    if (node.kind === 'chapter' && parent.kind === 'part') {
+      add(parent, node);
+      const volume = parent.parentId === null ? undefined : byId.get(parent.parentId);
+      if (volume?.kind === 'volume') add(volume, node);
+    } else if ((node.kind === 'tip' && parent.kind === 'category') ||
+               (node.kind === 'word' && parent.kind === 'language')) add(parent, node);
+  }
+  return summaries;
+}
 export function publicSeries(library: Library, now: number): ReaderNode[] {
   // Share first-ID-match lookup across series candidates, as in publicTree.
   const indexed = new Map<string, NovelNode>();
@@ -604,10 +638,8 @@ export function publicRecent(library: Library, now: number, limit = 10): RecentR
       // The public ancestry has already passed the effective-publication gate.
       // Keep the configured start separate from the public snapshot's update time.
       const root = ancestry(library, node.id, true, indexed)[0];
-      const source = indexed.get(node.id);
-      if (root?.kind === 'series' && root.published && source?.publicSince != null) {
-        recent.push({ ...node, seriesId: root.id,
-          seriesTitle: root.published.value.title, publicSince: source.publicSince });
+      if (root?.kind === 'series' && root.published) {
+        recent.push({ ...node, seriesId: root.id, seriesTitle: root.published.value.title });
       }
     }
     if (recent.length === safeLimit) break;

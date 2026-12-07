@@ -154,6 +154,7 @@ try {
     try { await command(['scripts/run-test-junit.mjs', 'browser-series-page-context', 'apps/web/browser-acceptance/series-page-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-series-page-context', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-oauth-recovery', 'apps/web/browser-acceptance/oauth-recovery.test.mjs']); } catch (error) { failures.push({ suite: 'browser-oauth-recovery', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser', 'apps/web/browser-acceptance/browser-acceptance.test.mjs']); } catch (error) { failures.push({ suite: 'browser', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-public-child-summaries', 'apps/web/browser-acceptance/public-child-summaries.test.mjs']); } catch (error) { failures.push({ suite: 'browser-public-child-summaries', error: String(error) }); console.error(String(error)); }
   }  // Run separate boundary tests before the main suite revokes the synthetic author session.
   await command(['scripts/run-test-junit.mjs', 'http-write-boundary', 'apps/api/http-acceptance/author-write-boundary.test.mjs']);
   await command(['scripts/run-test-junit.mjs', 'http-revision-conflict', 'apps/api/http-acceptance/author-revision-conflict.test.mjs']);

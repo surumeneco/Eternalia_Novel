@@ -1,0 +1,5 @@
+{
+  "schema": "cat-test-driver/v2",
+  "process": "eternalia.public.child-summaries",
+  "driver": "./state-driver"
+}
