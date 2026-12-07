@@ -196,6 +196,14 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
             <th scope="col">{{ wording('操作','Actions') }}</th>
           </tr></thead>
           <tbody>
+            <tr>
+              <td><input v-if="isTag" v-model="newRow.group" maxlength="100" :aria-label="wording('新規タググループ','New tag group')" required />
+                  <input v-else v-model="newRow.kind" maxlength="100" :aria-label="wording('新規区分種別','New division kind')" required /></td>
+              <td><input v-model="newRow.name" maxlength="100" :aria-label="wording('新規名称','New name')" required /></td>
+              <td v-if="!isTag"><input v-model="newRow.value" maxlength="500" :aria-label="wording('新規区分値','New division value')" /></td>
+              <td><input v-model.number="newRow.order" type="number" min="0" max="1000000" step="1" :aria-label="wording('新規表示順','New order')" /></td>
+              <td><button class="inline-action action-primary" type="button" :disabled="pending || !newRow.name.trim() || !(isTag ? newRow.group.trim() : newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
+            </tr>
             <tr v-for="row in rows" :key="row.id">
               <td><input v-if="isTag" v-model="row.group" :disabled="removingId === row.id" maxlength="100" :aria-label="wording('タググループ','Tag group')" />
                   <input v-else v-model="row.kind" :disabled="removingId === row.id" maxlength="100" :aria-label="wording('区分種別','Division kind')" /></td>
@@ -209,14 +217,6 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
                 <span v-else-if="dirty(row)">{{ wording('未保存','Unsaved') }}</span>
                 <button v-if="dirty(row) || conflicted(row)" class="inline-action" type="button" :disabled="pending" @click="discard(row)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
               </td>
-            </tr>
-            <tr>
-              <td><input v-if="isTag" v-model="newRow.group" maxlength="100" :aria-label="wording('新規タググループ','New tag group')" required />
-                  <input v-else v-model="newRow.kind" maxlength="100" :aria-label="wording('新規区分種別','New division kind')" required /></td>
-              <td><input v-model="newRow.name" maxlength="100" :aria-label="wording('新規名称','New name')" required /></td>
-              <td v-if="!isTag"><input v-model="newRow.value" maxlength="500" :aria-label="wording('新規区分値','New division value')" /></td>
-              <td><input v-model.number="newRow.order" type="number" min="0" max="1000000" step="1" :aria-label="wording('新規表示順','New order')" /></td>
-              <td><button class="inline-action action-primary" type="button" :disabled="pending || !newRow.name.trim() || !(isTag ? newRow.group.trim() : newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
             </tr>
           </tbody>
         </table>
