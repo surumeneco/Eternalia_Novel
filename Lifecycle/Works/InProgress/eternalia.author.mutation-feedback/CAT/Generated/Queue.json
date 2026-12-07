@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/.cat-flow/evidence/green-feedback.json",
       "id": "case.feedback",
       "model_ref": "feedback",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.feedback"
     }
   ],

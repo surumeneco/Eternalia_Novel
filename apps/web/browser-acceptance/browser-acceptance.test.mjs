@@ -2242,7 +2242,7 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
       }
     });
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByRole('alert').getByText('保存に失敗しました。再読込して競合状態を確認してください。').waitFor();
+    await page.getByRole('alert').getByText('操作結果を確認できませんでした。最新の状態を確認してください。').waitFor();
     assert.equal(interrupted, true);
     assert.equal(await editor.inputValue(), unsaved, 'network failure must retain the unsaved buffer');
     let nodes = await (await author.request.get(base + '/api/admin/nodes')).json();
