@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import TagPicker from '~/components/TagPicker.vue';
-import { localizeApiError } from '~/utils/api-error-localization';
+import { localizeMutationError } from '~/utils/api-error-localization';
 const props = defineProps<{seriesId?: string}>();
 const { t, language } = useUiLocale();
 const scopedRoot = computed(() => props.seriesId ? '/admin/series/' + encodeURIComponent(props.seriesId) : '');
@@ -23,6 +23,8 @@ interface AuthState { configured: boolean; authenticated: boolean }
 const { data: auth, pending: authPending, refresh: refreshAuth } = await useFetch<AuthState>('/api/auth/me');
 const memos = ref<Memo[]>([]);
 const loading = ref(false);
+const loadedOnce = ref(false);
+const loadFailed = ref(false);
 const busy = ref(false);
 const selectedId = ref<string | null>(null);
 const newMemo = ref(false);
@@ -91,31 +93,26 @@ async function startNew() {
 async function load(): Promise<boolean> {
   if (!auth.value?.authenticated) return false;
   loading.value = true;
+  loadFailed.value = false;
   try {
-    const [records, catalog] = await Promise.all([
-      $fetch<Memo[]>(memoApi.value),
-      $fetch<TagEntry[]>(tagApi.value),
+    const [records] = await Promise.all([
+      $fetch<Memo[]>(memoApi.value), refreshTagCatalog(),
     ]);
     memos.value = records;
-    if (props.seriesId && catalog.some(tag => tag.seriesId !== props.seriesId)) {
-      tagLoadError.value = true;
-    } else {
-      tagCatalog.value = catalog;
-      tagLoadError.value = false;
-    }
+    loadedOnce.value = true;
     if (selectedId.value && !memos.value.some(memo => memo.id === selectedId.value)) {
       selectedId.value = null;
     }
     applySelected();
     return true;
   } catch {
-    errorText.value = t('memoLoadError');
+    loadFailed.value = true;
     return false;
   } finally { loading.value = false; }
 }
 function tags(): string[] { return [...tagIds.value]; }
 async function save() {
-  if (busy.value) return;
+  if (busy.value || loading.value) return;
   if (!title.value.trim()) { errorText.value = t('studioCreateTitleRequired'); return; }
   busy.value = true;
   errorText.value = '';
@@ -128,12 +125,21 @@ async function save() {
         method:'PATCH',
         body:{...content,expectedRevision:selected.value?.revision},
       });
+    // The successful mutation returns the committed row and its revision.
+    // A second collection read is not required to acknowledge this save.
+    memos.value = [result, ...memos.value.filter(memo => memo.id !== result.id)]
+      .sort((a,b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
     newMemo.value = false;
     selectedId.value = result.id;
-    // Do not acknowledge a verified save until the latest memo is readable.
-    if (await load()) statusText.value = t('memoSaved');
+    // Apply server-normalized values only to the generation actually sent.
+    if (title.value === content.title) title.value = result.title;
+    if (body.value === content.body) body.value = result.body;
+    if (tagIds.value.length === content.tags.length && tagIds.value.every((id,i) => id === content.tags[i])) {
+      tagIds.value = [...result.tags];
+    }
+    statusText.value = t('memoSaved');
   } catch (error: unknown) {
-    errorText.value = localizeApiError(error, language.value, t, t('memoSaveFailed'));
+    errorText.value = localizeMutationError(error, language.value, t, t('memoSaveFailed'), t('memoSaveResultUnknown'));
   } finally { busy.value = false; }
 }
 async function removeMemo() {
@@ -147,13 +153,14 @@ async function removeMemo() {
     await $fetch(memoApi.value+'/'+encodeURIComponent(target.id),{method:'DELETE',body:{expectedRevision:target.revision}});
     memos.value=memos.value.filter(memo=>memo.id!==target.id);
     selectedId.value=null;newMemo.value=false;applySelected();
-    if(await load())statusText.value=localized('メモを削除しました。','Note deleted.');
+    statusText.value=localized('メモを削除しました。','Note deleted.');
   } catch(error:unknown) {
-    errorText.value=localizeApiError(error,language.value,t,t('memoSaveFailed'));
+    errorText.value=localizeMutationError(error,language.value,t,localized('メモを削除できませんでした。','Could not delete the note.'),t('apiMutationResultUnknown'));
   } finally {busy.value=false;}
 }
 async function reload() {
-  if (!busy.value && await confirmDiscard()) await load();
+  if (busy.value || loading.value || !await confirmDiscard() || busy.value || loading.value) return;
+  if (await load()) { errorText.value = ''; statusText.value = ''; }
 }
 function beforeUnload(event: BeforeUnloadEvent) {
   if (!dirty.value) return;
@@ -182,6 +189,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
         <a v-if="auth?.configured" href="/api/auth/discord">{{ t('studioDiscordLogin') }}</a>
       </div>
       <template v-else>
+        <p v-if="loadFailed" class="error-text" role="alert">{{ t(loadedOnce?'memoRefreshFailed':'memoLoadError') }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <p v-if="statusText" role="status">{{ statusText }}</p>
         <div class="memo-grid">
@@ -203,7 +211,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
                 </button>
               </li>
             </ul>
-            <p v-if="!loading && !visibleMemos.length" class="note">{{ t('memoEmpty') }}</p>
+            <p v-if="loadedOnce && !loading && !visibleMemos.length" class="note">{{ t('memoEmpty') }}</p>
           </aside>
           <section class="memo-editor">
             <form v-if="newMemo || selected" @submit.prevent="save">
@@ -213,7 +221,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
               <TagPicker v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
                 :reset-key="tagPickerGeneration" :load-error="tagLoadError" :legacy-management="!seriesId" @refresh="refreshTagCatalog" />
               <p v-if="!seriesId && selected && !newMemo" class="note">{{ t('memoRevision') }} {{ selected.revision }}</p>
-              <button type="submit" class="inline-action action-primary" :disabled="busy">{{ t('memoSave') }}</button>
+              <button type="submit" class="inline-action action-primary" :disabled="busy || loading">{{ t('memoSave') }}</button>
               <button v-if="seriesId && selected && !newMemo" type="button" class="inline-action action-danger" :disabled="busy || loading" @click="removeMemo"><i class="bi bi-trash" aria-hidden="true" />{{ localized('メモを削除','Delete note') }}</button>
             </form>
             <p v-else>{{ t('memoChoose') }}</p>
