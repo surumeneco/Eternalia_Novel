@@ -7,7 +7,7 @@ type Domain = 'all' | 'stories' | 'tips' | 'dictionaries' | 'timeline';
 type SortOrder = 'recent' | 'title' | 'manual';
 const { t, language } = useUiLocale();
 const route = useRoute();
-const selectedSeriesId = ref(typeof route.query.series === 'string' ? route.query.series : '');
+const selectedSeriesId = computed(() => typeof route.query.series === 'string' ? route.query.series : '');
 const query = ref('');
 const domain = ref<Domain>('all');
 const sortOrder = ref<SortOrder>('recent');
@@ -36,11 +36,11 @@ const { data: series, pending: seriesPending, error: seriesError, refresh: refre
 const { data: tree, pending: treePending, error: treeError, refresh: refreshTree,
   clear: clearTree } =
   await useAsyncData<ReaderNode[]>(
-    'search-public-series-tree',
+    computed(() => 'search-public-series-tree:' + selectedSeriesId.value),
     async () => selectedSeriesId.value
       ? await $fetch<ReaderNode[]>('/api/public/series/' + encodeURIComponent(selectedSeriesId.value) + '/tree')
       : [],
-    { watch: [selectedSeriesId], default: () => [] },
+    { default: () => [] },
   );
 // A live reader tab can retain a previously published snapshot when an
 // author revokes an ancestor in another tab. A new HTTP request already
@@ -54,7 +54,18 @@ const { revalidating: revalidationPending } = usePublicReaderRevalidation([
 
 const selectedSeries = computed(() => (series.value ?? [])
   .find(item => item.id === selectedSeriesId.value));
-const byId = computed(() => new Map((tree.value ?? []).map(node => [node.id, node])));
+const scopedTree = computed(() => (tree.value ?? []).some(node => node.kind === 'series' && node.id === selectedSeriesId.value) ? tree.value ?? [] : []);
+const byId = computed(() => new Map(scopedTree.value.map(node => [node.id, node])));
+function chooseSeries(event: Event) {
+  const id = (event.target as HTMLSelectElement).value;
+  if (id) void navigateTo({ path: '/search', query: { series: id } });
+}
+function clearFilters() {
+  query.value = '';
+  domain.value = 'all';
+  sortOrder.value = 'recent';
+}
+watch(selectedSeriesId, clearFilters);
 const kindOrder: Record<ReaderKind, number> = {
   series: -1, volume: 0, part: 0, chapter: 0,
   category: 1, tip: 0, tipSection: 0,
@@ -106,7 +117,8 @@ function searchFields(node: ReaderNode): string[] {
   return fields;
 }
 const normalizedQuery = computed(() => query.value.trim().toLocaleLowerCase());
-const results = computed(() => (tree.value ?? [])
+const hasFilters = computed(() => !!normalizedQuery.value || domain.value !== 'all' || sortOrder.value !== 'recent');
+const results = computed(() => scopedTree.value
   .filter(node => node.kind !== 'series')
   .filter(node => domain.value === 'all' || domainKinds[domain.value].includes(node.kind))
   .filter(node => !normalizedQuery.value || searchFields(node)
@@ -117,7 +129,7 @@ const results = computed(() => (tree.value ?? [])
     return manualOrder(a, b);
   }));
 function itemLink(node: ReaderNode): string {
-  return publicNodeRoute(tree.value ?? [],node.id) ?? '/jump/' + encodeURIComponent(node.id);
+  return publicNodeRoute(scopedTree.value,node.id) ?? '/jump/' + encodeURIComponent(node.id);
 }
 function parentName(node: ReaderNode): string {
   return node.parentId ? byId.value.get(node.parentId)?.content.title ?? '' : '';
@@ -126,43 +138,52 @@ function parentName(node: ReaderNode): string {
 
 <template>
   <div>
-    <TopicPath :items="[{ label: t('home'), to: '/' }, { label: t('searchTitle') }]" />
+    <TopicPath :items="[{ label: t('home'), to: '/' }, ...(selectedSeries && !revalidationPending && !seriesPending && !seriesError && !isPublicUnavailable(treeError) ? [{ label: selectedSeries.content.title, to: '/series/' + encodeURIComponent(selectedSeriesId) }] : []), { label: t('searchTitle') }]" />
     <ReaderPanel>
       <h1>{{ t('searchTitle') }}</h1>
-      <p class="note">{{ t('searchIntro') }}</p>
       <ReadingSkeleton v-if="revalidationPending || seriesPending" :label="t('loading')" />
       <div v-else-if="seriesError" role="alert">
         <p class="error-text">{{ t('seriesLoadError') }}</p>
         <button type="button" class="inline-action" @click="refreshSeries()">{{ t('retry') }}</button>
       </div>
+      <template v-else-if="!selectedSeriesId">
+        <p v-if="!series?.length" class="note">{{ t('seriesEmpty') }}</p>
+        <template v-else>
+          <div class="search-filters">
+            <label>{{ t('studioKindSeries') }}
+              <select id="public-search-series" :value="''" @change="chooseSeries">
+                <option value="">{{ t('searchSelectSeries') }}</option>
+                <option v-for="item in series" :key="item.id" :value="item.id">{{ item.content.title }}</option>
+              </select>
+            </label>
+          </div>
+          <p class="note">{{ t('searchChooseSeries') }}</p>
+        </template>
+      </template>
+      <div v-else-if="!selectedSeries || isPublicUnavailable(treeError)" role="alert">
+        <p class="error-text">{{ t('readerSeriesUnavailable') }}</p>
+        <NuxtLink to="/search">{{ t('searchSelectSeries') }}</NuxtLink>
+      </div>
       <template v-else>
         <div class="search-filters">
-          <label>{{ t('studioKindSeries') }}
-            <select v-model="selectedSeriesId">
-              <option value="">{{ t('searchSelectSeries') }}</option>
-              <option v-for="item in series" :key="item.id" :value="item.id">{{ item.content.title }}</option>
-            </select>
-          </label>
           <label>{{ t('searchQueryLabel') }}
             <input v-model="query" type="search" maxlength="150" :placeholder="t('searchPlaceholder')" />
           </label>
           <label>{{ t('shellResourceTypes') }}
-            <select v-model="domain">
+            <select id="public-search-domain" v-model="domain">
               <option v-for="item in domains" :key="item.id" :value="item.id">{{ item.label }}</option>
             </select>
           </label>
           <label>{{ t('searchSortLabel') }}
-            <select v-model="sortOrder">
+            <select id="public-search-sort" v-model="sortOrder">
               <option value="recent">{{ t('searchRecent') }}</option>
               <option value="title">{{ t('searchTitleSort') }}</option>
               <option value="manual">{{ t('searchManual') }}</option>
             </select>
           </label>
         </div>
-        <p v-if="!series?.length" class="note">{{ t('seriesEmpty') }}</p>
-        <p v-else-if="!selectedSeriesId" class="note">{{ t('searchChooseSeries') }}</p>
-        <ReadingSkeleton v-else-if="treePending" :label="t('searchLoading')" />
-        <div v-else-if="treeError || !selectedSeries" role="alert">
+        <ReadingSkeleton v-if="treePending" :label="t('searchLoading')" />
+        <div v-else-if="treeError" role="alert">
           <p class="error-text">{{ t('searchLoadError') }}</p>
           <button type="button" class="inline-action" @click="refreshTree()">{{ t('retry') }}</button>
         </div>
@@ -180,7 +201,10 @@ function parentName(node: ReaderNode): string {
               </small>
             </li>
           </ul>
-          <p v-else>{{ t('searchEmpty') }}</p>
+          <template v-else>
+            <p>{{ t(hasFilters ? 'searchEmpty' : 'searchInitialEmpty') }}</p>
+            <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters">{{ t('readerClearFilters') }}</button>
+          </template>
         </template>
       </template>
     </ReaderPanel>

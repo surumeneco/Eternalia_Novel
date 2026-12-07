@@ -52,19 +52,18 @@ async function publicTree(id) {
   return response.json();
 }
 
-async function switchSeries(page, id, reload = false) {
-  const select = page.locator('.search-filters select').first();
-  if (reload || (await select.inputValue()) === id) await select.selectOption('');
-  const tree = page.waitForResponse(response =>
-    response.url().includes('/api/public/series/' + id + '/tree') && response.status() === 200);
-  await select.selectOption(id);
-  await tree;
+async function switchSeries(page, id) {
+  await page.goto(base + '/search');
+  await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+  await page.locator('#public-search-series').selectOption(id);
+  await page.waitForURL(url => url.searchParams.get('series') === id);
+  await page.locator('main [role="status"]').waitFor();
 }
 
 /** Assert exact result IDs and order, not just count or the absence of a token. */
 async function search(page, seriesName, domain, term, sort, expectedHrefs) {
-  await page.locator('.search-filters select').nth(1).selectOption(domain);
-  await page.locator('.search-filters select').nth(2).selectOption(sort);
+  await page.locator('#public-search-domain').selectOption(domain);
+  await page.locator('#public-search-sort').selectOption(sort);
   await page.locator('.search-filters input[type="search"]').fill(term);
   await page.waitForFunction(({ seriesName, expectedHrefs }) => {
     const main = document.querySelector('main.site-main');
@@ -132,10 +131,10 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       try {
         const page = await context.newPage();
-        const response = await page.goto(base + '/search?series=' + seriesA);
+        const response = await page.goto(base + '/search');
         assert.equal(response?.status(), 200);
         await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-        await page.locator('.search-filters select').first()
+        await page.locator('#public-search-series')
           .locator('option[value="' + seriesA + '"]').waitFor({ state: 'attached' });
         await switchSeries(page, seriesA);
 
