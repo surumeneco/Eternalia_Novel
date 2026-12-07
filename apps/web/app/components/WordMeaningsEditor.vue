@@ -67,6 +67,7 @@ function wordsOf(origin: WordEtymology) {
       <button type="button" class="inline-action" :disabled="meanings.length >= 30" @click="addMeaning">
         {{ t('wordMeaningAdd') }}
       </button>
+      <p v-if="meanings.length >= 30" class="note">{{ t('wordMeaningLimit') }}</p>
       <section v-for="(meaning, index) in meanings" :key="meaning.id" class="word-meaning">
         <div class="word-meaning-header">
           <h3>{{ t('wordMeaningTitle') }} {{ index + 1 }}</h3>
@@ -94,6 +95,7 @@ function wordsOf(origin: WordEtymology) {
         <button type="button" class="inline-action" :disabled="meaning.etymologies.length >= 12" @click="addOrigin(meaning)">
           {{ t('wordOriginAdd') }}
         </button>
+        <p v-if="meaning.etymologies.length >= 12" class="note">{{ t('wordOriginLimit') }}</p>
         <div v-for="(origin, originIndex) in meaning.etymologies" :key="origin.id" class="word-origin">
           <div class="word-origin-header">
             <h5>{{ t('wordOriginTitle') }} {{ originIndex + 1 }}</h5>
@@ -123,10 +125,12 @@ function wordsOf(origin: WordEtymology) {
         <button v-if="meaning.etymologies.length" type="button" class="inline-action" :disabled="meaning.etymologies.length >= 12" @click="addOrigin(meaning)">
           {{ t('wordOriginAdd') }}
         </button>
+        <p v-if="meaning.etymologies.length >= 12" class="note">{{ t('wordOriginLimit') }}</p>
       </section>
       <button v-if="meanings.length" type="button" class="inline-action" :disabled="meanings.length >= 30" @click="addMeaning">
         {{ t('wordMeaningAdd') }}
       </button>
+      <p v-if="meanings.length >= 30" class="note">{{ t('wordMeaningLimit') }}</p>
     </template>
   </fieldset>
 </template>

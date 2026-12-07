@@ -79,6 +79,7 @@ function moveClass(index: number, direction: -1 | 1) {
         <button type="button" class="inline-action" :disabled="symbols.length >= 120" @click="addSymbol">
           {{ t('langAddCharacter') }}
         </button>
+        <p v-if="symbols.length >= 120" class="note">{{ t('langCharacterLimit') }}</p>
         <section v-for="(symbol, index) in symbols" :key="symbol.id" class="symbol-entry">
           <div class="entry-heading">
             <h3>{{ t('langCharacterTitle') }} {{ index + 1 }}</h3>
@@ -108,6 +109,7 @@ function moveClass(index: number, direction: -1 | 1) {
         <button v-if="symbols.length" type="button" class="inline-action" :disabled="symbols.length >= 120" @click="addSymbol">
           {{ t('langAddCharacter') }}
         </button>
+        <p v-if="symbols.length >= 120" class="note">{{ t('langCharacterLimit') }}</p>
       </template>
     </fieldset>
     <fieldset>
@@ -115,6 +117,7 @@ function moveClass(index: number, direction: -1 | 1) {
       <p v-if="classesError" role="alert" class="error-text">{{ t('langWordClassParseError') }}</p>
       <template v-else>
         <button type="button" class="inline-action" :disabled="classes.length >= 50" @click="addClass">{{ t('langAddClass') }}</button>
+        <p v-if="classes.length >= 50" class="note">{{ t('langClassLimit') }}</p>
         <section v-for="(entry, index) in classes" :key="entry.id" class="symbol-entry">
           <div class="entry-heading">
             <h3>{{ t('langWordClassTitle') }} {{ index + 1 }}</h3>
@@ -129,6 +132,7 @@ function moveClass(index: number, direction: -1 | 1) {
           <label>{{ t('langDescription') }}<textarea v-model="entry.description" maxlength="2000" rows="2" /></label>
         </section>
         <button v-if="classes.length" type="button" class="inline-action" :disabled="classes.length >= 50" @click="addClass">{{ t('langAddClass') }}</button>
+        <p v-if="classes.length >= 50" class="note">{{ t('langClassLimit') }}</p>
       </template>
     </fieldset>
   </div>
