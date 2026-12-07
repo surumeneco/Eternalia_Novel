@@ -1,0 +1,110 @@
+name: CAT reader verification
+on:
+  push:
+    branches: ['feature/w03-reader-verification-20261207']
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/**'
+      - '.github/workflows/cat-reader-verification.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Verify existing reader behavior without artificial Red
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preview-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/preview-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          W=Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          S=cat-runtime/.cat-system/scripts/cat_spec_test_sync.py
+          mkdir -p "$RUNNER_TEMP/reader-verification"
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          args=(--work "$W" --repo . --repo-revision "$GITHUB_SHA" --prefix tests/generated/ --manifest .cat-flow/test-suite-manifest.reader-required-ia.json --report-path .cat-flow/evidence/reader-required-ia.json)
+          python "$S" plan "${args[@]}" | tee "$RUNNER_TEMP/reader-verification/suite-plan.json"
+          python "$S" sync "${args[@]}" | tee "$RUNNER_TEMP/reader-verification/suite-sync.json"
+          python "$S" verify "${args[@]}" | tee "$RUNNER_TEMP/reader-verification/suite-verify.json"
+          # Canonical suite-run uses the declared check; preserve the raw report
+          # even if the selected vector ID and native JUnit name do not match.
+          set +e
+          python "$S" run "${args[@]}" --check-id suite-reader | tee "$RUNNER_TEMP/reader-verification/suite-run.json"
+          suite_run=${PIPESTATUS[0]}
+          printf '%s\n' "$suite_run" > "$RUNNER_TEMP/reader-verification/suite-run.exit"
+          python "$S" report "${args[@]}" | tee "$RUNNER_TEMP/reader-verification/suite-result.json"
+          printf '%s\n' "${PIPESTATUS[0]}" > "$RUNNER_TEMP/reader-verification/suite-result.exit"
+          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/reader-verification/reader-supplement.xml" Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/CAT/Binding/reader-contract-verification.test.mjs
+          supplemental=$?
+          set -e
+          exit "$supplemental"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reader-verification-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/CAT/Generated/
+            tests/generated/
+            .cat-flow/test-suite-manifest.reader-required-ia.json
+            .cat-flow/evidence/reader-required-ia.json
+            ${{ runner.temp }}/reader-verification/
