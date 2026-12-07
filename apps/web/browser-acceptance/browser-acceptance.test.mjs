@@ -2950,7 +2950,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       await page.goto(base + '/admin/masters/' + type);
       const table = page.locator('.master-table');
       await table.waitFor();
-      const newRow = table.locator('tbody tr').last();
+      const newRow = table.locator('tbody tr').filter({has:page.getByLabel('新規名称',{exact:true})});
       await newRow.getByLabel(isTag ? '新規タググループ' : '新規区分種別', { exact: true }).fill(scope);
       await newRow.getByLabel('新規名称', { exact: true }).fill(initial.name);
       await newRow.getByLabel('新規表示順', { exact: true }).fill('2');
