@@ -20,15 +20,6 @@
       "status": "not-run"
     },
     {
-      "category": "cross-process",
-      "id": "cross-process.boundary.eternalia.reader.etymology-reference.pi.eternalia.reader",
-      "limitation": "verification has not yet established this obligation",
-      "method": "integration-contract",
-      "reason": "verification evidence not collected",
-      "source_ref": "eternalia.reader.etymology-reference.pi#eternalia.reader",
-      "status": "not-run"
-    },
-    {
       "category": "domain",
       "id": "domain.semantic-map",
       "limitation": "verification has not yet established this obligation",

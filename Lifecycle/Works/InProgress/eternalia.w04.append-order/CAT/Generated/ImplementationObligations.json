@@ -20,15 +20,6 @@
       "status": "not-run"
     },
     {
-      "category": "cross-process",
-      "id": "cross-process.boundary.eternalia.node.append-order.pi.eternalia.node.create",
-      "limitation": "verification has not yet established this obligation",
-      "method": "integration-contract",
-      "reason": "verification evidence not collected",
-      "source_ref": "eternalia.node.append-order.pi#eternalia.node.create",
-      "status": "not-run"
-    },
-    {
       "category": "domain",
       "id": "domain.semantic-map",
       "limitation": "verification has not yet established this obligation",
