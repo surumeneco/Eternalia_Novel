@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.search-context-feedback/.cat-flow/evidence/green-search.json",
       "id": "case.search",
       "model_ref": "search",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.search"
     }
   ],
