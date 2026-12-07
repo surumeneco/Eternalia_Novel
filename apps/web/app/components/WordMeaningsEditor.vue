@@ -142,6 +142,5 @@ function wordsOf(origin: WordEtymology) {
 .word-order-actions { display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-action-gap); }
 .word-meaning-header h3,.word-origin-header h5 { margin:0; }
 .word-origin { border-left:3px solid var(--color-concept-main);padding:.25rem .75rem;margin:.75rem 0; }
-.word-meanings label { font-weight:normal; }
-.word-meanings input,.word-meanings select,.word-meanings textarea { width:100%;min-width:0; }
+.word-meanings label { font-weight:normal;margin-block:var(--space-field-group-gap); }
 </style>

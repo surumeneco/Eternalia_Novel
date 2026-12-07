@@ -232,7 +232,6 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
 .public-child-summary li { display:grid;gap:.2rem; }
 .domain-results { display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:.75rem; }
 .domain-results p { margin:0; }
-.domain-filters { display:flex;flex-wrap:wrap;gap:1rem; }
-.domain-filters label { flex:1 1 12rem; }
-.domain-filters input,.domain-filters select { display:block;width:100%;padding:.5rem;background:var(--color-background-input);color:var(--color-text-base); }
+.domain-filters { display:flex;flex-wrap:wrap;gap:var(--space-field-group-gap); }
+.domain-filters label { flex:1 1 12rem;min-width:0; }
 </style>

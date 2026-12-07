@@ -505,13 +505,8 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
 .publication-toolbar { display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:flex-start;min-width:0; }
 .batch-check { margin:.4rem 0; }
 .batch-toolbar { display:flex;flex-wrap:wrap;gap:.3rem;min-width:0; }
-.publication-filters { display:flex;flex-wrap:wrap;gap:.8rem;margin:1.25rem 0; }
+.publication-filters { display:flex;flex-wrap:wrap;gap:var(--space-field-group-gap);margin:1.25rem 0; }
 .publication-filters label { flex:1 1 11rem;min-width:0; }
-.publication-filters input,.publication-filters select {
-  display:block;width:100%;min-width:0;margin-top:.4rem;padding:.55rem;
-  color:var(--color-text-base);background:var(--color-background-input);
-  border:1px solid var(--color-border-base);border-radius:var(--radius-input);
-}
 .publication-table-scroller { width:100%;max-width:100%;min-width:0;overflow-x:auto;margin:1rem 0; }
 .publication-list { width:100%;border-collapse:collapse;text-align:left; }
 .publication-list th,.publication-list td { border-bottom:1px solid var(--color-border-base);padding:.75rem .5rem;vertical-align:top; }

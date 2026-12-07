@@ -145,6 +145,7 @@ function moveClass(index: number, direction: -1 | 1) {
 .entry-heading { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem; }
 .class-order-actions { display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-action-gap); }
 .entry-heading h3 { margin:0; }
+.language-structure label:has(> input:not([type])),.language-structure label:has(> textarea) { margin-block:var(--space-field-group-gap); }
 .flag-options,.following-grid { display:flex;flex-wrap:wrap;gap:.5rem 1rem; }
 .flag-options label,.following-grid label { display:flex;gap:.35rem;align-items:center;margin:.4rem 0;font-weight:normal; }
 .flag-options input,.following-grid input { width:auto;margin:0; }

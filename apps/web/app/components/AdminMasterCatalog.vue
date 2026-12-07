@@ -229,7 +229,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
 .master-table-wrap{overflow-x:auto;max-width:100%;margin-top:1rem;}
 .master-table{width:100%;border-collapse:collapse;min-width:36rem;}
 .master-table th,.master-table td{padding:.5rem;border-bottom:1px solid var(--color-border-base);text-align:start;}
-.master-table input{width:100%;min-width:5rem;padding:.4rem;background:var(--color-background-input);color:var(--color-text-base);border:1px solid var(--color-border-base);border-radius:var(--radius-input);}
+.master-table input{min-width:5rem;}
 .master-actions{white-space:nowrap;}
 .master-actions button+button{margin-inline-start:.3rem;}
 </style>

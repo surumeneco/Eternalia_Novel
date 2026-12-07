@@ -138,7 +138,6 @@ function removeRelated(id: string) {
 <style scoped>
 .tip-links-editor { border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem;margin:1rem 0; }
 .tip-links-editor label { display:block;flex:1;min-width:0; }
-.tip-links-editor input,.tip-links-editor select { display:block;width:100%;margin-top:.35rem; }
 .related-add { display:flex;align-items:end;gap:.5rem;flex-wrap:wrap; }
 .related-list { padding-inline-start:1.5rem; }
 .related-label { min-width:0;overflow-wrap:anywhere; }

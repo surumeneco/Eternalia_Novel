@@ -78,9 +78,5 @@ function edit(index: number, field: keyof Preset, event: Event) {
 .preset-list { padding:0;list-style:none; }
 .preset-item { border-top:1px solid var(--color-border-base);padding:1rem 0; }
 .preset-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
-label { display:block; }
-input,textarea { display:block;width:100%;padding:.55rem;margin-top:.4rem;
-  background:var(--color-background-input);color:var(--color-text-base);
-  border:1px solid var(--color-border-base);border-radius:var(--radius-input);
-}
+label { display:block;margin-block:var(--space-field-group-gap); }
 </style>

@@ -157,9 +157,8 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
 </template>
 <style scoped>
 .author-reference { border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem;margin:1.5rem 0;min-width:0; }
-.reference-filters { display:flex;gap:.75rem;flex-wrap:wrap; }
+.reference-filters { display:flex;gap:var(--space-field-group-gap);flex-wrap:wrap; }
 .reference-filters label { flex:1 1 9rem;font-weight:normal; }
-.reference-filters input,.reference-filters select { display:block;width:100%;min-width:0;margin-top:.35rem; }
 .reference-list { list-style:none;padding:0;max-height:16rem;overflow:auto;display:flex;gap:.4rem;flex-wrap:wrap; }
 .reference-list li { min-width:0;max-width:100%; }
 .reference-list button { font-size:var(--font-size-s);max-width:100%;overflow-wrap:anywhere; }

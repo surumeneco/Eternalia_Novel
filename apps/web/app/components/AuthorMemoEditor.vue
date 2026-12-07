@@ -246,8 +246,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
 .memo-list button { width:100%;text-align:left;background:transparent;border:0;color:var(--color-text-base);padding:.5rem;overflow-wrap:anywhere; }
 .memo-list button[aria-pressed="true"] { background:#005f7f; }
 .memo-list .note { display:block;font-size:var(--font-size-xs); }
-label { display:block;margin:1rem 0; }
-input,textarea,select { display:block;width:100%;min-width:0;margin-top:.4rem;padding:.6rem;background:var(--color-background-input);color:var(--color-text-base);border:1px solid var(--color-border-base);border-radius:var(--radius-input); }
+label { display:block;margin-block:var(--space-field-group-gap); }
 textarea { min-height:10rem;resize:vertical; }
 .memo-tag-selector{margin-block:1rem;}
 @media (max-width:800px) { .memo-grid { grid-template-columns:minmax(0,1fr); } }

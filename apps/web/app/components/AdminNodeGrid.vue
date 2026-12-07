@@ -378,9 +378,8 @@ function editorPath(node:AuthorNode):string{
   </PageFrame>
 </template>
 <style scoped>
-.grid-filters { display:flex; flex-wrap:wrap; gap:1rem; }
-.grid-filters label { display:grid; gap:.4rem; min-width:0; }
-.grid-filters select,.grid-filters input { min-width:0; max-width:100%; padding:.5rem; }
+.grid-filters { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }
+.grid-filters label { flex:1 1 12rem; min-width:0; }
 .grid-create { display:flex;flex-wrap:wrap;gap:.65rem;margin:1rem 0; }
 .grid-create a { padding:.35rem .6rem;border:1px solid var(--color-border-base); }
 .admin-grid-scroller { overflow-x:auto; }

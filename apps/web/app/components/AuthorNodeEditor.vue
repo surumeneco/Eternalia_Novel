@@ -1280,8 +1280,7 @@ async function softDeleteSelected() {
 .studio-editor { padding:1rem;background:var(--color-background-soft);border:1px solid var(--color-border-base);border-radius:var(--radius-panel);min-width:0; }
 .section-header h2 { margin:0; font-size:1.1rem; }
 .studio-editor h2 { overflow-wrap:anywhere; }
-label { display:block;margin:1rem 0;font-weight:650; }
-input,select,textarea { display:block;width:100%;margin-top:.45rem;padding:.6rem .7rem;background:var(--color-background-input);color:var(--color-text-base);border:1px solid var(--color-border-base);border-radius:var(--radius-input); }
+label { display:block;margin-block:var(--space-field-group-gap);font-weight:650; }
 textarea { min-height:6rem;resize:vertical;line-height:1.7; }
 /* Author manuscript only: a readable horizontal writing measure with ample room
  * for Japanese prose. Keep the inherited stone palette and leave the other
@@ -1300,7 +1299,7 @@ textarea.manuscript-body {
 .action-row { display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0; }
 .manuscript-toolbar { display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 .4rem;align-items:center; }
 .page-controls { display:flex;flex-wrap:wrap;gap:.35rem;align-items:end; }
-.page-controls select { margin-top:.2rem;min-width:5rem; }
+.page-controls select { margin-top:.2rem;min-width:5rem;width:auto; }
 .status-success { color:#bfffd4; }
 hr { border:0;border-top:1px solid var(--color-border-base);margin:1.5rem 0; }
 .spelling-warnings { color:#ffe2a9;margin:.25rem 0 1rem; }
