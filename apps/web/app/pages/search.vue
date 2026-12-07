@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ReaderKind, ReaderNode } from '~/types/reader';
+import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import { publicNodeRoute } from '~/utils/public-node-route';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { isPublicUnavailable } from '~/composables/usePublicReaderRevalidation';
@@ -8,10 +9,43 @@ type Domain = 'all' | 'stories' | 'tips' | 'dictionaries' | 'timeline';
 type SortOrder = 'recent' | 'title' | 'manual';
 const { t, language } = useUiLocale();
 const route = useRoute();
+const router = useRouter();
 const selectedSeriesId = computed(() => typeof route.query.series === 'string' ? route.query.series : '');
-const query = ref('');
-const domain = ref<Domain>('all');
-const sortOrder = ref<SortOrder>('recent');
+function filtersFromUrl(values: typeof route.query): { query: string; domain: Domain; sort: SortOrder } {
+  const domain = values.domain;
+  const sort = values.sort;
+  return {
+    query: typeof values.q === 'string' ? values.q.slice(0, 150) : '',
+    domain: domain === 'stories' || domain === 'tips' || domain === 'dictionaries' || domain === 'timeline' ? domain : 'all',
+    sort: sort === 'title' || sort === 'manual' ? sort : 'recent',
+  };
+}
+const initialFilters = filtersFromUrl(route.query);
+const query = ref(initialFilters.query);
+const domain = ref<Domain>(initialFilters.domain);
+const sortOrder = ref<SortOrder>(initialFilters.sort);
+// Keep a single browser history entry for the current search; returning from
+// a result or loading its URL restores the same conditions. Never carry a
+// series' controls to another route or push history on each keystroke.
+watch(() => router.currentRoute.value, next => {
+  if (next.path !== '/search') return;
+  const filters = filtersFromUrl(next.query);
+  query.value = filters.query;
+  domain.value = filters.domain;
+  sortOrder.value = filters.sort;
+}, { flush: 'sync' });
+watch([query, domain, sortOrder], () => {
+  const current = router.currentRoute.value;
+  if (current.path !== '/search' || typeof current.query.series !== 'string' || !current.query.series) return;
+  const prior = filtersFromUrl(current.query);
+  if (prior.query === query.value && prior.domain === domain.value && prior.sort === sortOrder.value) return;
+  void router.replace({ path: '/search', query: {
+    ...current.query,
+    q: query.value || undefined,
+    domain: domain.value === 'all' ? undefined : domain.value,
+    sort: sortOrder.value === 'recent' ? undefined : sortOrder.value,
+  } });
+}, { flush: 'post' });
 const domains = computed<Array<{ id: Domain; label: string }>>(() => [
   { id: 'all', label: t('studioFilterAll') },
   { id: 'stories', label: t('stories') },
@@ -66,7 +100,6 @@ function clearFilters() {
   domain.value = 'all';
   sortOrder.value = 'recent';
 }
-watch(selectedSeriesId, clearFilters);
 const kindOrder: Record<ReaderKind, number> = {
   series: -1, volume: 0, part: 0, chapter: 0,
   category: 1, tip: 0, tipSection: 0,
@@ -132,6 +165,7 @@ const results = computed(() => scopedTree.value
 function itemLink(node: ReaderNode): string {
   return publicNodeRoute(scopedTree.value,node.id) ?? '/jump/' + encodeURIComponent(node.id);
 }
+const summaries = computed(() => new Map(results.value.map(node => [node.id, richContentExcerpt(node.content.body)])));
 function parentName(node: ReaderNode): string {
   return node.parentId ? byId.value.get(node.parentId)?.content.title ?? '' : '';
 }
@@ -196,7 +230,7 @@ function parentName(node: ReaderNode): string {
               <span class="note"> · {{ kindLabels[item.kind] }}
                 <template v-if="parentName(item)"> · {{ parentName(item) }}</template>
               </span>
-              <p v-if="item.content.body" class="result-summary">{{ item.content.body }}</p>
+              <p v-if="summaries.get(item.id)" class="result-summary">{{ summaries.get(item.id) }}</p>
               <small class="note">{{ t('searchPublishedUpdated') }}
                 <time :datetime="new Date(item.publishedAt).toISOString()">{{ formatJstDisplay(item.publishedAt, language) }}</time>
               </small>

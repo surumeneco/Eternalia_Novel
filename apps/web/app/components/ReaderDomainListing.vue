@@ -2,7 +2,7 @@
 import type { ReaderNode, ReaderKind } from '~/types/reader';
 import { parseTipTags, publicChildSummaries } from '@eternalia/contracts';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
-import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
+import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
 import { publicAreaRoute, publicNodeRoute, belongsToPublicSeries } from '~/utils/public-node-route';
 const props=defineProps<{ seriesId:string; area:'stories'|'settings'|'dictionaries'; parentId?:string }>();
@@ -70,22 +70,17 @@ function matchingMeanings(node:ReaderNode,needle:string){
   const eligible=wordMeanings(node).filter(m=>!speech.value||m.partOfSpeech===speech.value);
   return !needle||includesText(node.content.title,needle)?eligible:eligible.filter(m=>includesText(m.definition??'',needle));
 }
-function excerpt(source:string,limit:number){
-  const plain=tokenizeRichContent(source).map(token=>token.base).join('').replace(/\[\[page\]\]/g,' ').replace(/\s+/gu,' ').trim();
-  const chars=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(plain),part=>part.segment);
-  return chars.length<=limit?plain:chars.slice(0,limit).join('')+'…';
-}
 function itemSummary(node:ReaderNode){
   if(node.kind==='word'){
     const all=matchingMeanings(node,query.value.trim().toLocaleLowerCase());
     // Preserve published legacy descriptions when no structured sense exists.
     // A description is not a POS-bearing sense and cannot satisfy a POS filter.
-    if(!all.length)return !wordMeanings(node).length?excerpt(node.content.body,150)||t('readerMeaningUnregistered'):t('readerMeaningUnregistered');
-    const summaries=all.slice(0,3).map(m=>[m.partOfSpeech,excerpt(m.definition??'',65)].filter(Boolean).join('：'));
+    if(!all.length)return !wordMeanings(node).length?richContentExcerpt(node.content.body)||t('readerMeaningUnregistered'):t('readerMeaningUnregistered');
+    const summaries=all.slice(0,3).map(m=>[m.partOfSpeech,richContentExcerpt(m.definition??'',65)].filter(Boolean).join('：'));
     if(all.length>3)summaries.push(t('readerMoreMeanings')+' '+(all.length-3));
     return summaries.join('\n');
   }
-  const description=excerpt(node.content.body,150);
+  const description=richContentExcerpt(node.content.body);
   const itemTags=node.kind==='tip'?tipTags(node):[];
   const usagePeriod=node.kind==='language'?node.content.details.usagePeriod:'';
   return [usagePeriod?t('languageUsagePeriod')+'：'+usagePeriod:'',description,itemTags.length?t('readerTags')+'：'+itemTags.join('、'):''].filter(Boolean).join('\n');
