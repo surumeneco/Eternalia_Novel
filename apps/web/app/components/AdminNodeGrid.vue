@@ -63,6 +63,29 @@ onMounted(()=>watch([()=>props.kind,()=>props.seriesId,()=>auth.value?.authentic
 },{immediate:true}));
 onMounted(async()=>{await refreshAuth();if(auth.value?.authenticated)await refresh();});
 const byId=computed(()=>new Map((nodes.value??[]).map(n=>[n.id,n])));
+const breadcrumbs=computed<Array<{label:string;to?:string}>>(()=>{
+  const items:Array<{label:string;to?:string}>=[{label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'}];
+  if(props.kind!=='series'){
+    items.push({label:t('studioKindSeries'),to:adminGridPath(null,'series')});
+    // Only the currently authenticated, successfully loaded author's series is a valid ancestor.
+    const series=!authPending.value&&auth.value?.authenticated&&!pending.value&&!error.value&&props.seriesId
+      ? byId.value.get(props.seriesId):undefined;
+    if(series?.kind==='series'&&series.parentId===null){
+      const root='/admin/series/'+encodeURIComponent(series.id);
+      items.push({label:series.draft.title,to:root});
+      if(props.kind==='volume'||props.kind==='part'||props.kind==='chapter')
+        items.push({label:t('stories'),to:root+'/stories'});
+      else if(props.kind==='category'||props.kind==='tip'||props.kind==='tipSection')
+        items.push({label:t('tips'),to:root+'/settings'});
+      else if(props.kind==='word'||props.kind==='grammar')
+        items.push({label:t('dictionaries'),to:adminGridPath(series.id,'language')});
+      else if(props.kind==='event')
+        items.push({label:t('timeline'),to:adminGridPath(series.id,'periodization')});
+      // Language and periodization are themselves the canonical area home; no self-link.
+    }
+  }
+  return [...items,{label:props.title}];
+});
 function ancestry(node:AuthorNode):AuthorNode[]{
   const result:AuthorNode[]=[];const seen=new Set<string>();let current:AuthorNode|undefined=node;
   while(current&&!seen.has(current.id)){result.unshift(current);seen.add(current.id);
@@ -240,7 +263,7 @@ function editorPath(node:AuthorNode):string{
 }
 </script>
 <template>
-  <div><ReaderPanel><PageTitle :title="title" />
+  <PageFrame :items="breadcrumbs"><PageTitle :title="title" />
     <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
     <div v-else-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</div>
     <template v-else>
@@ -352,7 +375,7 @@ function editorPath(node:AuthorNode):string{
         </table>
       </div>
     </template>
-  </ReaderPanel></div>
+  </PageFrame>
 </template>
 <style scoped>
 .grid-filters { display:flex; flex-wrap:wrap; gap:1rem; }
