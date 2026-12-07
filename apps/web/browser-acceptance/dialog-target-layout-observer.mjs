@@ -49,9 +49,9 @@ export async function observeDialogTargetLayout() {
       await list.focus();
       await page.keyboard.press('End');
       if(before.listScrollHeight>before.listHeight+1){
-        await list.evaluate(l=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-        // Reduced motion should make End immediate; wait for actual scroll rather than sleeping.
-        await page.waitForFunction(()=>{const l=document.querySelector('dialog[open] .dialog-targets');return l.scrollTop>0},{},{timeout:1500}).catch(()=>{});
+        // Native keyboard scrolling animates even with reduced motion in Chromium.
+        // Observe the actual terminal position, not the first intermediate frame.
+        await page.waitForFunction(()=>{const l=document.querySelector('dialog[open] .dialog-targets');return l.scrollTop+l.clientHeight>=l.scrollHeight-2;},undefined,{timeout:3000}).catch(()=>{});
       }
       const after=await measure();
       const scrollReached=after.listScrollHeight<=after.listHeight+1||after.listScroll+after.listHeight>=after.listScrollHeight-2;
