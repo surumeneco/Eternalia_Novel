@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {randomUUID} from 'node:crypto';
-import {openFixture} from './reader-contract-driver.mjs';
+import {openFixture} from './generated/reader-contract-driver.mjs';
 test('A-RD13: published language POS names and descriptions, draft separation and explicit publication',{timeout:90000},async()=>{
  const {base,browser,anon,create,publish,get,request}=await openFixture();
  try{

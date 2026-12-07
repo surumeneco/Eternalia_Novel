@@ -4,6 +4,8 @@ on:
     branches: ['feature/w03-reader-verification-20261207']
     paths:
       - 'Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/**'
+      - 'tests/generated/reader-contract-driver.mjs'
+      - 'tests/reader-contract-verification.test.mjs'
       - '.github/workflows/cat-reader-verification.yml'
 permissions:
   contents: read
@@ -81,21 +83,23 @@ jobs:
           python "$C" conformance --work "$W" --kind model-conformance
           python "$C" compile --work "$W" --kind vectors
           args=(--work "$W" --repo . --repo-revision "$GITHUB_SHA" --prefix tests/generated/ --manifest .cat-flow/test-suite-manifest.reader-required-ia.json --report-path .cat-flow/evidence/reader-required-ia.json)
-          python "$S" plan "${args[@]}" | tee "$RUNNER_TEMP/reader-verification/suite-plan.json"
-          python "$S" sync "${args[@]}" | tee "$RUNNER_TEMP/reader-verification/suite-sync.json"
-          python "$S" verify "${args[@]}" | tee "$RUNNER_TEMP/reader-verification/suite-verify.json"
-          # Canonical suite-run uses the declared check; preserve the raw report
-          # even if the selected vector ID and native JUnit name do not match.
           set +e
-          python "$S" run "${args[@]}" --check-id suite-reader | tee "$RUNNER_TEMP/reader-verification/suite-run.json"
-          suite_run=${PIPESTATUS[0]}
+          suite_run=2
+          suite_report=2
+          if python "$S" plan "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/reader-verification/suite-plan.json" &&
+             python "$S" sync "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/reader-verification/suite-sync.json" &&
+             python "$S" verify "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/reader-verification/suite-verify.json"; then
+            python "$S" run "${args[@]}" --check-id suite-reader 2>&1 | tee "$RUNNER_TEMP/reader-verification/suite-run.json"
+            suite_run=${PIPESTATUS[0]}
+            python "$S" report "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/reader-verification/suite-result.json"
+            suite_report=${PIPESTATUS[0]}
+          fi
           printf '%s\n' "$suite_run" > "$RUNNER_TEMP/reader-verification/suite-run.exit"
-          python "$S" report "${args[@]}" | tee "$RUNNER_TEMP/reader-verification/suite-result.json"
-          printf '%s\n' "${PIPESTATUS[0]}" > "$RUNNER_TEMP/reader-verification/suite-result.exit"
-          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/reader-verification/reader-supplement.xml" Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/CAT/Binding/reader-contract-verification.test.mjs
+          printf '%s\n' "$suite_report" > "$RUNNER_TEMP/reader-verification/suite-result.exit"
+          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/reader-verification/reader-supplement.xml" tests/reader-contract-verification.test.mjs
           supplemental=$?
           set -e
-          exit "$supplemental"
+          test "$suite_run" -eq 0 && test "$suite_report" -eq 0 && test "$supplemental" -eq 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -27,7 +27,8 @@
         "tests/generated/**",
         ".cat-flow/test-suite-manifest.reader-required-ia.json",
         ".cat-flow/evidence/reader-required-ia.json",
-        ".github/workflows/cat-reader-verification.yml"
+        ".github/workflows/cat-reader-verification.yml",
+        "tests/reader-contract-verification.test.mjs"
       ],
       "production_paths": [
         "apps/web/app/components/ReaderDomainListing.vue",
@@ -35,8 +36,8 @@
         "apps/web/app/components/LanguageStructureReader.vue"
       ],
       "test_paths": [
-        "Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/CAT/Binding/reader-contract-driver.mjs",
-        "Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/CAT/Binding/reader-contract-verification.test.mjs",
+        "tests/generated/reader-contract-driver.mjs",
+        "tests/reader-contract-verification.test.mjs",
         "tests/generated/**"
       ]
     }
@@ -80,7 +81,7 @@
         "node",
         "node_modules/vitest/vitest.mjs",
         "run",
-        "tests/generated",
+        "tests/generated/cat_case_reader_required_ia_080440471660.test.ts",
         "--maxWorkers=1",
         "--testTimeout=120000",
         "--reporter=junit",
@@ -90,11 +91,12 @@
         "case.reader.required.ia"
       ],
       "input_paths": [
-        "Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/CAT/Binding/reader-contract-driver.mjs",
+        "tests/generated/reader-contract-driver.mjs",
         "Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/CAT/Binding/driver.json",
         "apps/web/app/components/ReaderDomainListing.vue",
         "apps/web/app/components/ReaderDomainDetail.vue",
-        "apps/web/app/components/LanguageStructureReader.vue"
+        "apps/web/app/components/LanguageStructureReader.vue",
+        "tests/generated/cat_case_reader_required_ia_080440471660.test.ts"
       ],
       "timeout_seconds": 180
     }
