@@ -175,7 +175,7 @@ function parentName(node: ReaderNode): string {
   <div>
     <TopicPath :items="[{ label: t('home'), to: '/' }, ...(selectedSeries && !revalidationPending && !seriesPending && !seriesError && !isPublicUnavailable(treeError) ? [{ label: selectedSeries.content.title, to: '/series/' + encodeURIComponent(selectedSeriesId) }] : []), { label: t('searchTitle') }]" />
     <ReaderPanel>
-      <h1>{{ t('searchTitle') }}</h1>
+      <PageTitle :title="t('searchTitle')" />
       <ReadingSkeleton v-if="revalidationPending || seriesPending" :label="t('loading')" />
       <div v-else-if="seriesError" role="alert">
         <p class="error-text">{{ t('seriesLoadError') }}</p>

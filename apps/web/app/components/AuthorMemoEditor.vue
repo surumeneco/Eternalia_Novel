@@ -181,7 +181,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
   <div>
     <TopicPath :items="breadcrumbs" />
     <ReaderPanel>
-      <h1>{{ t('studioMemos') }}</h1>
+      <PageTitle :title="t('studioMemos')" />
       <p v-if="seriesId && auth?.authenticated" class="note">{{ localized('このシリーズの作者専用メモ（非公開）','Private author notes for this series') }}</p>
       <p v-if="authPending" role="status">{{ t('memoAuthChecking') }}</p>
       <div v-else-if="!auth?.authenticated" role="alert">

@@ -135,7 +135,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
   <div>
     <TopicPath :items="breadcrumbs"/>
     <ReaderPanel>
-      <h1>{{ t('studioReorder') }}</h1>
+      <PageTitle :title="t('studioReorder')" />
       <p class="note">{{ t('orderScopedDescription') }}</p>
       <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
       <div v-else-if="!auth?.configured" role="alert">{{ t('orderAuthNotConfigured') }}</div>

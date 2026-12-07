@@ -54,7 +54,7 @@ onBeforeRouteUpdate((to,from) => guardLeave(to.path,from.path));
       <button type="button" class="inline-action" @click="reload">{{ t('retry') }}</button>
     </div>
     <div v-else-if="valid && chapter">
-      <h1>{{ t('studioDraftPreview') }}</h1>
+      <PageTitle :title="t('studioDraftPreview')" />
       <p class="note">{{ t(input ? 'studioPreviewUnsaved' : 'studioPreviewSaved') }}</p>
       <h2>{{ input?.title ?? chapter.draft.title }}</h2>
       <RichContent :source="source" :pages="pages" paged />

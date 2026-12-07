@@ -6,8 +6,9 @@ const {data:series,pending,error,refresh,clear}=await useFetch<ReaderNode[]>('/a
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 </script>
 <template><div><TopicPath :items="[{label:t('home'),to:'/'},{label:t('publishedSeries')}]" />
-  <ReaderPanel><h1>{{ t('publishedSeries') }}</h1>
-    <AuthorCreateLink kind="series" :label="t('studioNewSeries')" />
+  <ReaderPanel><PageTitle :title="t('publishedSeries')">
+    <template #actions><AuthorCreateLink kind="series" :label="t('studioNewSeries')" /></template>
+  </PageTitle>
     <ReadingSkeleton v-if="pending||revalidating" :label="t('loading')" />
     <div v-else-if="error" role="alert"><p class="error-text">{{ t('seriesLoadError') }}</p><button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button></div>
     <ul v-else-if="series?.length" class="reader-list card-grid row row-cols-1 row-cols-md-2">

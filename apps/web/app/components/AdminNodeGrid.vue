@@ -240,7 +240,7 @@ function editorPath(node:AuthorNode):string{
 }
 </script>
 <template>
-  <div><ReaderPanel><h1>{{ title }}</h1>
+  <div><ReaderPanel><PageTitle :title="title" />
     <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
     <div v-else-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</div>
     <template v-else>

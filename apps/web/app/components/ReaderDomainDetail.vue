@@ -82,10 +82,14 @@ const languageHome=computed(()=>{
   <div><TopicPath :items="hasContent?crumbs:[{label:t('home'),to:'/'}]" />
     <ReaderPanel>
       <ReadingSkeleton v-if="revalidating||pending||treePending" :label="t('loading')" />
-      <div v-else-if="error||treeError||!valid" role="alert"><h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
+      <div v-else-if="error||treeError||!valid" role="alert"><PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
         <button v-if="!unavailable" type="button" class="inline-action" @click="refresh();refreshTree()">{{ t('retry') }}</button></div>
       <article v-else-if="item">
-        <h1>{{ item.content.title }}</h1><AuthorEditLink :item-id="item.id" :item-kind="kind" :series-id="seriesId" />
+        <PageTitle :title="item.content.title">
+          <template #actions>
+            <AuthorEditLink :item-id="item.id" :item-kind="kind" :series-id="seriesId" />
+          </template>
+        </PageTitle>
         <p class="note">{{ t('readerPublishedUpdated') }}
           <time :datetime="new Date(item.publishedAt).toISOString()">{{ formatJstDisplay(item.publishedAt,language) }}</time>
         </p>
