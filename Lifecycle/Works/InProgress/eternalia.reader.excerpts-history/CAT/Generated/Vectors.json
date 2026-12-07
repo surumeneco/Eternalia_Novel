@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.excerpt",
+      "input": {
+        "入力.対象断面": "抜粋と検索復帰"
+      },
+      "state": {},
+      "trigger": "公開一覧検索確認"
+    }
+  ],
+  "process": "eternalia.reader.excerpts-history",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
