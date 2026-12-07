@@ -122,8 +122,9 @@ jobs:
           PY
           python "$C" guard --work "$W" --stage implementation --phase finish
           git diff --check
-          git diff --binary --full-index > "$RUNNER_TEMP/admin-grid-context.patch"
-          git diff --raw --no-abbrev > "$RUNNER_TEMP/admin-grid-context.raw"
+          git diff --binary --full-index -- apps/web/app/components/AdminNodeGrid.vue > "$RUNNER_TEMP/admin-grid-context.patch"
+          git diff --raw --no-abbrev -- apps/web/app/components/AdminNodeGrid.vue > "$RUNNER_TEMP/admin-grid-context.raw"
+          test "$(git diff --name-only -- apps/web/app)" = apps/web/app/components/AdminNodeGrid.vue
           kill "$web"; wait "$web" || true
           npm run build -w @eternalia/web
           npm run typecheck -w @eternalia/web

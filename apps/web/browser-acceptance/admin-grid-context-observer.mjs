@@ -43,8 +43,16 @@ export async function observeAdminGridContext(){
     })));
     const evidence=[];
     for(const [path,label,expected,node] of rows){
-      await page.goto(base+path+'?series='+f.seriesB);
+      // The SSR table can exist before the mounted grid refresh starts.
+      // Wait for the real client-side nodes response, then the grid's settled DOM,
+      // independently of whether the breadcrumb is present or correct.
+      const [fresh]=await Promise.all([
+        page.waitForResponse(r=>new URL(r.url()).pathname==='/api/admin/nodes'&&r.status()===200),
+        page.goto(base+path+'?series='+f.seriesB),
+      ]);
+      await fresh.finished();
       await page.locator('main .admin-node-grid tbody th').filter({hasText:byId.get(node).draft.title}).first().waitFor();
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const actual=await read(), last=actual.at(-1);
       const widths=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,nav:document.querySelector('main .topic-path')?.getBoundingClientRect().width??0}));
       evidence.push({path,actual,expected,current:last?.text===label&&last.href===null&&last.current&&actual.filter(x=>x.current).length===1,
