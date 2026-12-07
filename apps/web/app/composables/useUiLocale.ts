@@ -126,7 +126,7 @@ export const uiMessages = {
     shellLogoutFailed: "ログアウトできませんでした。もう一度お試しください。",
     studioDraftVsPublication: "下書き保存と公開スナップショットの反映は別操作です。",
     studioAuthChecking: "認証状態を確認しています。",
-    studioAuthNotConfigured: "作者認証が設定されていません。サーバー側でDiscord OAuth2とPostgreSQLを設定してください。",
+    studioAuthNotConfigured: "現在、作者としての操作を利用できません。",
     studioAnonymousReadable: "匿名閲覧は認証なしで利用できます。",
     studioLoginRequired: "編集するには、許可された作者のDiscordアカウントで認証してください。",
     studioDiscordLogin: "Discordでログイン",
@@ -263,7 +263,7 @@ export const uiMessages = {
     orderBackToGrid: "管理一覧に戻る",
     orderSaved: "順序を反映しました。",
     orderReloadFailed: "順序変更の送信後、最新状態を取得できませんでした。再読込して確認してください。",
-    orderSaveFailed: "並べ替えに失敗しました。競合の可能性があります。再読込してください。",
+    orderSaveFailed: "並べ替えに失敗しました。",
     orderDiscard: "未反映の並べ替えを破棄しますか？",
 
     orderAuthNotConfigured: "作者認証が設定されていません。",

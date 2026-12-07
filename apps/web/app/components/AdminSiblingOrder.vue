@@ -2,8 +2,9 @@
 import type { AuthorNode } from '~/types/author';
 import type { ReaderKind } from '~/types/reader';
 import { adminGridPath, isManualOrderKind, manualOrderParentKind } from '~/utils/admin-node-route';
+import { localizeMutationError } from '~/utils/api-error-localization';
 const props=defineProps<{scope:{seriesId:string|null;parentId:string|null;kind:string}}>();
-const { t } = useUiLocale();
+const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 
 interface AuthState { configured: boolean; authenticated: boolean }
@@ -106,8 +107,7 @@ async function save() {
     if (await load()) statusText.value=t('orderSaved');
     else errorText.value=t('orderReloadFailed');
   } catch (error:unknown) {
-    const response=error as {data?:{message?:string}};
-    errorText.value=response.data?.message ?? t('orderSaveFailed');
+    errorText.value=localizeMutationError(error,language.value,t,t('orderSaveFailed'),t('apiMutationResultUnknown'));
   } finally {busy.value=false;}
 }
 async function confirmDiscard() {
