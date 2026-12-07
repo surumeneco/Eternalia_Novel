@@ -1,0 +1,312 @@
+{
+  "coverage_checks": {
+    "追加操作確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.dictionary.fixed-collection-add.tce#add:1:1:出力.文字追加": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.fixed-collection-add.tce#add:1:2:出力.品詞追加": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.fixed-collection-add.tce#add:1:3:出力.意味追加": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.fixed-collection-add.tce#add:1:4:出力.語源追加": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.fixed-collection-add.tce#add:1:5:出力.既存入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.fixed-collection-add.tce#add:1:6:出力.空集合の単一入口": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "辞書編集の四集合"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.fixed-collection-add.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.文字追加",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.fixed-collection-add.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.品詞追加",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.fixed-collection-add.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.意味追加",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.fixed-collection-add.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.語源追加",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.fixed-collection-add.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.既存入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.fixed-collection-add.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.空集合の単一入口",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.fixed-collection-add.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.dictionary.fixed-collection-add.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.dictionary.fixed-collection-add.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.dictionary.fixed-collection-add.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.dictionary.fixed-collection-add.pi",
+      "trigger": "追加操作確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.dictionary.fixed-collection-add",
+  "process_interfaces": [
+    "eternalia.dictionary.fixed-collection-add.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.文字追加"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.品詞追加"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.意味追加"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.語源追加"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.既存入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.空集合の単一入口"
+            }
+          ]
+        }
+      ],
+      "id": "add",
+      "source_artifact": "eternalia.dictionary.fixed-collection-add.tce",
+      "trigger": "追加操作確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "辞書編集の四集合"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.dictionary.fixed-collection-add",
+    "eternalia.dictionary.fixed-collection-add.pi",
+    "eternalia.dictionary.fixed-collection-add.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.dictionary.fixed-collection-add",
+      "kind": "process",
+      "sha256": "6e657e43327a37ee5283054eab8e74cbb3dcfd21aef15dfd277eabaf57ace37e"
+    },
+    {
+      "id": "eternalia.dictionary.fixed-collection-add.pi",
+      "kind": "pi",
+      "sha256": "ff43971056034fc9745eebcc0cba39e443b335482b60b421a94d98cd1bcacd98"
+    },
+    {
+      "id": "eternalia.dictionary.fixed-collection-add.tce",
+      "kind": "tce",
+      "sha256": "393093e936fef2d14e41581523227cb4db6cea480e6d750d4dbb3400230cecd5"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.dictionary.fixed-collection-add.pi",
+      "artifacts": [
+        "eternalia.dictionary.fixed-collection-add.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.文字追加",
+        "出力.品詞追加",
+        "出力.意味追加",
+        "出力.語源追加",
+        "出力.既存入力保持",
+        "出力.空集合の単一入口"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.dictionary.fixed-collection-add",
+      "interfaces": [
+        "eternalia.dictionary.fixed-collection-add.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "追加操作確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.dictionary.fixed-collection-add.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "add"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "ff43971056034fc9745eebcc0cba39e443b335482b60b421a94d98cd1bcacd98",
+    "process": "6e657e43327a37ee5283054eab8e74cbb3dcfd21aef15dfd277eabaf57ace37e",
+    "tce": "393093e936fef2d14e41581523227cb4db6cea480e6d750d4dbb3400230cecd5"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "追加操作確認",
+      "origin": "eternalia.dictionary.fixed-collection-add.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

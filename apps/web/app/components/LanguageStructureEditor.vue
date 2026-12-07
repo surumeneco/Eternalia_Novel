@@ -76,6 +76,9 @@ function moveClass(index: number, direction: -1 | 1) {
       <p class="note">{{ t('langCharactersNote') }}</p>
       <p v-if="symbolsError" role="alert" class="error-text">{{ t('langCharacterParseError') }}</p>
       <template v-else>
+        <button type="button" class="inline-action" :disabled="symbols.length >= 120" @click="addSymbol">
+          {{ t('langAddCharacter') }}
+        </button>
         <section v-for="(symbol, index) in symbols" :key="symbol.id" class="symbol-entry">
           <div class="entry-heading">
             <h3>{{ t('langCharacterTitle') }} {{ index + 1 }}</h3>
@@ -102,7 +105,7 @@ function moveClass(index: number, direction: -1 | 1) {
             </div>
           </fieldset>
         </section>
-        <button type="button" class="inline-action" :disabled="symbols.length >= 120" @click="addSymbol">
+        <button v-if="symbols.length" type="button" class="inline-action" :disabled="symbols.length >= 120" @click="addSymbol">
           {{ t('langAddCharacter') }}
         </button>
       </template>
@@ -111,6 +114,7 @@ function moveClass(index: number, direction: -1 | 1) {
       <legend>{{ t('langWordClassMaster') }}</legend>
       <p v-if="classesError" role="alert" class="error-text">{{ t('langWordClassParseError') }}</p>
       <template v-else>
+        <button type="button" class="inline-action" :disabled="classes.length >= 50" @click="addClass">{{ t('langAddClass') }}</button>
         <section v-for="(entry, index) in classes" :key="entry.id" class="symbol-entry">
           <div class="entry-heading">
             <h3>{{ t('langWordClassTitle') }} {{ index + 1 }}</h3>
@@ -124,7 +128,7 @@ function moveClass(index: number, direction: -1 | 1) {
           <label>{{ t('langWordClassName') }}<input v-model="entry.name" maxlength="80" required /></label>
           <label>{{ t('langDescription') }}<textarea v-model="entry.description" maxlength="2000" rows="2" /></label>
         </section>
-        <button type="button" class="inline-action" :disabled="classes.length >= 50" @click="addClass">{{ t('langAddClass') }}</button>
+        <button v-if="classes.length" type="button" class="inline-action" :disabled="classes.length >= 50" @click="addClass">{{ t('langAddClass') }}</button>
       </template>
     </fieldset>
   </div>
