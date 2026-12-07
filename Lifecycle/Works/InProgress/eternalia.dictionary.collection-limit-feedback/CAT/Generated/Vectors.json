@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.limit",
+      "input": {
+        "入力.対象断面": "四集合の上限と解除"
+      },
+      "state": {},
+      "trigger": "上限表示確認"
+    }
+  ],
+  "process": "eternalia.dictionary.collection-limit-feedback",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -1,0 +1,292 @@
+{
+  "coverage_checks": {
+    "上限表示確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.dictionary.collection-limit-feedback.tce#limit:1:1:出力.文字上限": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.collection-limit-feedback.tce#limit:1:2:出力.品詞上限": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.collection-limit-feedback.tce#limit:1:3:出力.意味上限": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.collection-limit-feedback.tce#limit:1:4:出力.語源上限": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.collection-limit-feedback.tce#limit:1:5:出力.他の集合と保存済み入力を保持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "四集合の上限と解除"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.collection-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.文字上限",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.collection-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.品詞上限",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.collection-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.意味上限",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.collection-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.語源上限",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.collection-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.他の集合と保存済み入力を保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.collection-limit-feedback.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.dictionary.collection-limit-feedback.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.dictionary.collection-limit-feedback.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.dictionary.collection-limit-feedback.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.dictionary.collection-limit-feedback.pi",
+      "trigger": "上限表示確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.dictionary.collection-limit-feedback",
+  "process_interfaces": [
+    "eternalia.dictionary.collection-limit-feedback.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.文字上限"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.品詞上限"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.意味上限"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.語源上限"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他の集合と保存済み入力を保持"
+            }
+          ]
+        }
+      ],
+      "id": "limit",
+      "source_artifact": "eternalia.dictionary.collection-limit-feedback.tce",
+      "trigger": "上限表示確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "四集合の上限と解除"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.dictionary.collection-limit-feedback",
+    "eternalia.dictionary.collection-limit-feedback.pi",
+    "eternalia.dictionary.collection-limit-feedback.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.dictionary.collection-limit-feedback",
+      "kind": "process",
+      "sha256": "ab30200d2a37b1409a6b827eeac7ee131eb55df777e06f996ae9b5fda4174b04"
+    },
+    {
+      "id": "eternalia.dictionary.collection-limit-feedback.pi",
+      "kind": "pi",
+      "sha256": "959cd84d031fa38fec91e78836ac696048a28e34d37008164bcb5786df253a99"
+    },
+    {
+      "id": "eternalia.dictionary.collection-limit-feedback.tce",
+      "kind": "tce",
+      "sha256": "f1a8c1fca8347da215c1b392f539eb9acf48675c738dce24a0a42d150bf5665e"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.dictionary.collection-limit-feedback.pi",
+      "artifacts": [
+        "eternalia.dictionary.collection-limit-feedback.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.文字上限",
+        "出力.品詞上限",
+        "出力.意味上限",
+        "出力.語源上限",
+        "出力.他の集合と保存済み入力を保持"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.dictionary.collection-limit-feedback",
+      "interfaces": [
+        "eternalia.dictionary.collection-limit-feedback.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "上限表示確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.dictionary.collection-limit-feedback.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "limit"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "959cd84d031fa38fec91e78836ac696048a28e34d37008164bcb5786df253a99",
+    "process": "ab30200d2a37b1409a6b827eeac7ee131eb55df777e06f996ae9b5fda4174b04",
+    "tce": "f1a8c1fca8347da215c1b392f539eb9acf48675c738dce24a0a42d150bf5665e"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "上限表示確認",
+      "origin": "eternalia.dictionary.collection-limit-feedback.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}
