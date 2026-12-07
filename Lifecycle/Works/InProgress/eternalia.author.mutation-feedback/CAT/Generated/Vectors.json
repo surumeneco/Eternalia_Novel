@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.feedback",
+      "input": {
+        "入力.対象断面": "保存と再取得"
+      },
+      "state": {},
+      "trigger": "メモ保存状態確認"
+    }
+  ],
+  "process": "eternalia.author.mutation-feedback",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -1,0 +1,332 @@
+{
+  "coverage_checks": {
+    "メモ保存状態確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.mutation-feedback.tce#feedback:1:1:出力.新規保存反映": {
+      "result": "proved"
+    },
+    "eternalia.author.mutation-feedback.tce#feedback:1:2:出力.更新保存反映": {
+      "result": "proved"
+    },
+    "eternalia.author.mutation-feedback.tce#feedback:1:3:出力.次回保存改訂": {
+      "result": "proved"
+    },
+    "eternalia.author.mutation-feedback.tce#feedback:1:4:出力.再取得失敗保持": {
+      "result": "proved"
+    },
+    "eternalia.author.mutation-feedback.tce#feedback:1:5:出力.結果未確認分離": {
+      "result": "proved"
+    },
+    "eternalia.author.mutation-feedback.tce#feedback:1:6:出力.競合入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.mutation-feedback.tce#feedback:1:7:出力.保存境界保持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "保存と再取得"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.新規保存反映",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.更新保存反映",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.次回保存改訂",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.再取得失敗保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.結果未確認分離",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.競合入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.保存境界保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.mutation-feedback.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.mutation-feedback.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.mutation-feedback.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.author.mutation-feedback.pi",
+      "trigger": "メモ保存状態確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.mutation-feedback",
+  "process_interfaces": [
+    "eternalia.author.mutation-feedback.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.新規保存反映"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.更新保存反映"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.次回保存改訂"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.再取得失敗保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.結果未確認分離"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.競合入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.保存境界保持"
+            }
+          ]
+        }
+      ],
+      "id": "feedback",
+      "source_artifact": "eternalia.author.mutation-feedback.tce",
+      "trigger": "メモ保存状態確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "保存と再取得"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.mutation-feedback",
+    "eternalia.author.mutation-feedback.pi",
+    "eternalia.author.mutation-feedback.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.mutation-feedback",
+      "kind": "process",
+      "sha256": "1ccbcc8a95e2d107bb723c6af98e6ef2360a78a6603cb03712a43925b8f9febb"
+    },
+    {
+      "id": "eternalia.author.mutation-feedback.pi",
+      "kind": "pi",
+      "sha256": "ba99c24231245a31df9c05a8e55f0cf2d18ce6c475d6f94e405dad1f7d8c2126"
+    },
+    {
+      "id": "eternalia.author.mutation-feedback.tce",
+      "kind": "tce",
+      "sha256": "e1624879a7259913c1b09c7ccdeae5e39d52a02d3b8f81b2b7a7279319064a7c"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.mutation-feedback.pi",
+      "artifacts": [
+        "eternalia.author.mutation-feedback.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.新規保存反映",
+        "出力.更新保存反映",
+        "出力.次回保存改訂",
+        "出力.再取得失敗保持",
+        "出力.結果未確認分離",
+        "出力.競合入力保持",
+        "出力.保存境界保持"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.mutation-feedback",
+      "interfaces": [
+        "eternalia.author.mutation-feedback.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "メモ保存状態確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.mutation-feedback.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "feedback"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "ba99c24231245a31df9c05a8e55f0cf2d18ce6c475d6f94e405dad1f7d8c2126",
+    "process": "1ccbcc8a95e2d107bb723c6af98e6ef2360a78a6603cb03712a43925b8f9febb",
+    "tce": "e1624879a7259913c1b09c7ccdeae5e39d52a02d3b8f81b2b7a7279319064a7c"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "メモ保存状態確認",
+      "origin": "eternalia.author.mutation-feedback.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}
