@@ -50,22 +50,22 @@ export async function observeMutationFeedback() {
     }
     await p.close();
     p=await open();await p.locator('.memo-list button').filter({hasText:original.title}).click();const currentBody=await body(p).inputValue();await blockGet(p);
-    await p.getByRole('button',{name:'再読込',exact:true}).click();await alert(p).first().waitFor();
+    await p.locator('.memo-actions').getByRole('button',{name:'再読込',exact:true}).click();await alert(p).first().waitFor();
     stale=await formMatches(p,original.title,currentBody)&&(await alert(p).allTextContents()).join(' ').includes('前回取得時の内容');
-    await p.unroute(api);await p.getByRole('button',{name:'再読込',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('main.site-main .memo-actions button:nth-child(2)')?.disabled);
+    await p.unroute(api);await p.locator('.memo-actions').getByRole('button',{name:'再読込',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('main.site-main .memo-actions button:nth-child(2)')?.disabled);
     const recovered=await formMatches(p,original.title,currentBody)&&await alert(p).count()===0;
     await p.close();
     // 503 / connection uncertainty is not proof of a conflict. Inject at the HTTP boundary.
     p=await open();await p.locator('.memo-list button').filter({hasText:original.title}).click();await body(p).fill('unsaved after fault');
     await p.route(api+'/'+original.id,async route=>{if(route.request().method()==='PATCH')await route.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503,"message":"internal test detail"}'});else await route.continue();});
-    await save(p).click();await alert(p).first().waitFor();
+    await save(p).click();await done(p);
     const ja=(await alert(p).allTextContents()).join(' '), jaUnknown=ja.includes('保存結果を確認できませんでした')&&!ja.includes('競合')&&!ja.includes('internal test detail')&&await body(p).inputValue()==='unsaved after fault';
-    await selectUiLanguage(p,'en');await editor(p).getByRole('button',{name:'Save',exact:true}).click();await alert(p).first().waitFor();
+    await selectUiLanguage(p,'en');await editor(p).getByRole('button',{name:'Save',exact:true}).click();await done(p);
     const en=(await alert(p).allTextContents()).join(' '), enUnknown=en.includes('could not be confirmed')&&!en.includes('revision conflict')&&await body(p).inputValue()==='unsaved after fault';
     await p.unroute(api+'/'+original.id);
     const beforeConflict=(await list()).find(m=>m.id===original.id);
     const concurrent=await context.request.patch(api+'/'+original.id,{headers,data:{title:original.title,body:'concurrent change',tags:[],expectedRevision:beforeConflict.revision}});assert.equal(concurrent.status(),200,await concurrent.text());
-    await editor(p).getByRole('button',{name:'Save',exact:true}).click();await alert(p).first().waitFor();
+    await editor(p).getByRole('button',{name:'Save',exact:true}).click();await done(p);
     const conflict=(await alert(p).allTextContents()).join(' ').includes('Another edit has changed this item')&&await body(p).inputValue()==='unsaved after fault';
     const after=(await list()).find(m=>m.id===original.id);const isolation=after.body==='concurrent change'&&after.revision===beforeConflict.revision+1&&(await list()).filter(m=>m.title===createdTitle).length===1;
     const result={'出力.新規保存反映':newAcknowledged,'出力.更新保存反映':editAcknowledged,'出力.次回保存改訂':secondSave,'出力.再取得失敗保持':stale&&recovered,'出力.結果未確認分離':jaUnknown&&enUnknown,'出力.競合入力保持':conflict,'出力.保存境界保持':isolation};
