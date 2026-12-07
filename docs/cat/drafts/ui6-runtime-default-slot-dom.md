@@ -25,7 +25,7 @@ language: ja
 
 | Ref | Aspect |
 | --- | --- |
-| eternalia.ui.slot.ssr-public | 匿名ホーム・公開一覧のSSRで、既定slot由来の見出しと一覧が石板面の直接子として出現する |
+| eternalia.ui.slot.ssr-public | 匿名ホーム・公開一覧のSSRで、既定slot由来の見出し（ホームは直接h1/h2、公開一覧は共通PageTitle内のh1）と一覧が石板面の直接子として出現する |
 | eternalia.ui.slot.author | 作者のメモ・章/Tip編集画面で、石板面の既定slotにフォームや編集領域が投影される |
 | eternalia.ui.slot.non-normative | 静的字句slot証拠、ブラウザDOM、許可依存・CAT規範判定を混同しない |
 
@@ -33,8 +33,8 @@ language: ja
 
 | ID | 条件 | 要求 | 検証 |
 | --- | --- | --- | --- |
-| UI6-SLOT-DOM-01 | 匿名・JavaScript無効でホームとストーリー一覧を開く | 共通layoutのmain内に読者本文が現れ、`ReaderPanel`由来の石板面の**直接子**として見出し/シリーズ一覧がSSRで現れる。編集リンクは出現しない | Playwright/実HTTP |
-| UI6-SLOT-DOM-02 | 合成作者がメモとTip編集画面を開く | 認証後に石板面の**直接子**としてメモ一覧フォーム・編集グリッドが存在し、編集側`AuthorReferencePanel`がグリッド内にある | Playwright/実HTTP |
+| UI6-SLOT-DOM-01 | 匿名・JavaScript無効でホームとストーリー一覧を開く | 共通layoutのmain内に読者本文が現れ、`ReaderPanel`由来の石板面の**直接子**としてホームの見出し、公開一覧の共通PageTitle（内部にh1）、シリーズ一覧がSSRで現れる。編集リンクは出現しない | Playwright/実HTTP |
+| UI6-SLOT-DOM-02 | 合成作者がメモとTip編集画面を開く | 認証後に石板面の**直接子**として共通PageTitle（内部にh1）、メモ一覧フォーム・編集グリッドが存在し、編集側`AuthorReferencePanel`がグリッド内にある | Playwright/実HTTP |
 | UI6-SLOT-DOM-03 | このDOM検査が成功する | 他画面のslot接続、名前付きslot、動的Nuxtコンポーネントの解決、UI6規範許可表、実Discordや実OS受入は別判定を維持する | 台帳・結果 |
 
 ## 権威と限界

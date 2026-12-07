@@ -223,7 +223,7 @@ test('UI6-SLOT-DOM-01: anonymous SSR projects home and collection default-slot c
         return {
           mainHasRoute: Boolean(main?.contains(nav) && main?.contains(panel)),
           breadcrumbBeforePanel: nav?.nextElementSibling === panel,
-          headingDirect: panel?.querySelector(':scope > h1')?.textContent?.trim(),
+          headingDirect: panel?.querySelector(':scope > .page-title > h1')?.textContent?.trim(),
           listDirect: Boolean(panel?.querySelector(':scope > ul.reader-list')),
           authorLinks: panel?.querySelectorAll('a[href^="/studio"],a[href^="/admin"]').length,
         };
@@ -260,7 +260,7 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
         const grid = panel?.querySelector(':scope > .memo-grid');
         return {
           breadcrumbBeforePanel: nav?.nextElementSibling === panel,
-          directHeading: panel?.querySelector(':scope > h1')?.textContent?.trim(),
+          directHeading: panel?.querySelector(':scope > .page-title > h1')?.textContent?.trim(),
           gridDirect: Boolean(grid),
           sidebarDirect: Boolean(grid?.querySelector(':scope > aside.memo-sidebar')),
           editorDirect: Boolean(grid?.querySelector(':scope > section.memo-editor')),
@@ -271,7 +271,7 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
         gridDirect: true, sidebarDirect: true, editorDirect: true,
       });
       await selectUiLanguage(page, 'en');
-      await page.locator('main.site-main section.stone-panel > h1').filter({ hasText: 'Notes' }).waitFor();
+      await page.locator('main.site-main section.stone-panel > .page-title > h1').filter({ hasText: 'Notes' }).waitFor();
       assert.equal(await page.locator('main.site-main section.stone-panel > .memo-grid').count(), 1);
 
       const tipResponse = await page.goto(await adminEditorUrl(page, base, fixture.tip));
