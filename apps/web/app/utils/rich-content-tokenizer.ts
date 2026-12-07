@@ -12,3 +12,15 @@ export function tokenizeRichContent(source: string): RichToken[] {
   if (offset < source.length) result.push({ base: source.slice(offset) });
   return result;
 }
+
+/** Plain, bounded list excerpt; detailed rendering retains the original markup. */
+export function richContentExcerpt(source: string, limit = 150): string {
+  const plain = tokenizeRichContent(source).map(token => token.base).join('')
+    .replace(/\[\[page\]\]/g, ' ').replace(/\s+/gu, ' ').trim();
+  let excerpt = '', count = 0;
+  for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(plain)) {
+    if (count++ === limit) return excerpt + '…';
+    excerpt += segment;
+  }
+  return excerpt;
+}

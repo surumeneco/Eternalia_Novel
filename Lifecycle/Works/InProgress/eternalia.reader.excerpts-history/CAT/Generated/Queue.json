@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.excerpts-history/.cat-flow/evidence/green-excerpt.json",
+      "id": "case.excerpt",
+      "model_ref": "excerpt",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.excerpt"
+    }
+  ],
+  "model_sha256": "68be594937aa3839bfa960789e624b191d5e2f1ed518596aaed33377fdb7d9c5",
+  "process": "eternalia.reader.excerpts-history",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "db90f9de7ddce8fd90b3bc86e2b09dff2958cc4db075ff083b5c5c0e0f6f82ae"
+}
