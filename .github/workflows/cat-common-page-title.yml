@@ -64,6 +64,10 @@ jobs:
           set -euo pipefail
           C=cat-runtime/.cat-system/scripts/cat_flow.py
           W=Lifecycle/Works/InProgress/eternalia.ui.common-page-title/work.json
+          # The canonical guard writes its own ephemeral record after its initial repository snapshot.
+          # Exclude only that record from Git's untracked-source scan, not any product path.
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.ui.common-page-title/.cat-flow/guards/refactor.json' >> .git/info/exclude
+          git check-ignore --no-index Lifecycle/Works/InProgress/eternalia.ui.common-page-title/.cat-flow/guards/refactor.json
           export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preview-fixture.json"
           node scripts/seed-http-acceptance.mjs
           node apps/api/dist/main.js > "$RUNNER_TEMP/preview-api.log" 2>&1 & api=$!
