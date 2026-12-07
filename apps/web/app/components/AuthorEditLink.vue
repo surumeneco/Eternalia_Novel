@@ -12,11 +12,7 @@ const isAuthor=computed(()=>clientReady.value&&session.value?.authenticated===tr
 </script>
 
 <template>
-  <NuxtLink v-if="isAuthor && destination" :to="destination" class="author-edit-link">
+  <NuxtLink v-if="isAuthor && destination" :to="destination" class="author-edit-link inline-action">
     {{ t(props.area?'readerAreaManage':'readerAuthorEdit') }}
   </NuxtLink>
 </template>
-
-<style scoped>
-.author-edit-link { display:inline-block;margin:.6rem 0;font-size:var(--font-size-s); }
-</style>

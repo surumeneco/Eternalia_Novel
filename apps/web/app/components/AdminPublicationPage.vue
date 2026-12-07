@@ -451,8 +451,8 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
         <p v-else-if="loadedOnce && !selectedSeriesId" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
         <p v-else-if="!selectedSeriesId" role="status">{{ t('pubLoading') }}</p>
         <p v-else-if="!filtered.length">{{ t('pubEmpty') }}</p>
-        <div v-else class="publication-table-scroller" tabindex="0" role="region" :aria-label="t('studioPublicationManagement')">
-          <table class="publication-list">
+        <div v-else class="publication-table-scroller management-table-scroll" tabindex="0" role="region" :aria-label="t('studioPublicationManagement')">
+          <table class="publication-list management-table">
             <thead><tr>
               <th scope="col">{{ wording('選択','Select') }}</th>
               <th scope="col">{{ wording('名称','Name') }}</th>
@@ -504,18 +504,14 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
 <style scoped>
 .publication-toolbar { display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:flex-start;min-width:0; }
 .batch-check { margin:.4rem 0; }
-.batch-toolbar { display:flex;flex-wrap:wrap;gap:.3rem;min-width:0; }
+.batch-toolbar { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);min-width:0; }
 .publication-filters { display:flex;flex-wrap:wrap;gap:var(--space-field-group-gap);margin:1.25rem 0; }
 .publication-filters label { flex:1 1 11rem;min-width:0; }
-.publication-table-scroller { width:100%;max-width:100%;min-width:0;overflow-x:auto;margin:1rem 0; }
-.publication-list { width:100%;border-collapse:collapse;text-align:left; }
-.publication-list th,.publication-list td { border-bottom:1px solid var(--color-border-base);padding:.75rem .5rem;vertical-align:top; }
-.publication-list thead th { white-space:nowrap; }
 .publication-summary { min-width:10rem;max-width:14rem;font-weight:normal;overflow-wrap:anywhere; }
 .publication-summary h2 { font-size:1.15rem;margin:.3rem 0;overflow-wrap:anywhere; }
 .publication-path,.publication-effective-status { min-width:9rem;max-width:14rem;overflow-wrap:anywhere; }
 .publication-date { min-width:13rem; }
 .schedule-field { display:block;font-size:.8rem; }
 .schedule-field input { display:block;margin:.25rem 0;width:auto;max-width:100%; }
-.publication-actions { display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;min-width:11rem; }
+.publication-actions { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);align-items:center;min-width:11rem; }
 </style>

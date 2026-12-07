@@ -54,6 +54,7 @@
   --size-action-min: 44px;
   --space-action-padding: .5rem .75rem;
   --space-action-gap: .4rem;
+  --space-table-cell-padding: .75rem;
   /* Keep the existing author action palette; name its semantic roles. */
   --color-action-primary: #00698c;
   --color-action-primary-hover: #005f7f;
@@ -157,6 +158,18 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .reader-list a.card-link:active { background: var(--color-background-bold); }
 .section-heading { border-bottom: 1px solid var(--color-border-base); padding-bottom: .3rem; }
 .error-text { color: #ff93ae; }
+/* Shared author table surface. Domain columns, controls and state remain local. */
+.management-table-scroll { width:100%;max-width:100%;min-width:0;overflow-x:auto;margin-block:1rem;scroll-padding-inline:var(--space-table-cell-padding); }
+.management-table { width:100%;border-collapse:collapse;text-align:start; }
+.management-table th,.management-table td {
+  padding:var(--space-table-cell-padding);text-align:start;vertical-align:top;
+  border-bottom:1px solid var(--color-border-base);overflow-wrap:anywhere;
+}
+.management-table thead th {
+  background:var(--color-background-soft);color:var(--color-text-base);
+  border-bottom:2px solid var(--color-text-note);font-weight:700;white-space:nowrap;
+}
+.management-table tbody tr:hover { background:var(--color-background-soft); }
 /* Shared native action surface; role variants never change geometry. */
 .inline-action {
   display: inline-flex;
@@ -167,7 +180,7 @@ button:disabled { cursor: not-allowed; opacity: .65; }
   min-height: var(--size-action-min);
   max-width: 100%;
   padding: var(--space-action-padding);
-  border: 1px solid var(--color-border-base);
+  border: 1px solid var(--color-border-field);
   border-radius: var(--radius-button);
   background: var(--color-background-soft);
   color: var(--color-text-base);

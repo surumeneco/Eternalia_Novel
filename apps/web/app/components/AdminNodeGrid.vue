@@ -299,13 +299,13 @@ function editorPath(node:AuthorNode):string{
         </div>
         <p v-if="kind==='tip'&&tagStatus==='error'" role="alert" class="error-text">{{ t('gridTagLoadError') }}</p>
         <div class="grid-create">
-          <NuxtLink v-if="kind==='series'" :to="adminCreatePath(null,'series',null)">{{ t('studioNewSeries') }}</NuxtLink>
-          <NuxtLink v-else-if="selectedParent&&seriesId" :to="adminCreatePath(seriesId,kind,selectedParent.id)">
+          <NuxtLink v-if="kind==='series'" :to="adminCreatePath(null,'series',null)" class="inline-action action-primary">{{ t('studioNewSeries') }}</NuxtLink>
+          <NuxtLink v-else-if="selectedParent&&seriesId" :to="adminCreatePath(seriesId,kind,selectedParent.id)" class="inline-action action-primary">
             {{ t('studioCreate') }} ({{ selectedParent.draft.title }})
           </NuxtLink>
           <template v-else-if="missingParent&&directKind&&seriesId">
             <p class="note">{{ t('gridParentMissing').replace('{target}',parentHeading(directKind)) }}</p>
-            <NuxtLink :to="adminGridPath(seriesId,directKind)">{{ t('gridManageParent').replace('{target}',parentHeading(directKind)) }}</NuxtLink>
+            <NuxtLink :to="adminGridPath(seriesId,directKind)" class="inline-action">{{ t('gridManageParent').replace('{target}',parentHeading(directKind)) }}</NuxtLink>
           </template>
           <p v-else-if="hasParentFilter&&directKind&&eligibleParents.length">{{ wording(parentHeading(directKind)+'を選択してください。','Select '+parentHeading(directKind)+' to add an item.') }}</p>
           <NuxtLink v-if="orderPath" :to="orderPath" class="inline-action">{{ t('studioReorder') }}</NuxtLink>
@@ -328,8 +328,8 @@ function editorPath(node:AuthorNode):string{
         <p role="status">{{ t(hasFilters?'gridNoMatches':'gridInitialEmpty').replace('{target}',parentHeading(kind)) }}</p>
         <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
       </div>
-      <div v-else-if="records.length" class="admin-grid-scroller" tabindex="0" role="region" :aria-label="title">
-        <table class="admin-node-grid"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
+      <div v-else-if="records.length" class="admin-grid-scroller management-table-scroll" tabindex="0" role="region" :aria-label="title">
+        <table class="admin-node-grid management-table"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
           <th v-for="parent in parentColumns" :key="parent" scope="col">{{ parentHeading(parent) }}</th>
           <template v-if="kind==='category'">
             <th scope="col">{{ t('gridManagedTipCount') }}</th><th scope="col">{{ t('gridPublicTipCount') }}</th>
@@ -380,11 +380,6 @@ function editorPath(node:AuthorNode):string{
 <style scoped>
 .grid-filters { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }
 .grid-filters label { flex:1 1 12rem; min-width:0; }
-.grid-create { display:flex;flex-wrap:wrap;gap:.65rem;margin:1rem 0; }
-.grid-create a { padding:.35rem .6rem;border:1px solid var(--color-border-base); }
-.admin-grid-scroller { overflow-x:auto; }
-.admin-node-grid { width:100%;border-collapse:collapse; }
-.admin-node-grid td,.admin-node-grid th { padding:.65rem;text-align:left;border-bottom:1px solid var(--color-border-base); }
+.grid-create { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);margin:1rem 0; }
 .grid-senses { white-space:pre-line; overflow-wrap:anywhere; min-width:10rem; }
-.admin-node-grid tbody tr:hover { background:var(--color-background-soft); }
 </style>
