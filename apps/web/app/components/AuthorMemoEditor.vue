@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import TagPicker from '~/components/TagPicker.vue';
 import { localizeMutationError } from '~/utils/api-error-localization';
-const props = defineProps<{seriesId?: string}>();
+const props = defineProps<{seriesId?: string; seriesTitle?: string | null}>();
 const { t, language } = useUiLocale();
 const scopedRoot = computed(() => props.seriesId ? '/admin/series/' + encodeURIComponent(props.seriesId) : '');
 const memoApi = computed(() => '/api' + (scopedRoot.value || '/admin') + '/memos');
 const tagApi = computed(() => '/api' + (scopedRoot.value || '/admin') + '/masters/tags');
-const breadcrumbs = computed(() => scopedRoot.value
-  ? [{label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'},{label:t('studioKindSeries'),to:scopedRoot.value},{label:t('studioMemos')}]
-  : [{label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'},{label:t('studioMemos')}]);
+const breadcrumbs = computed(() => [
+  {label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'},
+  ...(scopedRoot.value ? [
+    {label:t('studioKindSeries'),to:'/admin/series'},
+    ...(auth.value?.authenticated && !authPending.value && props.seriesTitle != null
+      ? [{label:props.seriesTitle,to:scopedRoot.value}] : []),
+  ] : []),
+  {label:t('studioMemos')},
+]);
 const { confirm: showConfirmation } = useAppDialog();
 interface Memo {
   id: string;
