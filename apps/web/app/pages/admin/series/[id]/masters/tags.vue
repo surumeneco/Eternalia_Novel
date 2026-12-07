@@ -1,5 +1,12 @@
 <script setup lang="ts">
-const route=useRoute();
-const seriesId=computed(()=>String(route.params.id));
+const route = useRoute();
+const { t } = useUiLocale();
+const seriesId = computed(() => String(route.params.id));
+const { items } = useAdminSeriesNavigation(seriesId, () => t('tagMaster'));
 </script>
-<template><AdminMasterCatalog :key="seriesId" type="tags" :series-id="seriesId" /></template>
+<template>
+  <div>
+    <TopicPath :items="items" />
+    <AdminMasterCatalog :key="seriesId" type="tags" :series-id="seriesId" />
+  </div>
+</template>
