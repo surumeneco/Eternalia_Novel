@@ -101,11 +101,16 @@ jobs:
           git diff --check
           git diff --binary --full-index > "$RUNNER_TEMP/common-page-title.patch"
           git diff --raw --no-abbrev > "$RUNNER_TEMP/common-page-title.raw"
-          kill "$web"; wait "$web" || true
+          kill "$web" "$api"; wait "$web" || true; wait "$api" || true
           npm run build -w @eternalia/web
           npm run typecheck -w @eternalia/web
+          # The baseline tests write to their disposable fixture. Run the same oracle on a new database.
+          node --input-type=module -e "import pg from 'pg'; const client=new pg.Client({connectionString:process.env.DATABASE_URL}); await client.connect(); try { await client.query('CREATE DATABASE eternalia_regression') } finally { await client.end() }"
+          export DATABASE_URL="${DATABASE_URL%/*}/eternalia_regression"
+          npm run db:migrate
           node scripts/seed-http-acceptance.mjs
-          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          node apps/api/dist/main.js > "$RUNNER_TEMP/regression-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/regression-web.log" 2>&1 & web=$!
           wait_ready
           python "$C" run --work "$W" --id regression --execute
       - uses: actions/upload-artifact@v4
