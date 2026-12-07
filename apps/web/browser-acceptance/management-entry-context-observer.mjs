@@ -53,11 +53,16 @@ export async function observeManagementEntryContext() {
         target:target===null||await page.locator('main a[href="'+target+'"]').count()>0,wrap});
     }
     const failed=[];
-    await page.route('**/api/admin/nodes',r=>r.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503}'}));
+    let rejectedReads=0;
+    await page.route('**/api/admin/nodes',r=>{
+      rejectedReads++;
+      return r.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503}'});
+    });
     for(const suffix of ['/stories','/settings','/masters/tags','/memos']){
+      const before=rejectedReads;
       await page.goto(base+root+suffix); await settle();
       const items=await read();
-      failed.push({suffix,hidden:!items.some(x=>x.text===name||x.text===otherName||x.href===root||x.href===other)});
+      failed.push({suffix,intercepted:rejectedReads-before,hidden:!items.some(x=>x.text===name||x.text===otherName||x.href===root||x.href===other)});
     }
     await page.goto(base+root+'/stories');await settle();
     const retry=page.locator('main [role="alert"] button').filter({hasText:'再試行'});
@@ -77,7 +82,7 @@ export async function observeManagementEntryContext() {
       '出力.祖先':evidence.every(x=>x.ancestors&&x.target),
       '出力.現在地':evidence.every(x=>x.current),
       '出力.所属':evidence.every(x=>x.scope),
-      '出力.取得失敗時の名称非露出':failed.every(x=>x.hidden),
+      '出力.取得失敗時の名称非露出':failed.every(x=>x.intercepted>0&&x.hidden),
       '出力.領域復旧':recovered,
       '出力.匿名保護':protectedAnonymous,
       '出力.狭幅':evidence.every(x=>x.wrap)
