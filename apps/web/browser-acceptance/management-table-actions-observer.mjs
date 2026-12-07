@@ -69,6 +69,37 @@ export async function observeManagementTableActions(){
         records.push({path,width,...v,keyboard,focus});
       }
     }
+    // When only an edge of the edit link is visible, native Tab focus can
+    // leave the rest clipped. Exercise the same 640px reflow proxy as A-GR07.
+    const narrow=await browser.newContext({locale:'ja-JP',viewport:{width:640,height:844},deviceScaleFactor:2,reducedMotion:'reduce'});
+    let partialFocusVisible=false;
+    try{
+      await narrow.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+      const p=await narrow.newPage();
+      const response=await p.goto(base+root+'/dictionaries/words');
+      assert.equal(response.status(),200);
+      await settle(p);
+      const wrap=p.locator('main .admin-grid-scroller');
+      const link=wrap.locator('tbody a[href$="/edit"]').first();
+      await link.waitFor();
+      await wrap.focus();
+      const initial=await link.evaluate(a=>{
+        const s=a.closest('.admin-grid-scroller');
+        const r=a.getBoundingClientRect(),w=s.getBoundingClientRect();
+        s.scrollLeft=Math.max(0,s.scrollLeft+r.left-w.right+2);
+        const target=a.getBoundingClientRect();
+        return {left:target.left,right:target.right,edge:w.right,scroll:s.scrollLeft};
+      });
+      assert.ok(initial.left<initial.edge&&initial.right>initial.edge,JSON.stringify(initial));
+      await p.keyboard.press('Tab');
+      const focused=await link.evaluate(a=>{
+        const r=a.getBoundingClientRect(),s=a.closest('.admin-grid-scroller').getBoundingClientRect();
+        return {active:a===document.activeElement,focusVisible:a.matches(':focus-visible'),
+          left:r.left,right:r.right,start:s.left,end:s.right};
+      });
+      partialFocusVisible=focused.active&&focused.focusVisible&&focused.left>=focused.start-1&&focused.right<=focused.end+1;
+      console.log('partial edit focus',JSON.stringify({initial,focused,partialFocusVisible}));
+    }finally{await narrow.close();}
     await page.setViewportSize({width:1280,height:900});
     await goto('/admin/series');await settle(page);
     const gridAdd=await recordAction(page.locator('main .grid-create a[href="/admin/series/create"]'),'grid-create');
@@ -102,7 +133,7 @@ export async function observeManagementTableActions(){
     const adds=[gridAdd,readerAdd,memoNew,masterAdd];
     const result={
       '出力.表の外観統一':shapes.size===1&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
-      '出力.表内スクロールと操作':records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.canScroll),
+      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.canScroll),
       '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary)&&new Set(adds.map(buttonShape)).size===1,
       '出力.操作階層と状態':gridAdd.bg!==readerEdit.bg&&gridAdd.weight!==readerEdit.weight&&!readerEdit.primary&&readerEdit.height>=44&&emptyDisabled&&adds.every(a=>a.name.length>0),
       '出力.対象と入力維持':gridAdd.href==='/admin/series/create'&&readerAdd.href===gridAdd.href&&readerEdit.href===root+'/settings/tips/'+f.tip+'/edit'&&held&&partial&&cleared
