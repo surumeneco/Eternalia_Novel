@@ -51,7 +51,8 @@ export async function observeSearchContextFeedback() {
     const author=await browser.newContext();await author.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const headers={Origin:base};const create=await author.request.post(base+'/api/admin/nodes',{headers,data:{kind:'series',parentId:null,content:{title:'empty-'+randomUUID(),body:'',details:{}}}});
     assert.equal(create.status(),201,await create.text());const created=await create.json();
-    const publish=await author.request.post(base+'/api/admin/nodes/'+created.id+'/publish',{headers,data:{expectedRevision:created.revision}});
+    const nodesResponse=await author.request.get(base+'/api/admin/nodes');assert.ok(nodesResponse.ok(),await nodesResponse.text());const revision=(await nodesResponse.json()).find(n=>n.id===created.id).revision;
+    const publish=await author.request.post(base+'/api/admin/nodes/'+created.id+'/publish',{headers,data:{expectedRevision:revision}});
     assert.ok(publish.ok(),await publish.text());
     await page.goto(base+'/search?series='+created.id);await ready();await status.filter({hasText:'：0'}).waitFor();
     const empty=await main.getByText('公開中の資料はありません。',{exact:true}).count()===1&&await clear.count()===0;
