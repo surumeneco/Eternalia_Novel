@@ -16,7 +16,7 @@ export async function openFixture(){
   const create=async(kind,parentId,title,body='',details={})=>(await request('POST','/api/admin/nodes',{kind,parentId,content:{title,body,details}})).id;
   const get=async id=>(await request('GET','/api/admin/nodes')).find(n=>n.id===id);
   const publish=async id=>request('POST','/api/admin/nodes/'+id+'/publish',{expectedRevision:(await get(id)).revision});
-  const tag=async(seriesId,name)=>request('POST','/api/admin/series/'+seriesId+'/masters/tags',{name,order:0});
+  const tag=async(seriesId,name)=>request('POST','/api/admin/series/'+seriesId+'/masters/tags',{group:'reader-verification',name,order:0});
   const ready=async(page)=>page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
   return {base,f,browser,author,anon,request,create,get,publish,tag,ready};
 }
