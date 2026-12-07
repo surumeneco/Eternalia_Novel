@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AuthorNode } from '~/types/author';
 import type { ReaderKind } from '~/types/reader';
-import { adminCreatePath, adminEditPath, adminOrderPath, isManualOrderKind } from '~/utils/admin-node-route';
+import { adminCreatePath, adminEditPath, adminGridPath, adminOrderPath, isManualOrderKind } from '~/utils/admin-node-route';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
 import { commonTimelineYear, parseRelativeYear, publicTree, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
@@ -22,14 +22,20 @@ const {data:fetchedNodes,pending:fetchPending,error:fetchError}=await useFetch<A
 // has no response headers, so effective status is unknown until client refresh.
 const snapshot=ref<{nodes:AuthorNode[];serverTime:number}|null>(null);
 const snapshotStatus=ref<'initial'|'pending'|'ready'|'error'>('initial');
+const snapshotError=shallowRef<unknown>(null);
 const nodes=computed(()=>snapshot.value?.nodes??fetchedNodes.value??[]);
 const serverTime=computed(()=>snapshot.value?.serverTime??null);
 const pending=computed(()=>snapshotStatus.value!=='initial'?snapshotStatus.value==='pending':fetchPending.value);
 const error=computed(()=>snapshotStatus.value!=='initial'?snapshotStatus.value==='error':!!fetchError.value);
+const errorStatus=computed(()=>{
+  const failure=(snapshotStatus.value==='initial'?fetchError.value:snapshotError.value) as {statusCode?:number;status?:number;response?:{status?:number}}|null;
+  return failure?.statusCode??failure?.status??failure?.response?.status;
+});
 const {authorityNow,setServerTime,isDisposed}=useAuthorPublicationClock(()=>nodes.value);
 async function refresh(){
   if(!auth.value?.authenticated||isDisposed())return;
   snapshotStatus.value='pending';
+  snapshotError.value=null;
   try{
     const response=await $fetch.raw<AuthorNode[]>('/api/admin/nodes');
     const incoming=response._data;
@@ -39,7 +45,7 @@ async function refresh(){
     snapshot.value={nodes:incoming,serverTime:sampled};
     setServerTime(sampled);
     snapshotStatus.value='ready';
-  }catch{if(!isDisposed()){snapshot.value=null;setServerTime(null);snapshotStatus.value='error';}}
+  }catch(cause){if(!isDisposed()){snapshotError.value=cause;setServerTime(null);snapshotStatus.value='error';}}
 }
 interface GridTag { id:string; seriesId?:string; group:string; name:string; }
 const tagCatalog=ref<GridTag[]>([]);
@@ -69,8 +75,9 @@ const parentKind:Record<ReaderKind,ReaderKind|null>={series:null,volume:'series'
 const inSeries=(n:AuthorNode)=>!props.seriesId||ancestry(n)[0]?.id===props.seriesId;
 const directKind=computed(()=>parentKind[props.kind]);
 const upperParents=computed(()=>(nodes.value??[]).filter(n=>n.kind==='volume'&&inSeries(n)));
-const eligibleParents=computed(()=>(nodes.value??[]).filter(n=>n.kind===directKind.value&&inSeries(n)&&
-  (props.kind!=='chapter'||!upperFilter.value||n.parentId===upperFilter.value)));
+const availableParents=computed(()=>(nodes.value??[]).filter(n=>n.kind===directKind.value&&inSeries(n)));
+const eligibleParents=computed(()=>availableParents.value.filter(n=>
+  props.kind!=='chapter'||!upperFilter.value||n.parentId===upperFilter.value));
 const selectedParent=computed(()=>eligibleParents.value.find(n=>n.id===parentFilter.value)??
   (eligibleParents.value.length===1?eligibleParents.value[0]:undefined));
 watch(eligibleParents,parents=>{
@@ -85,6 +92,13 @@ const orderPath=computed(()=>{
   return adminOrderPath(props.seriesId,kind,selectedParent.value.id);
 });
 const hasParentFilter=computed(()=>!!directKind.value&&directKind.value!=='series');
+const missingParent=computed(()=>hasParentFilter.value&&availableParents.value.length===0);
+const hasFilters=computed(()=>Boolean(upperFilter.value||query.value.trim()||speech.value||
+  (hasParentFilter.value&&parentFilter.value&&eligibleParents.value.length>1)));
+function clearFilters(){
+  upperFilter.value='';query.value='';speech.value='';
+  parentFilter.value=eligibleParents.value.length===1?eligibleParents.value[0]!.id:'';
+}
 const managedTipCounts=computed(()=>{
   const counts=new Map<string,number>();
   if(props.kind==='category')for(const node of nodes.value??[]){
@@ -197,6 +211,11 @@ function parentHeading(kind:ReaderKind):string{
     case 'part':return t('readerKindPart');
     case 'category':return t('readerKindCategory');
     case 'tip':return t('readerKindTip');
+    case 'tipSection':return t('readerKindTipSection');
+    case 'chapter':return t('readerKindChapter');
+    case 'word':return t('readerKindWord');
+    case 'grammar':return t('readerKindGrammar');
+    case 'event':return t('readerKindEvent');
     case 'language':return t('readerKindLanguage');
     case 'periodization':return t('readerKindPeriodization');
     default:return t('studioKindLabel');
@@ -261,14 +280,32 @@ function editorPath(node:AuthorNode):string{
           <NuxtLink v-else-if="selectedParent&&seriesId" :to="adminCreatePath(seriesId,kind,selectedParent.id)">
             {{ t('studioCreate') }} ({{ selectedParent.draft.title }})
           </NuxtLink>
-          <p v-else-if="hasParentFilter&&directKind">{{ wording(parentHeading(directKind)+'を選択してください。','Select '+parentHeading(directKind)+' to add an item.') }}</p>
+          <template v-else-if="missingParent&&directKind&&seriesId">
+            <p class="note">{{ t('gridParentMissing').replace('{target}',parentHeading(directKind)) }}</p>
+            <NuxtLink :to="adminGridPath(seriesId,directKind)">{{ t('gridManageParent').replace('{target}',parentHeading(directKind)) }}</NuxtLink>
+          </template>
+          <p v-else-if="hasParentFilter&&directKind&&eligibleParents.length">{{ wording(parentHeading(directKind)+'を選択してください。','Select '+parentHeading(directKind)+' to add an item.') }}</p>
           <NuxtLink v-if="orderPath" :to="orderPath" class="inline-action">{{ t('studioReorder') }}</NuxtLink>
         </div>
       </div>
-      <p v-if="error" role="alert" class="error-text">{{ t('studioLibraryLoadError') }}
-        <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button></p>
+      <div v-if="error" role="alert" class="error-text">
+        <template v-if="errorStatus===401">
+          <p>{{ t('apiErrorUnauthenticated') }}</p><NuxtLink to="/login">{{ t('loginTitle') }}</NuxtLink>
+        </template>
+        <template v-else-if="errorStatus===403">
+          <p>{{ t('apiErrorForbidden') }}</p><NuxtLink to="/">{{ t('home') }}</NuxtLink>
+        </template>
+        <template v-else>
+          <p>{{ t('gridLoadError').replace('{target}',parentHeading(kind)) }}</p>
+          <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
+        </template>
+      </div>
       <p v-else-if="pending" role="status">{{ t('loading') }}</p>
-      <div v-else class="admin-grid-scroller" tabindex="0" role="region" :aria-label="title">
+      <div v-else-if="!records.length && !missingParent" class="note">
+        <p role="status">{{ t(hasFilters?'gridNoMatches':'gridInitialEmpty').replace('{target}',parentHeading(kind)) }}</p>
+        <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
+      </div>
+      <div v-else-if="records.length" class="admin-grid-scroller" tabindex="0" role="region" :aria-label="title">
         <table class="admin-node-grid"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
           <th v-for="parent in parentColumns" :key="parent" scope="col">{{ parentHeading(parent) }}</th>
           <template v-if="kind==='category'">
@@ -313,7 +350,6 @@ function editorPath(node:AuthorNode):string{
             <td><NuxtLink :to="editorPath(node)">{{ t('pubEdit') }}</NuxtLink></td>
           </tr></tbody>
         </table>
-        <p v-if="!records.length">{{ t('studioEmpty') }}</p>
       </div>
     </template>
   </ReaderPanel></div>

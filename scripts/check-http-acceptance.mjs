@@ -159,6 +159,7 @@ try {
     try { await command(['scripts/run-test-junit.mjs', 'browser-master-fixed-create', 'apps/web/browser-acceptance/master-fixed-create.test.mjs']); } catch (error) { failures.push({ suite: 'browser-master-fixed-create', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-collection-limit-feedback', 'apps/web/browser-acceptance/collection-limit-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-collection-limit-feedback', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-search-context-feedback', 'apps/web/browser-acceptance/search-context-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-search-context-feedback', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-grid-state-feedback', 'apps/web/browser-acceptance/grid-state-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-grid-state-feedback', error: String(error) }); console.error(String(error)); }
   }  // Run separate boundary tests before the main suite revokes the synthetic author session.
   await command(['scripts/run-test-junit.mjs', 'http-write-boundary', 'apps/api/http-acceptance/author-write-boundary.test.mjs']);
   await command(['scripts/run-test-junit.mjs', 'http-revision-conflict', 'apps/api/http-acceptance/author-revision-conflict.test.mjs']);
