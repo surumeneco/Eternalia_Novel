@@ -4,8 +4,8 @@ on:
     branches: ['feature/w03-reader-verification-20261207']
     paths:
       - 'Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/**'
-      - 'tests/generated/reader-contract-driver.mjs'
-      - 'tests/reader-contract-verification.test.mjs'
+      - 'apps/web/tests/generated/reader-contract-driver.mjs'
+      - 'apps/web/browser-acceptance/reader-contract-verification.test.mjs'
       - '.github/workflows/cat-reader-verification.yml'
 permissions:
   contents: read
@@ -82,7 +82,7 @@ jobs:
           python "$C" compile --work "$W" --kind model
           python "$C" conformance --work "$W" --kind model-conformance
           python "$C" compile --work "$W" --kind vectors
-          args=(--work "$W" --repo . --repo-revision "$GITHUB_SHA" --prefix tests/generated/ --manifest .cat-flow/test-suite-manifest.reader-required-ia.json --report-path .cat-flow/evidence/reader-required-ia.json)
+          args=(--work "$W" --repo . --repo-revision "$GITHUB_SHA" --prefix apps/web/tests/generated/ --manifest .cat-flow/test-suite-manifest.reader-required-ia.json --report-path .cat-flow/evidence/reader-required-ia.json)
           set +e
           suite_run=2
           suite_report=2
@@ -96,7 +96,7 @@ jobs:
           fi
           printf '%s\n' "$suite_run" > "$RUNNER_TEMP/reader-verification/suite-run.exit"
           printf '%s\n' "$suite_report" > "$RUNNER_TEMP/reader-verification/suite-result.exit"
-          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/reader-verification/reader-supplement.xml" tests/reader-contract-verification.test.mjs
+          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/reader-verification/reader-supplement.xml" apps/web/browser-acceptance/reader-contract-verification.test.mjs
           supplemental=$?
           set -e
           test "$suite_run" -eq 0 && test "$suite_report" -eq 0 && test "$supplemental" -eq 0
@@ -108,7 +108,7 @@ jobs:
           path: |
             Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/CAT/Generated/
-            tests/generated/
+            apps/web/tests/generated/
             .cat-flow/test-suite-manifest.reader-required-ia.json
             .cat-flow/evidence/reader-required-ia.json
             ${{ runner.temp }}/reader-verification/

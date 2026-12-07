@@ -24,11 +24,12 @@
       "branch_pattern": "feature/*",
       "allowed_paths": [
         "Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/**",
-        "tests/generated/**",
         ".cat-flow/test-suite-manifest.reader-required-ia.json",
         ".cat-flow/evidence/reader-required-ia.json",
         ".github/workflows/cat-reader-verification.yml",
-        "tests/reader-contract-verification.test.mjs"
+        "apps/web/tests/generated/**",
+        "apps/web/browser-acceptance/reader-contract-verification.test.mjs",
+        "scripts/check-http-acceptance.mjs"
       ],
       "production_paths": [
         "apps/web/app/components/ReaderDomainListing.vue",
@@ -36,9 +37,10 @@
         "apps/web/app/components/LanguageStructureReader.vue"
       ],
       "test_paths": [
-        "tests/generated/reader-contract-driver.mjs",
-        "tests/reader-contract-verification.test.mjs",
-        "tests/generated/**"
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/browser-acceptance/reader-contract-verification.test.mjs",
+        "apps/web/tests/generated/**",
+        "scripts/check-http-acceptance.mjs"
       ]
     }
   ],
@@ -79,24 +81,27 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "node_modules/vitest/vitest.mjs",
-        "run",
-        "tests/generated/cat_case_reader_required_ia_080440471660.test.ts",
-        "--maxWorkers=1",
-        "--testTimeout=120000",
-        "--reporter=junit",
-        "--outputFile={report}"
+        "scripts/run-cat-vitest-suite-junit.mjs",
+        "--report",
+        "{report}",
+        "--process",
+        "eternalia.ui.reader-required-ia",
+        "--ids",
+        "case.reader.required.ia",
+        "--",
+        "apps/web/tests/generated/cat_case_reader_required_ia_080440471660.test.ts"
       ],
       "test_ids": [
         "case.reader.required.ia"
       ],
       "input_paths": [
-        "tests/generated/reader-contract-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
         "Lifecycle/Works/InProgress/eternalia.ui.reader-required-ia-sync/CAT/Binding/driver.json",
         "apps/web/app/components/ReaderDomainListing.vue",
         "apps/web/app/components/ReaderDomainDetail.vue",
         "apps/web/app/components/LanguageStructureReader.vue",
-        "tests/generated/cat_case_reader_required_ia_080440471660.test.ts"
+        "apps/web/tests/generated/cat_case_reader_required_ia_080440471660.test.ts",
+        "scripts/run-cat-vitest-suite-junit.mjs"
       ],
       "timeout_seconds": 180
     }
