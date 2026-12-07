@@ -432,7 +432,7 @@ test('A-DS03/04: actual master action roles retain native behavior and common ge
       const save=current.getByRole('button',{name:'保存',exact:true});
       const remove=current.getByRole('button',{name:'削除',exact:true});
       const reload=page.getByRole('button',{name:'再読込',exact:true});
-      const add=page.locator('.master-table tbody tr').last().getByRole('button',{name:'追加',exact:true});
+      const add=page.locator('.master-table').getByRole('button',{name:'追加',exact:true});
       assert.ok(await add.isDisabled());
       const style=locator=>locator.evaluate(el=>{const c=getComputedStyle(el),r=el.getBoundingClientRect();return {w:r.width,h:r.height,padding:c.padding,radius:c.borderRadius,border:c.borderWidth,bg:c.backgroundColor,weight:Number(c.fontWeight),font:c.fontFamily,bodyFont:getComputedStyle(document.body).fontFamily};});
       for(const width of [320,390,768,1280]){
