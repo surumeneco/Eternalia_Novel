@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+export async function observeManagementTableActions(){
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  assert.notEqual(process.env.NODE_ENV,'production');
+  const base=process.env.HTTP_BASE_URL;
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  const f=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
+  const root='/admin/series/'+f.seriesA;
+  const browser=await chromium.launch({headless:true});
+  const records=[],actions=[];
+  const grid=[
+    ['/admin/series',f.seriesA],
+    ...[['stories/volumes',f.volume],['stories/parts',f.part],['stories/chapters',f.chapter],
+      ['settings/categories',f.category],['settings/tips',f.tip],['settings/sections',f.section],
+      ['dictionaries',f.language],['dictionaries/words',f.word],['dictionaries/grammar',f.grammar],
+      ['timeline/periods',f.period],['timeline/events',f.event]].map(([s,n])=>[root+'/'+s,n])
+  ];
+  const tables=[...grid.map(([p,id])=>[p,id,'.admin-grid-scroller','.admin-node-grid']),
+    [root+'/publication',null,'.publication-table-scroller','.publication-list'],
+    ...['/admin/masters/classifications','/admin/masters/tags',root+'/masters/tags'].map(p=>[p,null,'.master-table-wrap','.master-table'])];
+  const settle=async p=>{await p.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));await p.waitForLoadState('networkidle');await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));};
+  const rgb=s=>s.match(/[\d.]+/g)?.slice(0,3).map(Number)??[];
+  const light=s=>rgb(s).map(x=>{const n=x/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+  const contrast=(a,b)=>{const [x,y]=[light(a),light(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
+  try{
+    const ctx=await browser.newContext({locale:'ja-JP',viewport:{width:1280,height:900},reducedMotion:'reduce'});
+    await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const res=await ctx.request.get(base+'/api/admin/nodes');assert.equal(res.status(),200);
+    const nodes=await res.json(),byId=new Map(nodes.map(n=>[n.id,n]));
+    const page=await ctx.newPage();
+    async function goto(path){const r=await page.goto(base+path,{waitUntil:'domcontentloaded'});assert.equal(r.status(),200,path);}
+    async function recordAction(locator,label){
+      await locator.waitFor();
+      const r=await locator.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();
+        return {height:r.height,width:r.width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],
+          radius:s.borderRadius,line:s.lineHeight,weight:s.fontWeight,bg:s.backgroundColor,border:s.borderTopColor,fg:s.color,
+          href:e.getAttribute('href'),primary:e.classList.contains('action-primary'),name:e.textContent.trim()};});
+      actions.push({label,...r});return r;
+    }
+    for(const width of [1280,320]){
+      await page.setViewportSize({width,height:900});
+      for(const [path,id,scrollSel,tableSel] of tables){
+        await goto(path);
+        const wrap=page.locator('main '+scrollSel).first(), table=page.locator('main '+tableSel).first();
+        await table.locator('tbody tr').first().waitFor();await settle(page);
+        if(id)await table.locator('tbody th[scope="row"]').filter({hasText:byId.get(id).draft.title}).first().waitFor();
+        const v=await wrap.evaluate(el=>{
+          const table=el.querySelector('table'),head=table.querySelector('thead th'),cell=table.querySelector('tbody td')??table.querySelector('tbody th');
+          const h=getComputedStyle(head),c=getComputedStyle(cell),w=getComputedStyle(el);
+          const widths=[...table.querySelectorAll('thead th')].map(x=>({text:x.textContent.trim(),scope:x.scope}));
+          return {header:[h.paddingTop,h.paddingRight,h.paddingBottom,h.paddingLeft,h.borderBottomWidth,h.borderBottomColor,h.backgroundColor,h.textAlign,h.fontWeight],
+            cell:[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft,c.verticalAlign,c.textAlign,c.borderBottomWidth,c.borderBottomColor],
+            headerBorder:h.borderBottomColor,headerBackground:h.backgroundColor,headerText:h.color,headers:widths,
+            region:el.getAttribute('role')==='region'&&!!el.getAttribute('aria-label')&&el.tabIndex===0,
+            confined:el.getBoundingClientRect().width<=el.parentElement.clientWidth+1&&w.overflowX==='auto',
+            canScroll:el.scrollWidth>el.clientWidth+1,viewport:document.documentElement.clientWidth,pageWidth:document.documentElement.scrollWidth};
+        });
+        let keyboard=true,focus=true;
+        if(v.canScroll){
+          await wrap.evaluate(e=>{e.scrollLeft=0;e.focus()});
+          focus=await wrap.evaluate(e=>document.activeElement===e);
+          await page.keyboard.press('ArrowRight');
+          keyboard=await wrap.evaluate(e=>e.scrollLeft>0);
+          if(!keyboard){try{await page.waitForFunction(sel=>document.querySelector(sel)?.scrollLeft>0,scrollSel,{timeout:1500});keyboard=true}catch{}}
+        }
+        records.push({path,width,...v,keyboard,focus});
+      }
+    }
+    await page.setViewportSize({width:1280,height:900});
+    await goto('/admin/series');await settle(page);
+    const gridAdd=await recordAction(page.locator('main .grid-create a[href="/admin/series/create"]'),'grid-create');
+    await goto('/series');await settle(page);
+    const readerAdd=await recordAction(page.locator('main .author-create-link[href="/admin/series/create"]'),'reader-create');
+    await goto('/series/'+f.seriesA+'/settings/'+f.category+'/'+f.tip);await settle(page);
+    const readerEdit=await recordAction(page.locator('main .author-edit-link'),'reader-edit');
+    await goto(root+'/memos');await settle(page);
+    const memoNew=await recordAction(page.locator('main .memo-actions button').first(),'memo-create');
+    await goto('/admin/masters/classifications');await settle(page);
+    const master=page.locator('main .master-table');
+    const create=master.locator('tbody tr').first(), add=create.getByRole('button',{name:'追加',exact:true});
+    const emptyDisabled=await add.isDisabled();
+    const kind=create.locator('input').first(),name=create.locator('input').nth(1);
+    await kind.fill('sample-kind');await name.fill('sample-name');await add.waitFor();
+    await page.waitForFunction(()=>!document.querySelector('.master-table tbody tr button')?.disabled);
+    const held=await name.inputValue()==='sample-name';
+    const masterAdd=await recordAction(add,'master-create');
+    await kind.fill('');await name.fill('');
+    await goto(root+'/publication');await settle(page);
+    const all=page.locator('.batch-toolbar input[type="checkbox"]');
+    const boxes=page.locator('.publication-list tbody input[type="checkbox"]');
+    assert.ok(await boxes.count()>1,'publication fixture must contain multiple rows');
+    await boxes.first().check();
+    await page.waitForFunction(()=>document.querySelector('.batch-toolbar input[type="checkbox"]')?.indeterminate===true);
+    const partial=await all.evaluate(e=>e.indeterminate&&!e.checked);
+    await boxes.first().uncheck();
+    const cleared=await all.evaluate(e=>!e.indeterminate&&!e.checked);
+    const shapes=new Set(records.map(r=>JSON.stringify([r.header,r.cell])));
+    const buttonShape=x=>JSON.stringify([x.padding,x.radius,x.line]);
+    const adds=[gridAdd,readerAdd,memoNew,masterAdd];
+    const result={
+      '出力.表の外観統一':shapes.size===1&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
+      '出力.表内スクロールと操作':records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.canScroll),
+      '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary)&&new Set(adds.map(buttonShape)).size===1,
+      '出力.操作階層と状態':gridAdd.bg!==readerEdit.bg&&gridAdd.weight!==readerEdit.weight&&!readerEdit.primary&&readerEdit.height>=44&&emptyDisabled&&adds.every(a=>a.name.length>0),
+      '出力.対象と入力維持':gridAdd.href==='/admin/series/create'&&readerAdd.href===gridAdd.href&&readerEdit.href===root+'/settings/tips/'+f.tip+'/edit'&&held&&partial&&cleared
+    };
+    console.log('management table evidence',JSON.stringify({records,actions,shapes:[...shapes],emptyDisabled,held,partial,cleared}));
+    console.log('management table observed',JSON.stringify(result));return result;
+  }finally{await browser.close()}
+}
