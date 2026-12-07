@@ -15,8 +15,7 @@ test('SEARCH-01/02/03/04: search domain options and result kinds react instantly
     const context=await browser.newContext({viewport:{width:390,height:844}});
     const page=await context.newPage();
     await page.goto(base+'/search?series='+fixture.seriesA);
-    const selects=page.locator('.search-filters select');
-    const domain=selects.nth(1);
+    const domain=page.locator('#public-search-domain');
     const search=page.locator('.search-filters input[type="search"]');
     await domain.waitFor();
     // Prove the seeded reader-side tree is available before inspecting UI state.
@@ -30,13 +29,8 @@ test('SEARCH-01/02/03/04: search domain options and result kinds react instantly
     await page.locator('html[lang=\"en\"]').waitFor();
     await selectUiLanguage(page, 'ja');
     await page.locator('button.locale-switch:not(:disabled)').waitFor();
-    // SSR may already display the query-series selection before hydration.
-    // Force a client-side series change and wait for the reactive tree fetch
-    // before evaluating the search result; do not rely on SSR's initial value.
-    const seriesControl = selects.first();
-    await seriesControl.selectOption('');
-    await seriesControl.selectOption(fixture.seriesA);
-    assert.equal(await seriesControl.inputValue(),fixture.seriesA);
+    assert.equal(new URL(page.url()).searchParams.get('series'),fixture.seriesA);
+    assert.equal(await page.locator('#public-search-series').count(),0);
     await domain.selectOption('stories');
     await search.fill(fixture.prefix+'-book-A');
     // Equal publication timestamps are ordered by random UUID. Select the

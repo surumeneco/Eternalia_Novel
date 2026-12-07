@@ -53,14 +53,10 @@ async function openSearch(browser, seriesId, tipTitle) {
   const page = await context.newPage();
   await page.goto(base + '/search?series=' + seriesId);
   await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-  const series = page.locator('.search-filters select').first();
-  await series.locator('option[value="' + seriesId + '"]').waitFor({ state: 'attached' });
-  await series.selectOption('');
-  await series.selectOption(seriesId);
-  await page.locator('.search-filters select').nth(1).selectOption('tips');
+  await page.locator('#public-search-domain').selectOption('tips');
   await page.locator('.search-filters input[type="search"]').fill(tipTitle);
   await page.locator('.search-result a').filter({ hasText: tipTitle }).waitFor();
-  return { context, page, series };
+  return { context, page };
 }
 
 // Chromium headless does not reliably mark background tabs hidden. Drive the
@@ -87,7 +83,7 @@ test('PUB-RESUME-01/02: synthetic hidden/visible lifecycle in one anonymous sear
       const categoryId = await create('category', seriesId, suffix + 'category');
       const tipId = await create('tip', categoryId, tipTitle);
       for (const id of [seriesId, categoryId, tipId]) await publish(id);
-      const { context, page, series } = await openSearch(browser, seriesId, tipTitle);
+      const { context, page } = await openSearch(browser, seriesId, tipTitle);
       try {
         const secondTab = await context.newPage();
         await secondTab.goto(base + '/');
@@ -112,8 +108,9 @@ test('PUB-RESUME-01/02: synthetic hidden/visible lifecycle in one anonymous sear
         assert.equal(await page.locator('main .search-result').count(), 0);
         assert.ok(!(await page.locator('main').innerText()).includes(tipTitle),
           'no title or body of revoked published item may survive tab resume');
-        assert.equal(await series.inputValue(), seriesId);
-        assert.equal(await page.locator('.search-filters select').nth(1).inputValue(), 'tips');
+        assert.equal(new URL(page.url()).searchParams.get('series'), seriesId);
+        assert.equal(await page.locator('#public-search-series').count(), 0);
+        assert.equal(await page.locator('#public-search-domain').inputValue(), 'tips');
         assert.equal(await page.locator('.search-filters input[type=search]').inputValue(), tipTitle);
 
         // Re-publication in another tab is reflected without navigating

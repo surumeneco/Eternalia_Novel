@@ -107,11 +107,8 @@ test('SEARCH-METADATA-01/02/03: tags and word definitions only expose explicitly
           try {
             await page.goto(base + '/search?series=' + seriesId);
             await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-            const seriesSelect = page.locator('.search-filters select').first();
-            await seriesSelect.locator('option[value="' + seriesId + '"]').waitFor({ state: 'attached' });
-            await seriesSelect.selectOption('');
-            await seriesSelect.selectOption(seriesId);
-            await page.locator('.search-filters select').nth(1).selectOption(domain);
+
+            await page.locator('#public-search-domain').selectOption(domain);
             await page.locator('.search-filters input[type="search"]').fill(term);
             await page.getByRole('status').filter({ hasText: title }).waitFor();
             await page.waitForFunction(

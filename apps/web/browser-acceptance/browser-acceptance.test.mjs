@@ -1202,7 +1202,7 @@ test('anonymous search finds published words but never private or unpublished te
     const page = await anonymous.newPage();
     await page.goto(base + '/search?series=' + fixture.seriesA);
     const query = page.getByLabel('検索語');
-    const domain = page.locator('.search-filters select').nth(1);
+    const domain = page.locator('#public-search-domain');
     await query.fill(fixture.prefix + '-visible-word-body');
     const wordLink = page.getByRole('link', { name: fixture.prefix + '-visible-word', exact: true });
     await wordLink.waitFor();
@@ -1366,11 +1366,10 @@ test('published descendants are hidden by private ancestors across all four doma
         'private ancestor must not leak ' + suffix + ' in direct reader page');
     }
     await page.goto(base + '/search?series=' + series);
-    await page.getByLabel('検索語').fill(prefix + '-word');
-    // A private series is absent from the public series selector; the search
-    // page may show a generic unavailable-series alert rather than an empty
-    // results message. Both are safe provided the private title never leaks.
+    // A private series cannot establish a search scope. The unavailable state
+    // must not expose its title, inputs or search results.
     await page.getByRole('alert').waitFor();
+    assert.equal(await page.getByLabel('検索語').count(), 0);
     assert.equal(await page.getByRole('link', { name: prefix + '-word', exact: true }).count(), 0,
       'private ancestor must hide word from anonymous search');
     assert.ok(!(await page.locator('body').innerText()).includes(prefix + '-word'),
@@ -1951,10 +1950,9 @@ test('published tags search across categories without changing ownership or priv
     // SSR inputs can be visible before Vue has installed their handlers.
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
     await page.locator('button.locale-switch:not(:disabled)').waitFor();
-    assert.equal(await page.locator('.search-filters select').first().inputValue(), series);
-    await page.locator('.search-filters select').first()
-      .locator('option[value="' + series + '"]').waitFor({ state: 'attached' });
-    await page.locator('.search-filters select').nth(1).selectOption('tips');
+    assert.equal(new URL(page.url()).searchParams.get('series'), series);
+    assert.equal(await page.locator('#public-search-series').count(), 0);
+    await page.locator('#public-search-domain').selectOption('tips');
     await page.locator('.search-filters input[type="search"]').fill(tag);
     const results = page.locator('main .search-result a');
     await page.getByRole('status').filter({ hasText: '：2' }).waitFor();
@@ -1985,8 +1983,9 @@ test('published tags search across categories without changing ownership or priv
     // SSR inputs can be visible before Vue has installed their handlers.
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
     await page.locator('button.locale-switch:not(:disabled)').waitFor();
-    assert.equal(await page.locator('.search-filters select').first().inputValue(), series);
-    await page.locator('.search-filters select').nth(1).selectOption('tips');
+    assert.equal(new URL(page.url()).searchParams.get('series'), series);
+    assert.equal(await page.locator('#public-search-series').count(), 0);
+    await page.locator('#public-search-domain').selectOption('tips');
     await page.locator('.search-filters input[type="search"]').fill(tag);
     await page.getByRole('status').filter({ hasText: '：1' }).waitFor();
     assert.equal(await page.locator('main .search-result a').filter({hasText:prefix + '-tip-A'}).count(), 0);

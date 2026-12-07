@@ -173,7 +173,7 @@ const navigation = computed(() => [
     { to: seriesRoot.value + '/dictionaries', label: t('dictionaries') },
     { to: seriesRoot.value + '/timeline', label: t('timeline') },
   ] : []),
-  { to: '/search', label: t('shellSearch') },
+  { to: seriesRoot.value?.startsWith('/series/') ? '/search?series=' + seriesRoot.value.slice('/series/'.length) : '/search', label: t('shellSearch') },
   ...(auth.value?.authenticated === true ? [{ to: '/admin', label: t('adminHome') }] : []),
 ]);
 function recentLink(node: RecentReaderNode) {

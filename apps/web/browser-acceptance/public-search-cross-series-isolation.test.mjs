@@ -55,14 +55,14 @@ async function publicTree(id) {
 }
 
 async function selectAndSearch(page, { seriesId, seriesTitle, domain, term, expectedHrefs }) {
-  const seriesSelect = page.locator('.search-filters select').first();
-  if ((await seriesSelect.inputValue()) !== seriesId) {
-    const treeResponse = page.waitForResponse(response =>
-      response.url().includes('/api/public/series/' + seriesId + '/tree') && response.status() === 200);
-    await seriesSelect.selectOption(seriesId);
-    await treeResponse;
+  if (new URL(page.url()).searchParams.get('series') !== seriesId) {
+    await page.goto(base + '/search');
+    await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    await page.locator('#public-search-series').selectOption(seriesId);
+    await page.waitForURL(url => url.searchParams.get('series') === seriesId);
+    await page.getByRole('status').filter({hasText:seriesTitle}).waitFor();
   }
-  await page.locator('.search-filters select').nth(1).selectOption(domain);
+  await page.locator('#public-search-domain').selectOption(domain);
   await page.locator('.search-filters input[type="search"]').fill(term);
   await page.waitForFunction(({ seriesTitle, expectedHrefs }) => {
     const status = document.querySelector('main [role="status"]');
@@ -129,12 +129,11 @@ test('SEARCH-ISOLATION-01/02/03: identical public tags and dictionary meanings n
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       try {
         const page = await context.newPage();
-        await page.goto(base + '/search?series=' + seriesA);
+        await page.goto(base + '/search');
         await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-        const seriesSelect = page.locator('.search-filters select').first();
+        const seriesSelect = page.locator('#public-search-series');
         await seriesSelect.locator('option[value="' + seriesA + '"]').waitFor({ state: 'attached' });
         assert.equal(await seriesSelect.locator('option[value="' + seriesC + '"]').count(), 0);
-        await seriesSelect.selectOption(''); // Force fresh loading of the A tree.
 
         await selectAndSearch(page, {
           seriesId: seriesA, seriesTitle: seriesAName, domain: 'tips', term: tag,
