@@ -151,13 +151,16 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
     <ReaderPanel>
       <ReadingSkeleton v-if="revalidating||pending" :label="t('loading')" />
       <div v-else-if="error||!valid" role="alert">
-        <h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
+        <PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
         <button v-if="!unavailable" type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
       </div>
       <template v-else>
-        <h1>{{ title }}</h1>
-        <AuthorEditLink v-if="current" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" :area="parentId?undefined:area" />
-        <AuthorCreateLink v-if="!parentId" :kind="childKind" :parent-id="seriesId" :series-id="seriesId" :label="rootCreateLabel" />
+        <PageTitle :title="title">
+          <template #actions>
+            <AuthorEditLink v-if="current" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" :area="parentId?undefined:area" />
+            <AuthorCreateLink v-if="!parentId" :kind="childKind" :parent-id="seriesId" :series-id="seriesId" :label="rootCreateLabel" />
+          </template>
+        </PageTitle>
         <RichContent v-if="parentId&&current?.content.body" :source="current.content.body" />
         <NuxtLink v-if="area==='dictionaries'&&parentId" :to="publicAreaRoute(seriesId,'dictionaries')+'/'+encodeURIComponent(parentId)+'/details'">
           {{ t('readerKindLanguage') }} — {{ t('readerDetails') }}

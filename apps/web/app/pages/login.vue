@@ -18,7 +18,7 @@ const failure = computed<UiMessageKey | null>(() => {
 </script>
 <template>
   <div><TopicPath :items="[{label:t('home'),to:'/'},{label:t('loginTitle')}]" />
-    <ReaderPanel><h1>{{ t('loginTitle') }}</h1>
+    <ReaderPanel><PageTitle :title="t('loginTitle')" />
       <p v-if="failure" role="alert">{{ t(failure) }}</p>
       <NuxtLink v-if="auth?.authenticated" to="/admin">{{ t('adminHome') }}</NuxtLink>
       <template v-else>

@@ -78,13 +78,16 @@ function localYear(commonYear:number,period:ReaderNode):string {
     <ReaderPanel>
       <ReadingSkeleton v-if="revalidating || pending" :label="t('readerLoadingTimeline')" />
       <div v-else-if="error || !series" role="alert">
-        <h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
+        <PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
         <button v-if="!unavailable" type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
       </div>
       <template v-else>
-        <h1>{{ series.content.title }} — {{ t('timeline') }}</h1>
-        <AuthorEditLink :item-id="series.id" item-kind="series" :series-id="seriesId" area="timeline" />
-        <AuthorCreateLink kind="periodization" :parent-id="seriesId" :series-id="seriesId" :label="t('studioNewPeriodization')" />
+        <PageTitle :title="series.content.title + ' — ' + t('timeline')">
+          <template #actions>
+            <AuthorEditLink :item-id="series.id" item-kind="series" :series-id="seriesId" area="timeline" />
+            <AuthorCreateLink kind="periodization" :parent-id="seriesId" :series-id="seriesId" :label="t('studioNewPeriodization')" />
+          </template>
+        </PageTitle>
         <p v-if="!periods.length">{{ t('readerNoPeriods') }}</p>
         <template v-else>
           <fieldset class="period-filter">
