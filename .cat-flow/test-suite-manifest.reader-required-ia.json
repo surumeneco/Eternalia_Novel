@@ -1,0 +1,24 @@
+{
+  "entries": {
+    "apps/web/tests/generated/cat_case_reader_required_ia_080440471660.test.ts": {
+      "binding_version": "3e626eefdf3a5c687273693d0ca5df083263b9a586441529f819e9715f80ceed",
+      "file_sha256": "782a86bf12a2d186058758a951a97908508e1eadefc2e5efaae184d3ecd9acd8",
+      "model_sha256": "6dcd31deade03fa25a2c2518d10cc16e37027d56e5a5259ebc30c125ba547270",
+      "owner": "generated",
+      "renderer_version": "cat-v2:c6847d042bc0a6c23e1af5e500998792dfb0686b19b35242ff2ad0fa3f0d0310",
+      "source_sha256": "0b03848c5508db098008e52744b7c549660397b149e8bb5fc1de5bdef707d785",
+      "test_id": "case.reader.required.ia",
+      "vectors_sha256": "6946f53b6328c1b5dbbe4beceb5229876ea5a949b9bd579d8d1441c7e73f0668"
+    }
+  },
+  "inputs": {
+    "binding_version": "3e626eefdf3a5c687273693d0ca5df083263b9a586441529f819e9715f80ceed",
+    "model_sha256": "6dcd31deade03fa25a2c2518d10cc16e37027d56e5a5259ebc30c125ba547270",
+    "renderer_version": "cat-v2:c6847d042bc0a6c23e1af5e500998792dfb0686b19b35242ff2ad0fa3f0d0310",
+    "repo_revision": "99cfd77f8a5f4a2d43b658cec7f5be203c09b6d8",
+    "selection_rule": "rule-witness/v1",
+    "source_sha256": "0b03848c5508db098008e52744b7c549660397b149e8bb5fc1de5bdef707d785",
+    "vectors_sha256": "6946f53b6328c1b5dbbe4beceb5229876ea5a949b9bd579d8d1441c7e73f0668"
+  },
+  "schema": "cat-test-suite-manifest/v1"
+}
