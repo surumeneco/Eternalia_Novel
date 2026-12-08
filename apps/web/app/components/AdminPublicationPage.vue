@@ -439,7 +439,7 @@ async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
           {{ wording('非表示の選択：','Hidden selection: ') }}{{ hiddenSelected.map(id=>byId.has(id)?selectionDescription(byId.get(id)!):selectionTitles[id]??id).join('、') }}
           <button type="button" class="inline-action" :disabled="!!busyId" @click="releaseHidden">{{ wording('非表示の選択を解除','Clear hidden selection') }}</button>
         </div>
-        <p v-if="successText" role="status">{{ successText }}</p>
+        <p v-if="successText" class="status-success" role="status">{{ successText }}</p>
         <p v-if="batchSummary && (batchSummary.failed || batchSummary.unknown)" role="status">{{ wording('失敗 '+batchSummary.failed+'件、結果未確認 '+batchSummary.unknown+'件', 'Failed: '+batchSummary.failed+', unverified: '+batchSummary.unknown) }}</p>
         <p v-if="loadedOnce && !lastLoadSucceeded && !loading" role="status">{{ wording('最新の状態を確認できません。再読込するまで更新できません。','The latest state could not be verified. Reload before making changes.') }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
