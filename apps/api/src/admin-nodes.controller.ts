@@ -69,6 +69,15 @@ export class AdminNodesController {
     return rows;
   }
 
+  @Get('series/:id/publication')
+  async publication(@Param('id') id: string,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    const rows = await this.storage.readAdminManagement(id);
+    response.setHeader('X-Eternalia-Server-Time', String(Date.now()));
+    response.setHeader('Cache-Control', 'no-store');
+    return rows;
+  }
+
   @Post('nodes')
   async create(@Body() raw: unknown) {
     const input = record(raw);
