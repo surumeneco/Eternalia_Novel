@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/chat-reader-screen-context-cat.yml'
       - 'apps/web/browser-acceptance/reader-screen-context-observer.mjs'
+      - 'Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/work.json'
 permissions:
   contents: read
 jobs:
@@ -62,7 +63,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Verify Red, guard, Green and scoped regression
+      - name: Verify expected Red against original production
         shell: bash
         run: |
           set -euo pipefail
