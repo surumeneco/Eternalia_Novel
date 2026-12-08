@@ -3,6 +3,7 @@ import {
   OnModuleDestroy, ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { referenceNeedle, referenceMatches, type AuthorReferenceSummary, type AuthorReferenceDetail } from '@eternalia/contracts';
 import { Pool, type PoolClient } from 'pg';
 import { requireLiveSeries } from './series-catalog-scope';
 
@@ -84,6 +85,30 @@ export class AuthorMemosService implements OnModuleDestroy {
        WHERE series_id IS NOT DISTINCT FROM $1::uuid AND deleted_at IS NULL ORDER BY updated_at DESC,id`, [scope]
     );
     return result.rows.map(project);
+  }
+  async searchReferences(seriesId:string,query:string):Promise<AuthorReferenceSummary[]> {
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(seriesId))return [];
+    const needle=referenceNeedle(query);
+    const result=await this.database().query<{id:string;title:string;body:string}>(`
+      SELECT m.id,m.title,CASE WHEN $2 THEN m.body ELSE '' END AS body
+      FROM author_memos m JOIN content_nodes s ON s.id=m.series_id
+      WHERE s.id=$1::uuid AND s.kind='series' AND s.parent_id IS NULL AND s.deleted_at IS NULL
+        AND m.deleted_at IS NULL ORDER BY m.updated_at DESC,m.id
+    `,[seriesId,!!needle]);
+    return result.rows.filter(m=>referenceMatches([m.title,m.body],needle))
+      .map(m=>({id:m.id,kind:'memo' as const,title:m.title,parentLabel:''}))
+      .sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100);
+  }
+  async readReference(seriesId:string,id:string):Promise<AuthorReferenceDetail|null> {
+    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if(!uuid.test(seriesId)||!uuid.test(id))return null;
+    const result=await this.database().query<{id:string;title:string;body:string}>(`
+      SELECT m.id,m.title,m.body FROM author_memos m JOIN content_nodes s ON s.id=m.series_id
+      WHERE s.id=$1::uuid AND s.kind='series' AND s.parent_id IS NULL AND s.deleted_at IS NULL
+        AND m.id=$2::uuid AND m.deleted_at IS NULL
+    `,[seriesId,id]);
+    const row=result.rows[0];
+    return row?{id:row.id,kind:'memo',title:row.title,parentLabel:'',body:row.body,hasSnapshot:false}:null;
   }
   async get(id: string, seriesId: string): Promise<AuthorMemo> {
     this.validateIdentity(id);
