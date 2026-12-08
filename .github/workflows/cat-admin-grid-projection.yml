@@ -44,7 +44,7 @@ jobs:
           persist-credentials: false
       - name: Pin verified Red baseline and candidate diff
         run: |
-          git merge-base --is-ancestor e08d4934b179b7ad1d81b39ef349978696392433 21df4fde9b2013c05adde70f0a7ced56e43bae37
+          git merge-base --is-ancestor e08d4934b179b7ad1d81b39ef349978696392433 d5c0953dca04afb208f177666dff6dfa4bbd8123
           git switch -c feature/cat-grid-verification e08d4934b179b7ad1d81b39ef349978696392433
           test "$(git rev-parse HEAD)" = e08d4934b179b7ad1d81b39ef349978696392433
       - uses: actions/checkout@v4
@@ -115,7 +115,7 @@ jobs:
           PY
           python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
           python "$C" handoff --work "$W" --stage implementation
-          git diff --binary e08d4934b179b7ad1d81b39ef349978696392433 21df4fde9b2013c05adde70f0a7ced56e43bae37 -- 'packages/contracts/src/novel.ts' 'apps/api/src/postgres-library.service.ts' 'apps/api/src/library-storage.service.ts' 'apps/api/src/admin-nodes.controller.ts' 'apps/web/app/utils/author-publication-status.ts' 'apps/web/app/components/AdminNodeGrid.vue' > "$RUNNER_TEMP/grid-candidate.patch"
+          git diff --binary e08d4934b179b7ad1d81b39ef349978696392433 d5c0953dca04afb208f177666dff6dfa4bbd8123 -- 'packages/contracts/src/novel.ts' 'apps/api/src/postgres-library.service.ts' 'apps/api/src/library-storage.service.ts' 'apps/api/src/admin-nodes.controller.ts' 'apps/web/app/utils/author-publication-status.ts' 'apps/web/app/components/AdminNodeGrid.vue' > "$RUNNER_TEMP/grid-candidate.patch"
           git apply --check "$RUNNER_TEMP/grid-candidate.patch"
           git apply "$RUNNER_TEMP/grid-candidate.patch"
           python "$C" guard --work "$W" --stage implementation --phase finish
@@ -123,7 +123,7 @@ jobs:
           python - <<'PY'
           import json,pathlib,subprocess,hashlib,os
           paths=["packages/contracts/src/novel.ts","apps/api/src/postgres-library.service.ts","apps/api/src/library-storage.service.ts","apps/api/src/admin-nodes.controller.ts","apps/web/app/utils/author-publication-status.ts","apps/web/app/components/AdminNodeGrid.vue"]
-          candidate='21df4fde9b2013c05adde70f0a7ced56e43bae37'
+          candidate='d5c0953dca04afb208f177666dff6dfa4bbd8123'
           manifest={}
           for name in paths:
               p=pathlib.Path(name)
