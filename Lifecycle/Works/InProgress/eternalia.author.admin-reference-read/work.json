@@ -30,8 +30,7 @@
       "base_ref": "992d566329ce0171c8ba4ed2563357f014ad4d69",
       "branch_pattern": "feature/*",
       "allowed_paths": [
-        "packages/contracts/src/author-reference.ts",
-        "packages/contracts/src/index.ts",
+        "packages/contracts/src/novel.ts",
         "apps/api/src/postgres-library.service.ts",
         "apps/api/src/library-storage.service.ts",
         "apps/api/src/admin-nodes.controller.ts",
@@ -47,8 +46,7 @@
         "apps/web/browser-acceptance/browser-acceptance.test.mjs"
       ],
       "production_paths": [
-        "packages/contracts/src/author-reference.ts",
-        "packages/contracts/src/index.ts",
+        "packages/contracts/src/novel.ts",
         "apps/api/src/postgres-library.service.ts",
         "apps/api/src/library-storage.service.ts",
         "apps/api/src/admin-nodes.controller.ts",
@@ -116,8 +114,7 @@
         "--outputFile={report}"
       ],
       "input_paths": [
-        "packages/contracts/src/author-reference.ts",
-        "packages/contracts/src/index.ts",
+        "packages/contracts/src/novel.ts",
         "apps/api/src/postgres-library.service.ts",
         "apps/api/src/library-storage.service.ts",
         "apps/api/src/admin-nodes.controller.ts",
@@ -151,8 +148,7 @@
         "--outputFile={report}"
       ],
       "input_paths": [
-        "packages/contracts/src/author-reference.ts",
-        "packages/contracts/src/index.ts",
+        "packages/contracts/src/novel.ts",
         "apps/api/src/postgres-library.service.ts",
         "apps/api/src/library-storage.service.ts",
         "apps/api/src/admin-nodes.controller.ts",
@@ -185,8 +181,7 @@
         "apps/web/browser-acceptance/admin-reference-read.test.mjs"
       ],
       "input_paths": [
-        "packages/contracts/src/author-reference.ts",
-        "packages/contracts/src/index.ts",
+        "packages/contracts/src/novel.ts",
         "apps/api/src/postgres-library.service.ts",
         "apps/api/src/library-storage.service.ts",
         "apps/api/src/admin-nodes.controller.ts",
