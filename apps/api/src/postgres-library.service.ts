@@ -5,7 +5,7 @@
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
+import { ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -189,6 +189,25 @@ export class PostgresLibraryService implements OnModuleDestroy {
         {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
       isPublic:n.is_public,publicSince:n.public_since?.getTime()??null,
     }));
+  }
+
+  async readAdminChapterPreview(seriesId: string, chapterId: string): Promise<AdminChapterPreview | null> {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuid.test(seriesId) || !uuid.test(chapterId)) return null;
+    const result = await this.requirePool().query<{title:string;body:string;pages:string[]|null}>(`
+      SELECT chapter.draft_content->>'title' AS title,
+        chapter.draft_content->>'body' AS body, chapter.draft_content->'pages' AS pages
+      FROM content_nodes chapter
+      JOIN content_nodes part ON part.id=chapter.parent_id AND part.kind='part' AND part.deleted_at IS NULL
+      JOIN content_nodes volume ON volume.id=part.parent_id AND volume.kind='volume' AND volume.deleted_at IS NULL
+      JOIN content_nodes series ON series.id=volume.parent_id AND series.kind='series'
+        AND series.parent_id IS NULL AND series.deleted_at IS NULL
+      WHERE chapter.id=$2::uuid AND chapter.kind='chapter' AND chapter.deleted_at IS NULL
+        AND series.id=$1::uuid
+    `, [seriesId,chapterId]);
+    const row = result.rows[0];
+    return row ? {seriesId,chapterId,draft:{title:row.title,body:row.body,
+      ...(row.pages===null?{}:{pages:row.pages})}} : null;
   }
 
   async mutate(transform: (previous: Library) => Library): Promise<Library> {
