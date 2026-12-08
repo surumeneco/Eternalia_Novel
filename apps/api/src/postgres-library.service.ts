@@ -82,6 +82,16 @@ export class PostgresLibraryService implements OnModuleDestroy {
     return readFrom(this.requirePool());
   }
 
+  async readSeriesName(id: string): Promise<string | null> {
+    // UUIDs in canonical routes are lower-case, as in the existing ID comparison.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return null;
+    const result = await this.requirePool().query<{ name: string }>(
+      "SELECT draft_content->>'title' AS name FROM content_nodes WHERE id=$1::uuid AND kind='series' AND parent_id IS NULL AND deleted_at IS NULL",
+      [id],
+    );
+    return result.rows[0]?.name ?? null;
+  }
+
   async mutate(transform: (previous: Library) => Library): Promise<Library> {
     const client = await this.requirePool().connect();
     try {
