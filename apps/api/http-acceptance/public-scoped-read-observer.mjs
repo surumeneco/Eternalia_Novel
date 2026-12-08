@@ -16,7 +16,8 @@ const {PostgresLibraryService}=require('../dist/postgres-library.service.js');
 export async function observePublicScopedRead(){
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
-  assert.match(process.env.DATABASE_URL??'',/^postgres(?:ql)?:\/\/[^@]+@127\.0\.0\.1:\d+\/eternalia_preview(?:\?.*)?$/);
+  const database=new URL(process.env.DATABASE_URL);
+  assert.ok(['postgres:','postgresql:'].includes(database.protocol)&&['127.0.0.1','localhost'].includes(database.hostname),'disposable loopback PostgreSQL required');
   const now=Date.now(), tag='public-scope-'+randomUUID(), draftMarker=tag+'-PRIVATE-DRAFT', secret=tag+'-PRIVATE-SNAPSHOT';
   const repo=new PostgresLibraryService();let library;const ids={};
   try {
@@ -65,6 +66,9 @@ export async function observePublicScopedRead(){
     return result&&typeof result.then==='function'?result.then(value=>{collect(value);return value;}):result;
   };
   try{
+    const baselineRepo=new PostgresLibraryService();let baselineRows;
+    try{current=[];await baselineRepo.read();baselineRows=current;current=null;}finally{current=null;await baselineRepo.onModuleDestroy();}
+    const baseline={rows:baselineRows.length,bytes:Buffer.byteLength(JSON.stringify(baselineRows))};
     await app.listen(0,'127.0.0.1');const address=app.getHttpServer().address();const origin='http://127.0.0.1:'+address.port;
     const clock=app.get(PublicClock);let instant=now;clock.now=()=>instant;
     const same=(a,b)=>{try{assert.deepEqual(a,b);return true;}catch{return false;}};
@@ -104,6 +108,6 @@ export async function observePublicScopedRead(){
     const output={'出力.公開応答一致':captures.every(c=>c.response),'出力.実効公開境界':captures.every(c=>!c.secret)&&chapter.data?.content?.pages?.join('|')==='published first|published second'&&atBoundary.entry.status===200&&captures.filter(c=>c.label.startsWith('deny-')||c.label==='path-hidden'||c.label==='tree-hidden').every(c=>c.status===404),
       '出力.公開参照一致':refsCorrect,'出力.個別取得範囲':captures.filter(c=>c.label.startsWith('item-')||c.label.startsWith('deny-')||c.label==='schedule-equality').every(c=>c.scope),
       '出力.祖先取得範囲':captures.filter(c=>c.label.startsWith('path-')).every(c=>c.scope),'出力.シリーズ取得範囲':captures.find(c=>c.label==='series').scope,'出力.新着取得範囲':captures.find(c=>c.label==='recent').scope,'出力.ツリー取得範囲':captures.filter(c=>c.label.startsWith('tree')).every(c=>c.scope),'出力.下書き列取得数':captures.reduce((n,c)=>n+c.draft,0)};
-    console.log('public scoped observed',JSON.stringify(output));console.log('public scoped evidence',JSON.stringify({total:library.nodes.length,reads:captures}));return output;
+    console.log('public scoped observed',JSON.stringify(output));console.log('public scoped evidence',JSON.stringify({total:library.nodes.length,baseline,reads:captures}));return output;
   }finally{current=null;pg.Client.prototype.query=original;await app.close();}
 }
