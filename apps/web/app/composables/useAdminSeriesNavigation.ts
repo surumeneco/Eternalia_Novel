@@ -1,5 +1,4 @@
 import type { Ref } from 'vue';
-import type { AuthorNode } from '~/types/author';
 
 // Route context only: no editor data or mutation state is shared here.
 export function useAdminSeriesNavigation(seriesId: Ref<string>, current: () => string) {
@@ -10,9 +9,8 @@ export function useAdminSeriesNavigation(seriesId: Ref<string>, current: () => s
     const id = seriesId.value;
     const auth = await requestFetch<{ authenticated: boolean }>('/api/auth/me');
     if (!auth.authenticated) return { id, authenticated: false, name: null };
-    const nodes = await requestFetch<AuthorNode[]>('/api/admin/nodes');
-    const series = nodes.find(node => node.id === id && node.kind === 'series' && node.parentId === null);
-    return { id, authenticated: true, name: series?.draft.title ?? null };
+    const context = await requestFetch<{ id: string; name: string | null }>('/api/admin/series/' + encodeURIComponent(id) + '/context');
+    return { id, authenticated: true, name: context.id === id ? context.name : null };
   }, {
     // SSR payload is only a hydration optimization, never a refresh result.
     getCachedData: (cacheKey, nuxtApp, context) =>
