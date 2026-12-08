@@ -55,7 +55,7 @@ export async function observeAdminChapterPreviewRead(){
     const visible=titleOk&&saved&&first.includes(pages[0])&&second.includes(pages[1])&&!first.includes('PUBLIC-ONLY');
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const full=requests.filter(x=>x==='/api/admin/nodes').length,dedicated=requests.filter(x=>x===api(f.seriesA,id)).length;
-    await page.goto(base+ui(f.seriesB,id));await page.getByText('項目が見つかりません。',{exact:false}).first().waitFor().catch(()=>{});
+    await page.goto(base+ui(f.seriesB,id));await page.getByText('対象が見つかりません。',{exact:true}).first().waitFor();
     const cross=await page.locator('.rich-content').count()===0&&!(await page.locator('main').innerText()).includes(draftTitle);
     const after=await snapshot(),unchanged=eq(sorted(after.nodes),sorted(before.nodes))&&writes.length===0;
     const result={'出力.取得範囲と項目の限定':supported&&exact&&noStore&&dedicated>0&&full===0,
