@@ -10,6 +10,12 @@ import { localizeSpellingWarning } from '~/utils/spelling-warning-localization';
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const studioRoute = useRoute();
+// Nuxt keeps the outgoing page mounted until the incoming Suspense resolves.
+// Once the actual router commits a different path, that outgoing editor must
+// no longer expose inputs or actions for the previous canonical target.
+const router = useRouter();
+const editorRoutePath = studioRoute.path;
+const editorRouteActive = computed(() => router.currentRoute.value.path === editorRoutePath);
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath, adminGridPath, adminChapterPreviewPath } from '~/utils/admin-node-route';
 import { useDuplicateWordHandoff, type DuplicateWordSource, type DuplicateWordHandoff, type DuplicateWordFailure } from '~/composables/useDuplicateWordHandoff';
@@ -1046,7 +1052,7 @@ async function softDeleteSelected() {
 </script>
 
 <template>
-  <div>
+  <div v-if="editorRouteActive">
     <TopicPath :items="editorBreadcrumbs" />
     <ReaderPanel>
       <PageTitle :title="canonicalTitle">
