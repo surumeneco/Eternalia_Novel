@@ -1,5 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { type Library } from '@eternalia/contracts';
+import { projectAdminGrid, type AdminGridNode, type Kind, type Library } from '@eternalia/contracts';
 import { LocalAlphaLibraryService } from './local-alpha-library.service';
 import { PostgresLibraryService } from './postgres-library.service';
 
@@ -25,6 +25,11 @@ export class LibraryStorageService {
     const { nodes } = await this.legacy.read();
     return nodes.find(node => node.id === id && node.kind === 'series' &&
       node.parentId === null && node.deletedAt == null)?.draft.title ?? null;
+  }
+
+  async readAdminGrid(kind: Kind, seriesId: string | null): Promise<AdminGridNode[]> {
+    return this.postgres.enabled ? this.postgres.readAdminGrid(kind, seriesId)
+      : projectAdminGrid(await this.legacy.read(), kind, seriesId);
   }
 
   async mutate(transform: (library: Library) => Library): Promise<Library> {
