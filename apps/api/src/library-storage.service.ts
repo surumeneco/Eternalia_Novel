@@ -19,6 +19,14 @@ export class LibraryStorageService {
     return this.postgres.enabled ? this.postgres.read() : this.legacy.read();
   }
 
+  async readSeriesName(id: string): Promise<string | null> {
+    if (this.postgres.enabled) return this.postgres.readSeriesName(id);
+    // Read-only legacy preview has no indexed backing store.
+    const { nodes } = await this.legacy.read();
+    return nodes.find(node => node.id === id && node.kind === 'series' &&
+      node.parentId === null && node.deletedAt == null)?.draft.title ?? null;
+  }
+
   async mutate(transform: (library: Library) => Library): Promise<Library> {
     if (!this.postgres.enabled) {
       throw new ServiceUnavailableException('PostgreSQLを設定してください。');
