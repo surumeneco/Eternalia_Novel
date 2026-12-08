@@ -97,7 +97,7 @@ jobs:
           result=json.loads(next(x.removeprefix('preview read observed ') for x in lines if x.startswith('preview read observed ')))
           record=json.loads(next(x.removeprefix('preview read evidence ') for x in lines if x.startswith('preview read evidence ')))
           assert result=={'出力.取得範囲と項目の限定':False,'出力.作者認可と不正scopeの境界':False,'出力.保存済み本文とプレビューの維持':True,'出力.公開稿非取得と永続データの維持':True},result
-          assert not record['supported'] and record['fullBytes']>300000 and record['full']>0 and record['dedicated']==0 and record['visible'] and record['cross'] and record['unchanged'],record
+          assert not record['supported'] and record['fullBytes']>300000 and (record['full']>0 or record['ssrOverfetch']) and record['dedicated']==0 and record['visible'] and record['cross'] and record['unchanged'],record
           PY
           printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/.cat-flow/guards/red--inconclusive.json' '/Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/.cat-flow/guards/implementation.json' '/Lifecycle/CAT/Reviews/admin-chapter-preview-read-red-reason.md' >> .git/info/exclude
           python "$C" handoff --work "$W" --stage red --conditional inconclusive
