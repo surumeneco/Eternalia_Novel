@@ -164,6 +164,40 @@
         "eternalia.author.admin-grid-projection CAT symbolic contract > case.grid.read"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "runtime-grid",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/admin-grid-projection.test.mjs"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/browser-acceptance/admin-grid-projection.test.mjs",
+        "apps/web/browser-acceptance/admin-grid-projection-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Binding/runtime.json",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/dist/app.module.js"
+      ],
+      "test_ids": [
+        "A-BE01: author grid projection preserves scope and behavior"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
