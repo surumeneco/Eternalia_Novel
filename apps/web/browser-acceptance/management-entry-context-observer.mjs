@@ -54,7 +54,7 @@ export async function observeManagementEntryContext() {
     }
     const failed=[];
     let rejectedReads=0;
-    await page.route('**/api/admin/nodes',r=>{
+    await page.route('**/api/admin/series/*/context',r=>{
       rejectedReads++;
       return r.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503}'});
     });
@@ -67,7 +67,7 @@ export async function observeManagementEntryContext() {
     await page.goto(base+root+'/stories');await settle();
     const retry=page.locator('main [role="alert"] button').filter({hasText:'再試行'});
     const noAction=await page.locator('main .reader-list a[href="'+root+'/stories/volumes"]').count()===0;
-    await page.unroute('**/api/admin/nodes');
+    await page.unroute('**/api/admin/series/*/context');
     let recovered=false;
     if(await retry.count()===1&&noAction){
       await retry.click();await page.locator('main .reader-list a[href="'+root+'/stories/volumes"]').waitFor();
