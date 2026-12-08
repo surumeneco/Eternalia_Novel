@@ -29,7 +29,14 @@ export async function observeAdminChapterPreviewRead(){
     const id=await add('chapter',f.part,publishedTitle,prefix+'-PUBLIC-ONLY');
     await post('/api/admin/nodes/'+id+'/publish',{expectedRevision:1});
     const snapshot=async()=>{const r=await ctx.request.get(base+'/api/admin/nodes');assert.equal(r.status(),200);return {bytes:(await r.body()).length,nodes:await r.json()}};
+    // Retain a published snapshot while hiding it from the independent public recent feed.
+    // Otherwise the common layout legitimately serializes the public snapshot in SSR.
+    const published=(await snapshot()).nodes.find(n=>n.id===id);
+    await post('/api/admin/nodes/'+id+'/visibility',{expectedRevision:published.revision,isPublic:false,publicSince:published.publicSince});
     const current=(await snapshot()).nodes.find(n=>n.id===id);
+    assert.equal(current.isPublic,false);assert.ok(current.published);
+    const recent=await anon.request.get(base+'/api/public/recent');assert.equal(recent.status(),200);
+    assert.ok(!(await recent.text()).includes(prefix+'-PUBLIC-ONLY'));
     const patch=await ctx.request.patch(base+'/api/admin/nodes/'+id,{headers:{Origin:base},data:{expectedRevision:current.revision,content:{title:draftTitle,body:pages.join('[[page]]'),pages,details:{note:prefix+'-DETAIL-ONLY'}}}});
     assert.equal(patch.status(),200,await patch.text());
     const before=await snapshot(),target=before.nodes.find(n=>n.id===id);
