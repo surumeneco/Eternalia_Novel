@@ -10,7 +10,7 @@ import { parseTipTags, parseTipTagIds, parseTipRelationIds } from './tip-links.j
 import { parseLanguageCharacters, parseLanguageWordClasses } from './language-structure.js';
 import { isRegisteredCreateWordPartOfSpeech } from './word-pos-create-policy.js';
 import { publishedWordClassName } from './word-pos-reference.js';
-import { parseRelativeYear } from './timeline.js';
+import { parseRelativeYear, commonTimelineYear } from './timeline.js';
 import { hasSameLanguageSpellingCollision } from './spelling-collision.js';
 
 export const kinds = [
@@ -169,6 +169,117 @@ export function projectAdminChapterPreview(library: Library, seriesId: string, c
   if (!chapter || !part || !volume || !series) return null;
   return {seriesId,chapterId,draft:{title:chapter.draft.title,body:chapter.draft.body,
     ...(chapter.draft.pages === undefined ? {} : {pages:[...chapter.draft.pages]})}};
+}
+
+/** Reference lookup read models. Search results never contain the selected
+ * document payload, and detail only carries fields used by the reference pane. */
+export const materialReferenceKinds = ['tip','language','word','grammar','periodization','event'] as const;
+export type MaterialReferenceKind = (typeof materialReferenceKinds)[number];
+export type MaterialReferenceFilter = MaterialReferenceKind | 'materials';
+export type AuthorReferenceKind = MaterialReferenceKind | 'memo';
+export type AuthorReferenceFilter = MaterialReferenceFilter | 'memo';
+export interface AuthorReferenceSummary { id: string; kind: AuthorReferenceKind; title: string; parentLabel: string }
+export interface AuthorReferenceDetail extends AuthorReferenceSummary {
+  body: string;
+  hasSnapshot: boolean;
+  sections?: {title:string;body:string}[];
+  meanings?: WordMeaning[];
+  characters?: string;
+  wordClasses?: string;
+  years?: {offset:number|null;local:number|null;common:number|null};
+}
+export interface AuthorReferenceRow {
+  id:string; kind:Kind; parentId:string|null; order:number; title:string;
+  body:string; details:Details; hasSnapshot:boolean;
+}
+export type AuthorReferenceRead =
+  | {mode:'search';kind:MaterialReferenceFilter;query:string}
+  | {mode:'detail';kind:MaterialReferenceKind;id:string}
+  | {mode:'labels';kind:'word';ids:string[]};
+export function isMaterialReferenceKind(value:unknown): value is MaterialReferenceKind {
+  return typeof value==='string' && (materialReferenceKinds as readonly string[]).includes(value);
+}
+export function referenceNeedle(query:string):string { return query.trim().toLocaleLowerCase(); }
+export function referenceMatches(fields:string[],needle:string):boolean {
+  return fields.some(value=>value.toLocaleLowerCase().includes(needle));
+}
+/** Shared read plan: no story rows, no snapshots, and only the search/detail
+ * fields demanded by the chosen domain. SQL applies it before data transfer. */
+export function authorReferenceProjection(read:AuthorReferenceRead): {scopeKinds:Kind[];bodyKinds:Kind[];detailKeys:Partial<Record<Kind,string[]>>} {
+  const targets:Kind[]=read.kind==='materials'?[...materialReferenceKinds]:[read.kind];
+  const scope=new Set<Kind>(['series',...targets]);
+  if(targets.includes('tip')) {scope.add('category');scope.add('tipSection')}
+  if(targets.includes('word')||targets.includes('grammar'))scope.add('language');
+  if(targets.includes('event'))scope.add('periodization');
+  const withText=read.mode==='detail'||(read.mode==='search'&&!!referenceNeedle(read.query));
+  const bodyKinds=withText?[...targets,...(targets.includes('tip')?['tipSection' as const]:[])]:[];
+  const detailKeys:Partial<Record<Kind,string[]>>={};
+  if(withText){
+    if(targets.includes('word')){detailKeys.word=['meanings'];detailKeys.language=['wordClasses']}
+    if(targets.includes('periodization')||targets.includes('event'))detailKeys.periodization=['relativeYears'];
+    if(targets.includes('event'))detailKeys.event=['year'];
+    if(read.mode==='detail'&&read.kind==='language')detailKeys.language=['characters','wordClasses'];
+  }
+  return {scopeKinds:[...scope],bodyKinds,detailKeys};
+}
+export function projectAuthorReferenceRows(library:Library,seriesId:string,read:AuthorReferenceRead):AuthorReferenceRow[]{
+  const plan=authorReferenceProjection(read);
+  const candidates=library.nodes.filter(n=>n.deletedAt==null&&plan.scopeKinds.includes(n.kind));
+  const scope=new Set(candidates.filter(n=>n.kind==='series'&&n.id===seriesId&&n.parentId===null).map(n=>n.id));
+  let changed=true;
+  while(changed){changed=false;for(const n of candidates)if(n.parentId&&scope.has(n.parentId)&&!scope.has(n.id)){scope.add(n.id);changed=true}}
+  const target=read.mode==='detail'?candidates.find(n=>n.id===read.id&&n.kind===read.kind&&scope.has(n.id)):undefined;
+  return candidates.filter(n=>scope.has(n.id)&&(read.mode==='search'||
+    (read.mode==='labels'?read.ids.includes(n.id):!!target&&(n.id===target.id||n.id===target.parentId||
+      (target.kind==='tip'&&n.kind==='tipSection'&&n.parentId===target.id))))).map(n=>({
+    id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,title:n.draft.title,
+    body:plan.bodyKinds.includes(n.kind)?n.draft.body:'',
+    details:Object.fromEntries((plan.detailKeys[n.kind]??[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]]])),
+    hasSnapshot:read.mode==='detail'&&n.id===target?.id&&!!n.published,
+  }));
+}
+function referenceSummary(row:AuthorReferenceRow,byId:Map<string,AuthorReferenceRow>):AuthorReferenceSummary {
+  const parent=row.parentId?byId.get(row.parentId):undefined;
+  return {id:row.id,kind:row.kind as MaterialReferenceKind,title:row.title,parentLabel:parent&&parent.kind!=='series'?parent.title:''};
+}
+function referenceYears(row:AuthorReferenceRow,byId:Map<string,AuthorReferenceRow>):NonNullable<AuthorReferenceDetail['years']>{
+  if(row.kind==='periodization')return {offset:parseRelativeYear(row.details.relativeYears),local:null,common:null};
+  return {offset:null,local:parseRelativeYear(row.details.year),common:commonTimelineYear(byId.get(row.parentId??'')?.details.relativeYears,row.details.year)};
+}
+function referenceMeanings(row:AuthorReferenceRow,byId:Map<string,AuthorReferenceRow>):WordMeaning[]{
+  try{
+    const classes=new Map(parseLanguageWordClasses(byId.get(row.parentId??'')?.details.wordClasses??'[]').map(c=>[c.id,c.name]));
+    return parseWordMeanings(row.details.meanings??'[]').map(m=>({...m,partOfSpeech:classes.get(m.partOfSpeechId)??'',
+      etymologies:m.etymologies.map(o=>({...o,wordTitle:o.wordId?byId.get(o.wordId)?.title:undefined,
+        languageTitle:o.languageId?byId.get(o.languageId)?.title:undefined}))}));
+  }catch{return []}
+}
+export function authorReferenceLabelIds(rows:AuthorReferenceRow[],id:string):string[]{
+  const row=rows.find(x=>x.id===id&&x.kind==='word');
+  try{return [...new Set(parseWordMeanings(row?.details.meanings??'[]').flatMap(m=>m.etymologies.flatMap(o=>[o.wordId,o.languageId].filter((v):v is string=>!!v))))]}catch{return []}
+}
+export function authorReferenceSummaries(rows:AuthorReferenceRow[],kind:MaterialReferenceFilter,query:string,excludeId?:string):AuthorReferenceSummary[]{
+  const byId=new Map(rows.map(n=>[n.id,n])),needle=referenceNeedle(query);
+  return rows.filter(n=>{
+    if(n.id===excludeId||!isMaterialReferenceKind(n.kind)||(kind!=='materials'&&n.kind!==kind))return false;
+    if(!needle)return true;
+    const fields=[n.title,n.body,referenceSummary(n,byId).parentLabel];
+    if(n.kind==='word')for(const m of referenceMeanings(n,byId))fields.push(m.definition,m.partOfSpeech??'',...m.etymologies.map(e=>e.note));
+    if(n.kind==='periodization'||n.kind==='event')for(const y of Object.values(referenceYears(n,byId)))if(y!==null)fields.push(String(y));
+    if(n.kind==='tip')for(const section of rows)if(section.kind==='tipSection'&&section.parentId===n.id)fields.push(section.title,section.body);
+    return referenceMatches(fields,needle);
+  }).map(n=>referenceSummary(n,byId)).sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100);
+}
+export function authorReferenceDetail(rows:AuthorReferenceRow[],kind:MaterialReferenceKind,id:string,labels:AuthorReferenceRow[]=[]):AuthorReferenceDetail|null {
+  const row=rows.find(n=>n.id===id&&n.kind===kind);if(!row)return null;
+  const byId=new Map([...labels,...rows].map(n=>[n.id,n]));
+  const base={...referenceSummary(row,byId),body:row.body,hasSnapshot:row.hasSnapshot};
+  if(kind==='tip')return {...base,sections:rows.filter(n=>n.kind==='tipSection'&&n.parentId===id)
+    .sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,'ja')).map(n=>({title:n.title,body:n.body}))};
+  if(kind==='word')return {...base,meanings:referenceMeanings(row,byId)};
+  if(kind==='language')return {...base,characters:row.details.characters,wordClasses:row.details.wordClasses};
+  if(kind==='event'||kind==='periodization')return {...base,years:referenceYears(row,byId)};
+  return base;
 }
 
 export function domainError(code: DomainError['code'], message: string, existingWordId?: string): never {
