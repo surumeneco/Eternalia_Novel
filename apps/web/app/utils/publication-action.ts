@@ -1,5 +1,6 @@
 import type { UiMessageKey } from '../composables/useUiLocale';
 import type { AuthorNode } from '../types/author';
+type HierarchyNode = Pick<AuthorNode,'id'|'kind'|'parentId'>;
 
 type SnapshotTarget = { kind: string; isPublic: boolean; published: object | null };
 
@@ -44,10 +45,10 @@ export function individualPublicationActions(node: SnapshotTarget): { snapshot: 
 
 // Publication confirmation identifies the saved draft that is being acted on,
 // not the previous published hierarchy used for effective reader visibility.
-export function publicationDraftAncestry(node: AuthorNode, byId: ReadonlyMap<string, AuthorNode>): AuthorNode[] {
-  const path: AuthorNode[] = [];
+export function publicationDraftAncestry<T extends HierarchyNode>(node: T, byId: ReadonlyMap<string, T>): T[] {
+  const path: T[] = [];
   const visited = new Set<string>();
-  let current: AuthorNode | undefined = node;
+  let current: T | undefined = node;
   while (current && !visited.has(current.id)) {
     visited.add(current.id);
     path.unshift(current);
@@ -56,6 +57,6 @@ export function publicationDraftAncestry(node: AuthorNode, byId: ReadonlyMap<str
   return path;
 }
 
-export function publicationTargetParents(node: AuthorNode, byId: ReadonlyMap<string, AuthorNode>, includeSeries: boolean): AuthorNode[] {
+export function publicationTargetParents<T extends HierarchyNode>(node: T, byId: ReadonlyMap<string, T>, includeSeries: boolean): T[] {
   return publicationDraftAncestry(node, byId).slice(0, -1).filter(parent => includeSeries || parent.kind !== 'series');
 }
