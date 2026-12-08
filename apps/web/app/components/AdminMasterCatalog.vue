@@ -184,7 +184,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
       <p v-else class="note">{{ wording('共通マスタはシリーズを横断する選択肢です。作品・資料の所属や公開状態は変更しません。',
         'This catalog supplies options across series; it does not change content ownership or publication.') }}</p>
       <p v-if="errorText" role="alert" class="error-text">{{ errorText }}</p>
-      <p v-if="statusText" role="status">{{ statusText }}</p>
+      <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
       <button type="button" class="inline-action" :disabled="pending" @click="load">{{ t('studioReload') }}</button>
       <div class="master-table-wrap management-table-scroll" tabindex="0" role="region" :aria-label="title">
         <table class="master-table management-table">

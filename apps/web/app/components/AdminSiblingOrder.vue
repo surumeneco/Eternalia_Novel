@@ -146,7 +146,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
       <template v-else>
         <p v-if="loaded&&scopeValid" class="order-scope">{{ scopeDescription }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
-        <p v-if="statusText" role="status">{{ statusText }}</p>
+        <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
         <div v-if="loaded&&!scopeValid"><p role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p><NuxtLink to="/admin/series">{{ t('orderBackToGrid') }}</NuxtLink></div>
         <p v-else-if="loading||(!loaded&&!errorText)" role="status">{{ t('orderLoading') }}</p>
         <template v-else-if="loaded&&scopeValid">

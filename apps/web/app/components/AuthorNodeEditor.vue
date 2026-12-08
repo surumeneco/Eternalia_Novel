@@ -1300,7 +1300,6 @@ textarea.manuscript-body {
 .manuscript-toolbar { display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 .4rem;align-items:center; }
 .page-controls { display:flex;flex-wrap:wrap;gap:.35rem;align-items:end; }
 .page-controls select { margin-top:.2rem;min-width:5rem;width:auto; }
-.status-success { color:#bfffd4; }
 hr { border:0;border-top:1px solid var(--color-border-base);margin:1.5rem 0; }
 .spelling-warnings { color:#ffe2a9;margin:.25rem 0 1rem; }
 </style>
