@@ -1,0 +1,111 @@
+name: CAT author editor context
+on:
+  push:
+    branches: ['infra/chat-editor-context-20261208']
+    paths:
+      - '.github/workflows/chat-editor-context-cat.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select verified Red baseline
+        run: |
+          git switch -c feature/cat-admin-editor-context "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare real services and CAT compiler
+        run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12 @nestjs/core@11.2.8 @nestjs/common@11.2.8 @nestjs/platform-express@11.2.8
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Verify expected Red against unmodified production
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/context-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          W=Lifecycle/Works/InProgress/eternalia.author.admin-editor-context/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          python "$C" obligations --work "$W"
+          python "$C" run --work "$W" --id red-editor-context --execute
+          python - <<'PY'
+          import json,pathlib,xml.etree.ElementTree as ET,hashlib
+          w=pathlib.Path('Lifecycle/Works/InProgress/eternalia.author.admin-editor-context')
+          ev=json.loads((w/'.cat-flow/evidence/red-editor-context.json').read_text())
+          report=w/'.cat-flow/reports/red-editor-context.xml'
+          assert ev['verdict']=='inconclusive' and ev['exit_code']==1,ev
+          assert ev['junit_sha256']==hashlib.sha256(report.read_bytes()).hexdigest()
+          cases=list(ET.parse(report).iter('testcase'))
+          assert len(cases)==1 and cases[0].get('name')=='eternalia.author.admin-editor-context CAT symbolic contract > case.editor.context'
+          assert cases[0].find('failure') is not None and cases[0].find('error') is None and cases[0].find('skipped') is None
+          line=next(x.removeprefix('editor context observed ') for x in cases[0].findtext('system-out','').splitlines() if x.startswith('editor context observed '))
+          value=json.loads(line)
+          assert value['出力.正規編集数']==0 and value['出力.正規作成数']==0,value
+          assert value['出力.画面全件取得数']>=2 and value['出力.画面入力一致'] is True,value
+          print('expected unscoped editor read observed',value)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-context-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.admin-editor-context/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.author.admin-editor-context/CAT/Generated/
