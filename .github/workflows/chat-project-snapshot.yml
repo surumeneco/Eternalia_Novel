@@ -1,0 +1,26 @@
+name: Pinned read-only project snapshot
+on:
+  push:
+    branches: ['infra/chat-isolated-staging-20261207']
+    paths: ['.github/workflows/chat-project-snapshot.yml']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '5c33cfc0256986f4e86805d92cadbf9d98caa250'
+          persist-credentials: false
+      - name: Verify and archive tracked source
+        run: |
+          test "$(git rev-parse HEAD)" = '5c33cfc0256986f4e86805d92cadbf9d98caa250'
+          mkdir -p "$RUNNER_TEMP/snapshot"
+          git archive --format=tar HEAD > "$RUNNER_TEMP/snapshot/project.tar"
+          git cat-file commit HEAD > "$RUNNER_TEMP/snapshot/commit.txt"
+          git rev-parse HEAD^{tree} > "$RUNNER_TEMP/snapshot/tree.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project-snapshot-5c33cfc0
+          path: ${{ runner.temp }}/snapshot/
