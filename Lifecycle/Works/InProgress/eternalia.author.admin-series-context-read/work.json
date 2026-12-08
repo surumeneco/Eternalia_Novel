@@ -116,7 +116,8 @@
         "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
       ],
       "test_ids": [
         "eternalia.author.admin-series-context-read CAT symbolic contract > case.context.read"
@@ -147,7 +148,8 @@
         "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
       ],
       "test_ids": [
         "eternalia.author.admin-series-context-read CAT symbolic contract > case.context.read"
@@ -174,6 +176,7 @@
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",
     "allow_draft": false,
-    "technology_constraints": "CAT/Binding/technology.json"
+    "technology_constraints": "CAT/Binding/technology.json",
+    "runtime_constraints": "CAT/Binding/runtime.json"
   }
 }
