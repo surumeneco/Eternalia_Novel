@@ -20,9 +20,9 @@ async function withAuthor(fn) {
       assert.ok(r.ok(),`${method} ${path}: ${r.status()}`);
       return r.json();
     }
-    async function clickAndReload(button,path,method) {
+    async function clickAndReload(button,path,method,readPath) {
       const response=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()===method);
-      const reload=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===(path.startsWith('/api/admin/masters/')?path.split('/').slice(0,5).join('/'):'/api/admin/nodes'));
+      const reload=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===(readPath??path.split('/').slice(0,5).join('/')));
       await button.click();
       assert.ok((await response).ok(),'write failed');
       assert.ok((await reload).ok(),'readback failed');
@@ -83,7 +83,7 @@ export async function observePublication() {
     const date=x=>row(x).locator('input[type="datetime-local"]');
     await date(b).waitFor();
     await date(a).fill('2031-02-03T09:15');await date(b).fill('2032-03-04T21:30');
-    await clickAndReload(row(a).getByRole('button',{name:'日時を保存',exact:true}),path+'/'+a.id+'/visibility','POST');
+    await clickAndReload(row(a).getByRole('button',{name:'日時を保存',exact:true}),path+'/'+a.id+'/visibility','POST','/api/admin/series/'+fixture.seriesA+'/publication');
     const kept=await date(b).inputValue()==='2032-03-04T21:30';
     const afterA=await read(a.id),afterB=await read(b.id);
     const onlyA=afterA.publicSince===Date.parse('2031-02-03T00:15:00Z')&&afterA.revision===beforeA.revision+1&&JSON.stringify(afterB)===JSON.stringify(beforeB);
