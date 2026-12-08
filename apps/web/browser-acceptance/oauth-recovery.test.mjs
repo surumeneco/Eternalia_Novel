@@ -7,6 +7,7 @@ test('A-BE06: invalid and cancelled OAuth browser responses recover safely witho
 
 // Supplemental controller tests inject provider outcomes; no live Discord is called.
 import {createRequire} from 'node:module';
+import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 const require=createRequire(import.meta.url);
@@ -14,8 +15,8 @@ require('reflect-metadata');
 const {AuthController}=require('../../api/dist/auth.controller.js');
 const {UnauthorizedException,ForbiddenException,BadGatewayException,ServiceUnavailableException}=require('@nestjs/common');
 function responseRecorder(){
-  const headers=new Map();let location;
-  return {headers,get location(){return location;},setHeader(k,v){headers.set(k,v);},redirect(v){location=v;}};
+  const headers=new Map([['X-Request-Id',randomUUID()]]);let location;
+  return {headers,get location(){return location;},getHeader(k){return headers.get(k);},setHeader(k,v){headers.set(k,v);},redirect(v){location=v;}};
 }
 
 test('OAuth failure controller emits only fixed reason codes, clears only callback state, never forwards external values',async()=>{
