@@ -5,7 +5,7 @@
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
+import { ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -208,6 +208,41 @@ export class PostgresLibraryService implements OnModuleDestroy {
     const row = result.rows[0];
     return row ? {seriesId,chapterId,draft:{title:row.title,body:row.body,
       ...(row.pages===null?{}:{pages:row.pages})}} : null;
+  }
+
+  async readAuthorReferenceRows(seriesId:string,read:AuthorReferenceRead):Promise<AuthorReferenceRow[]> {
+    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if(!uuid.test(seriesId)||(read.mode==='detail'&&!uuid.test(read.id)))return [];
+    const labels=read.mode==='labels'?read.ids.filter(id=>uuid.test(id)):[];
+    if(read.mode==='labels'&&!labels.length)return [];
+    const plan=authorReferenceProjection(read);
+    const result=await this.requirePool().query<{
+      id:string;kind:Kind;parent_id:string|null;sort_order:number;title:string;body:string;
+      details:Record<string,string>;has_snapshot:boolean;
+    }>(`
+      WITH RECURSIVE scope(id,kind,parent_id) AS (
+        SELECT id,kind,parent_id FROM content_nodes
+          WHERE id=$1::uuid AND kind='series' AND parent_id IS NULL AND deleted_at IS NULL
+        UNION
+        SELECT n.id,n.kind,n.parent_id FROM content_nodes n JOIN scope s ON n.parent_id=s.id
+          WHERE n.deleted_at IS NULL AND n.kind::text=ANY($2::text[])
+      ), target AS (
+        SELECT id,kind,parent_id FROM scope WHERE id=$5::uuid AND kind::text=$6
+      )
+      SELECT n.id,n.kind,n.parent_id,n.sort_order,n.draft_content->>'title' AS title,
+        CASE WHEN n.kind::text=ANY($3::text[]) THEN COALESCE(n.draft_content->>'body','') ELSE '' END AS body,
+        COALESCE((SELECT jsonb_object_agg(key,n.draft_content->'details'->key)
+          FROM jsonb_array_elements_text(COALESCE($4::jsonb->n.kind::text,'[]'::jsonb)) AS keys(key)
+          WHERE n.draft_content->'details' ? key),'{}'::jsonb) AS details,
+        ($7='detail' AND n.id=$5::uuid AND EXISTS(SELECT 1 FROM published_snapshots p WHERE p.node_id=n.id)) IS TRUE AS has_snapshot
+      FROM scope s JOIN content_nodes n ON n.id=s.id
+      WHERE $7='search' OR ($7='labels' AND n.id=ANY($8::uuid[])) OR
+        ($7='detail' AND EXISTS(SELECT 1 FROM target t WHERE n.id=t.id OR n.id=t.parent_id OR
+          (t.kind='tip' AND n.kind='tipSection' AND n.parent_id=t.id)))
+      ORDER BY n.sort_order,n.id
+    `,[seriesId,plan.scopeKinds,plan.bodyKinds,JSON.stringify(plan.detailKeys),read.mode==='detail'?read.id:null,read.kind,read.mode,labels]);
+    return result.rows.map(n=>({id:n.id,kind:n.kind,parentId:n.parent_id,order:Number(n.sort_order),title:n.title,
+      body:n.body,details:n.details,hasSnapshot:n.has_snapshot}));
   }
 
   async mutate(transform: (previous: Library) => Library): Promise<Library> {
