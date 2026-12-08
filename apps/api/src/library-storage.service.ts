@@ -1,5 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { projectAdminGrid, projectAdminManagement, projectAdminChapterPreview, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Library } from '@eternalia/contracts';
+import { projectAdminGrid, projectAdminManagement, projectAdminChapterPreview, projectAuthorReferenceRows, authorReferenceSummaries, authorReferenceDetail, authorReferenceLabelIds, type AuthorReferenceRead, type AuthorReferenceRow, type AuthorReferenceSummary, type AuthorReferenceDetail, type MaterialReferenceFilter, type MaterialReferenceKind, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Library } from '@eternalia/contracts';
 import { LocalAlphaLibraryService } from './local-alpha-library.service';
 import { PostgresLibraryService } from './postgres-library.service';
 
@@ -40,6 +40,22 @@ export class LibraryStorageService {
   async readAdminChapterPreview(seriesId: string, chapterId: string): Promise<AdminChapterPreview | null> {
     return this.postgres.enabled ? this.postgres.readAdminChapterPreview(seriesId, chapterId)
       : projectAdminChapterPreview(await this.legacy.read(), seriesId, chapterId);
+  }
+
+  private async readAuthorReferenceRows(seriesId:string,read:AuthorReferenceRead):Promise<AuthorReferenceRow[]> {
+    return this.postgres.enabled ? this.postgres.readAuthorReferenceRows(seriesId,read)
+      : projectAuthorReferenceRows(await this.legacy.read(),seriesId,read);
+  }
+
+  async searchAuthorReferences(seriesId:string,kind:MaterialReferenceFilter,query:string,excludeId?:string):Promise<AuthorReferenceSummary[]> {
+    return authorReferenceSummaries(await this.readAuthorReferenceRows(seriesId,{mode:'search',kind,query}),kind,query,excludeId);
+  }
+
+  async readAuthorReference(seriesId:string,kind:MaterialReferenceKind,id:string):Promise<AuthorReferenceDetail|null> {
+    const rows=await this.readAuthorReferenceRows(seriesId,{mode:'detail',kind,id});
+    const labelIds=kind==='word'?authorReferenceLabelIds(rows,id):[];
+    const labels=labelIds.length?await this.readAuthorReferenceRows(seriesId,{mode:'labels',kind:'word',ids:labelIds}):[];
+    return authorReferenceDetail(rows,kind,id,labels);
   }
 
   async mutate(transform: (library: Library) => Library): Promise<Library> {
