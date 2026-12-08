@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
       - name: Select verified Red baseline
         run: |
-          git switch -c feature/cat-editor-route-transition "$GITHUB_SHA"
+          git switch -c feature/cat-editor-route-transition 21f2013a5b8a4ddcc993e34408d4b8af507212df
       - uses: actions/checkout@v4
         with:
           repository: surumeneco/CAT-TDD
@@ -61,7 +61,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Verify expected Red against unmodified production
+      - name: Verify Red, guarded repair, Green and conformance
         shell: bash
         run: |
           set -euo pipefail
@@ -102,6 +102,28 @@ jobs:
           assert value['出力.送信本文']==value['出力.永続本文']=='独立して編集した本文' and value['出力.保存HTTP']==200,value
           print('expected stale visible form observed',value)
           PY
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.author.editor-route-transition/.cat-flow/guards/' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage implementation
+          git diff --binary 21f2013a5b8a4ddcc993e34408d4b8af507212df "$GITHUB_SHA" -- apps/web/app/components/AuthorNodeEditor.vue > "$RUNNER_TEMP/transition-candidate.patch"
+          git apply --check "$RUNNER_TEMP/transition-candidate.patch"
+          git apply "$RUNNER_TEMP/transition-candidate.patch"
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$api" "$web"; wait "$api" || true; wait "$web" || true
+          npm run build
+          npm run typecheck -w @eternalia/web
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          python "$C" run --work "$W" --id green-transition --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-transition.json"
+          python "$C" run --work "$W" --id browser-transition-regression --execute
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          node --test --test-concurrency=1 --test-name-pattern='category preset editor copies only' apps/web/browser-acceptance/browser-acceptance.test.mjs
+          node --test --test-concurrency=1 apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs apps/web/browser-acceptance/author-create-navigation.test.mjs apps/web/browser-acceptance/admin-chapter-preview-read.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
