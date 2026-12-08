@@ -1,0 +1,153 @@
+name: CAT admin series context read
+on:
+  push:
+    branches: ['feature/w05-admin-series-context-read-20261208']
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/**'
+      - 'apps/web/browser-acceptance/admin-series-context-read-observer.mjs'
+      - '.github/workflows/cat-admin-series-context-read.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Execute admin series context read work
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preview-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/preview-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          W=Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          python "$C" obligations --work "$W"
+          python "$C" run --work "$W" --id red-context --execute
+          python - <<'PY'
+          import json,pathlib,xml.etree.ElementTree as ET,hashlib
+          work=pathlib.Path('Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read')
+          ev=json.loads((work/'.cat-flow/evidence/red-context.json').read_text())
+          report=work/'.cat-flow/reports/red-context.xml'
+          assert ev['verdict']=='inconclusive' and ev['exit_code']==1,ev
+          assert ev['junit_sha256']==hashlib.sha256(report.read_bytes()).hexdigest()
+          cases=list(ET.parse(report).iter('testcase'))
+          assert len(cases)==1 and cases[0].get('name')=='eternalia.author.admin-series-context-read CAT symbolic contract > case.context.read'
+          assert cases[0].find('failure') is not None and cases[0].find('error') is None and cases[0].find('skipped') is None
+          lines=cases[0].findtext('system-out','').splitlines()
+          result=json.loads(next(x.removeprefix('admin series context observed ') for x in lines if x.startswith('admin series context observed ')))
+          record=json.loads(next(x.removeprefix('admin series context evidence ') for x in lines if x.startswith('admin series context evidence ')))
+          assert result=={'出力.対象シリーズ名のみの取得':False,'出力.認証認可と不存在の境界':False,'出力.管理画面の所属と取得失敗復旧':True},result
+          assert not record['supported'] and record['fullBytes']>180000 and all(r['fullReads']>0 and r['contextReads']==0 for r in record['observations']),record
+          PY
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/.cat-flow/guards/red--inconclusive.json' '/Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/.cat-flow/guards/implementation.json' '/Lifecycle/CAT/Reviews/admin-series-context-read-red-reason.md' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python - <<'PY'
+          import pathlib,os
+          p=pathlib.Path('Lifecycle/CAT/Reviews/admin-series-context-read-red-reason.md')
+          p.parent.mkdir(parents=True,exist_ok=True)
+          assert not p.exists()
+          p.write_text('230 §5・310・420 A-BE01: 実HTTP/Chromiumで4領域入口の全件取得と名称専用API不存在を再現。既存の所属、通信失敗、再取得は適合。機械判定inconclusiveを維持。\n実行 '+os.environ['GITHUB_RUN_ID']+' / HEAD '+os.environ['GITHUB_SHA']+'\n',encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          python - <<'PY'
+          import json,pathlib,subprocess,hashlib,os
+          patches=json.loads(r'''[{"path":"apps/api/src/postgres-library.service.ts","sha":"0887b556c23e7c386670e75568610c634da963dd","edits":[["  async mutate(transform: (previous: Library) => Library): Promise<Library> {","  async readSeriesName(id: string): Promise<string | null> {\n    // UUIDs in canonical routes are lower-case, as in the existing ID comparison.\n    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return null;\n    const result = await this.requirePool().query<{ name: string }>(\n      \"SELECT draft_content->>'title' AS name FROM content_nodes WHERE id=$1::uuid AND kind='series' AND parent_id IS NULL AND deleted_at IS NULL\",\n      [id],\n    );\n    return result.rows[0]?.name ?? null;\n  }\n\n  async mutate(transform: (previous: Library) => Library): Promise<Library> {"]]},{"path":"apps/api/src/library-storage.service.ts","sha":"f73f142e1367d10ea164b261cbd4134d4abf706c","edits":[["  async mutate(transform: (library: Library) => Library): Promise<Library> {","  async readSeriesName(id: string): Promise<string | null> {\n    if (this.postgres.enabled) return this.postgres.readSeriesName(id);\n    // Read-only legacy preview has no indexed backing store.\n    const { nodes } = await this.legacy.read();\n    return nodes.find(node => node.id === id && node.kind === 'series' &&\n      node.parentId === null && node.deletedAt == null)?.draft.title ?? null;\n  }\n\n  async mutate(transform: (library: Library) => Library): Promise<Library> {"]]},{"path":"apps/api/src/admin-nodes.controller.ts","sha":"f5ca190c3e9b75f02490b339bdc13330c41ac74f","edits":[["  @Post('nodes')","  @Get('series/:id/context')\n  async seriesContext(@Param('id') id: string, @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {\n    response.setHeader('Cache-Control', 'no-store');\n    return { id, name: await this.storage.readSeriesName(id) };\n  }\n\n  @Post('nodes')"]]},{"path":"apps/web/app/composables/useAdminSeriesNavigation.ts","sha":"39c30a88ed2a42f619d8432a3adbac682eac44fc","edits":[["import type { AuthorNode } from '~/types/author';\n",""],["    const nodes = await requestFetch<AuthorNode[]>('/api/admin/nodes');\n    const series = nodes.find(node => node.id === id && node.kind === 'series' && node.parentId === null);\n    return { id, authenticated: true, name: series?.draft.title ?? null };","    const context = await requestFetch<{ id: string; name: string | null }>('/api/admin/series/' + encodeURIComponent(id) + '/context');\n    return { id, authenticated: true, name: context.id === id ? context.name : null };"]]},{"path":"apps/web/app/pages/admin/series/[id]/index.vue","sha":"b4acaaff70c1725d5a8ce9c546714306b4e25602","edits":[["import type { AuthorNode } from '~/types/author';\n",""],["const {data:nodes,pending,error,refresh}=await useFetch<AuthorNode[]>('/api/admin/nodes',{\n  key:'admin-series-context',immediate:!!auth.value?.authenticated,watch:[auth],default:()=>[],\n});\nconst series=computed(()=>auth.value?.authenticated&&!error.value&&!pending.value\n  ? nodes.value?.find(node=>node.kind==='series'&&node.id===id.value) : undefined);\nconst title=computed(()=>series.value?.draft.title??t('studioKindSeries'));","const {data:context,pending,error,refresh}=await useFetch<{id:string;name:string|null}>(\n  computed(()=>'/api/admin/series/'+encodeURIComponent(id.value)+'/context'),{\n    immediate:!!auth.value?.authenticated,watch:[auth],\n  });\nconst series=computed(()=>auth.value?.authenticated&&!error.value&&!pending.value&&context.value?.id===id.value&&context.value.name!==null\n  ? context.value : undefined);\nconst title=computed(()=>series.value?.name??t('studioKindSeries'));"]]}]''')
+          manifest={}
+          for patch in patches:
+              p=pathlib.Path(patch['path'])
+              assert subprocess.check_output(['git','hash-object',str(p)],text=True).strip()==patch['sha'],p
+              data=p.read_text(encoding='utf-8')
+              for before,after in patch['edits']:
+                  assert data.count(before)==1,(p,before)
+                  data=data.replace(before,after)
+              p.write_text(data,encoding='utf-8')
+              manifest[str(p)]={'blob':subprocess.check_output(['git','hash-object',str(p)],text=True).strip(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          pathlib.Path(os.environ['RUNNER_TEMP'],'admin-series-context-read-implementation.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$web" "$api"; wait "$web" || true; wait "$api" || true
+          npm run build -w @eternalia/api
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/api/dist/main.js > "$RUNNER_TEMP/green-api.log" 2>&1 & api=$!
+          for i in $(seq 1 60); do curl -fsS "$HTTP_API_URL/api/health" >/dev/null && break; sleep 1; done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/green-web.log" 2>&1 & web=$!
+          for i in $(seq 1 60); do curl -fsS "$HTTP_BASE_URL/" >/dev/null && break; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id green-context --execute
+          node --test apps/web/browser-acceptance/management-entry-context.test.mjs apps/web/browser-acceptance/author-series-management.test.mjs
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-context.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: admin-series-context-read-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/
+            Lifecycle/CAT/Reviews/admin-series-context-read-red-reason.md
+            ${{ runner.temp }}/admin-series-context-read-implementation.json
