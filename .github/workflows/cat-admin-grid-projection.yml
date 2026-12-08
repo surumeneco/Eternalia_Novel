@@ -42,6 +42,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Pin verified Red baseline and candidate diff
+        run: |
+          git merge-base --is-ancestor e08d4934b179b7ad1d81b39ef349978696392433 21df4fde9b2013c05adde70f0a7ced56e43bae37
+          git switch -c feature/cat-grid-verification e08d4934b179b7ad1d81b39ef349978696392433
+          test "$(git rev-parse HEAD)" = e08d4934b179b7ad1d81b39ef349978696392433
       - uses: actions/checkout@v4
         with:
           repository: surumeneco/CAT-TDD
@@ -106,10 +111,44 @@ jobs:
           p=pathlib.Path('Lifecycle/CAT/Reviews/admin-grid-projection-red-reason.md')
           p.parent.mkdir(parents=True,exist_ok=True)
           assert not p.exists()
-          p.write_text('230 §5・310・420 A-BE01: 実HTTP/Chromiumで管理12種の全件取得と専用API不存在を再現。既存一覧・公開所属・下書き所属・永続データは維持。機械判定inconclusiveを維持。\n実行 '+os.environ['GITHUB_RUN_ID']+' / HEAD '+os.environ['GITHUB_SHA']+'\n',encoding='utf-8')
+          p.write_text('230 §5・310・420 A-BE01: 実HTTP/Chromiumで管理12種の全件取得と専用API不存在を再現。既存一覧・公開所属・下書き所属・永続データは維持。機械判定inconclusiveを維持。\n実行 '+os.environ['GITHUB_RUN_ID']+' / HEAD '+'e08d4934b179b7ad1d81b39ef349978696392433'+'\n',encoding='utf-8')
           PY
           python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
           python "$C" handoff --work "$W" --stage implementation
+          git diff --binary e08d4934b179b7ad1d81b39ef349978696392433 21df4fde9b2013c05adde70f0a7ced56e43bae37 -- 'packages/contracts/src/novel.ts' 'apps/api/src/postgres-library.service.ts' 'apps/api/src/library-storage.service.ts' 'apps/api/src/admin-nodes.controller.ts' 'apps/web/app/utils/author-publication-status.ts' 'apps/web/app/components/AdminNodeGrid.vue' > "$RUNNER_TEMP/grid-candidate.patch"
+          git apply --check "$RUNNER_TEMP/grid-candidate.patch"
+          git apply "$RUNNER_TEMP/grid-candidate.patch"
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          python - <<'PY'
+          import json,pathlib,subprocess,hashlib,os
+          paths=["packages/contracts/src/novel.ts","apps/api/src/postgres-library.service.ts","apps/api/src/library-storage.service.ts","apps/api/src/admin-nodes.controller.ts","apps/web/app/utils/author-publication-status.ts","apps/web/app/components/AdminNodeGrid.vue"]
+          candidate='21df4fde9b2013c05adde70f0a7ced56e43bae37'
+          manifest={}
+          for name in paths:
+              p=pathlib.Path(name)
+              blob=subprocess.check_output(['git','hash-object',name],text=True).strip()
+              expected=subprocess.check_output(['git','rev-parse',candidate+':'+name],text=True).strip()
+              assert blob==expected,(name,blob,expected)
+              manifest[name]={'blob':blob,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          pathlib.Path(os.environ['RUNNER_TEMP'],'admin-grid-projection-implementation.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+          PY
+          kill "$web" "$api"; wait "$web" || true; wait "$api" || true
+          npm run build:contracts
+          npm run build -w @eternalia/api
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/api/dist/main.js > "$RUNNER_TEMP/green-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/green-web.log" 2>&1 & web=$!
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          python "$C" run --work "$W" --id green-grid --execute
+          node --test apps/web/browser-acceptance/admin-grid-context.test.mjs apps/web/browser-acceptance/grid-state-feedback.test.mjs apps/web/browser-acceptance/admin-grid-shell.test.mjs
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-grid.json"
+          python "$C" run --work "$W" --id runtime-grid --execute
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -119,3 +158,4 @@ jobs:
             Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Generated/
             Lifecycle/CAT/Reviews/admin-grid-projection-red-reason.md
+            ${{ runner.temp }}/admin-grid-projection-implementation.json
