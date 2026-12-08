@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/chat-auth-attempt-audit-cat.yml'
       - 'apps/api/http-acceptance/auth-attempt-audit-observer.mjs'
+      - 'apps/api/src/auth.controller.ts'
 permissions:
   contents: read
 jobs:
@@ -31,7 +32,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Select verified Red baseline
+      - name: Select verified Green candidate
         run: git switch -c feature/cat-auth-attempt-audit "$GITHUB_SHA"
       - uses: actions/checkout@v4
         with:
@@ -51,7 +52,7 @@ jobs:
           npm run build:contracts
           npm run build -w @eternalia/api
           npm run db:migrate
-      - name: Verify expected Red against unmodified production
+      - name: Verify Green and scoped regression
         shell: bash
         run: |
           set -euo pipefail
@@ -65,24 +66,11 @@ jobs:
           python "$C" compile --work "$W" --kind queue
           python "$C" compile --work "$W" --kind tests
           python "$C" obligations --work "$W"
-          python "$C" run --work "$W" --id red-auth-attempt-audit --execute
-          python - <<'PY'
-          import json,pathlib,xml.etree.ElementTree as ET,hashlib
-          w=pathlib.Path('Lifecycle/Works/InProgress/eternalia.auth.attempt-audit')
-          ev=json.loads((w/'.cat-flow/evidence/red-auth-attempt-audit.json').read_text())
-          report=w/'.cat-flow/reports/red-auth-attempt-audit.xml'
-          assert ev['verdict']=='inconclusive' and ev['exit_code']==1,ev
-          assert ev['junit_sha256']==hashlib.sha256(report.read_bytes()).hexdigest()
-          cases=list(ET.parse(report).iter('testcase'))
-          assert len(cases)==1 and cases[0].get('name')=='eternalia.auth.attempt-audit CAT symbolic contract > case.audit.attempts'
-          assert cases[0].find('failure') is not None and cases[0].find('error') is None and cases[0].find('skipped') is None
-          lines=cases[0].findtext('system-out','').splitlines()
-          value=json.loads(next(x.removeprefix('auth audit observed ') for x in lines if x.startswith('auth audit observed ')))
-          assert value=={'出力.認証動作維持':True,'出力.記録件数':0,'出力.相関と最小記録':False,'出力.秘密値非記録':True},value
-          print('expected missing audit observed',value)
-          PY
-          git cat-file commit HEAD > "$RUNNER_TEMP/auth-red-commit.txt"
-          git rev-parse HEAD^{tree} > "$RUNNER_TEMP/auth-red-tree.txt"
+          python "$C" run --work "$W" --id green-auth-attempt-audit --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-auth-attempt-audit.json"
+          python "$C" run --work "$W" --id runtime-auth-attempt-audit --execute
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          node --test apps/api/tests/discord-oauth-lifecycle.test.mjs apps/api/tests/discord-oauth-token-failure.test.mjs apps/api/tests/discord-oauth-duplicate-cookie.test.mjs apps/api/tests/discord-author-duplicate-session-cookie.test.mjs apps/api/tests/discord-logout-duplicate-session-cookie.test.mjs apps/api/tests/author-guard.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -91,5 +79,3 @@ jobs:
           path: |
             Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/
-            ${{ runner.temp }}/auth-red-commit.txt
-            ${{ runner.temp }}/auth-red-tree.txt

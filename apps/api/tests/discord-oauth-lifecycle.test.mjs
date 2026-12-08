@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import pg from 'pg';
 import 'reflect-metadata';
@@ -82,11 +82,11 @@ test('PKCE/state one-time redemption, author allowlist, expiry and session revoc
       }
       const first = await begin();
       const controller = new AuthController(auth);
-      const headers = new Map();
+      const headers = new Map([['X-Request-Id', randomUUID()]]);
       let target;
       await controller.callback(
         { headers: { cookie: first.cookie }, query: { state: first.state, code: 'author-code', iss: 'https://discord.com' } },
-        { setHeader(name, value) { headers.set(name,value); }, redirect(url) { target=url; } },
+        { getHeader(name) { return headers.get(name); }, setHeader(name, value) { headers.set(name,value); }, redirect(url) { target=url; } },
       );
       assert.equal(target, 'http://127.0.0.1:34110/admin', 'OAuth success must enter the canonical management home');
       const cookies = headers.get('Set-Cookie');
