@@ -150,7 +150,7 @@ jobs:
             curl -fsS "$endpoint" >/dev/null
           done
           python "$C" run --work "$W" --id green-management --execute
-          node --test apps/web/browser-acceptance/publication-grid.test.mjs apps/web/browser-acceptance/publication-targets.test.mjs apps/web/browser-acceptance/batch-publication-language.test.mjs apps/web/browser-acceptance/publication-route.test.mjs apps/web/browser-acceptance/order-route.test.mjs apps/web/browser-acceptance/order-editor-feedback.test.mjs
+          node --test --test-concurrency=1 apps/web/browser-acceptance/publication-grid.test.mjs apps/web/browser-acceptance/publication-targets.test.mjs apps/web/browser-acceptance/batch-publication-language.test.mjs apps/web/browser-acceptance/publication-route.test.mjs apps/web/browser-acceptance/order-route.test.mjs apps/web/browser-acceptance/order-editor-feedback.test.mjs
           python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-management.json"
           python "$C" run --work "$W" --id runtime-management --execute
           python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
