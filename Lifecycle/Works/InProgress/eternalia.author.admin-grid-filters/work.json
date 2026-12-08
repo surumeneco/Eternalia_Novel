@@ -157,7 +157,8 @@
         "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
       ],
       "test_ids": [
         "eternalia.author.admin-grid-filters CAT symbolic contract > case.grid.filters"
@@ -190,7 +191,8 @@
         "package-lock.json",
         "apps/api/package.json",
         "apps/api/dist/app.module.js",
-        "apps/web/browser-acceptance/admin-grid-filters.test.mjs"
+        "apps/web/browser-acceptance/admin-grid-filters.test.mjs",
+        "db/migrations/010_created_at.sql"
       ],
       "test_ids": [
         "CM-14: management search and JST date ranges"

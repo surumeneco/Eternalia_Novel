@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/chat-admin-grid-filters-cat.yml'
       - 'apps/web/browser-acceptance/admin-grid-filters-observer.mjs'
+      - 'Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/work.json'
 permissions:
   contents: read
 jobs:
