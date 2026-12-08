@@ -33,7 +33,7 @@ export async function observeReaderScreenContext(){
     }
     add('world','series',null);add('volume','volume','world');add('part','part','volume');add('chapter','chapter','part',{},true);
     add('volume2','volume','world');add('part2','part','volume2');add('chapter2','chapter','part2',{},true);
-    add('category','category','world');add('tip','tip','category',{tags:JSON.stringify(['tag'])});add('section','tipSection','tip');
+    add('category','category','world');add('tip','tip','category');add('section','tipSection','tip');
     add('category2','category','world');add('related','tip','category2',{},true);
     // A visible related label must remain resolvable without transferring its document.
     library=editNode(library,ids.tip,node(ids.tip).revision,{title:title('tip'),body:title('tip')+'-BODY',details:{relatedTipIds:JSON.stringify([ids.related])}},past);
