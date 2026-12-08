@@ -10,6 +10,10 @@ const emit = defineEmits<{
   'update:wordClasses': [value: string];
 }>();
 const symbols = ref<LanguageCharacter[]>([]);
+const selectedSymbolId = ref<string | null>(null);
+function characterLabel(symbol: LanguageCharacter, index: number) {
+  return t('langCharacterTitle') + ' ' + (index + 1) + (symbol.glyph ? ' ' + symbol.glyph : '');
+}
 const classes = ref<LanguageWordClass[]>([]);
 const symbolsError = ref(false);
 const classesError = ref(false);
@@ -18,6 +22,9 @@ watch(() => props.characters, raw => {
     const decoded: unknown = JSON.parse(raw || '[]');
     if (!Array.isArray(decoded)) throw new Error('not array');
     symbols.value = decoded as LanguageCharacter[];
+    if (!symbols.value.some(symbol => symbol.id === selectedSymbolId.value)) {
+      selectedSymbolId.value = symbols.value[0]?.id ?? null;
+    }
     symbolsError.value = false;
   } catch { symbolsError.value = true; }
 }, { immediate: true });
@@ -43,17 +50,23 @@ watch(classes, value => {
 }, { deep: true });
 function addSymbol() {
   if (symbols.value.length >= 120 || symbolsError.value) return;
-  symbols.value.push({
+  const symbol: LanguageCharacter = {
     id: crypto.randomUUID(), glyph: '', pronunciation: '', canStart: true, canEnd: true, nextIds: [],
-  });
+  };
+  symbols.value.push(symbol);
+  if (!selectedSymbolId.value) selectedSymbolId.value = symbol.id;
 }
 function moveSymbol(index: number, direction: -1 | 1) {
   if (symbolsError.value) return;
   symbols.value = moveAdjacent(symbols.value, index, direction);
 }
 function removeSymbol(id: string) {
+  const index = symbols.value.findIndex(item => item.id === id);
   symbols.value = symbols.value.filter(item => item.id !== id);
   for (const item of symbols.value) item.nextIds = item.nextIds.filter(value => value !== id);
+  if (selectedSymbolId.value === id) {
+    selectedSymbolId.value = symbols.value[Math.min(index, symbols.value.length - 1)]?.id ?? null;
+  }
 }
 function toggleFollowing(source: LanguageCharacter, nextId: string) {
   source.nextIds = source.nextIds.includes(nextId)
@@ -80,32 +93,58 @@ function moveClass(index: number, direction: -1 | 1) {
           {{ t('langAddCharacter') }}
         </button>
         <p v-if="symbols.length >= 120" class="note">{{ t('langCharacterLimit') }}</p>
-        <section v-for="(symbol, index) in symbols" :key="symbol.id" class="symbol-entry">
-          <div class="entry-heading">
-            <h3>{{ t('langCharacterTitle') }} {{ index + 1 }}</h3>
-            <div class="class-order-actions">
-              <AdjacentOrderButtons :index="index" :count="symbols.length"
-                :target-label="t('langCharacterTitle') + ' ' + (index + 1) + (symbol.glyph ? ' ' + symbol.glyph : '')"
-                @move="moveSymbol(index, $event)" />
-              <button type="button" class="inline-action" @click="removeSymbol(symbol.id)">{{ t('langCharacterDelete') }}</button>
-            </div>
-          </div>
-          <label>{{ t('langGlyph') }}<input v-model="symbol.glyph" maxlength="40" required /></label>
-          <label>{{ t('langPronunciation') }}<input v-model="symbol.pronunciation" maxlength="100" /></label>
-          <div class="flag-options">
-            <label><input v-model="symbol.canStart" type="checkbox" /> {{ t('langCanStart') }}</label>
-            <label><input v-model="symbol.canEnd" type="checkbox" /> {{ t('langCanEnd') }}</label>
-          </div>
-          <fieldset v-if="symbols.length" class="following">
-            <legend>{{ t('langFollowing') }}</legend>
-            <div class="following-grid">
-              <label v-for="target in symbols" :key="target.id">
-                <input type="checkbox" :checked="symbol.nextIds.includes(target.id)" @change="toggleFollowing(symbol, target.id)" />
-                {{ target.glyph || t('langEmptyGlyph') }}
-              </label>
-            </div>
-          </fieldset>
-        </section>
+        <div v-if="symbols.length" class="management-table-scroll character-table-scroll" tabindex="0" role="region" :aria-label="t('langCharactersLegend')">
+          <table class="management-table character-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('langCharacterTitle') }}</th>
+                <th scope="col">{{ t('langGlyph') }}</th>
+                <th scope="col">{{ t('langPronunciation') }}</th>
+                <th scope="col">{{ t('langCanStart') }}</th>
+                <th scope="col">{{ t('langCanEnd') }}</th>
+                <th scope="col">{{ t('langFollowingShort') }}</th>
+                <th scope="col">{{ t('langCharacterActions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="(symbol, index) in symbols" :key="symbol.id">
+                <tr class="symbol-entry">
+                  <th scope="row">{{ index + 1 }}</th>
+                  <td><input v-model="symbol.glyph" maxlength="40" :aria-label="t('langGlyph') + ' ' + (index + 1)" required /></td>
+                  <td><input v-model="symbol.pronunciation" maxlength="100" :aria-label="t('langPronunciation') + ' ' + (index + 1)" /></td>
+                  <td><input v-model="symbol.canStart" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanStart')" /></td>
+                  <td><input v-model="symbol.canEnd" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanEnd')" /></td>
+                  <td>
+                    <button type="button" class="inline-action" :aria-expanded="selectedSymbolId === symbol.id"
+                      :aria-controls="selectedSymbolId === symbol.id ? 'following-' + symbol.id : undefined"
+                      :aria-label="characterLabel(symbol,index) + ': ' + t('langFollowing') + ' (' + symbol.nextIds.length + ')'"
+                      @click="selectedSymbolId = symbol.id">{{ t('langFollowingShort') }} ({{ symbol.nextIds.length }})</button>
+                  </td>
+                  <td>
+                    <div class="class-order-actions">
+                      <AdjacentOrderButtons :index="index" :count="symbols.length"
+                        :target-label="characterLabel(symbol,index)" @move="moveSymbol(index, $event)" />
+                      <button type="button" class="inline-action" @click="removeSymbol(symbol.id)">{{ t('langCharacterDelete') }}</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="selectedSymbolId === symbol.id" class="character-following-row">
+                  <td colspan="7">
+                    <fieldset :id="'following-' + symbol.id" class="following">
+                      <legend>{{ characterLabel(symbol,index) }}: {{ t('langFollowing') }}</legend>
+                      <div class="following-grid">
+                        <label v-for="(target, targetIndex) in symbols" :key="target.id">
+                          <input type="checkbox" :checked="symbol.nextIds.includes(target.id)" @change="toggleFollowing(symbol, target.id)" />
+                          {{ targetIndex + 1 }} {{ target.glyph || t('langEmptyGlyph') }}
+                        </label>
+                      </div>
+                    </fieldset>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
         <button v-if="symbols.length" type="button" class="inline-action" :disabled="symbols.length >= 120" @click="addSymbol">
           {{ t('langAddCharacter') }}
         </button>
@@ -146,8 +185,14 @@ function moveClass(index: number, direction: -1 | 1) {
 .class-order-actions { display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-action-gap); }
 .entry-heading h3 { margin:0; }
 .language-structure label:has(> input:not([type])),.language-structure label:has(> textarea) { margin-block:var(--space-field-group-gap); }
-.flag-options,.following-grid { display:flex;flex-wrap:wrap;gap:.5rem 1rem; }
-.flag-options label,.following-grid label { display:flex;gap:.35rem;align-items:center;margin:.4rem 0;font-weight:normal; }
-.flag-options input,.following-grid input { width:auto;margin:0; }
+.following-grid { display:flex;flex-wrap:wrap;gap:.5rem 1rem; }
+.following-grid label { display:flex;gap:.35rem;align-items:center;margin:.4rem 0;font-weight:normal;max-width:100%;overflow-wrap:anywhere; }
+.character-table input[type=checkbox],.following-grid input { width:auto;margin:0; }
 .following { min-width:0;margin:.6rem 0;padding:.65rem;border:1px solid var(--color-border-base); }
+.character-table-scroll { container-type:inline-size; }
+.character-table { min-width:40rem; }
+.character-table input:not([type]) { min-width:6rem; }
+.character-table .class-order-actions { flex-wrap:nowrap; }
+.character-table .following { position:sticky;inset-inline-start:0;max-inline-size:calc(100cqi - 2 * var(--space-table-cell-padding));overflow-wrap:anywhere; }
+.character-table .following legend { max-width:100%;overflow-wrap:anywhere; }
 </style>
