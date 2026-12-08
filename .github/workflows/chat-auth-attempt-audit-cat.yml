@@ -1,0 +1,95 @@
+name: CAT auth attempt audit
+on:
+  push:
+    branches: ['infra/chat-auth-attempt-audit-20261208']
+    paths:
+      - '.github/workflows/chat-auth-attempt-audit-cat.yml'
+      - 'apps/api/http-acceptance/auth-attempt-audit-observer.mjs'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select verified Red baseline
+        run: git switch -c feature/cat-auth-attempt-audit "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare real DB and API
+        run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 typescript@5.9.3 @nestjs/core@11.2.8 @nestjs/common@11.2.8 @nestjs/platform-express@11.2.8
+          npm run build:contracts
+          npm run build -w @eternalia/api
+          npm run db:migrate
+      - name: Verify expected Red against unmodified production
+        shell: bash
+        run: |
+          set -euo pipefail
+          W=Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          python "$C" obligations --work "$W"
+          python "$C" run --work "$W" --id red-auth-attempt-audit --execute
+          python - <<'PY'
+          import json,pathlib,xml.etree.ElementTree as ET,hashlib
+          w=pathlib.Path('Lifecycle/Works/InProgress/eternalia.auth.attempt-audit')
+          ev=json.loads((w/'.cat-flow/evidence/red-auth-attempt-audit.json').read_text())
+          report=w/'.cat-flow/reports/red-auth-attempt-audit.xml'
+          assert ev['verdict']=='inconclusive' and ev['exit_code']==1,ev
+          assert ev['junit_sha256']==hashlib.sha256(report.read_bytes()).hexdigest()
+          cases=list(ET.parse(report).iter('testcase'))
+          assert len(cases)==1 and cases[0].get('name')=='eternalia.auth.attempt-audit CAT symbolic contract > case.audit.attempts'
+          assert cases[0].find('failure') is not None and cases[0].find('error') is None and cases[0].find('skipped') is None
+          lines=cases[0].findtext('system-out','').splitlines()
+          value=json.loads(next(x.removeprefix('auth audit observed ') for x in lines if x.startswith('auth audit observed ')))
+          assert value=={'出力.認証動作維持':True,'出力.記録件数':0,'出力.相関と最小記録':False,'出力.秘密値非記録':True},value
+          print('expected missing audit observed',value)
+          PY
+          git cat-file commit HEAD > "$RUNNER_TEMP/auth-red-commit.txt"
+          git rev-parse HEAD^{tree} > "$RUNNER_TEMP/auth-red-tree.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: auth-attempt-audit-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/
+            ${{ runner.temp }}/auth-red-commit.txt
+            ${{ runner.temp }}/auth-red-tree.txt
