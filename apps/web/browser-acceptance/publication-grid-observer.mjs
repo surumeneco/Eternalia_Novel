@@ -119,7 +119,7 @@ export async function observePublicationGrid() {
     out['出力.別行日時保持']&&=await date(b).inputValue()===unsaved&&afterRetry.get(b).publicSince===initial.get(b).publicSince;
     // A confirmed write with a failed subsequent read must remain unverified and non-repeatable.
     await check(a).check();
-    const readRoute='**/api/admin/nodes';
+    const readRoute='**/api/admin/series/'+s+'/publication';
     await page.route(readRoute,async route=>{if(route.request().method()==='GET')await route.fulfill({status:503,contentType:'application/json',body:'{"message":"readback unavailable"}'});else await route.continue();});
     await show.click();await dialog.waitFor();await dialog.locator('button.dialog-confirm').click();
     await page.getByText('公開管理データを取得できません。',{exact:true}).waitFor();
