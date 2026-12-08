@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import type { AuthorNode } from '~/types/author';
 import { adminEditPath } from '~/utils/admin-node-route';
 const route=useRoute();
 const {t}=useUiLocale();
 const id=computed(()=>String(route.params.id));
 const {data:auth,pending:authPending}=await useFetch<{authenticated:boolean}>('/api/auth/me');
-const {data:nodes,pending,error,refresh}=await useFetch<AuthorNode[]>('/api/admin/nodes',{
-  key:'admin-series-context',immediate:!!auth.value?.authenticated,watch:[auth],default:()=>[],
-});
-const series=computed(()=>auth.value?.authenticated&&!error.value&&!pending.value
-  ? nodes.value?.find(node=>node.kind==='series'&&node.id===id.value) : undefined);
-const title=computed(()=>series.value?.draft.title??t('studioKindSeries'));
+const {data:context,pending,error,refresh}=await useFetch<{id:string;name:string|null}>(
+  computed(()=>'/api/admin/series/'+encodeURIComponent(id.value)+'/context'),{
+    immediate:!!auth.value?.authenticated,watch:[auth],
+  });
+const series=computed(()=>auth.value?.authenticated&&!error.value&&!pending.value&&context.value?.id===id.value&&context.value.name!==null
+  ? context.value : undefined);
+const title=computed(()=>series.value?.name??t('studioKindSeries'));
 const root=computed(()=>'/admin/series/'+encodeURIComponent(id.value));
 const breadcrumbs=computed(()=>[
   {label:t('home'),to:'/'},
