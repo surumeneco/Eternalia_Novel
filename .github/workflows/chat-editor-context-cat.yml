@@ -4,6 +4,7 @@ on:
     branches: ['infra/chat-editor-context-20261208']
     paths:
       - '.github/workflows/chat-editor-context-cat.yml'
+      - 'apps/web/browser-acceptance/admin-editor-context-observer.mjs'
 permissions:
   contents: read
 jobs:
