@@ -18,6 +18,7 @@ type StorageRow = {
   public_since: Date | null;
   updated_at: Date;
   draft_updated_at: Date | null;
+  created_at: Date | null;
   snapshot: Content | null;
   source_draft_revision: number | null;
   published_parent_id: string | null;
@@ -28,7 +29,7 @@ type StorageRow = {
 
 const selectNodes = `
   SELECT n.id, n.kind, n.parent_id, n.sort_order, n.draft_content,
-    n.draft_revision, n.is_public, n.public_since, n.updated_at, n.deleted_at, n.draft_updated_at,
+    n.draft_revision, n.is_public, n.public_since, n.updated_at, n.deleted_at, n.draft_updated_at, n.created_at,
     p.snapshot, p.source_draft_revision, p.published_at,
     p.parent_id AS published_parent_id, p.sort_order AS published_sort_order
   FROM content_nodes n
@@ -56,6 +57,7 @@ function toNode(row: StorageRow): NovelNode {
     publicSince: row.public_since === null ? null : row.public_since.getTime(),
     updatedAt: row.updated_at.getTime(),
     draftUpdatedAt: row.draft_updated_at === null ? null : row.draft_updated_at.getTime(),
+    createdAt: row.created_at?.getTime() ?? null,
     deletedAt: row.deleted_at === null ? null : row.deleted_at.getTime(),
   };
 }
@@ -293,7 +295,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
       id:string; kind:Kind; parent_id:string|null; sort_order:number; title:string;
       body:string|null; details:Record<string,string>; published_title:string|null;
       published_parent_id:string|null; published_at:Date|null;
-      is_public:boolean; public_since:Date|null; draft_updated_at:Date|null;
+      is_public:boolean; public_since:Date|null; draft_updated_at:Date|null; created_at:Date|null;
     }>(`
       WITH RECURSIVE scope(id) AS (
         SELECT id FROM content_nodes
@@ -309,7 +311,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
           FROM jsonb_array_elements_text($3::jsonb->n.kind::text) AS keys(key)
           WHERE n.draft_content->'details' ? key),'{}'::jsonb) AS details,
         p.snapshot->>'title' AS published_title,p.parent_id AS published_parent_id,p.published_at,
-        n.is_public,n.public_since,n.draft_updated_at
+        n.is_public,n.public_since,n.draft_updated_at,n.created_at
       FROM scope JOIN content_nodes n ON n.id=scope.id
       LEFT JOIN published_snapshots p ON p.node_id=n.id
       ORDER BY n.sort_order,n.id
@@ -319,7 +321,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
       draft:{title:n.title,details:n.details,...(n.kind==='word'?{body:n.body ?? ''}:{})},
       published:n.published_title===null || n.published_at===null ? null :
         {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
-      isPublic:n.is_public,publicSince:n.public_since?.getTime() ?? null,draftUpdatedAt:n.draft_updated_at?.getTime() ?? null,
+      isPublic:n.is_public,publicSince:n.public_since?.getTime() ?? null,draftUpdatedAt:n.draft_updated_at?.getTime() ?? null,createdAt:n.created_at?.getTime() ?? null,
     }));
   }
 
@@ -503,8 +505,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
         await client.query(`
           INSERT INTO content_nodes (
             id,kind,parent_id,sort_order,draft_content,draft_revision,
-            is_public,public_since,updated_at,deleted_at,draft_updated_at
-          ) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11)
+            is_public,public_since,updated_at,deleted_at,draft_updated_at,created_at
+          ) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12)
           ON CONFLICT (id) DO UPDATE SET
             kind=EXCLUDED.kind,parent_id=EXCLUDED.parent_id,
             sort_order=EXCLUDED.sort_order,draft_content=EXCLUDED.draft_content,
@@ -518,6 +520,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
           new Date(node.updatedAt),
           node.deletedAt == null ? null : new Date(node.deletedAt),
           node.draftUpdatedAt == null ? null : new Date(node.draftUpdatedAt),
+          node.createdAt == null ? null : new Date(node.createdAt),
         ]);
         if (node.published) {
           const snapshot = node.published;

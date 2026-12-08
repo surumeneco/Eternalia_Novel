@@ -32,6 +32,8 @@ export interface NovelNode {
   isPublic: boolean;
   publicSince: number | null;
   updatedAt: number;
+  /** Original creation time; legacy records may lack a reliable value. */
+  createdAt?: number | null;
   /** Last saved draft content, null when the historical time is not recorded. */
   draftUpdatedAt: number | null;
   deletedAt?: number | null;
@@ -76,6 +78,7 @@ export function matchesAdminEditorEntry(nodes: readonly Pick<NovelNode,'id'|'kin
 
 /** Author grid read model: deliberately not an editable Content/Snapshot. */
 export interface AdminGridNode extends Pick<NovelNode, 'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'draftUpdatedAt'> {
+  createdAt: number | null;
   draft: Pick<Content, 'title'|'details'> & { body?: string };
   published: { value: Pick<Content,'title'>; parentId?: string | null; publishedAt: number } | null;
 }
@@ -119,7 +122,7 @@ export function projectAdminGrid(library: Library, target: Kind, seriesId: strin
     })),
       ...(n.kind === 'word' ? {body:n.draft.body} : {})},
     published:n.published ? {value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt} : null,
-    isPublic:n.isPublic,publicSince:n.publicSince,draftUpdatedAt:n.draftUpdatedAt ?? null,
+    isPublic:n.isPublic,publicSince:n.publicSince,draftUpdatedAt:n.draftUpdatedAt ?? null,createdAt:n.createdAt ?? null,
   }));
 }
 
@@ -560,13 +563,13 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
     order, draft: content, revision: 1, published: null,
     deletedAt: null,
     isPublic: input.kind === 'word' ? (input.isPublic ?? true) : false,
-    publicSince: null, updatedAt: input.now, draftUpdatedAt: input.now });
+    publicSince: null, updatedAt: input.now, draftUpdatedAt: input.now, createdAt: input.now });
   // New Tip copies category presets once, with no future propagation.
   if (input.kind === 'tip' && parent) {
     for (const [i, preset] of copiedPresets.entries()) {
       next.nodes.push({ id: generatedIds[i]!, kind: 'tipSection',
         parentId: input.id, order: i, draft: { title: preset.title, body: preset.body, details: {} },
-        revision: 1, published: null, isPublic: false, publicSince: null, updatedAt: input.now, draftUpdatedAt: input.now });
+        revision: 1, published: null, isPublic: false, publicSince: null, updatedAt: input.now, draftUpdatedAt: input.now, createdAt: input.now });
     }
   }
   return next;
@@ -960,4 +963,4 @@ export function publicRecent(library: PublicReadLibrary, now: number, limit = 10
   }
   return recent;
 }
-export function managedList(library: Library): NovelNode[] { return clone(library.nodes.filter(n => n.deletedAt == null).map(n => ({...n, draftUpdatedAt: n.draftUpdatedAt ?? null}))); }
+export function managedList(library: Library): NovelNode[] { return clone(library.nodes.filter(n => n.deletedAt == null).map(n => ({...n, draftUpdatedAt: n.draftUpdatedAt ?? null, createdAt: n.createdAt ?? null}))); }

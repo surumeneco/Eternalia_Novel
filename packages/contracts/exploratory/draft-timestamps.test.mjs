@@ -47,3 +47,29 @@ test('A07: legacy draft time is unknown until next successful save',()=>{
   assert.equal(chapter(db).draftUpdatedAt,time+3000);
   assert.equal(chapter(db).published.publishedAt,time+2000);
 });
+
+test('CM-14: creation time is independent of all subsequent writes and public projection',()=>{
+  let db=fixture();
+  assert.equal(chapter(db).createdAt,time);
+  db=editNode(db,id(4),1,content('修正'),time+2000);
+  db=setVisibility(db,id(4),2,false,null,time+3000);
+  db=reorderSiblings(db,{kind:'chapter',parentId:id(3),orderedIds:[id(5),id(4)],expectedRevisions:{[id(4)]:3,[id(5)]:1}},time+4000);
+  db=publishNode(db,id(4),4,time+5000);
+  assert.equal(chapter(db).createdAt,time);
+  assert.equal(Object.hasOwn(toReader(db,id(4),time+6000),'createdAt'),false);
+});
+test('CM-14: legacy unknown creation time remains unknown after save and publish',()=>{
+  let db=fixture();
+  delete db.nodes.find(n=>n.id===id(4)).createdAt;
+  assert.equal(chapter(db).createdAt,null);
+  db=editNode(db,id(4),1,content('保存'),time+3000);
+  db=publishNode(db,id(4),2,time+4000);
+  assert.equal(chapter(db).createdAt,null);
+});
+test('CM-14: preset-generated sections record the same creation time as their tip',()=>{
+  let db=fixture();
+  db=createNode(db,{id:id(6),kind:'category',parentId:id(1),content:{title:'カテゴリ',body:'',details:{presets:JSON.stringify([{title:'項目',body:'本文'}])}},now:time});
+  db=createNode(db,{id:'a1000000-0000-4000-8000-000000000001',kind:'tip',parentId:id(6),content:content('設定'),now:time+10000});
+  const section=managedList(db).find(n=>n.kind==='tipSection');
+  assert.ok(section);assert.equal(section.createdAt,time+10000);
+});

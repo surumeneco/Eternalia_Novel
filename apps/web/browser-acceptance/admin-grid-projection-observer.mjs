@@ -24,7 +24,7 @@ function expected(node,target){
   return {id:node.id,kind:node.kind,parentId:node.parentId,order:node.order,
     draft:{title:node.draft.title,details,...(node.kind==='word'?{body:node.draft.body}:{})},
     published:node.published?{value:{title:node.published.value.title},publishedAt:node.published.publishedAt,
-      parentId:node.published.parentId}:null,isPublic:node.isPublic,publicSince:node.publicSince,draftUpdatedAt:node.draftUpdatedAt};
+      parentId:node.published.parentId}:null,isPublic:node.isPublic,publicSince:node.publicSince,draftUpdatedAt:node.draftUpdatedAt,createdAt:node.createdAt??null};
 }
 export async function observeAdminGridProjection(){
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');

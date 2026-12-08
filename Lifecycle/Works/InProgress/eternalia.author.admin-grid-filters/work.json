@@ -1,0 +1,225 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.author.admin-grid-filters",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/cfb628dc02e0ce9671d00ccc97003bcffabdae7a"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "cfb628dc02e0ce9671d00ccc97003bcffabdae7a",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "db/migrations/010_created_at.sql",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "apps/web/browser-acceptance/admin-grid-filters.test.mjs",
+        "apps/web/browser-acceptance/admin-grid-projection-observer.mjs",
+        "packages/contracts/exploratory/draft-timestamps.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/**",
+        ".github/workflows/chat-admin-grid-filters-cat.yml"
+      ],
+      "production_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "db/migrations/010_created_at.sql",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "apps/web/browser-acceptance/admin-grid-filters.test.mjs",
+        "apps/web/browser-acceptance/admin-grid-projection-observer.mjs",
+        "packages/contracts/exploratory/draft-timestamps.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/**"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.admin-grid-filters"
+    ],
+    "changed_ids": [
+      "CM-14",
+      "A-GR01",
+      "A-GR02",
+      "A-GR08"
+    ],
+    "preserved_ids": [
+      "PB-06",
+      "AU",
+      "ST-04",
+      "LG-07",
+      "A-GR06"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright",
+    "Node",
+    "NestJS",
+    "PostgreSQL"
+  ],
+  "checks": [
+    {
+      "id": "red-grid-filters",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.grid.filters"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-grid-filters",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.grid.filters"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "runtime-grid-filters",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/admin-grid-filters.test.mjs"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/runtime.json",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/dist/app.module.js",
+        "apps/web/browser-acceptance/admin-grid-filters.test.mjs",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "CM-14: management search and JST date ranges"
+      ],
+      "timeout_seconds": 420
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json",
+    "runtime_constraints": "CAT/Binding/runtime.json"
+  }
+}
