@@ -40,6 +40,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Select verified Red baseline
+        run: git switch -c feature/cat-entry-verification 37faf8c26a8821b04f3a47fb24d12f4c350098cc
       - uses: actions/checkout@v4
         with:
           repository: surumeneco/CAT-TDD
@@ -54,10 +56,11 @@ jobs:
         run: |
           test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
           npm ci
-          npm install --no-save --package-lock=false vitest@3.2.4
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1
+          npx playwright install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Execute expected-reason Red
+      - name: Verify Red, guarded implementation, Green and conformance
         shell: bash
         run: |
           set -euo pipefail
@@ -96,6 +99,30 @@ jobs:
           assert value['出力.正規HTTP']==404 and value['出力.正規種別数']==0 and value['出力.SSR非対象本文'] is True,value
           print('expected missing endpoint and unrelated SSR body observed',value)
           PY
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.author.admin-editor-entry/.cat-flow/guards/' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage implementation
+          git diff --binary 37faf8c26a8821b04f3a47fb24d12f4c350098cc "$GITHUB_SHA" -- \
+            apps/api/src/admin-nodes.controller.ts apps/api/src/library-storage.service.ts \
+            apps/api/src/postgres-library.service.ts packages/contracts/src/novel.ts \
+            apps/web/app/components/AdminEditBridge.vue > "$RUNNER_TEMP/entry-candidate.patch"
+          git apply --check "$RUNNER_TEMP/entry-candidate.patch"
+          git apply "$RUNNER_TEMP/entry-candidate.patch"
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$api" "$web"; wait "$api" || true; wait "$web" || true
+          npm run build
+          npm run typecheck -w @eternalia/web
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          python "$C" run --work "$W" --id green-editor-entry --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-editor-entry.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          node --test --test-concurrency=1 --test-name-pattern='canonical foreign edit|each canonical management grid' apps/web/browser-acceptance/admin-grid-shell.test.mjs
+          node --test --test-concurrency=1 apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

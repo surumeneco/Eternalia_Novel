@@ -5,7 +5,7 @@
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
+import { matchesAdminEditorEntry, ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -90,6 +90,22 @@ export class PostgresLibraryService implements OnModuleDestroy {
       [id],
     );
     return result.rows[0]?.name ?? null;
+  }
+
+  async readAdminEditorEntry(seriesId: string, kind: Kind, nodeId: string): Promise<boolean> {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuid.test(seriesId) || !uuid.test(nodeId)) return false;
+    const result = await this.requirePool().query<{id:string;kind:Kind;parent_id:string|null}>(`
+      WITH RECURSIVE chain(id,kind,parent_id) AS (
+        SELECT id,kind,parent_id FROM content_nodes
+        WHERE id=$1::uuid AND kind::text=$2 AND deleted_at IS NULL
+        UNION
+        SELECT p.id,p.kind,p.parent_id FROM content_nodes p
+        JOIN chain c ON p.id=c.parent_id
+        WHERE p.deleted_at IS NULL AND c.kind<>'series'
+      ) SELECT id,kind,parent_id FROM chain
+    `, [nodeId,kind]);
+    return matchesAdminEditorEntry(result.rows.map(row => ({id:row.id,kind:row.kind,parentId:row.parent_id})),seriesId,kind,nodeId);
   }
 
   async readAdminGrid(target: Kind, seriesId: string | null): Promise<AdminGridNode[]> {

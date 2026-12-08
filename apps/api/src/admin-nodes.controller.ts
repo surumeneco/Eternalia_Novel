@@ -58,6 +58,14 @@ export class AdminNodesController {
     return { id, name: await this.storage.readSeriesName(id) };
   }
 
+  @Get('series/:seriesId/editor-entry/:kind/:id')
+  async editorEntry(@Param('seriesId') seriesId: string, @Param('kind') kind: string, @Param('id') id: string,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    response.setHeader('Cache-Control', 'no-store');
+    if (!isKind(kind)) throw new BadRequestException('種類が不正です。');
+    return { admitted: await this.storage.readAdminEditorEntry(seriesId,kind,id) };
+  }
+
   @Get('grid/:kind')
   async grid(@Param('kind') kind: string, @Query('seriesId') seriesId: unknown,
     @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {

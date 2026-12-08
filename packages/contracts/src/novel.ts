@@ -51,6 +51,19 @@ const parentKinds: Record<Kind, Kind | null> = {
   periodization: 'series', event: 'periodization',
 };
 
+/** Validate the canonical edit target using active ancestry metadata only. */
+export function matchesAdminEditorEntry(nodes: readonly Pick<NovelNode,'id'|'kind'|'parentId'|'deletedAt'>[],
+  seriesId: string, kind: Kind, nodeId: string): boolean {
+  const active = new Map(nodes.filter(n => n.deletedAt == null).map(n => [n.id,n]));
+  let node = active.get(nodeId);
+  for (let expected: Kind | null = kind; expected !== null; expected = parentKinds[expected]) {
+    if (!node || node.kind !== expected) return false;
+    if (expected === 'series') return node.id === seriesId && node.parentId === null;
+    node = node.parentId === null ? undefined : active.get(node.parentId);
+  }
+  return false;
+}
+
 /** Author grid read model: deliberately not an editable Content/Snapshot. */
 export interface AdminGridNode extends Pick<NovelNode, 'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'draftUpdatedAt'> {
   draft: Pick<Content, 'title'|'details'> & { body?: string };
