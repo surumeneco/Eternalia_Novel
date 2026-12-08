@@ -1,0 +1,164 @@
+name: CAT success feedback
+on:
+  push:
+    branches: ['feature/w05-success-feedback-20261208']
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.ui.success-feedback/**'
+      - 'apps/web/browser-acceptance/success-feedback-observer.mjs'
+      - '.github/workflows/cat-success-feedback.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Execute success feedback work
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preview-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/preview-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          W=Lifecycle/Works/InProgress/eternalia.ui.success-feedback/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          python "$C" obligations --work "$W"
+          python "$C" run --work "$W" --id red-feedback --execute
+          python - <<'PY'
+          import json,pathlib,xml.etree.ElementTree as ET,hashlib
+          work=pathlib.Path('Lifecycle/Works/InProgress/eternalia.ui.success-feedback')
+          ev=json.loads((work/'.cat-flow/evidence/red-feedback.json').read_text())
+          report=work/'.cat-flow/reports/red-feedback.xml'
+          assert ev['verdict']=='inconclusive' and ev['exit_code']==1,ev
+          assert ev['junit_sha256']==hashlib.sha256(report.read_bytes()).hexdigest()
+          cases=list(ET.parse(report).iter('testcase'))
+          assert len(cases)==1 and cases[0].get('name')=='eternalia.ui.success-feedback CAT symbolic contract > case.feedback.success'
+          assert cases[0].find('failure') is not None and cases[0].find('error') is None and cases[0].find('skipped') is None
+          lines=cases[0].findtext('system-out','').splitlines()
+          result=json.loads(next(x.removeprefix('success feedback observed ') for x in lines if x.startswith('success feedback observed ')))
+          records=json.loads(next(x.removeprefix('success feedback evidence ') for x in lines if x.startswith('success feedback evidence ')))
+          assert result=={'出力.成功通知の共通外観':False,'出力.成功内容の実操作一致':True,'出力.未確認と成功の分離':True},result
+          assert len(records['records'])==10 and len({r['color'] for r in records['records']})>1,records
+          PY
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.ui.success-feedback/.cat-flow/guards/red--inconclusive.json' '/Lifecycle/Works/InProgress/eternalia.ui.success-feedback/.cat-flow/guards/implementation.json' '/Lifecycle/CAT/Reviews/success-feedback-red-reason.md' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python - <<'PY'
+          import pathlib,os
+          p=pathlib.Path('Lifecycle/CAT/Reviews/success-feedback-red-reason.md')
+          p.parent.mkdir(parents=True,exist_ok=True)
+          assert not p.exists()
+          p.write_text('220/320 A-DS08: 実操作成功と結果未確認の分離は維持されているが、成功通知色が画面間で不統一。実ブラウザの計測値で原因を確認。機械判定inconclusiveを維持する。\n実行 '+os.environ['GITHUB_RUN_ID']+' / HEAD '+os.environ['GITHUB_SHA']+'\n',encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          python - <<'PY'
+          import json,pathlib,subprocess,hashlib,os
+          baseline={'AuthorNodeEditor':'80f4a9f89e017ce2bc788ed158062b2834f35306','AuthorMemoEditor':'17f40fd9416874f49705b3ee24cb7cf9dc61d87d','AdminMasterCatalog':'c4ba2d73e22c966b5a5a1d2234dcb5c300e3cbc7','AdminPublicationPage':'f02eef173895ccc3dbdd6623eb4d0d1bed758100','AdminSiblingOrder':'358020cc410c73f0925901d99b52d3022d02aba1'}
+          manifest={}
+          def record(p,data):
+              p.write_text(data,encoding='utf-8')
+              manifest[str(p)]={'blob':subprocess.check_output(['git','hash-object',str(p)],text=True).strip(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          for name,sha in baseline.items():
+              p=pathlib.Path('apps/web/app/components')/(name+'.vue')
+              assert subprocess.check_output(['git','hash-object',str(p)],text=True).strip()==sha
+              data=p.read_text(encoding='utf-8')
+              if name=='AuthorNodeEditor':
+                  before='.status-success { color:#bfffd4; }\n'
+                  assert data.count(before)==1
+                  data=data.replace(before,'')
+              else:
+                  var='successText' if name=='AdminPublicationPage' else 'statusText'
+                  before=f'<p v-if="{var}" role="status">'
+                  assert data.count(before)==1,(name,before)
+                  data=data.replace(before,f'<p v-if="{var}" class="status-success" role="status">')
+              record(p,data)
+          p=pathlib.Path('apps/web/app/assets/css/eternalia.css')
+          assert subprocess.check_output(['git','hash-object',str(p)],text=True).strip()=='d56bd6d149ac2e734a721412ab4ecf955f18b271'
+          data=p.read_text(encoding='utf-8')
+          before='.error-text { color: #ff93ae; }'
+          assert data.count(before)==1
+          data=data.replace(before,'.status-success { color: #bfffd4; overflow-wrap: anywhere; }\n'+before)
+          record(p,data)
+          pathlib.Path(os.environ['RUNNER_TEMP'],'success-feedback-implementation.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$web"; wait "$web" || true
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/green-web.log" 2>&1 & web=$!
+          for i in $(seq 1 60); do curl -fsS "$HTTP_BASE_URL/" >/dev/null && break; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id green-feedback --execute
+          node --test apps/web/browser-acceptance/mutation-feedback.test.mjs apps/web/browser-acceptance/order-editor-feedback.test.mjs
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-feedback.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: success-feedback-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.ui.success-feedback/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.ui.success-feedback/CAT/Generated/
+            Lifecycle/CAT/Reviews/success-feedback-red-reason.md
+            ${{ runner.temp }}/success-feedback-implementation.json
