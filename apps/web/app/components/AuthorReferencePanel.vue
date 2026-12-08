@@ -1,102 +1,70 @@
 <script setup lang="ts">
-import type { AuthorNode } from '~/types/author';
-import {parseWordMeanings,parseLanguageWordClasses,parseRelativeYear,commonTimelineYear} from '@eternalia/contracts';
+import type { AuthorReferenceKind, AuthorReferenceSummary, AuthorReferenceDetail, MaterialReferenceFilter } from '@eternalia/contracts';
+import { materialReferenceKinds } from '@eternalia/contracts';
 const { t } = useUiLocale();
-const props=defineProps<{ selectedId:string; nodes:AuthorNode[] }>();
+const props=defineProps<{seriesId:string;selectedId:string}>();
 const query=ref('');
-const referenceKinds=['tip','language','word','grammar','periodization','event','memo'] as const;
-interface ReferenceMemo { id:string; seriesId:string; title:string; body:string; }
-interface MemoEntry { kind:'memo'; id:string; seriesId:string; draft:{title:string;body:string}; }
-type ReferenceEntry=AuthorNode|MemoEntry;
-type ReferenceKind=typeof referenceKinds[number];
-const kindFilter=ref<'all'|ReferenceKind>('all');
-const highlightedId=ref('');
-const byId=computed(()=>new Map(props.nodes.map(node=>[node.id,node])));
-const seriesId=computed(()=>{
-  let node=byId.value.get(props.selectedId);
-  const seen=new Set<string>();
-  while(node && !seen.has(node.id)) {
-    if(node.kind==='series') return node.id;
-    seen.add(node.id);
-    node=node.parentId?byId.value.get(node.parentId):undefined;
-  }
-  return '';
-});
-const memos=ref<ReferenceMemo[]>([]);
-const memoStatus=ref<'idle'|'loading'|'ready'|'failed'>('idle');
-let generation=0;
-let mounted=false;
-async function loadMemos(){
-  const scope=seriesId.value,request=++generation;
-  memos.value=[];
-  memoStatus.value=scope?'loading':'idle';
-  if(!scope)return;
+const referenceKinds=[...materialReferenceKinds,'memo'] as const;
+const kindFilter=ref<'all'|AuthorReferenceKind>('all');
+const highlightedKey=ref('');
+const materialEntries=ref<AuthorReferenceSummary[]>([]);
+const memoEntries=ref<AuthorReferenceSummary[]>([]);
+type LoadStatus='idle'|'loading'|'ready'|'failed';
+const materialStatus=ref<LoadStatus>('idle'),memoStatus=ref<LoadStatus>('idle'),detailStatus=ref<LoadStatus>('idle');
+const detail=ref<AuthorReferenceDetail|null>(null);
+const root=computed(()=>'/api/admin/series/'+encodeURIComponent(props.seriesId)+'/references');
+const wantsMaterials=computed(()=>kindFilter.value!=='memo');
+const wantsMemos=computed(()=>kindFilter.value==='all'||kindFilter.value==='memo');
+const entryKey=(entry:AuthorReferenceSummary)=>entry.kind+':'+entry.id;
+const entries=computed(()=>[...materialEntries.value,...memoEntries.value].sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100));
+const active=computed(()=>entries.value.find(entry=>entryKey(entry)===highlightedKey.value)??null);
+let generation=0,detailGeneration=0,mounted=false,timer:ReturnType<typeof setTimeout>|undefined;
+async function fetchGroup(group:'materials'|'memo',request:number){
+  const scope=props.seriesId,kind=group==='memo'?'memo':kindFilter.value==='all'?'materials':kindFilter.value as MaterialReferenceFilter;
+  const rows=group==='memo'?memoEntries:materialEntries,status=group==='memo'?memoStatus:materialStatus;
+  rows.value=[];status.value='loading';
   try{
-    const records=await $fetch<ReferenceMemo[]>('/api/admin/series/'+encodeURIComponent(scope)+'/memos');
-    if(request!==generation||scope!==seriesId.value||!mounted)return;
-    memos.value=records.filter(memo=>memo.seriesId===scope);
-    memoStatus.value='ready';
+    const result=await $fetch<AuthorReferenceSummary[]>(root.value,{query:{kind,q:query.value,excludeId:props.selectedId}});
+    if(!mounted||request!==generation||scope!==props.seriesId)return;
+    rows.value=result;status.value='ready';
   }catch{
-    if(request===generation&&scope===seriesId.value&&mounted)memoStatus.value='failed';
+    if(mounted&&request===generation&&scope===props.seriesId)status.value='failed';
   }
 }
-onMounted(()=>{mounted=true;void loadMemos();});
-watch(seriesId,()=>{highlightedId.value='';if(mounted)void loadMemos();});
-onBeforeUnmount(()=>{mounted=false;generation++;});
-function parentOf(node:AuthorNode){return node.parentId?byId.value.get(node.parentId):undefined;}
-function parentLabel(node:ReferenceEntry){if(node.kind==='memo')return '';const parent=parentOf(node);return parent&&parent.kind!=='series'?parent.draft.title:'';}
-function draftMeanings(node:AuthorNode){
-  if(node.kind!=='word')return [];
+function scheduleSearch(){
+  if(!mounted)return;
+  clearTimeout(timer);const request=++generation;
+  materialEntries.value=[];memoEntries.value=[];
+  materialStatus.value=props.seriesId&&wantsMaterials.value?'loading':'idle';
+  memoStatus.value=props.seriesId&&wantsMemos.value?'loading':'idle';
+  if(!props.seriesId)return;
+  timer=setTimeout(()=>{
+    if(!mounted||request!==generation)return;
+    if(wantsMaterials.value)void fetchGroup('materials',request);
+    if(wantsMemos.value)void fetchGroup('memo',request);
+  },120);
+}
+async function loadDetail(){
+  const selected=active.value,scope=props.seriesId,request=++detailGeneration;
+  detail.value=null;detailStatus.value=selected?'loading':'idle';
+  if(!selected||!mounted||!scope)return;
   try{
-    const classes=new Map(parseLanguageWordClasses(parentOf(node)?.draft.details.wordClasses??'[]').map(c=>[c.id,c.name]));
-    return parseWordMeanings(node.draft.details.meanings??'[]').map(meaning=>({...meaning,partOfSpeech:classes.get(meaning.partOfSpeechId)??'',etymologies:meaning.etymologies.map(origin=>({...origin,wordTitle:origin.wordId ? byId.value.get(origin.wordId)?.draft.title : undefined,languageTitle:origin.languageId ? byId.value.get(origin.languageId)?.draft.title : undefined}))}));
-  }catch{return [];}
-}
-function timelineFields(node:AuthorNode){
-  if(node.kind==='periodization')return {offset:parseRelativeYear(node.draft.details.relativeYears),local:null,common:null};
-  if(node.kind==='event')return {offset:null,local:parseRelativeYear(node.draft.details.year),common:commonTimelineYear(parentOf(node)?.draft.details.relativeYears,node.draft.details.year)};
-  return {offset:null,local:null,common:null};
-}
-const nodeEntries=computed(()=>props.nodes.filter(node=>{
-  if(!seriesId.value || node.id===props.selectedId || !referenceKinds.includes(node.kind as ReferenceKind)) return false;
-  if(kindFilter.value!=='all' && node.kind!==kindFilter.value) return false;
-  let current:AuthorNode|undefined=node;
-  const visited=new Set<string>();
-  while(current && current.kind!=='series' && !visited.has(current.id)) {
-    visited.add(current.id);
-    current=current.parentId?byId.value.get(current.parentId):undefined;
+    const response=await $fetch<{entry:AuthorReferenceDetail|null}>(root.value+'/'+selected.kind+'/'+encodeURIComponent(selected.id));
+    if(!mounted||request!==detailGeneration||scope!==props.seriesId||entryKey(selected)!==highlightedKey.value)return;
+    const entry=response.entry;
+    detail.value=entry&&entryKey(entry)===entryKey(selected)?entry:null;
+    detailStatus.value='ready';
+  }catch{
+    if(mounted&&request===detailGeneration&&scope===props.seriesId)detailStatus.value='failed';
   }
-  if(current?.id!==seriesId.value) return false;
-  const needle=query.value.trim().toLocaleLowerCase();
-  if (!needle) return true;
-  const fields = [node.draft.title, node.draft.body,parentLabel(node)];
-  if(node.kind==='word')for(const meaning of draftMeanings(node))fields.push(meaning.definition,meaning.partOfSpeech,...meaning.etymologies.map(e=>e.note));
-  if(node.kind==='periodization'||node.kind==='event')for(const year of Object.values(timelineFields(node)))if(year!==null)fields.push(String(year));
-  if (node.kind === 'tip') {
-    for (const section of props.nodes) {
-      if (section.kind === 'tipSection' && section.parentId === node.id) {
-        fields.push(section.draft.title, section.draft.body);
-      }
-    }
-  }
-  return fields.some(value => value.toLocaleLowerCase().includes(needle));
-}));
-const memoEntries=computed<MemoEntry[]>(()=>{
-  if(kindFilter.value!=='all'&&kindFilter.value!=='memo')return [];
-  const needle=query.value.trim().toLocaleLowerCase();
-  return memos.value.filter(memo=>memo.seriesId===seriesId.value&&[memo.title,memo.body].some(value=>value.toLocaleLowerCase().includes(needle)))
-    .map(memo=>({kind:'memo',id:memo.id,seriesId:memo.seriesId,draft:{title:memo.title,body:memo.body}}));
-});
-const entries=computed<ReferenceEntry[]>(()=>[...nodeEntries.value,...memoEntries.value].sort((a,b)=>a.draft.title.localeCompare(b.draft.title,'ja')).slice(0,100));
-const active=computed(()=>entries.value.find(node=>node.id===highlightedId.value)??null);
-const activeNode=computed(()=>active.value&&active.value.kind!=='memo'?active.value:null);
-const activeSections=computed(()=>activeNode.value?.kind==='tip'
-  ? props.nodes.filter(node=>node.kind==='tipSection' && node.parentId===activeNode.value?.id)
-      .sort((a,b)=>a.order-b.order || a.draft.title.localeCompare(b.draft.title,'ja'))
-  : []);
-const labels = computed<Record<ReferenceKind,string>>(() => ({tip:t('readerKindTip'),language:t('readerKindLanguage'),word:t('readerKindWord'),grammar:t('readerKindGrammar'),periodization:t('readerKindPeriodization'),event:t('readerKindEvent'),memo:t('studioMemos')}));
-const activeYears=computed(()=>activeNode.value?timelineFields(activeNode.value):{offset:null,local:null,common:null});
-watch(()=>props.selectedId,()=>{highlightedId.value='';});
+}
+function choose(entry:AuthorReferenceSummary){const key=entryKey(entry);highlightedKey.value=highlightedKey.value===key?'':key}
+watch([()=>props.seriesId,()=>props.selectedId],()=>{highlightedKey.value='';scheduleSearch()},{flush:'sync'});
+watch([query,kindFilter],scheduleSearch,{flush:'sync'});
+watch(active,()=>void loadDetail(),{flush:'sync'});
+onMounted(()=>{mounted=true;scheduleSearch()});
+onBeforeUnmount(()=>{mounted=false;clearTimeout(timer);generation++;detailGeneration++});
+const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKindTip'),language:t('readerKindLanguage'),word:t('readerKindWord'),grammar:t('readerKindGrammar'),periodization:t('readerKindPeriodization'),event:t('readerKindEvent'),memo:t('studioMemos')}));
 </script>
 
 <template>
@@ -115,40 +83,48 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
         </select>
       </label>
     </div>
-    <p v-if="memoStatus==='loading'&&(kindFilter==='all'||kindFilter==='memo')" role="status">{{ t('loading') }}</p>
-    <p v-if="memoStatus==='failed'&&(kindFilter==='all'||kindFilter==='memo')" class="error-text" role="alert">
-      {{ t('memoLoadError') }} <button type="button" class="inline-action" @click="loadMemos">{{ t('retry') }}</button>
+    <p v-if="materialStatus==='loading'||memoStatus==='loading'" role="status">{{ t('loading') }}</p>
+    <p v-if="materialStatus==='failed'" class="error-text" role="alert">
+      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="fetchGroup('materials',generation)">{{ t('retry') }}</button>
     </p>
-    <p v-if="!entries.length&&(!(kindFilter==='all'||kindFilter==='memo')||memoStatus==='ready')" class="note">{{ t('readerRefNone') }}</p>
+    <p v-if="memoStatus==='failed'" class="error-text" role="alert">
+      {{ t('memoLoadError') }} <button type="button" class="inline-action" @click="fetchGroup('memo',generation)">{{ t('retry') }}</button>
+    </p>
+    <p v-if="!entries.length&&(!wantsMaterials||materialStatus==='ready')&&(!wantsMemos||memoStatus==='ready')" class="note">{{ t('readerRefNone') }}</p>
     <ul v-if="entries.length" class="reference-list">
-      <li v-for="entry in entries" :key="entry.id">
-        <button type="button" class="inline-action" :aria-pressed="highlightedId===entry.id"
-          :aria-describedby="parentLabel(entry)?'reference-parent-'+entry.id:undefined"
-          @click="highlightedId=highlightedId===entry.id?'':entry.id">
-          {{ labels[entry.kind as ReferenceKind] }}：{{ entry.draft.title }}
+      <li v-for="entry in entries" :key="entryKey(entry)">
+        <button type="button" class="inline-action" :aria-pressed="highlightedKey===entryKey(entry)"
+          :aria-describedby="entry.parentLabel?'reference-parent-'+entry.kind+'-'+entry.id:undefined"
+          @click="choose(entry)">
+          {{ labels[entry.kind] }}：{{ entry.title }}
         </button>
-        <span v-if="parentLabel(entry)" :id="'reference-parent-'+entry.id" class="note reference-parent">{{ parentLabel(entry) }}</span>
+        <span v-if="entry.parentLabel" :id="'reference-parent-'+entry.kind+'-'+entry.id" class="note reference-parent">{{ entry.parentLabel }}</span>
       </li>
     </ul>
-    <article v-if="active && active.id!==selectedId" class="reference-detail">
-      <h4>{{ active.draft.title }}</h4>
-      <p v-if="active.kind==='memo'" class="note">{{ t('readerRefPrivateMemo') }}</p>
-      <p v-else class="note">{{ active.published ? t('readerRefHasSnapshot') : t('studioUnpublished') }}{{ t('readerRefDraft') }}</p>
-      <p v-if="parentLabel(active)" class="note">{{ parentLabel(active) }}</p>
-      <dl v-if="active.kind==='event'||active.kind==='periodization'" class="reference-sections">
-        <div v-if="active.kind==='periodization'"><dt>{{ t('studioPeriodRelativeYears') }}</dt><dd>{{ activeYears.offset ?? t('readerRefYearUnavailable') }}</dd></div>
+    <p v-if="active&&detailStatus==='loading'" role="status">{{ t('loading') }}</p>
+    <p v-else-if="active&&detailStatus==='failed'" class="error-text" role="alert">
+      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="loadDetail">{{ t('retry') }}</button>
+    </p>
+    <p v-else-if="active&&detailStatus==='ready'&&!detail" class="note">{{ t('apiErrorNotFound') }}</p>
+    <article v-if="active&&detail&&entryKey(detail)===entryKey(active)" class="reference-detail">
+      <h4>{{ detail.title }}</h4>
+      <p v-if="detail.kind==='memo'" class="note">{{ t('readerRefPrivateMemo') }}</p>
+      <p v-else class="note">{{ detail.hasSnapshot ? t('readerRefHasSnapshot') : t('studioUnpublished') }}{{ t('readerRefDraft') }}</p>
+      <p v-if="detail.parentLabel" class="note">{{ detail.parentLabel }}</p>
+      <dl v-if="detail.years" class="reference-sections">
+        <div v-if="detail.kind==='periodization'"><dt>{{ t('studioPeriodRelativeYears') }}</dt><dd>{{ detail.years.offset ?? t('readerRefYearUnavailable') }}</dd></div>
         <template v-else>
-          <div><dt>{{ t('readerRelativeYear') }}</dt><dd>{{ activeYears.local ?? t('readerRefYearUnavailable') }}</dd></div>
-          <div><dt>{{ t('readerCommonYear') }}</dt><dd>{{ activeYears.common ?? t('readerRefYearUnavailable') }}</dd></div>
+          <div><dt>{{ t('readerRelativeYear') }}</dt><dd>{{ detail.years.local ?? t('readerRefYearUnavailable') }}</dd></div>
+          <div><dt>{{ t('readerCommonYear') }}</dt><dd>{{ detail.years.common ?? t('readerRefYearUnavailable') }}</dd></div>
         </template>
       </dl>
-      <p class="reference-body">{{ active.draft.body || t('readerRefEmptyBody') }}</p>
-      <WordMeaningsReader v-if="activeNode?.kind==='word'" :serialized="JSON.stringify(draftMeanings(activeNode))" :link-words="false" />
-      <LanguageStructureReader v-if="activeNode?.kind==='language'" :characters="activeNode.draft.details.characters" :word-classes="activeNode.draft.details.wordClasses" />
-      <dl v-if="activeSections.length" class="reference-sections">
-        <div v-for="section in activeSections" :key="section.id">
-          <dt>{{ section.draft.title }}</dt>
-          <dd>{{ section.draft.body || t('readerRefEmptySection') }}</dd>
+      <p class="reference-body">{{ detail.body || t('readerRefEmptyBody') }}</p>
+      <WordMeaningsReader v-if="detail.kind==='word'" :serialized="JSON.stringify(detail.meanings??[])" :link-words="false" />
+      <LanguageStructureReader v-if="detail.kind==='language'" :characters="detail.characters" :word-classes="detail.wordClasses" />
+      <dl v-if="detail.sections?.length" class="reference-sections">
+        <div v-for="(section,index) in detail.sections" :key="index">
+          <dt>{{ section.title }}</dt>
+          <dd>{{ section.body || t('readerRefEmptySection') }}</dd>
         </div>
       </dl>
     </article>
