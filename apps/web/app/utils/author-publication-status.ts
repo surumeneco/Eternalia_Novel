@@ -1,13 +1,14 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { canReadPublished } from '@eternalia/contracts';
-import type { AuthorNode } from '~/types/author';
+import type { AdminGridNode } from '@eternalia/contracts';
+type PublicationNode = Pick<AdminGridNode,'id'|'kind'|'parentId'|'draft'|'published'|'isPublic'|'publicSince'>;
 
-export type AuthorPublicationStatus =
+export type AuthorPublicationStatus<T extends PublicationNode = PublicationNode> =
   | { label: 'pubNoSnapshot' | 'pubSelfPrivate' | 'pubDateUnset' | 'pubVisible' | 'gridStatusUnavailable' }
-  | { label: 'pubAncestorPrivate'; ancestor: AuthorNode }
+  | { label: 'pubAncestorPrivate'; ancestor: T }
   | { label: 'pubPending'; startsAt: number };
 
-export function authorPublicationStatus(node: AuthorNode, byId: ReadonlyMap<string, AuthorNode>, now: number | null): AuthorPublicationStatus {
+export function authorPublicationStatus<T extends PublicationNode>(node: T, byId: ReadonlyMap<string, T>, now: number | null): AuthorPublicationStatus<T> {
   if (!node.published) return { label: 'pubNoSnapshot' };
   if (!node.isPublic) return { label: 'pubSelfPrivate' };
   if (node.publicSince === null) return { label: 'pubDateUnset' };
@@ -26,7 +27,7 @@ export function authorPublicationStatus(node: AuthorNode, byId: ReadonlyMap<stri
     current = parent;
   }
   if (current.kind !== 'series') return { label: 'gridStatusUnavailable' };
-  const gate = (item: AuthorNode) => ({ isPublic: item.isPublic, publicSinceEpochMs: item.publicSince });
+  const gate = (item: PublicationNode) => ({ isPublic: item.isPublic, publicSinceEpochMs: item.publicSince });
   const blocked = path.slice(0, -1).find(item => !canReadPublished([gate(item)], item.published !== null, now));
   if (blocked) return { label: 'pubAncestorPrivate', ancestor: blocked };
   if (node.publicSince > now) return { label: 'pubPending', startsAt: node.publicSince };
@@ -34,7 +35,7 @@ export function authorPublicationStatus(node: AuthorNode, byId: ReadonlyMap<stri
 }
 
 /** Anchor publication deadlines to server time, never the browser wall clock. */
-export function useAuthorPublicationClock(readNodes: () => readonly AuthorNode[]) {
+export function useAuthorPublicationClock(readNodes: () => readonly Pick<PublicationNode,'publicSince'>[]) {
   const authorityNow = ref<number | null>(null);
   let serverEpoch: number | null = null, anchor = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
