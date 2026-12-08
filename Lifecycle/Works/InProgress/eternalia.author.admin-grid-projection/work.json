@@ -1,0 +1,191 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.author.admin-grid-projection",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/614cb388681ae7d87466a765f51fefc196b16df6"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "614cb388681ae7d87466a765f51fefc196b16df6",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/browser-acceptance/admin-grid-projection-observer.mjs",
+        "apps/web/browser-acceptance/admin-grid-projection.test.mjs",
+        "apps/web/browser-acceptance/admin-grid-context-observer.mjs",
+        "apps/web/browser-acceptance/grid-state-feedback-observer.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/**",
+        ".github/workflows/cat-admin-grid-projection.yml"
+      ],
+      "production_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/components/AdminNodeGrid.vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/admin-grid-projection-observer.mjs",
+        "apps/web/browser-acceptance/admin-grid-projection.test.mjs",
+        "apps/web/browser-acceptance/admin-grid-context-observer.mjs",
+        "apps/web/browser-acceptance/grid-state-feedback-observer.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/**"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.admin-grid-projection"
+    ],
+    "changed_ids": [
+      "A-BE01.grid"
+    ],
+    "preserved_ids": [
+      "A-GR05",
+      "A-GR06",
+      "A-GR07",
+      "A-IA02",
+      "A-CW04",
+      "LG-07",
+      "AU",
+      "PB"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright",
+    "Node",
+    "NestJS",
+    "PostgreSQL"
+  ],
+  "checks": [
+    {
+      "id": "red-grid",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/browser-acceptance/admin-grid-projection-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-projection CAT symbolic contract > case.grid.read"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-grid",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/browser-acceptance/admin-grid-projection-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-projection/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-projection CAT symbolic contract > case.grid.read"
+      ],
+      "timeout_seconds": 420
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json",
+    "runtime_constraints": "CAT/Binding/runtime.json"
+  }
+}
