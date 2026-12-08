@@ -47,7 +47,7 @@ export async function observeAdminGridContext(){
       // Wait for the real client-side nodes response, then the grid's settled DOM,
       // independently of whether the breadcrumb is present or correct.
       const [fresh]=await Promise.all([
-        page.waitForResponse(r=>new URL(r.url()).pathname==='/api/admin/nodes'&&r.status()===200),
+        page.waitForResponse(r=>new URL(r.url()).pathname.startsWith('/api/admin/grid/')&&r.status()===200),
         page.goto(base+path+'?series='+f.seriesB),
       ]);
       await fresh.finished();
@@ -61,12 +61,12 @@ export async function observeAdminGridContext(){
         width:widths.nav>0&&widths.scroll<=widths.width+1});
     }
     const chapters=root+'/stories/chapters';
-    await page.route('**/api/admin/nodes',route=>route.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503}'}));
+    await page.route('**/api/admin/grid/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503}'}));
     await page.goto(base+chapters);
     await page.locator('main .error-text[role="alert"]').waitFor();
     const failure=await read();
     const concealed=!failure.some(x=>x.text===title||x.text===otherTitle||x.href===root||x.href===other);
-    await page.unroute('**/api/admin/nodes');
+    await page.unroute('**/api/admin/grid/**');
     await page.locator('main .error-text[role="alert"] button').click();
     await page.locator('main .admin-node-grid tbody th').filter({hasText:byId.get(f.chapter).draft.title}).first().waitFor();
     const recovered=await read();
