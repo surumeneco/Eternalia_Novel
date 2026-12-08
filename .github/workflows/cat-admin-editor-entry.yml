@@ -41,7 +41,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Select verified Red baseline
-        run: git switch -c feature/cat-entry-verification 37faf8c26a8821b04f3a47fb24d12f4c350098cc
+        run: |
+          git switch -c feature/cat-entry-verification 37faf8c26a8821b04f3a47fb24d12f4c350098cc
+          git restore --source "$GITHUB_SHA" --staged --worktree -- \
+            Lifecycle/Works/InProgress/eternalia.author.admin-editor-entry/work.json \
+            Lifecycle/Works/InProgress/eternalia.author.admin-editor-entry/CAT/Binding/technology.json \
+            Lifecycle/Works/InProgress/eternalia.author.admin-editor-entry/CAT/Binding/runtime.json
       - uses: actions/checkout@v4
         with:
           repository: surumeneco/CAT-TDD
@@ -120,9 +125,10 @@ jobs:
           done
           python "$C" run --work "$W" --id green-editor-entry --execute
           python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-editor-entry.json"
+          python "$C" run --work "$W" --id runtime-editor-entry --execute
+          python "$C" run --work "$W" --id browser-editor-entry-handoff --execute
           python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
           node --test --test-concurrency=1 --test-name-pattern='canonical foreign edit|each canonical management grid' apps/web/browser-acceptance/admin-grid-shell.test.mjs
-          node --test --test-concurrency=1 apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

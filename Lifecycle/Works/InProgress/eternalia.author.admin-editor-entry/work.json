@@ -42,7 +42,8 @@
         "apps/web/browser-acceptance/admin-editor-entry.test.mjs",
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.admin-editor-entry/**",
-        ".github/workflows/cat-admin-editor-entry.yml"
+        ".github/workflows/cat-admin-editor-entry.yml",
+        "apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs"
       ],
       "production_paths": [
         "apps/api/src/admin-nodes.controller.ts",
@@ -55,7 +56,8 @@
         "apps/web/browser-acceptance/admin-editor-entry-observer.mjs",
         "apps/web/browser-acceptance/admin-editor-entry.test.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.admin-editor-entry/**",
-        "scripts/check-http-acceptance.mjs"
+        "scripts/check-http-acceptance.mjs",
+        "apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs"
       ]
     }
   ],
@@ -154,6 +156,70 @@
         "eternalia.author.admin-editor-entry CAT symbolic contract > case.editor.entry"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "runtime-editor-entry",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/admin-editor-entry.test.mjs"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/browser-acceptance/admin-editor-entry-observer.mjs",
+        "apps/web/browser-acceptance/admin-editor-entry.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-editor-entry/CAT/Binding/runtime.json",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/dist/app.module.js"
+      ],
+      "test_ids": [
+        "A-BE01: canonical edit admission is author-only, scope-bound, and excludes unrelated SSR content"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "browser-editor-entry-handoff",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "package.json",
+        "package-lock.json"
+      ],
+      "test_ids": [
+        "LG-08: rename collision transfers all meanings without saving either word; capacity failure retains input"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -174,6 +240,8 @@
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",
-    "allow_draft": false
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json",
+    "runtime_constraints": "CAT/Binding/runtime.json"
   }
 }
