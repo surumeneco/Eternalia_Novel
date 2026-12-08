@@ -44,7 +44,7 @@ export async function observeCollectionLimitFeedback() {
     }
     await page.goto(await adminEditorUrl(page,base,language));
     const structure=page.locator('.language-structure');await structure.waitFor();
-    const c=await verify(structure.locator(':scope > fieldset').first(),':scope > .symbol-entry',120,'文字を追加','文字を削除','文字は最大120件です。','input[maxlength="40"]');
+    const c=await verify(structure.locator(':scope > fieldset').first(),'.symbol-entry',120,'文字を追加','文字を削除','文字は最大120件です。','input[maxlength="40"]');
     const p=await verify(structure.locator(':scope > fieldset').nth(1),':scope > .symbol-entry',50,'品詞を追加','品詞を削除','品詞は最大50件です。','input[maxlength="80"]');
     const wordPage=await author.newPage();await wordPage.goto(await adminEditorUrl(wordPage,base,word));
     const wordGroup=wordPage.locator('.word-meanings');await wordGroup.waitFor();
