@@ -1169,7 +1169,7 @@ test('language editor persists character adjacency and word classes before publi
     await entries.nth(0).locator('input').nth(1).fill('a');
     await entries.nth(1).locator('input').nth(0).fill('b');
     await entries.nth(1).locator('input').nth(1).fill('b');
-    await entries.nth(0).locator('.following-grid input').nth(1).check();
+    await structure.locator('.following-grid').first().locator('input').nth(1).check();
     await structure.getByRole('button', { name: '品詞を追加' }).first().click();
     const wordClass = structure.locator(':scope > fieldset').nth(1).locator('.symbol-entry');
     await wordClass.locator('input').fill('名詞');
