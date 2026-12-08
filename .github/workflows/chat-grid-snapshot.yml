@@ -1,0 +1,27 @@
+name: Fixed grid source snapshot
+on:
+  push:
+    branches: [infra/chat-grid-snapshot-20261208]
+    paths: ['.github/workflows/chat-grid-snapshot.yml']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cfb628dc02e0ce9671d00ccc97003bcffabdae7a
+          persist-credentials: false
+      - name: Export fixed source
+        run: |
+          test "$(git rev-parse HEAD)" = cfb628dc02e0ce9671d00ccc97003bcffabdae7a
+          mkdir -p "$RUNNER_TEMP/snapshot"
+          git archive --format=tar HEAD > "$RUNNER_TEMP/snapshot/project.tar"
+          git cat-file commit HEAD > "$RUNNER_TEMP/snapshot/commit.txt"
+          git rev-parse HEAD^{tree} > "$RUNNER_TEMP/snapshot/tree.txt"
+          sha256sum "$RUNNER_TEMP/snapshot/project.tar"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixed-grid-source-cfb628dc
+          path: ${{ runner.temp }}/snapshot/
