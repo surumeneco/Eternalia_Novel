@@ -5,7 +5,7 @@
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { ancestorsOf, publicAncestorsOf, parseTipTagIds, type Content, type Library, type NovelNode } from '@eternalia/contracts';
+import { ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -90,6 +90,46 @@ export class PostgresLibraryService implements OnModuleDestroy {
       [id],
     );
     return result.rows[0]?.name ?? null;
+  }
+
+  async readAdminGrid(target: Kind, seriesId: string | null): Promise<AdminGridNode[]> {
+    if (seriesId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(seriesId)) return [];
+    const kinds = adminGridKinds(target);
+    const detailKeys = Object.fromEntries(kinds.map(kind => [kind, adminGridDetailKeys(kind, target)]));
+    // Category moves stay within one series; the published parent comes
+    // from the snapshot, not the draft hierarchy.
+    const result = await this.requirePool().query<{
+      id:string; kind:Kind; parent_id:string|null; sort_order:number; title:string;
+      body:string|null; details:Record<string,string>; published_title:string|null;
+      published_parent_id:string|null; published_at:Date|null;
+      is_public:boolean; public_since:Date|null; draft_updated_at:Date|null;
+    }>(`
+      WITH RECURSIVE scope(id) AS (
+        SELECT id FROM content_nodes
+          WHERE kind='series' AND parent_id IS NULL AND deleted_at IS NULL
+            AND ($2::uuid IS NULL OR id=$2::uuid)
+        UNION
+        SELECT child.id FROM content_nodes child JOIN scope ON child.parent_id=scope.id
+          WHERE $2::uuid IS NOT NULL AND child.deleted_at IS NULL AND child.kind::text=ANY($1::text[])
+      )
+      SELECT n.id,n.kind,n.parent_id,n.sort_order,n.draft_content->>'title' AS title,
+        CASE WHEN n.kind='word' THEN n.draft_content->>'body' ELSE NULL END AS body,
+        COALESCE((SELECT jsonb_object_agg(key,n.draft_content->'details'->key)
+          FROM jsonb_array_elements_text($3::jsonb->n.kind::text) AS keys(key)
+          WHERE n.draft_content->'details' ? key),'{}'::jsonb) AS details,
+        p.snapshot->>'title' AS published_title,p.parent_id AS published_parent_id,p.published_at,
+        n.is_public,n.public_since,n.draft_updated_at
+      FROM scope JOIN content_nodes n ON n.id=scope.id
+      LEFT JOIN published_snapshots p ON p.node_id=n.id
+      ORDER BY n.sort_order,n.id
+    `, [kinds,seriesId,JSON.stringify(detailKeys)]);
+    return result.rows.map(n => ({
+      id:n.id,kind:n.kind,parentId:n.parent_id,order:Number(n.sort_order),
+      draft:{title:n.title,details:n.details,...(n.kind==='word'?{body:n.body ?? ''}:{})},
+      published:n.published_title===null || n.published_at===null ? null :
+        {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
+      isPublic:n.is_public,publicSince:n.public_since?.getTime() ?? null,draftUpdatedAt:n.draft_updated_at?.getTime() ?? null,
+    }));
   }
 
   async mutate(transform: (previous: Library) => Library): Promise<Library> {
