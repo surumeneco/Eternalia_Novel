@@ -51,6 +51,12 @@ export class AdminNodesController {
     return result;
   }
 
+  @Get('series/:id/context')
+  async seriesContext(@Param('id') id: string, @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    response.setHeader('Cache-Control', 'no-store');
+    return { id, name: await this.storage.readSeriesName(id) };
+  }
+
   @Post('nodes')
   async create(@Body() raw: unknown) {
     const input = record(raw);
