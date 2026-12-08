@@ -5,7 +5,7 @@
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { adminEditorAnchorKinds, adminEditorContextDetailKeys, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
+import { adminEditorAnchorKinds, adminEditorContextDetailKeys, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode, type PublicRead, type PublicReadLibrary, type PublicReadNode, parseTipRelationIds, parseWordMeanings } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -65,6 +65,64 @@ async function readFrom(client: Pool | PoolClient): Promise<Library> {
   return { nodes: result.rows.map(toNode) };
 }
 
+type PublicStorageRow = {
+  id:string; kind:Kind; parent_id:string|null; sort_order:number;
+  public_since:Date; published_parent_id:string|null; published_sort_order:number; published_at:Date;
+  snapshot:NonNullable<PublicReadNode['published']>['value'];
+};
+
+// Every selected row is itself public and admitted through its complete
+// published ancestry. The same request clock is used for both read phases.
+const publicGate = `n.deleted_at IS NULL AND n.is_public AND n.public_since <= $2::timestamptz`;
+const publicAncestorsScope = `
+  WITH RECURSIVE chain(id,kind,parent_id,origin) AS (
+    SELECT n.id,n.kind,p.parent_id,n.id FROM content_nodes n
+      JOIN published_snapshots p ON p.node_id=n.id
+      WHERE n.id=ANY($1::uuid[]) AND ${publicGate}
+    UNION
+    SELECT n.id,n.kind,p.parent_id,c.origin FROM chain c
+      JOIN content_nodes n ON n.id=c.parent_id
+      JOIN published_snapshots p ON p.node_id=n.id
+      WHERE ${publicGate}
+  ), admitted AS (
+    SELECT origin FROM chain WHERE kind='series' AND parent_id IS NULL
+  ), scope(id,full_content) AS (
+    SELECT c.id,bool_or($3='path' OR ($3='item' AND c.id=c.origin))
+    FROM chain c JOIN admitted a ON a.origin=c.origin GROUP BY c.id
+  )`;
+const publicSelection = `
+  SELECT n.id,n.kind,n.parent_id,n.sort_order,n.public_since,
+    p.parent_id AS published_parent_id,p.sort_order AS published_sort_order,p.published_at,
+    CASE WHEN s.full_content THEN p.snapshot ELSE
+      jsonb_build_object('title',p.snapshot->>'title') ||
+      CASE WHEN n.kind='language' THEN jsonb_build_object('details',
+        CASE WHEN p.snapshot->'details' ? 'wordClasses' THEN jsonb_build_object('wordClasses',p.snapshot->'details'->'wordClasses')
+        ELSE '{}'::jsonb END) ELSE '{}'::jsonb END END AS snapshot
+  FROM scope s JOIN content_nodes n ON n.id=s.id
+  JOIN published_snapshots p ON p.node_id=n.id
+  ORDER BY n.sort_order,n.id`;
+
+async function readPublicRows(client:Pool|PoolClient,scope:string,values:unknown[]):Promise<PublicReadNode[]> {
+  const result=await client.query<PublicStorageRow>(scope+publicSelection,values);
+  return result.rows.map(row=>({id:row.id,kind:row.kind,parentId:row.parent_id,order:Number(row.sort_order),
+    isPublic:true,publicSince:row.public_since.getTime(),published:{value:row.snapshot,
+      parentId:row.published_parent_id,order:Number(row.published_sort_order),publishedAt:row.published_at.getTime()}}));
+}
+
+function publishedReferenceIds(nodes:readonly PublicReadNode[]):string[] {
+  const selected=new Set(nodes.map(n=>n.id));const refs=new Set<string>();
+  for(const n of nodes){
+    const details=n.published?.value.details;
+    if(n.kind==='tip'&&details?.relatedTipIds!==undefined)for(const id of parseTipRelationIds(details.relatedTipIds))refs.add(id);
+    if(n.kind==='word'&&details?.meanings!==undefined)for(const m of parseWordMeanings(details.meanings))for(const e of m.etymologies){
+      if(e.languageId)refs.add(e.languageId);if(e.wordId)refs.add(e.wordId);
+    }
+  }
+  // Database identifiers are canonical lowercase UUIDs. Retain the existing
+  // case-sensitive reference resolution and ignore unresolved legacy labels.
+  return [...refs].filter(id=>!selected.has(id)&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id));
+}
+
 @Injectable()
 export class PostgresLibraryService implements OnModuleDestroy {
   private readonly pool: Pool | null = process.env.DATABASE_URL
@@ -80,6 +138,60 @@ export class PostgresLibraryService implements OnModuleDestroy {
 
   async read(): Promise<Library> {
     return readFrom(this.requirePool());
+  }
+
+  async readPublic(read:PublicRead,now:number):Promise<PublicReadLibrary> {
+    if(!Number.isFinite(now)||('id' in read&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(read.id)))return {nodes:[]};
+    const instant=new Date(now);
+    if(read.mode==='series'){
+      // Root series have no external content references; one statement suffices.
+      const nodes=await readPublicRows(this.requirePool(),`
+        WITH scope(id,full_content) AS (
+          SELECT n.id,true FROM content_nodes n JOIN published_snapshots p ON p.node_id=n.id
+          WHERE n.kind='series' AND p.parent_id IS NULL AND ${publicGate.replace('$2','$1')}
+        )`,[instant]);
+      return {nodes};
+    }
+    const client=await this.requirePool().connect();
+    try {
+      // Keep primary documents, visibility and related labels in one snapshot.
+      await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      let nodes:PublicReadNode[];
+      if(read.mode==='item'||read.mode==='path'){
+        nodes=await readPublicRows(client,publicAncestorsScope,[[read.id],instant,read.mode]);
+      }else{
+        // Descend only through visible published parents. For recent, rank IDs
+        // and timestamps before fetching any snapshot document or label.
+        const scope=`
+          WITH RECURSIVE visible(id,kind,parent_id,published_at,path) AS (
+            SELECT n.id,n.kind,p.parent_id,p.published_at,ARRAY[n.id] FROM content_nodes n
+              JOIN published_snapshots p ON p.node_id=n.id
+              WHERE n.kind='series' AND p.parent_id IS NULL AND ($1::uuid IS NULL OR n.id=$1::uuid) AND ${publicGate}
+            UNION ALL
+            SELECT n.id,n.kind,p.parent_id,p.published_at,v.path||n.id FROM visible v
+              JOIN published_snapshots p ON p.parent_id=v.id JOIN content_nodes n ON n.id=p.node_id
+              WHERE ${publicGate} AND NOT n.id=ANY(v.path) AND cardinality(v.path)<33
+          ), chosen AS (
+            SELECT id,path FROM visible
+            WHERE $3='tree' OR kind IN ('chapter','tip','tipSection','word','grammar','event')
+            ORDER BY published_at DESC,id LIMIT CASE WHEN $3='recent' THEN 12 ELSE NULL END
+          ), scope(id,full_content) AS (
+            SELECT member.id,bool_or($3='tree' OR member.id=chosen.id)
+            FROM chosen CROSS JOIN LATERAL unnest(chosen.path) AS member(id) GROUP BY member.id
+          )`;
+        nodes=await readPublicRows(client,scope,[read.mode==='tree'?read.id:null,instant,read.mode]);
+      }
+      const refs=publishedReferenceIds(nodes);
+      if(refs.length){
+        const present=new Set(nodes.map(n=>n.id));
+        for(const ref of await readPublicRows(client,publicAncestorsScope,[refs,instant,'references'])){
+          if(!present.has(ref.id)){nodes.push(ref);present.add(ref.id);}
+        }
+      }
+      await client.query('COMMIT');
+      return {nodes};
+    }catch(error){await client.query('ROLLBACK');throw error;}
+    finally{client.release();}
   }
 
   async readSeriesName(id: string): Promise<string | null> {

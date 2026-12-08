@@ -12,7 +12,8 @@ export class PublicPathController {
 
   @Get(':id/path')
   async read(@Param('id') id: string) {
-    const path=publicPath(await this.storage.read(),id,this.clock.now());
+    const now=this.clock.now();
+    const path=publicPath(await this.storage.readPublic({mode:'path',id},now),id,now);
     if (!path.length) throw new NotFoundException('公開項目が見つかりません。');
     return path;
   }

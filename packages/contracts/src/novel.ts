@@ -37,6 +37,16 @@ export interface NovelNode {
   deletedAt?: number | null;
 }
 export interface Library { nodes: NovelNode[]; }
+/** A public read carries no author draft or revision. Reference/ancestor rows
+ * may be label-only; they can prove visibility but are not readable documents. */
+export interface PublicReadNode extends Pick<NovelNode,'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'deletedAt'> {
+  published: (Pick<Snapshot,'publishedAt'|'parentId'|'order'> & {
+    value: Pick<Content,'title'> & Partial<Omit<Content,'title'>>;
+  }) | null;
+}
+export interface PublicReadLibrary<T extends PublicReadNode = PublicReadNode> { nodes: T[]; }
+export type PublicRead = { mode:'series'|'recent' } | { mode:'item'|'path'|'tree'; id:string };
+
 export interface ReaderNode { id: string; kind: Kind; parentId: string | null; order: number; content: Content; /** Configured own publication start, not historical first publication. */ publicSince: number; publishedAt: number; seriesId?: string; }
 /** Recent-feed metadata comes only from the effective public path and snapshot. */
 export interface RecentReaderNode extends ReaderNode {
@@ -474,7 +484,7 @@ function validateLanguageStructure(content: Content): void {
   if (content.details.characters !== undefined) parseLanguageCharacters(content.details.characters);
   if (content.details.wordClasses !== undefined) parseLanguageWordClasses(content.details.wordClasses);
 }
-function find(library: Library, id: string, indexed?: ReadonlyMap<string, NovelNode>): NovelNode {
+function find<T extends Pick<NovelNode,'id'|'deletedAt'>>(library: {nodes:T[]}, id: string, indexed?: ReadonlyMap<string, T>): T {
   const item = indexed ? indexed.get(id) : library.nodes.find(n => n.id === id);
   if (!item || item.deletedAt != null) domainError('not-found', '項目が見つかりません。');
   return item;
@@ -728,11 +738,11 @@ export function setVisibility(library: Library, id: string, expectedRevision: nu
   item.updatedAt = now;
   return next;
 }
-function ancestry(library: Library, id: string, usePublishedParent: boolean,
-  indexed?: ReadonlyMap<string, NovelNode>): NovelNode[] {
-  const chain: NovelNode[] = [];
+function ancestry<T extends PublicReadNode>(library: PublicReadLibrary<T>, id: string, usePublishedParent: boolean,
+  indexed?: ReadonlyMap<string, T>): T[] {
+  const chain: T[] = [];
   const visited = new Set<string>();
-  let current: NovelNode | null = find(library, id, indexed);
+  let current: T | null = find(library, id, indexed);
   while (current) {
     if (visited.has(current.id) || chain.length > 32) domainError('bad-request', '階層に循環があります。');
     visited.add(current.id);
@@ -744,11 +754,11 @@ function ancestry(library: Library, id: string, usePublishedParent: boolean,
   return chain;
 }
 export function ancestorsOf(library: Library, id: string): NovelNode[] { return ancestry(library, id, false); }
-export function publicAncestorsOf(library: Library, id: string): NovelNode[] { return ancestry(library, id, true); }
+export function publicAncestorsOf<T extends PublicReadNode>(library: PublicReadLibrary<T>, id: string): T[] { return ancestry(library, id, true); }
 /** Resolve an etymology reference without recursively projecting other word etymologies. */
-function readableReference(library: Library, id: string, kind: Kind, now: number,
-  indexed?: ReadonlyMap<string, NovelNode>): NovelNode | null {
-  let chain: NovelNode[];
+function readableReference<T extends PublicReadNode>(library: PublicReadLibrary<T>, id: string, kind: Kind, now: number,
+  indexed?: ReadonlyMap<string, T>): T | null {
+  let chain: T[];
   try { chain = ancestry(library, id, true, indexed); } catch { return null; }
   const node = chain[chain.length - 1];
   if (!node || node.kind !== kind || !node.published) return null;
@@ -757,8 +767,8 @@ function readableReference(library: Library, id: string, kind: Kind, now: number
     chain.every(part => part.published !== null), now,
   ) ? node : null;
 }
-function publicMeaning(library: Library, meaning: WordMeaning, now: number, publishedClasses: readonly import('./language-structure.js').LanguageWordClass[],
-  storedSpellings: Readonly<Record<string, string>> | undefined, indexed?: ReadonlyMap<string, NovelNode>): WordMeaning {
+function publicMeaning(library: PublicReadLibrary, meaning: WordMeaning, now: number, publishedClasses: readonly import('./language-structure.js').LanguageWordClass[],
+  storedSpellings: Readonly<Record<string, string>> | undefined, indexed?: ReadonlyMap<string, PublicReadNode>): WordMeaning {
   const publicName = publishedWordClassName(meaning.partOfSpeechId, publishedClasses);
   return {
     id: meaning.id,
@@ -785,19 +795,21 @@ function publicMeaning(library: Library, meaning: WordMeaning, now: number, publ
     }),
   };
 }
-export function toReader(library: Library, id: string, now: number): ReaderNode | null {
+export function toReader(library: PublicReadLibrary, id: string, now: number): ReaderNode | null {
   return projectReader(library, id, now);
 }
 /** Reuse a first-seen ID index only inside multi-node public tree projection. */
-function projectReader(library: Library, id: string, now: number,
-  indexed?: ReadonlyMap<string, NovelNode>): ReaderNode | null {
-  let path: NovelNode[];
+function projectReader(library: PublicReadLibrary, id: string, now: number,
+  indexed?: ReadonlyMap<string, PublicReadNode>): ReaderNode | null {
+  let path: PublicReadNode[];
   try { path = ancestry(library, id, true, indexed); } catch { return null; }
   if (!canReadPublished(path.map(n => ({ isPublic: n.isPublic, publicSinceEpochMs: n.publicSince })),
       path.every(n => n.published !== null), now)) return null;
   const node = path[path.length - 1];
   if (!node?.published || node.publicSince === null) return null;
   const published = node.published.value;
+  // Metadata-only ancestors/references must never be promoted to documents.
+  if (typeof published.body !== 'string' || published.details === undefined) return null;
   // Only fields explicitly designed for readers may cross the API boundary.
   // In particular, category presets are AUTHOR metadata, even if category is public.
   const details: Details = {};
@@ -817,7 +829,7 @@ function projectReader(library: Library, id: string, now: number,
     if (published.details.meanings !== undefined) {
       const ownerLanguage = path[path.length - 2];
       const publishedClasses = ownerLanguage?.kind === 'language' && ownerLanguage.published
-        ? parseLanguageWordClasses(ownerLanguage.published.value.details.wordClasses ?? '[]') : [];
+        ? parseLanguageWordClasses(ownerLanguage.published.value.details?.wordClasses ?? '[]') : [];
       details.meanings = JSON.stringify(parseWordMeanings(published.details.meanings)
         .map(meaning => publicMeaning(library, meaning, now, publishedClasses, published.etymologySpellings, indexed)));
     }
@@ -839,16 +851,16 @@ function projectReader(library: Library, id: string, now: number,
   if (node.kind === 'event' && published.details.year !== undefined) details.year = published.details.year;
   return { id: node.id, kind: node.kind, parentId: node.published.parentId !== undefined ? node.published.parentId : node.parentId,
     order: node.published.order ?? node.order, content: { title: published.title, body: published.body, details,
-      ...(node.kind === 'chapter' ? { pages: pagesForChapter(published) } : {}) },
+      ...(node.kind === 'chapter' ? { pages: pagesForChapter({body:published.body,pages:published.pages}) } : {}) },
     publicSince: node.publicSince, publishedAt: node.published.publishedAt };
 }
-export function publicTree(library: Library, seriesId: string, now: number): ReaderNode[] {
+export function publicTree(library: PublicReadLibrary, seriesId: string, now: number): ReaderNode[] {
   const series = toReader(library, seriesId, now);
   if (!series || series.kind !== 'series') return [];
   // Walk only descendants of the selected series; unrelated worlds never
   // need public projection or ancestry lookup during this request.
-  const children = new Map<string, NovelNode[]>();
-  const indexed = new Map<string, NovelNode>();
+  const children = new Map<string, PublicReadNode[]>();
+  const indexed = new Map<string, PublicReadNode>();
   for (const node of library.nodes) {
     // `find()` returns the first ID match; do not change that behavior.
     if (!indexed.has(node.id)) indexed.set(node.id, node);
@@ -909,9 +921,9 @@ export function publicChildSummaries(tree: readonly ReaderNode[]): Map<string, P
   }
   return summaries;
 }
-export function publicSeries(library: Library, now: number): ReaderNode[] {
+export function publicSeries(library: PublicReadLibrary, now: number): ReaderNode[] {
   // Share first-ID-match lookup across series candidates, as in publicTree.
-  const indexed = new Map<string, NovelNode>();
+  const indexed = new Map<string, PublicReadNode>();
   for (const node of library.nodes) if (!indexed.has(node.id)) indexed.set(node.id, node);
   return library.nodes.filter(n => n.kind === 'series')
     .map(n => projectReader(library, n.id, now, indexed))
@@ -922,12 +934,12 @@ export function publicSeries(library: Library, now: number): ReaderNode[] {
  * Recent public content is projected through the same ancestor/snapshot gate as
  * individual item URLs. Never derive it from draft.updatedAt or raw node titles.
  */
-export function publicRecent(library: Library, now: number, limit = 10): RecentReaderNode[] {
+export function publicRecent(library: PublicReadLibrary, now: number, limit = 10): RecentReaderNode[] {
   const recentKinds: ReadonlySet<Kind> = new Set(['chapter', 'tip', 'tipSection', 'word', 'grammar', 'event']);
   const safeLimit = Number.isSafeInteger(limit) ? Math.max(0, Math.min(limit, 50)) : 10;
   if (safeLimit === 0) return [];
   // Reuse the first ID match across recent candidates and their ancestors.
-  const indexed = new Map<string, NovelNode>();
+  const indexed = new Map<string, PublicReadNode>();
   for (const node of library.nodes) if (!indexed.has(node.id)) indexed.set(node.id, node);
   // Published timestamps determine recent order, so evaluate the newest
   // candidates first rather than projecting every old or unpublished item.
