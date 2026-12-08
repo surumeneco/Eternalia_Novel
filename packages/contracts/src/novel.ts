@@ -100,6 +100,58 @@ export function projectAdminGrid(library: Library, target: Kind, seriesId: strin
   }));
 }
 
+/** Metadata read model for author operations, independent of editable payloads. */
+export interface AdminManagementNode extends Pick<NovelNode,
+  'id'|'kind'|'parentId'|'order'|'revision'|'isPublic'|'publicSince'> {
+  draft: Pick<Content,'title'>;
+  published: AdminGridNode['published'];
+}
+export type AdminOrderKind = Exclude<Kind,'tip'|'word'>;
+export interface AdminOrderScope { kind: AdminOrderKind; parentId: string | null; }
+export function isAdminOrderKind(kind: unknown): kind is AdminOrderKind {
+  return isKind(kind) && kind !== 'tip' && kind !== 'word';
+}
+export function adminOrderParentKind(kind: AdminOrderKind): Kind | null {
+  return parentKinds[kind];
+}
+
+/** Read-only legacy preview projection. PostgreSQL performs its own scoped query. */
+export function projectAdminManagement(library: Library, seriesId: string | null,
+  order?: AdminOrderScope): AdminManagementNode[] {
+  const active = library.nodes.filter(n => n.deletedAt == null);
+  const indexed = new Map(active.map(n => [n.id,n]));
+  const scope = new Set<string>();
+  if (order && order.kind !== 'series') {
+    let current = order.parentId ? indexed.get(order.parentId) : undefined;
+    if (!current || current.kind !== adminOrderParentKind(order.kind)) return [];
+    while (current && !scope.has(current.id)) {
+      scope.add(current.id);
+      if (current.parentId === null) break;
+      current = indexed.get(current.parentId);
+    }
+    if (!current || current.kind !== 'series' || current.id !== seriesId || current.parentId !== null) return [];
+    for (const n of active) if (n.kind === order.kind && n.parentId === order.parentId) scope.add(n.id);
+  } else {
+    for (const n of active) if (n.kind === 'series' && n.parentId === null &&
+      (seriesId === null || n.id === seriesId)) scope.add(n.id);
+    if (seriesId !== null) {
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const n of active) if (n.parentId && scope.has(n.parentId) && !scope.has(n.id)) {
+          scope.add(n.id); changed = true;
+        }
+      }
+    }
+  }
+  return active.filter(n => scope.has(n.id)).map(n => ({
+    id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,
+    draft:{title:n.draft.title},published:n.published?{value:{title:n.published.value.title},
+      parentId:n.published.parentId,publishedAt:n.published.publishedAt}:null,
+    isPublic:n.isPublic,publicSince:n.publicSince,
+  }));
+}
+
 export function domainError(code: DomainError['code'], message: string, existingWordId?: string): never {
   throw { code, message, ...(existingWordId ? { existingWordId } : {}) } as DomainError;
 }

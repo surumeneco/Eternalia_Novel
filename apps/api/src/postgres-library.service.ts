@@ -5,7 +5,7 @@
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
+import { ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -129,6 +129,65 @@ export class PostgresLibraryService implements OnModuleDestroy {
       published:n.published_title===null || n.published_at===null ? null :
         {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
       isPublic:n.is_public,publicSince:n.public_since?.getTime() ?? null,draftUpdatedAt:n.draft_updated_at?.getTime() ?? null,
+    }));
+  }
+
+  async readAdminManagement(seriesId: string | null, order?: AdminOrderScope): Promise<AdminManagementNode[]> {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (seriesId !== null && !uuid.test(seriesId)) return [];
+    let scope: string;
+    let values: (string | null)[];
+    if (order && order.kind !== 'series') {
+      if (seriesId === null || !order.parentId || !uuid.test(order.parentId)) return [];
+      // Start at the selected parent, walk only its ancestors, and require
+      // the exact root series before including its same-kind children.
+      scope = `
+        WITH RECURSIVE chain(id,parent_id,kind) AS (
+          SELECT id,parent_id,kind FROM content_nodes
+            WHERE id=$1::uuid AND kind::text=$2 AND deleted_at IS NULL
+          UNION
+          SELECT n.id,n.parent_id,n.kind FROM content_nodes n JOIN chain c ON n.id=c.parent_id
+            WHERE n.deleted_at IS NULL
+        ), valid AS (
+          SELECT id FROM chain WHERE id=$3::uuid AND kind='series' AND parent_id IS NULL
+        ), scope(id) AS (
+          SELECT id FROM chain WHERE EXISTS (SELECT 1 FROM valid)
+          UNION
+          SELECT id FROM content_nodes WHERE parent_id=$1::uuid AND kind::text=$4
+            AND deleted_at IS NULL AND EXISTS (SELECT 1 FROM valid)
+        )`;
+      values = [order.parentId,adminOrderParentKind(order.kind),seriesId,order.kind];
+    } else {
+      // Publication needs every active node of a single series. The root
+      // order list has no series ID and therefore contains only root rows.
+      scope = `
+        WITH RECURSIVE scope(id) AS (
+          SELECT id FROM content_nodes WHERE kind='series' AND parent_id IS NULL AND deleted_at IS NULL
+            AND ($1::uuid IS NULL OR id=$1::uuid)
+          UNION
+          SELECT n.id FROM content_nodes n JOIN scope s ON n.parent_id=s.id
+            WHERE $1::uuid IS NOT NULL AND n.deleted_at IS NULL
+        )`;
+      values = [seriesId];
+    }
+    const result = await this.requirePool().query<{
+      id:string; kind:Kind; parent_id:string|null; sort_order:number; draft_revision:number; title:string;
+      published_title:string|null; published_parent_id:string|null; published_at:Date|null;
+      is_public:boolean; public_since:Date|null;
+    }>(scope + `
+      SELECT n.id,n.kind,n.parent_id,n.sort_order,n.draft_revision,n.draft_content->>'title' AS title,
+        p.snapshot->>'title' AS published_title,p.parent_id AS published_parent_id,p.published_at,
+        n.is_public,n.public_since
+      FROM scope JOIN content_nodes n ON n.id=scope.id
+      LEFT JOIN published_snapshots p ON p.node_id=n.id
+      ORDER BY n.sort_order,n.id
+    `, values);
+    return result.rows.map(n => ({
+      id:n.id,kind:n.kind,parentId:n.parent_id,order:Number(n.sort_order),revision:Number(n.draft_revision),
+      draft:{title:n.title},
+      published:n.published_title===null||n.published_at===null?null:
+        {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
+      isPublic:n.is_public,publicSince:n.public_since?.getTime()??null,
     }));
   }
 

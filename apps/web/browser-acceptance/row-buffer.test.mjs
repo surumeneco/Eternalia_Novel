@@ -81,7 +81,7 @@ test('master: create, delete, reload, concurrent revision and typing during save
 
 test('publication: reload after external revision retains unsaved date and prevents stale overwrite', {timeout:90000}, async()=>{
   await authorScenario(async({fixture,base,page,request,reload,confirm})=>{
-    const path='/api/admin/nodes', title='buffer-'+randomUUID();
+    const path='/api/admin/nodes', publicationPath='/api/admin/series/'+fixture.seriesA+'/publication', title='buffer-'+randomUUID();
     const created=await request('POST',path,{kind:'chapter',parentId:fixture.part,content:{title,body:'公開稿',details:{},pages:['公開稿']}});
     const read=async()=>(await request('GET',path)).find(n=>n.id===created.id);
     await request('POST',path+'/'+created.id+'/publish',{expectedRevision:(await read()).revision});
@@ -92,7 +92,7 @@ test('publication: reload after external revision retains unsaved date and preve
     const date=row.locator('input[type="datetime-local"]');await date.fill('2032-03-04T21:30');
     const remote=Date.parse('2033-04-05T06:00:00Z');
     await request('POST',path+'/'+created.id+'/visibility',{expectedRevision:before.revision,isPublic:before.isPublic,publicSince:remote});
-    await reload(path,()=>page.getByRole('button',{name:'再読込',exact:true}).click());
+    await reload(publicationPath,()=>page.getByRole('button',{name:'再読込',exact:true}).click());
     assert.equal(await date.inputValue(),'2032-03-04T21:30');
     assert.ok(await row.getByRole('button',{name:'日時を保存',exact:true}).isDisabled());
     assert.equal((await read()).publicSince,remote);
@@ -100,7 +100,7 @@ test('publication: reload after external revision retains unsaved date and preve
     await page.waitForFunction(el=>el.value==='2033-04-05T15:00',await date.elementHandle());
     assert.equal((await read()).publicSince,remote);
     await date.fill('2034-05-06T10:00');
-    await reload(path,()=>row.getByRole('button',{name:'日時を保存',exact:true}).click());
+    await reload(publicationPath,()=>row.getByRole('button',{name:'日時を保存',exact:true}).click());
     assert.equal((await read()).publicSince,Date.parse('2034-05-06T01:00:00Z'));
   });
 });

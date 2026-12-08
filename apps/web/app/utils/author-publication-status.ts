@@ -1,7 +1,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { canReadPublished } from '@eternalia/contracts';
-import type { AdminGridNode } from '@eternalia/contracts';
-type PublicationNode = Pick<AdminGridNode,'id'|'kind'|'parentId'|'draft'|'published'|'isPublic'|'publicSince'>;
+import type { AdminManagementNode } from '@eternalia/contracts';
+type PublicationNode = Pick<AdminManagementNode,'id'|'kind'|'parentId'|'draft'|'published'|'isPublic'|'publicSince'>;
 
 export type AuthorPublicationStatus<T extends PublicationNode = PublicationNode> =
   | { label: 'pubNoSnapshot' | 'pubSelfPrivate' | 'pubDateUnset' | 'pubVisible' | 'gridStatusUnavailable' }

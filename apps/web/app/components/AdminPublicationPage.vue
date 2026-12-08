@@ -3,7 +3,7 @@ import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, 
 import { adminEditPath } from '~/utils/admin-node-route';
 import { localizeApiError, localizeMutationError } from '~/utils/api-error-localization';
 import { parseJstLocalDateTime, formatJstLocalDateTime, formatJstDisplay } from '~/utils/jst-publication-time';
-import type { AuthorNode } from '~/types/author';
+import type { AdminManagementNode } from '@eternalia/contracts';
 import type { ReaderKind } from '~/types/reader';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 const { t, language } = useUiLocale();
@@ -14,7 +14,7 @@ const canonicalRoot = computed(() => '/admin/series/' + encodeURIComponent(props
 
 interface AuthState { configured: boolean; authenticated: boolean }
 const { data: auth, pending: authPending, refresh: refreshAuth } = await useFetch<AuthState>('/api/auth/me');
-const nodes = ref<AuthorNode[]>([]);
+const nodes = ref<AdminManagementNode[]>([]);
 const loading = ref(false);
 const busyId = ref<string | null>(null);
 const errorText = ref('');
@@ -41,21 +41,21 @@ const scheduled = reactive<Record<string, string>>({});
 const scheduleBaseline = reactive<Record<string, {value:string; revision:number; title:string}>>({});
 const scheduleAcknowledged = reactive<Record<string, {revision:number; submitted?:string}>>({});
 const wording = (ja:string, en:string) => language.value === 'en' ? en : ja;
-function savedSchedule(node: AuthorNode) {
+function savedSchedule(node: AdminManagementNode) {
   return node.publicSince === null ? '' : (formatJstLocalDateTime(node.publicSince) ?? '');
 }
 function scheduleDirty(id:string) {
   return !!scheduleBaseline[id] && scheduled[id] !== scheduleBaseline[id]!.value;
 }
-function scheduleConflict(node:AuthorNode) {
+function scheduleConflict(node:AdminManagementNode) {
   return scheduleDirty(node.id) && scheduleBaseline[node.id]!.revision !== node.revision;
 }
-function acknowledge(node:AuthorNode, submitted?:string) {
+function acknowledge(node:AdminManagementNode, submitted?:string) {
   if (scheduleBaseline[node.id]?.revision === node.revision) {
     scheduleAcknowledged[node.id] = {revision:node.revision + 1, submitted};
   }
 }
-function reconcileSchedule(incoming:AuthorNode[]) {
+function reconcileSchedule(incoming:AdminManagementNode[]) {
   const ids = new Set(incoming.map(node => node.id));
   for (const node of incoming) {
     const id = node.id, value = savedSchedule(node);
@@ -139,13 +139,13 @@ const kindOrder: Record<ReaderKind, number> = {
   language: 2, word: 0, grammar: 1,
   periodization: 3, event: 0,
 };
-function ancestry(node: AuthorNode): AuthorNode[] {
+function ancestry(node: AdminManagementNode): AdminManagementNode[] {
   return publicationDraftAncestry(node, byId.value);
 }
-function published(node: AuthorNode): boolean {
+function published(node: AdminManagementNode): boolean {
   return authorPublicationStatus(node, byId.value, authorityNow.value).label === 'pubVisible';
 }
-function status(node: AuthorNode): string {
+function status(node: AdminManagementNode): string {
   const state = authorPublicationStatus(node, byId.value, authorityNow.value);
   if (state.label === 'pubAncestorPrivate') {
     const blocked = state.ancestor;
@@ -186,10 +186,10 @@ const filtered = computed(() => nodes.value.filter(node => {
   }
   return left.length - right.length || a.id.localeCompare(b.id);
 }));
-function editorPath(node: AuthorNode): string {
+function editorPath(node: AdminManagementNode): string {
   return adminEditPath(selectedSeriesId.value,node.kind,node.id);
 }
-function pathTitle(node: AuthorNode): string {
+function pathTitle(node: AdminManagementNode): string {
   return publicationTargetParents(node,byId.value,false).map(item => item.draft.title).join(' / ');
 }
 async function load(): Promise<boolean> {
@@ -198,7 +198,7 @@ async function load(): Promise<boolean> {
   lastLoadSucceeded.value = false;
   errorText.value = '';
   try {
-    const response = await $fetch.raw<AuthorNode[]>('/api/admin/nodes');
+    const response = await $fetch.raw<AdminManagementNode[]>('/api/admin/series/'+encodeURIComponent(props.seriesId)+'/publication');
     const incoming = response._data;
     const sampled = Number(response.headers.get('X-Eternalia-Server-Time'));
     if (!Array.isArray(incoming) || !Number.isSafeInteger(sampled) || sampled <= 0) throw new Error('Missing server time');
@@ -233,7 +233,7 @@ function toggleVisible() {
   batchSelection.value=allVisibleSelected.value?batchSelection.value.filter(id=>!visible.has(id)):[...new Set([...batchSelection.value,...visible])];
 }
 function releaseHidden(){batchSelection.value=batchSelection.value.filter(id=>!hiddenSelected.value.includes(id));}
-function batchSnapshotLabel(targets: readonly AuthorNode[]) {
+function batchSnapshotLabel(targets: readonly AdminManagementNode[]) {
   const labels = new Set(targets.map(snapshotActionLabel));
   return labels.size === 1 ? t([...labels][0]!) : t('pubBatchPublish');
 }
@@ -248,10 +248,10 @@ function operationSuccessSummary(ids: readonly string[]) {
   for(const id of ids){const key=batchOperations[id]?.success;if(key)counts.set(key,(counts.get(key)??0)+1);}
   return [...counts].map(([key,count])=>wording(count+t('pubResultsUnit')+'：',count+' '+t('pubResultsUnit')+' — ')+t(key)).join(' / ');
 }
-function selectionDescription(node:AuthorNode) {
+function selectionDescription(node:AdminManagementNode) {
   return [pathTitle(node),types.value[node.kind]+' '+node.draft.title].filter(Boolean).join(' / ');
 }
-function targetDescription(node:AuthorNode) {
+function targetDescription(node:AdminManagementNode) {
   return selectionDescription(node)+' — '+
     t('pubDateLabel')+(node.publicSince===null?t('pubUnset'):formatJstDisplay(node.publicSince,language.value));
 }
@@ -307,7 +307,7 @@ function acknowledgeUnknown(id:string) {
   delete batchOperations[id];
   batchSelection.value=batchSelection.value.filter(value=>value!==id);
 }
-async function saveSchedule(node: AuthorNode) {
+async function saveSchedule(node: AdminManagementNode) {
   if (rowMutationDisabled(node.id) || !node.published || scheduleConflict(node)) return;
   const input = scheduled[node.id];
   // Empty means clear the future schedule. The domain visibility contract
@@ -335,7 +335,7 @@ async function saveSchedule(node: AuthorNode) {
     busyId.value = null;
   }
 }
-async function action(node: AuthorNode, kind: 'publish' | 'visibility') {
+async function action(node: AdminManagementNode, kind: 'publish' | 'visibility') {
   if (rowMutationDisabled(node.id)) return;
   const nextVisibility = !node.isPublic;
   const operation = kind === 'publish' ? snapshotActionMessages(node) : visibilityActionMessages(node,nextVisibility);

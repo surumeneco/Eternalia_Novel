@@ -306,7 +306,7 @@ test('AC-94: bulk visibility is scoped to one series and reports conflicts and u
     // The next operation itself succeeds, but its management readback fails.
     // Do not display a verified success count for stale management data.
     await check(first).check();
-    await page.route('**/api/admin/nodes', async route => {
+    await page.route('**/api/admin/series/'+series+'/publication', async route => {
       if (route.request().method() === 'GET') {
         await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"readback failed"}' });
       } else await route.continue();

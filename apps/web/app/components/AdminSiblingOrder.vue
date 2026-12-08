@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AuthorNode } from '~/types/author';
+import type { AdminManagementNode } from '@eternalia/contracts';
 import type { ReaderKind } from '~/types/reader';
 import { adminGridPath, isManualOrderKind, manualOrderParentKind } from '~/utils/admin-node-route';
 import { localizeMutationError } from '~/utils/api-error-localization';
@@ -9,7 +9,7 @@ const { confirm: showConfirmation } = useAppDialog();
 
 interface AuthState { configured: boolean; authenticated: boolean }
 const { data: auth, pending: authPending, refresh: refreshAuth } = await useFetch<AuthState>('/api/auth/me');
-const nodes = ref<AuthorNode[]>([]);
+const nodes = ref<AdminManagementNode[]>([]);
 const kind=computed(()=>isManualOrderKind(props.scope.kind)?props.scope.kind:null);
 const loaded=ref(false);
 const orderedIds = ref<string[]>([]);
@@ -25,9 +25,9 @@ const kinds = computed<Record<ReaderKind, string>>(() => ({
 const byId = computed(() => new Map(nodes.value.map(n => [n.id,n])));
 const series=computed(()=>props.scope.seriesId?byId.value.get(props.scope.seriesId):undefined);
 const parent=computed(()=>props.scope.parentId?byId.value.get(props.scope.parentId):undefined);
-function belongsToSeries(node: AuthorNode): boolean {
+function belongsToSeries(node: AdminManagementNode): boolean {
   const seen = new Set<string>();
-  let current: AuthorNode | undefined = node;
+  let current: AdminManagementNode | undefined = node;
   while (current && !seen.has(current.id)) {
     seen.add(current.id);
     if (current.kind === 'series') return current.id === props.scope.seriesId;
@@ -59,7 +59,7 @@ const siblings = computed(() => !scopeValid.value?[]:
   nodes.value.filter(node => node.parentId===props.scope.parentId&&node.kind===kind.value)
     .sort((a,b) => a.order - b.order || a.id.localeCompare(b.id)),
 );
-const ordered = computed(() => orderedIds.value.map(id => byId.value.get(id)).filter((item):item is AuthorNode => !!item));
+const ordered = computed(() => orderedIds.value.map(id => byId.value.get(id)).filter((item):item is AdminManagementNode => !!item));
 const changed = computed(() => orderedIds.value.some((id,i) => id !== siblings.value[i]?.id));
 function restore() { orderedIds.value = siblings.value.map(node => node.id); }
 watch(siblings, restore, { immediate:true });
@@ -74,7 +74,19 @@ async function load(): Promise<boolean> {
   loading.value=true;
   errorText.value='';
   try {
-    nodes.value=await $fetch<AuthorNode[]>('/api/admin/nodes');
+    const targetKind=kind.value;
+    if (!targetKind || (targetKind==='series'
+      ? props.scope.seriesId!==null||props.scope.parentId!==null
+      : !props.scope.seriesId||!props.scope.parentId)) {
+      nodes.value=[];
+    } else {
+      const query=new URLSearchParams({kind:targetKind});
+      if (targetKind!=='series') {
+        query.set('seriesId',props.scope.seriesId!);
+        query.set('parentId',props.scope.parentId!);
+      }
+      nodes.value=await $fetch<AdminManagementNode[]>('/api/admin/order?'+query.toString());
+    }
     loaded.value=true;
     restore();
     return true;
