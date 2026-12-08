@@ -90,8 +90,10 @@ export function projectAdminGrid(library: Library, target: Kind, seriesId: strin
   }
   return nodes.filter(n => scope.has(n.id)).map(n => ({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,
-    draft:{title:n.draft.title,details:Object.fromEntries(adminGridDetailKeys(n.kind,target)
-      .filter(key => n.draft.details[key] !== undefined).map(key => [key,n.draft.details[key]])),
+    draft:{title:n.draft.title,details:Object.fromEntries(adminGridDetailKeys(n.kind,target).flatMap(key => {
+      const value = n.draft.details[key];
+      return value === undefined ? [] : [[key, value] as const];
+    })),
       ...(n.kind === 'word' ? {body:n.draft.body} : {})},
     published:n.published ? {value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt} : null,
     isPublic:n.isPublic,publicSince:n.publicSince,draftUpdatedAt:n.draftUpdatedAt ?? null,
