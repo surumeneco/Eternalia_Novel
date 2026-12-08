@@ -78,6 +78,14 @@ export class AdminNodesController {
     return rows;
   }
 
+  @Get('series/:seriesId/chapters/:chapterId/preview')
+  async chapterPreview(@Param('seriesId') seriesId: string, @Param('chapterId') chapterId: string,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    const chapter = await this.storage.readAdminChapterPreview(seriesId, chapterId);
+    response.setHeader('Cache-Control', 'no-store');
+    return { chapter };
+  }
+
   @Post('nodes')
   async create(@Body() raw: unknown) {
     const input = record(raw);
