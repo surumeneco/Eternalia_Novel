@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - name: Select verified Red baseline
         run: |
-          git switch -c feature/cat-admin-editor-context "$GITHUB_SHA"
+          git switch -c feature/cat-admin-editor-context 805c63e2e7414976d1de6288b80681c899cb2fee
       - uses: actions/checkout@v4
         with:
           repository: surumeneco/CAT-TDD
@@ -62,7 +62,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Verify expected Red against unmodified production
+      - name: Verify Red, guard, Green and scoped regression
         shell: bash
         run: |
           set -euo pipefail
@@ -102,6 +102,29 @@ jobs:
           assert value['出力.画面全件取得数']>=2 and value['出力.画面入力一致'] is True,value
           print('expected unscoped editor read observed',value)
           PY
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.author.admin-editor-context/.cat-flow/guards/' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage implementation
+          git diff --binary 805c63e2e7414976d1de6288b80681c899cb2fee "$GITHUB_SHA" -- apps/api/src/admin-nodes.controller.ts apps/api/src/library-storage.service.ts apps/api/src/postgres-library.service.ts packages/contracts/src/novel.ts packages/contracts/src/spelling-diagnostics.ts apps/web/app/components/AuthorNodeEditor.vue apps/web/app/components/TipLinksEditor.vue > "$RUNNER_TEMP/context.patch"
+          git apply --check "$RUNNER_TEMP/context.patch"
+          git apply "$RUNNER_TEMP/context.patch"
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$api" "$web"; wait "$api" || true; wait "$web" || true
+          npm run build
+          npm run typecheck -w @eternalia/web
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          python "$C" run --work "$W" --id green-editor-context --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-editor-context.json"
+          python "$C" run --work "$W" --id runtime-editor-context --execute
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          git diff --binary 805c63e2e7414976d1de6288b80681c899cb2fee "$GITHUB_SHA" -- apps/web/browser-acceptance/editor-publication-status-observer.mjs | git apply
+          node --test --test-concurrency=1 apps/web/browser-acceptance/author-create-navigation.test.mjs apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs apps/web/browser-acceptance/author-chapter-autosave.test.mjs apps/web/browser-acceptance/author-tip-category-move.test.mjs apps/web/browser-acceptance/editor-publication-status.test.mjs apps/web/browser-acceptance/editor-route-transition.test.mjs
+          node --test --test-concurrency=1 --test-name-pattern='category preset editor copies only|related setting links exclude hidden targets' apps/web/browser-acceptance/browser-acceptance.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import TagPicker from '~/components/TagPicker.vue';
-import type { AuthorNode } from '~/types/author';
+import type { AdminEditorNode } from '@eternalia/contracts';
 import { parseTipTagIds, parseTipRelationIds } from '@eternalia/contracts';
 const { t, language } = useUiLocale();
 
 const props = defineProps<{
   selectedId?: string;
   parentId?: string;
-  nodes: AuthorNode[];
+  nodes: AdminEditorNode[];
   tags: string;
   relatedTipIds: string;
 }>();
@@ -48,7 +48,7 @@ function changeTags(ids: string[]) { emit('update:tags', JSON.stringify(ids)); }
 const relationIds = computed(() => parseOrEmpty(props.relatedTipIds || '[]', parseTipRelationIds));
 const relatedNodes = computed(() => relationIds.value
   .map(id => byId.value.get(id))
-  .filter((node): node is AuthorNode => !!node));
+  .filter((node): node is AdminEditorNode => !!node));
 const seriesId = computed(() => {
   let node = byId.value.get(contextId.value);
   const seen = new Set<string>();
@@ -64,9 +64,9 @@ onMounted(() => watch(seriesId, () => {
   tagLoadError.value = false;
   void refreshTagCatalog();
 }, { immediate: true, flush: 'sync' }));
-function belongsToSeries(node: AuthorNode): boolean {
+function belongsToSeries(node: AdminEditorNode): boolean {
   const seen = new Set<string>();
-  let current: AuthorNode | undefined = node;
+  let current: AdminEditorNode | undefined = node;
   while (current && !seen.has(current.id)) {
     if (current.kind === 'series') return current.id === seriesId.value;
     seen.add(current.id);
@@ -79,7 +79,7 @@ const choices = computed(() => props.nodes
     !relationIds.value.includes(node.id) && belongsToSeries(node))
   .sort((a, b) => a.draft.title.localeCompare(b.draft.title, 'ja')));
 watch(contextId, () => { selectedRelatedId.value = ''; });
-function categoryTitle(node: AuthorNode): string {
+function categoryTitle(node: AdminEditorNode): string {
   return node.parentId ? byId.value.get(node.parentId)?.draft.title ?? '' : '';
 }
 const canAddRelated = computed(() => relationIds.value.length < 30 && choices.value.some(node => node.id === selectedRelatedId.value));
