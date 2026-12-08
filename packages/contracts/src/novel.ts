@@ -50,6 +50,54 @@ const parentKinds: Record<Kind, Kind | null> = {
   language: 'series', word: 'language', grammar: 'language',
   periodization: 'series', event: 'periodization',
 };
+
+/** Author grid read model: deliberately not an editable Content/Snapshot. */
+export interface AdminGridNode extends Pick<NovelNode, 'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'draftUpdatedAt'> {
+  draft: Pick<Content, 'title'|'details'> & { body?: string };
+  published: { value: Pick<Content,'title'>; parentId?: string | null; publishedAt: number } | null;
+}
+
+/** Required row kinds, including hierarchy and category count inputs. */
+export function adminGridKinds(target: Kind): Kind[] {
+  const result: Kind[] = [];
+  for (let kind: Kind | null = target; kind !== null; kind = parentKinds[kind]) result.push(kind);
+  if (target === 'category') result.push('tip');
+  return result;
+}
+export function adminGridDetailKeys(kind: Kind, target: Kind): readonly string[] {
+  if (kind === 'word') return ['meanings'];
+  if (kind === 'tip' && target === 'tip') return ['tagIds', 'tags'];
+  if (kind === 'language') return target === 'word' ? ['characters','wordClasses'] : target === 'language' ? ['usagePeriod'] : [];
+  if (kind === 'periodization') return ['relativeYears'];
+  if (kind === 'event') return ['year'];
+  return [];
+}
+
+/** Only the legacy read-only preview needs in-memory scope/projection. */
+export function projectAdminGrid(library: Library, target: Kind, seriesId: string | null): AdminGridNode[] {
+  const allowed = new Set(adminGridKinds(target));
+  const nodes = library.nodes.filter(n => n.deletedAt == null && allowed.has(n.kind));
+  const scope = new Set(nodes.filter(n => n.kind === 'series' && n.parentId === null &&
+    (seriesId === null || n.id === seriesId)).map(n => n.id));
+  if (seriesId !== null) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const n of nodes) if (n.parentId && scope.has(n.parentId) && !scope.has(n.id)) {
+        scope.add(n.id); changed = true;
+      }
+    }
+  }
+  return nodes.filter(n => scope.has(n.id)).map(n => ({
+    id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,
+    draft:{title:n.draft.title,details:Object.fromEntries(adminGridDetailKeys(n.kind,target)
+      .filter(key => n.draft.details[key] !== undefined).map(key => [key,n.draft.details[key]])),
+      ...(n.kind === 'word' ? {body:n.draft.body} : {})},
+    published:n.published ? {value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt} : null,
+    isPublic:n.isPublic,publicSince:n.publicSince,draftUpdatedAt:n.draftUpdatedAt ?? null,
+  }));
+}
+
 export function domainError(code: DomainError['code'], message: string, existingWordId?: string): never {
   throw { code, message, ...(existingWordId ? { existingWordId } : {}) } as DomainError;
 }
