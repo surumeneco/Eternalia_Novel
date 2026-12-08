@@ -34,7 +34,7 @@ export async function observeGridStateFeedback() {
     await parent.selectOption(b);await query.fill('no-match-'+prefix);await page.waitForFunction(()=>document.querySelectorAll('main .admin-node-grid tbody tr').length===0);
     let filtered=await exact('条件に一致する設定はありません。').count()===1&&await clear.count()===1&&await parent.inputValue()===b&&await query.inputValue()==='no-match-'+prefix&&await main.locator('.grid-create a[href="'+root+'/create/tip/'+b+'"]').count()===1;
     if(await clear.count()===1){await clear.click();await row.waitFor();filtered&&=await parent.inputValue()===''&&await query.inputValue()===''&&new URL(page.url()).pathname===root+'/settings/tips';}
-    const url='**/api/admin/nodes';const fail=code=>page.route(url,r=>r.fulfill({status:code,contentType:'application/json',body:'{"message":"synthetic read failure","statusCode":'+code+'}'}));
+    const url='**/api/admin/grid/**';const fail=code=>page.route(url,r=>r.fulfill({status:code,contentType:'application/json',body:'{"message":"synthetic read failure","statusCode":'+code+'}'}));
     const retry=main.getByRole('button',{name:'再試行',exact:true});
     await fail(503);await page.goto(base+root+'/settings/tips');await ready();await retry.waitFor();
     let recovery=await exact('設定一覧を読み込めませんでした。').count()===1&&await rows.count()===0&&await controls.count()===0&&!(await main.innerText()).includes('DB設定');

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { AuthorNode } from '~/types/author';
+import type { AdminGridNode } from '@eternalia/contracts';
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath, adminGridPath, adminOrderPath, isManualOrderKind } from '~/utils/admin-node-route';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
-import { commonTimelineYear, parseRelativeYear, publicTree, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
+import { commonTimelineYear, parseRelativeYear, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
@@ -15,12 +15,14 @@ const query=ref('');
 const speech=ref('');
 watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';});
 const {data:auth,pending:authPending,refresh:refreshAuth}=await useFetch<{authenticated:boolean}>('/api/auth/me');
-const {data:fetchedNodes,pending:fetchPending,error:fetchError}=await useFetch<AuthorNode[]>('/api/admin/nodes',{
+const gridUrl=computed(()=>'/api/admin/grid/'+props.kind+(props.kind==='series'?'':'?seriesId='+encodeURIComponent(props.seriesId??'')));
+const {data:fetchedNodes,pending:fetchPending,error:fetchError}=await useFetch<AdminGridNode[]>(gridUrl,{
   immediate:!!auth.value?.authenticated,watch:false,default:()=>[],
 });
 // Retain the server clock together with the response it describes. SSR data
 // has no response headers, so effective status is unknown until client refresh.
-const snapshot=ref<{nodes:AuthorNode[];serverTime:number}|null>(null);
+const snapshot=ref<{nodes:AdminGridNode[];serverTime:number}|null>(null);
+let refreshGeneration=0;
 const snapshotStatus=ref<'initial'|'pending'|'ready'|'error'>('initial');
 const snapshotError=shallowRef<unknown>(null);
 const nodes=computed(()=>snapshot.value?.nodes??fetchedNodes.value??[]);
@@ -34,18 +36,19 @@ const errorStatus=computed(()=>{
 const {authorityNow,setServerTime,isDisposed}=useAuthorPublicationClock(()=>nodes.value);
 async function refresh(){
   if(!auth.value?.authenticated||isDisposed())return;
+  const generation=++refreshGeneration, url=gridUrl.value;
   snapshotStatus.value='pending';
   snapshotError.value=null;
   try{
-    const response=await $fetch.raw<AuthorNode[]>('/api/admin/nodes');
+    const response=await $fetch.raw<AdminGridNode[]>(url);
     const incoming=response._data;
     const sampled=Number(response.headers.get('X-Eternalia-Server-Time'));
     if(!Array.isArray(incoming)||!Number.isSafeInteger(sampled)||sampled<=0)throw new Error('Missing author snapshot');
-    if(isDisposed())return;
+    if(isDisposed()||generation!==refreshGeneration||url!==gridUrl.value)return;
     snapshot.value={nodes:incoming,serverTime:sampled};
     setServerTime(sampled);
     snapshotStatus.value='ready';
-  }catch(cause){if(!isDisposed()){snapshotError.value=cause;setServerTime(null);snapshotStatus.value='error';}}
+  }catch(cause){if(!isDisposed()&&generation===refreshGeneration&&url===gridUrl.value){snapshotError.value=cause;setServerTime(null);snapshotStatus.value='error';}}
 }
 interface GridTag { id:string; seriesId?:string; group:string; name:string; }
 const tagCatalog=ref<GridTag[]>([]);
@@ -62,6 +65,7 @@ onMounted(()=>watch([()=>props.kind,()=>props.seriesId,()=>auth.value?.authentic
   }catch{if(active)tagStatus.value='error';}
 },{immediate:true}));
 onMounted(async()=>{await refreshAuth();if(auth.value?.authenticated)await refresh();});
+watch(gridUrl,()=>{snapshot.value=null;setServerTime(null);void refresh();});
 const byId=computed(()=>new Map((nodes.value??[]).map(n=>[n.id,n])));
 const breadcrumbs=computed<Array<{label:string;to?:string}>>(()=>{
   const items:Array<{label:string;to?:string}>=[{label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'}];
@@ -86,8 +90,8 @@ const breadcrumbs=computed<Array<{label:string;to?:string}>>(()=>{
   }
   return [...items,{label:props.title}];
 });
-function ancestry(node:AuthorNode):AuthorNode[]{
-  const result:AuthorNode[]=[];const seen=new Set<string>();let current:AuthorNode|undefined=node;
+function ancestry(node:AdminGridNode):AdminGridNode[]{
+  const result:AdminGridNode[]=[];const seen=new Set<string>();let current:AdminGridNode|undefined=node;
   while(current&&!seen.has(current.id)){result.unshift(current);seen.add(current.id);
     current=current.parentId?byId.value.get(current.parentId):undefined;}
   return result;
@@ -95,7 +99,7 @@ function ancestry(node:AuthorNode):AuthorNode[]{
 const parentKind:Record<ReaderKind,ReaderKind|null>={series:null,volume:'series',part:'volume',chapter:'part',
   category:'series',tip:'category',tipSection:'tip',language:'series',word:'language',grammar:'language',
   periodization:'series',event:'periodization'};
-const inSeries=(n:AuthorNode)=>!props.seriesId||ancestry(n)[0]?.id===props.seriesId;
+const inSeries=(n:AdminGridNode)=>!props.seriesId||ancestry(n)[0]?.id===props.seriesId;
 const directKind=computed(()=>parentKind[props.kind]);
 const upperParents=computed(()=>(nodes.value??[]).filter(n=>n.kind==='volume'&&inSeries(n)));
 const availableParents=computed(()=>(nodes.value??[]).filter(n=>n.kind===directKind.value&&inSeries(n)));
@@ -132,24 +136,25 @@ const managedTipCounts=computed(()=>{
 const publicTipCounts=computed(()=>{
   if(props.kind!=='category'||!props.seriesId||serverTime.value===null)return null;
   const counts=new Map<string,number>();
-  // Reuse the reader projection (published parent, snapshot and visibility).
-  // No need to project unrelated story, dictionary or timeline content.
-  const library={nodes:(nodes.value??[]).filter(n=>n.kind==='series'||n.kind==='category'||n.kind==='tip')};
-  for(const node of publicTree(library,props.seriesId,serverTime.value)){
-    if(node.kind==='tip'&&node.parentId)counts.set(node.parentId,(counts.get(node.parentId)??0)+1);
+  // Count by the published parent and shared effective-publication gate,
+  // using the same sampled time. No published body projection is needed.
+  for(const node of nodes.value){
+    if(node.kind!=='tip'||authorPublicationStatus(node,byId.value,serverTime.value).label!=='pubVisible')continue;
+    const parent=node.published?.parentId!==undefined?node.published.parentId:node.parentId;
+    if(parent&&byId.value.get(parent)?.kind==='category')counts.set(parent,(counts.get(parent)??0)+1);
   }
   return counts;
 });
 const tagsById=computed(()=>new Map(tagCatalog.value.map(tag=>[tag.id.toLowerCase(),tag])));
-function tagIds(node:AuthorNode):string[]|null{
+function tagIds(node:AdminGridNode):string[]|null{
   try{return parseTipTagIds(node.draft.details.tagIds??'[]');}catch{return null;}
 }
-function tagNames(node:AuthorNode):string[]{
+function tagNames(node:AdminGridNode):string[]{
   return (tagIds(node)??[]).flatMap(id=>{
     const tag=tagsById.value.get(id);return tag?[tag.group,tag.name]:[];
   });
 }
-function tagSummary(node:AuthorNode):string{
+function tagSummary(node:AdminGridNode):string{
   const ids=tagIds(node);
   if(ids===null||(!node.draft.details.tagIds&&node.draft.details.tags))return t('gridUnavailableTag');
   if(!ids.length)return t('pubUnset');
@@ -166,11 +171,11 @@ const classesByLanguage=computed(()=>new Map<string,readonly LanguageWordClass[]
 const speechOptions=computed(()=>eligibleParents.value.filter(n=>n.kind==='language'&&(!selectedParent.value||n.id===selectedParent.value.id)).flatMap(n=>
   (classesByLanguage.value.get(n.id)??[]).map(cls=>({value:n.id+'/'+cls.id,label:selectedParent.value?cls.name:n.draft.title+' / '+cls.name}))));
 watch(speechOptions,options=>{if(!options.some(option=>option.value===speech.value))speech.value='';});
-function wordMeanings(node:AuthorNode){
+function wordMeanings(node:AdminGridNode){
   try{return parseWordMeanings(node.draft.details.meanings??'[]');}catch{return [];}
 }
 function includesText(value:string,needle:string){return value.toLocaleLowerCase().includes(needle);}
-function matchingMeanings(node:AuthorNode,needle:string){
+function matchingMeanings(node:AdminGridNode,needle:string){
   const eligible=wordMeanings(node).filter(meaning=>!speech.value||node.parentId+'/'+meaning.partOfSpeechId===speech.value);
   return !needle||includesText(node.draft.title,needle)?eligible:eligible.filter(meaning=>includesText(meaning.definition,needle));
 }
@@ -179,9 +184,9 @@ function excerpt(source:string,limit:number){
   const chars=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(plain),part=>part.segment);
   return chars.length<=limit?plain:chars.slice(0,limit).join('')+'…';
 }
-function wordSummary(node:AuthorNode):string{
+function wordSummary(node:AdminGridNode):string{
   const meanings=matchingMeanings(node,query.value.trim().toLocaleLowerCase());
-  if(!meanings.length)return excerpt(node.draft.body,150)||t('readerMeaningUnregistered');
+  if(!meanings.length)return excerpt(node.draft.body??'',150)||t('readerMeaningUnregistered');
   const classes=classesByLanguage.value.get(node.parentId??'')??[];
   const rows=meanings.slice(0,3).map(meaning=>{
     const name=classes.find(cls=>cls.id===meaning.partOfSpeechId)?.name??t('gridUnavailableWordClass');
@@ -190,12 +195,12 @@ function wordSummary(node:AuthorNode):string{
   if(meanings.length>3)rows.push(t('readerMoreMeanings')+' '+(meanings.length-3));
   return rows.join('\n');
 }
-function matchesSearch(node:AuthorNode):boolean{
+function matchesSearch(node:AdminGridNode):boolean{
   const needle=query.value.trim().toLocaleLowerCase();
   if(node.kind==='tip')return !needle||[node.draft.title,parentTitle(node,'category'),...tagNames(node)].some(value=>includesText(value,needle));
   if(node.kind==='word'){
     if(!speech.value&&includesText(node.draft.title,needle))return true;
-    if(!speech.value&&!wordMeanings(node).length)return includesText(node.draft.body,needle);
+    if(!speech.value&&!wordMeanings(node).length)return includesText(node.draft.body??'',needle);
     return matchingMeanings(node,needle).length>0;
   }
   return true;
@@ -244,21 +249,21 @@ function parentHeading(kind:ReaderKind):string{
     default:return t('studioKindLabel');
   }
 }
-function parentTitle(node:AuthorNode,kind:ReaderKind):string{
+function parentTitle(node:AdminGridNode,kind:ReaderKind):string{
   return ancestry(node).find(n=>n.id!==node.id&&n.kind===kind)?.draft.title??'—';
 }
-function draftCommonYear(node:AuthorNode):number|null{
+function draftCommonYear(node:AdminGridNode):number|null{
   const period=node.parentId?byId.value.get(node.parentId):undefined;
   return period?.kind==='periodization'&&inSeries(period)
     ? commonTimelineYear(period.draft.details.relativeYears,node.draft.details.year):null;
 }
-function effectiveStatus(node:AuthorNode):string{
+function effectiveStatus(node:AdminGridNode):string{
   const status=authorPublicationStatus(node,byId.value,authorityNow.value);
   if(status.label==='pubAncestorPrivate')return t(status.label)+'：'+parentHeading(status.ancestor.kind)+' '+(status.ancestor.published?.value.title??status.ancestor.draft.title);
   if(status.label==='pubPending')return t(status.label)+'：'+(formatJstDisplay(status.startsAt,language.value)??t('pubUnset'))+' JST';
   return t(status.label);
 }
-function editorPath(node:AuthorNode):string{
+function editorPath(node:AdminGridNode):string{
   return adminEditPath(props.seriesId??node.id,node.kind,node.id);
 }
 </script>
