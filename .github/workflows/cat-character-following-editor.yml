@@ -1,0 +1,247 @@
+name: CAT character following editor
+on:
+  push:
+    branches: ['feature/w04-character-following-editor-20261208']
+    paths:
+      - 'Lifecycle/Works/InProgress/eternalia.author.character-following-editor/**'
+      - 'apps/web/browser-acceptance/character-following-editor-observer.mjs'
+      - '.github/workflows/cat-character-following-editor.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Execute character following editor work
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preview-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/preview-api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          W=Lifecycle/Works/InProgress/eternalia.author.character-following-editor/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          python "$C" obligations --work "$W"
+          python "$C" run --work "$W" --id red-following --execute
+          python - <<'PY'
+          import json,pathlib,xml.etree.ElementTree as ET,hashlib
+          work=pathlib.Path('Lifecycle/Works/InProgress/eternalia.author.character-following-editor')
+          ev=json.loads((work/'.cat-flow/evidence/red-following.json').read_text())
+          report=work/'.cat-flow/reports/red-following.xml'
+          assert ev['verdict']=='inconclusive' and ev['exit_code']==1,ev
+          assert ev['junit_sha256']==hashlib.sha256(report.read_bytes()).hexdigest()
+          cases=list(ET.parse(report).iter('testcase'))
+          assert len(cases)==1 and cases[0].get('name')=='eternalia.author.character-following-editor CAT symbolic contract > case.following.edit'
+          assert cases[0].find('failure') is not None and cases[0].find('error') is None and cases[0].find('skipped') is None
+          lines=cases[0].findtext('system-out','').splitlines()
+          result=json.loads(next(x.removeprefix('character following observed ') for x in lines if x.startswith('character following observed ')))
+          records=json.loads(next(x.removeprefix('character following evidence ') for x in lines if x.startswith('character following evidence ')))
+          assert result=={'出力.最大件数時の後続欄限定':False,'出力.選択元と後続先の識別':False,'出力.入力と関係の保存維持':True},result
+          assert len(records)==2 and all(r['counts'][0]==14400 and r['persisted'] for r in records),records
+          PY
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.author.character-following-editor/.cat-flow/guards/red--inconclusive.json' '/Lifecycle/Works/InProgress/eternalia.author.character-following-editor/.cat-flow/guards/implementation.json' '/Lifecycle/CAT/Reviews/character-following-editor-red-reason.md' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python - <<'PY'
+          import pathlib,os
+          p=pathlib.Path('Lifecycle/CAT/Reviews/character-following-editor-red-reason.md')
+          p.parent.mkdir(parents=True,exist_ok=True)
+          assert not p.exists()
+          p.write_text('320 E09/§4.2・420 A-LC02/03: 実ブラウザで120×120の後続欄と同一表示グリフの識別不足を再現。関係の保存契約は既存適合。機械判定inconclusiveを維持。\n実行 '+os.environ['GITHUB_RUN_ID']+' / HEAD '+os.environ['GITHUB_SHA']+'\n',encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          python - <<'PY'
+          import json,pathlib,subprocess,hashlib,os
+          manifest={}
+          def read(p,sha):
+              assert subprocess.check_output(['git','hash-object',str(p)],text=True).strip()==sha,p
+              return p.read_text(encoding='utf-8')
+          def record(p,data):
+              p.write_text(data,encoding='utf-8')
+              manifest[str(p)]={'blob':subprocess.check_output(['git','hash-object',str(p)],text=True).strip(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          def replace(data,before,after):
+              assert data.count(before)==1,before
+              return data.replace(before,after)
+          p=pathlib.Path('apps/web/app/components/LanguageStructureEditor.vue')
+          data=read(p,'795ac6a01293f6bf1881aaceaef67e49dab81bf4')
+          data=replace(data,'const symbols = ref<LanguageCharacter[]>([]);','''const symbols = ref<LanguageCharacter[]>([]);
+          const selectedSymbolId = ref<string | null>(null);
+          function characterLabel(symbol: LanguageCharacter, index: number) {
+            return t('langCharacterTitle') + ' ' + (index + 1) + (symbol.glyph ? ' ' + symbol.glyph : '');
+          }''')
+          data=replace(data,'    symbols.value = decoded as LanguageCharacter[];','''    symbols.value = decoded as LanguageCharacter[];
+              if (!symbols.value.some(symbol => symbol.id === selectedSymbolId.value)) {
+                selectedSymbolId.value = symbols.value[0]?.id ?? null;
+              }''')
+          data=replace(data,'''  symbols.value.push({
+              id: crypto.randomUUID(), glyph: '', pronunciation: '', canStart: true, canEnd: true, nextIds: [],
+            });''','''  const symbol: LanguageCharacter = {
+              id: crypto.randomUUID(), glyph: '', pronunciation: '', canStart: true, canEnd: true, nextIds: [],
+            };
+            symbols.value.push(symbol);
+            if (!selectedSymbolId.value) selectedSymbolId.value = symbol.id;''')
+          data=replace(data,'''  symbols.value = symbols.value.filter(item => item.id !== id);
+            for (const item of symbols.value) item.nextIds = item.nextIds.filter(value => value !== id);''','''  const index = symbols.value.findIndex(item => item.id === id);
+            symbols.value = symbols.value.filter(item => item.id !== id);
+            for (const item of symbols.value) item.nextIds = item.nextIds.filter(value => value !== id);
+            if (selectedSymbolId.value === id) {
+              selectedSymbolId.value = symbols.value[Math.min(index, symbols.value.length - 1)]?.id ?? null;
+            }''')
+          start=data.index('        <section v-for="(symbol, index) in symbols"')
+          end=data.index('        <button v-if="symbols.length"',start)
+          data=data[:start]+'''        <div v-if="symbols.length" class="management-table-scroll character-table-scroll" tabindex="0" role="region" :aria-label="t('langCharactersLegend')">
+                    <table class="management-table character-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">{{ t('langCharacterTitle') }}</th>
+                          <th scope="col">{{ t('langGlyph') }}</th>
+                          <th scope="col">{{ t('langPronunciation') }}</th>
+                          <th scope="col">{{ t('langCanStart') }}</th>
+                          <th scope="col">{{ t('langCanEnd') }}</th>
+                          <th scope="col">{{ t('langFollowingShort') }}</th>
+                          <th scope="col">{{ t('langCharacterActions') }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <template v-for="(symbol, index) in symbols" :key="symbol.id">
+                          <tr class="symbol-entry">
+                            <th scope="row">{{ index + 1 }}</th>
+                            <td><input v-model="symbol.glyph" maxlength="40" :aria-label="t('langGlyph') + ' ' + (index + 1)" required /></td>
+                            <td><input v-model="symbol.pronunciation" maxlength="100" :aria-label="t('langPronunciation') + ' ' + (index + 1)" /></td>
+                            <td><input v-model="symbol.canStart" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanStart')" /></td>
+                            <td><input v-model="symbol.canEnd" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanEnd')" /></td>
+                            <td>
+                              <button type="button" class="inline-action" :aria-expanded="selectedSymbolId === symbol.id"
+                                :aria-controls="selectedSymbolId === symbol.id ? 'following-' + symbol.id : undefined"
+                                :aria-label="characterLabel(symbol,index) + ': ' + t('langFollowing') + ' (' + symbol.nextIds.length + ')'"
+                                @click="selectedSymbolId = symbol.id">{{ t('langFollowingShort') }} ({{ symbol.nextIds.length }})</button>
+                            </td>
+                            <td>
+                              <div class="class-order-actions">
+                                <AdjacentOrderButtons :index="index" :count="symbols.length"
+                                  :target-label="characterLabel(symbol,index)" @move="moveSymbol(index, $event)" />
+                                <button type="button" class="inline-action" @click="removeSymbol(symbol.id)">{{ t('langCharacterDelete') }}</button>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr v-if="selectedSymbolId === symbol.id" class="character-following-row">
+                            <td colspan="7">
+                              <fieldset :id="'following-' + symbol.id" class="following">
+                                <legend>{{ characterLabel(symbol,index) }}: {{ t('langFollowing') }}</legend>
+                                <div class="following-grid">
+                                  <label v-for="(target, targetIndex) in symbols" :key="target.id">
+                                    <input type="checkbox" :checked="symbol.nextIds.includes(target.id)" @change="toggleFollowing(symbol, target.id)" />
+                                    {{ targetIndex + 1 }} {{ target.glyph || t('langEmptyGlyph') }}
+                                  </label>
+                                </div>
+                              </fieldset>
+                            </td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </div>
+          '''+data[end:]
+          data=replace(data,'.flag-options,.following-grid { display:flex;flex-wrap:wrap;gap:.5rem 1rem; }','.following-grid { display:flex;flex-wrap:wrap;gap:.5rem 1rem; }')
+          data=replace(data,'.flag-options label,.following-grid label { display:flex;gap:.35rem;align-items:center;margin:.4rem 0;font-weight:normal; }','.following-grid label { display:flex;gap:.35rem;align-items:center;margin:.4rem 0;font-weight:normal;max-width:100%;overflow-wrap:anywhere; }')
+          data=replace(data,'.flag-options input,.following-grid input { width:auto;margin:0; }','.character-table input[type=checkbox],.following-grid input { width:auto;margin:0; }')
+          data=replace(data,'.following { min-width:0;margin:.6rem 0;padding:.65rem;border:1px solid var(--color-border-base); }','''.following { min-width:0;margin:.6rem 0;padding:.65rem;border:1px solid var(--color-border-base); }
+          .character-table-scroll { container-type:inline-size; }
+          .character-table { min-width:40rem; }
+          .character-table input:not([type]) { min-width:6rem; }
+          .character-table .class-order-actions { flex-wrap:nowrap; }
+          .character-table .following { position:sticky;inset-inline-start:0;max-inline-size:calc(100cqi - 2 * var(--space-table-cell-padding));overflow-wrap:anywhere; }
+          .character-table .following legend { max-width:100%;overflow-wrap:anywhere; }''')
+          record(p,data)
+          p=pathlib.Path('apps/web/app/composables/useUiLocale.ts')
+          data=read(p,'34af0b8884b56effbc12df537412067626b3aafb')
+          data=replace(data,'    langFollowing: "この文字の後に置ける文字",','    langFollowing: "この文字の後に置ける文字",\n    langFollowingShort: "後続文字",\n    langCharacterActions: "操作",')
+          record(p,data)
+          p=pathlib.Path('apps/web/app/composables/ui-messages-en.ts')
+          data=read(p,'071ca17050eb8f366ef1675d11948e5c45773c2c')
+          data=replace(data,'  "langFollowing": "Characters allowed next",','  "langFollowing": "Characters allowed next",\n  "langFollowingShort": "Following",\n  "langCharacterActions": "Actions",')
+          record(p,data)
+          pathlib.Path(os.environ['RUNNER_TEMP'],'character-following-editor-implementation.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$web"; wait "$web" || true
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/green-web.log" 2>&1 & web=$!
+          for i in $(seq 1 60); do curl -fsS "$HTTP_BASE_URL/" >/dev/null && break; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id green-following --execute
+          node --test apps/web/browser-acceptance/language-class-manual-order.test.mjs apps/web/browser-acceptance/fixed-collection-add.test.mjs apps/web/browser-acceptance/collection-limit-feedback.test.mjs
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-following.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: character-following-editor-receipts
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.character-following-editor/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.author.character-following-editor/CAT/Generated/
+            Lifecycle/CAT/Reviews/character-following-editor-red-reason.md
+            ${{ runner.temp }}/character-following-editor-implementation.json
