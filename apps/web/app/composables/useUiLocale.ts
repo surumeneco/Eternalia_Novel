@@ -339,6 +339,8 @@ export const uiMessages = {
     langCanStart: "語頭に置ける",
     langCanEnd: "語末に置ける",
     langFollowing: "この文字の後に置ける文字",
+    langFollowingShort: "後続文字",
+    langCharacterActions: "操作",
     langEmptyGlyph: "未入力の文字",
     langAddCharacter: "文字を追加",
     langCharacterLimit: "文字は最大120件です。",
