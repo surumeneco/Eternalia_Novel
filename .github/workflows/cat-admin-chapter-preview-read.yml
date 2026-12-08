@@ -47,6 +47,9 @@ jobs:
           git merge-base --is-ancestor 2e0ff74889534f93c0c4201862080ad16ea1bb12 624823a3ebc4b031f573bd5c8115e0e0ff7512e1
           git switch -c feature/cat-preview-verification 2e0ff74889534f93c0c4201862080ad16ea1bb12
           test "$(git rev-parse HEAD)" = 2e0ff74889534f93c0c4201862080ad16ea1bb12
+          git restore --source=7603b2a6e4cb4ec39dfc8505cf0eeb9e2201e019 -- apps/web/browser-acceptance/admin-chapter-preview-read-observer.mjs
+          git -c user.name='CAT fixture verification' -c user.email='cat-fixture@users.noreply.github.com' commit -am 'Use identical isolated preview fixture for Red and Green'
+          test "$(git hash-object apps/web/browser-acceptance/admin-chapter-preview-read-observer.mjs)" = bff66a3ac19745751516d2b372c497e3fac3e483
       - uses: actions/checkout@v4
         with:
           repository: surumeneco/CAT-TDD
@@ -111,7 +114,7 @@ jobs:
           p=pathlib.Path('Lifecycle/CAT/Reviews/admin-chapter-preview-read-red-reason.md')
           p.parent.mkdir(parents=True,exist_ok=True)
           assert not p.exists()
-          p.write_text('230 §5・310・420 A-BE01: 実HTTP/Chromiumで章プレビューの全件取得と専用API不存在を再現。保存済み下書き、所属遮断、永続データは維持。機械判定inconclusiveを維持。\n実行 '+os.environ['GITHUB_RUN_ID']+' / HEAD '+'2e0ff74889534f93c0c4201862080ad16ea1bb12'+'\n',encoding='utf-8')
+          p.write_text('230 §5・310・420 A-BE01: 実HTTP/Chromiumで章プレビューの全件取得と専用API不存在を再現。保存済み下書き、所属遮断、永続データは維持。機械判定inconclusiveを維持。\n実行 '+os.environ['GITHUB_RUN_ID']+' / HEAD '+'2e0ff74889534f93c0c4201862080ad16ea1bb12 + identical fixture bff66a3a'+'\n',encoding='utf-8')
           PY
           python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
           python "$C" handoff --work "$W" --stage implementation
