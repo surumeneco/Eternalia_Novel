@@ -5,7 +5,7 @@
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
+import { adminEditorAnchorKinds, adminEditorContextDetailKeys, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -90,6 +90,85 @@ export class PostgresLibraryService implements OnModuleDestroy {
       [id],
     );
     return result.rows[0]?.name ?? null;
+  }
+
+  async readAdminEditorEntry(seriesId: string, kind: Kind, nodeId: string): Promise<boolean> {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuid.test(seriesId) || !uuid.test(nodeId)) return false;
+    const result = await this.requirePool().query<{id:string;kind:Kind;parent_id:string|null}>(`
+      WITH RECURSIVE chain(id,kind,parent_id) AS (
+        SELECT id,kind,parent_id FROM content_nodes
+        WHERE id=$1::uuid AND kind::text=$2 AND deleted_at IS NULL
+        UNION
+        SELECT p.id,p.kind,p.parent_id FROM content_nodes p
+        JOIN chain c ON p.id=c.parent_id
+        WHERE p.deleted_at IS NULL AND c.kind<>'series'
+      ) SELECT id,kind,parent_id FROM chain
+    `, [nodeId,kind]);
+    return matchesAdminEditorEntry(result.rows.map(row => ({id:row.id,kind:row.kind,parentId:row.parent_id})),seriesId,kind,nodeId);
+  }
+
+  async readAdminEditorContext(read: AdminEditorRead): Promise<AdminEditorNode[]> {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    const kinds = adminEditorAnchorKinds(read);
+    if (!kinds.length || !uuid.test(read.id) || !uuid.test(read.seriesId)) return [];
+    // Admission and the scoped projection share one database snapshot. Never
+    // select full content for ancestors, choices or the published snapshot.
+    const result = await this.requirePool().query<{
+      id:string; kind:Kind; parent_id:string|null; sort_order:number; draft_revision:number;
+      is_public:boolean; public_since:Date|null; draft:AdminEditorNode['draft'];
+      published_title:string|null; published_parent_id:string|null; published_at:Date|null;
+    }>(`
+      WITH RECURSIVE chain(id,kind,parent_id,depth) AS (
+        SELECT id,kind,parent_id,1 FROM content_nodes WHERE id=$1::uuid
+          AND kind::text=($3::text[])[1] AND deleted_at IS NULL
+        UNION ALL
+        SELECT p.id,p.kind,p.parent_id,c.depth+1 FROM content_nodes p JOIN chain c ON p.id=c.parent_id
+          WHERE p.deleted_at IS NULL AND c.depth<cardinality($3::text[])
+            AND p.kind::text=($3::text[])[c.depth+1]
+      ), valid AS (
+        SELECT id FROM chain WHERE id=$2::uuid AND kind='series' AND parent_id IS NULL
+          AND depth=cardinality($3::text[])
+      ), published_chain(id,kind,next_parent) AS (
+        SELECT n.id,n.kind,p.parent_id FROM content_nodes n JOIN published_snapshots p ON p.node_id=n.id
+          WHERE n.id=$1::uuid AND $4='edit' AND EXISTS(SELECT 1 FROM valid)
+        UNION
+        SELECT n.id,n.kind,CASE WHEN p.node_id IS NULL THEN n.parent_id ELSE p.parent_id END
+          FROM published_chain c JOIN content_nodes n ON n.id=c.next_parent
+          LEFT JOIN published_snapshots p ON p.node_id=n.id
+          WHERE n.deleted_at IS NULL AND c.kind<>'series'
+      ), candidate_parents AS (
+        SELECT id FROM content_nodes WHERE parent_id=$2::uuid AND deleted_at IS NULL
+          AND EXISTS(SELECT 1 FROM valid)
+          AND (($5='tip' AND kind='category') OR ($5='word' AND $4='edit' AND kind='language'))
+      ), scope(id) AS (
+        SELECT id FROM chain WHERE EXISTS(SELECT 1 FROM valid)
+        UNION SELECT id FROM published_chain WHERE EXISTS(
+          SELECT 1 FROM published_chain WHERE id=$2::uuid AND kind='series' AND next_parent IS NULL)
+        UNION SELECT id FROM candidate_parents
+        UNION SELECT n.id FROM content_nodes n JOIN candidate_parents c ON n.parent_id=c.id
+          WHERE n.deleted_at IS NULL AND (($5='tip' AND n.kind='tip') OR ($5='word' AND n.kind='word'))
+        UNION SELECT id FROM content_nodes WHERE deleted_at IS NULL AND parent_id=$1::uuid
+          AND $4='edit' AND EXISTS(SELECT 1 FROM valid)
+          AND (($5='tip' AND kind='tipSection') OR ($5='language' AND kind='grammar'))
+      )
+      SELECT n.id,n.kind,n.parent_id,n.sort_order,n.draft_revision,n.is_public,n.public_since,
+        CASE WHEN $4='edit' AND n.id=$1::uuid THEN n.draft_content ELSE jsonb_build_object(
+          'title',n.draft_content->>'title','details',
+          CASE WHEN n.id=(SELECT id FROM chain WHERE depth=CASE WHEN $4='edit' THEN 2 ELSE 1 END)
+            THEN COALESCE((SELECT jsonb_object_agg(key,n.draft_content->'details'->key)
+              FROM unnest($6::text[]) AS keys(key) WHERE n.draft_content->'details' ? key),'{}'::jsonb)
+            ELSE '{}'::jsonb END) END AS draft,
+        p.snapshot->>'title' AS published_title,p.parent_id AS published_parent_id,p.published_at
+      FROM scope JOIN content_nodes n ON n.id=scope.id
+      LEFT JOIN published_snapshots p ON p.node_id=n.id ORDER BY n.sort_order,n.id
+    `,[read.id,read.seriesId,kinds,read.mode,read.kind,adminEditorContextDetailKeys(read)]);
+    return result.rows.map(n=>({
+      id:n.id,kind:n.kind,parentId:n.parent_id,order:Number(n.sort_order),revision:Number(n.draft_revision),
+      isPublic:n.is_public,publicSince:n.public_since?.getTime()??null,draft:n.draft,
+      published:n.published_title===null||n.published_at===null?null:
+        {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
+    }));
   }
 
   async readAdminGrid(target: Kind, seriesId: string | null): Promise<AdminGridNode[]> {

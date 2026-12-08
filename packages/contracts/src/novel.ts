@@ -51,6 +51,19 @@ const parentKinds: Record<Kind, Kind | null> = {
   periodization: 'series', event: 'periodization',
 };
 
+/** Validate the canonical edit target using active ancestry metadata only. */
+export function matchesAdminEditorEntry(nodes: readonly Pick<NovelNode,'id'|'kind'|'parentId'|'deletedAt'>[],
+  seriesId: string, kind: Kind, nodeId: string): boolean {
+  const active = new Map(nodes.filter(n => n.deletedAt == null).map(n => [n.id,n]));
+  let node = active.get(nodeId);
+  for (let expected: Kind | null = kind; expected !== null; expected = parentKinds[expected]) {
+    if (!node || node.kind !== expected) return false;
+    if (expected === 'series') return node.id === seriesId && node.parentId === null;
+    node = node.parentId === null ? undefined : active.get(node.parentId);
+  }
+  return false;
+}
+
 /** Author grid read model: deliberately not an editable Content/Snapshot. */
 export interface AdminGridNode extends Pick<NovelNode, 'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'draftUpdatedAt'> {
   draft: Pick<Content, 'title'|'details'> & { body?: string };
@@ -106,6 +119,63 @@ export interface AdminManagementNode extends Pick<NovelNode,
   draft: Pick<Content,'title'>;
   published: AdminGridNode['published'];
 }
+/** Scoped author-editor read: the target alone is editable, context rows are metadata. */
+export interface AdminEditorRead { mode: 'edit'|'create'; seriesId: string; kind: Kind; id: string; }
+export interface AdminEditorNode extends AdminManagementNode {
+  draft: Pick<Content,'title'|'details'> & Partial<Pick<Content,'body'|'pages'|'etymologySpellings'>>;
+}
+export interface AdminEditorTarget extends AdminEditorNode { draft: Content; }
+export function adminEditorAnchorKinds(read: AdminEditorRead): Kind[] {
+  const result: Kind[] = [];
+  for (let kind: Kind|null = read.mode==='edit' ? read.kind : parentKinds[read.kind]; kind!==null; kind=parentKinds[kind]) result.push(kind);
+  return result;
+}
+export function adminEditorContextDetailKeys(read: AdminEditorRead): readonly string[] {
+  if (read.kind==='word') return read.mode==='edit' ? ['characters','wordClasses'] : ['wordClasses'];
+  if (read.kind==='tip' && read.mode==='create') return ['presets'];
+  if (read.kind==='event') return ['relativeYears'];
+  return [];
+}
+
+/** Legacy preview uses the same projection; PostgreSQL selects only these rows/fields. */
+export function projectAdminEditorContext(library: Library, read: AdminEditorRead): AdminEditorNode[] {
+  const anchorKind = adminEditorAnchorKinds(read)[0];
+  if (!anchorKind || !matchesAdminEditorEntry(library.nodes,read.seriesId,anchorKind,read.id)) return [];
+  const active = library.nodes.filter(n=>n.deletedAt==null);
+  const indexed = new Map(active.map(n=>[n.id,n]));
+  const scope = new Set<string>();
+  const anchor = indexed.get(read.id)!;
+  for (let n:NovelNode|undefined=anchor; n; n=n.parentId===null?undefined:indexed.get(n.parentId)) scope.add(n.id);
+  if (read.mode==='edit' && anchor.published) {
+    const path = new Set<string>();
+    let n:NovelNode|undefined=anchor;
+    while (n && !path.has(n.id)) {
+      path.add(n.id);
+      const parent: string|null = n.published?.parentId!==undefined?n.published.parentId:n.parentId;
+      if (n.kind==='series') {
+        if (n.id===read.seriesId && parent===null) for (const id of path) scope.add(id);
+        break;
+      }
+      n=parent===null?undefined:indexed.get(parent);
+    }
+  }
+  const candidateParent = read.kind==='tip'?'category':read.kind==='word'&&read.mode==='edit'?'language':null;
+  if (candidateParent) {
+    const parents = new Set(active.filter(n=>n.kind===candidateParent&&n.parentId===read.seriesId).map(n=>n.id));
+    for (const id of parents) scope.add(id);
+    for (const n of active) if (n.kind===read.kind && n.parentId!==null && parents.has(n.parentId)) scope.add(n.id);
+  }
+  const childKind = read.mode==='edit'?(read.kind==='tip'?'tipSection':read.kind==='language'?'grammar':null):null;
+  if (childKind) for (const n of active) if(n.kind===childKind&&n.parentId===read.id) scope.add(n.id);
+  const detailId = read.mode==='create'?read.id:anchor.parentId;
+  return active.filter(n=>scope.has(n.id)).map(n=>({
+    id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,isPublic:n.isPublic,publicSince:n.publicSince,
+    draft:read.mode==='edit'&&n.id===read.id?n.draft:{title:n.draft.title,details:Object.fromEntries(
+      (n.id===detailId?adminEditorContextDetailKeys(read):[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]] as const]))},
+    published:n.published?{value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt}:null,
+  }));
+}
+
 export type AdminOrderKind = Exclude<Kind,'tip'|'word'>;
 export interface AdminOrderScope { kind: AdminOrderKind; parentId: string | null; }
 export function isAdminOrderKind(kind: unknown): kind is AdminOrderKind {
@@ -542,7 +612,7 @@ export function editNode(library: Library, id: string, expectedRevision: number,
  * Keep its draft and snapshot in the DB for audit; reader/admin projections and
  * future mutations must no longer resolve this ID. Never cascade. */
 /** Unpublished, unscheduled drafts and explicitly private content may be deleted. */
-export function canSoftDeleteOwnState(item: Pick<NovelNode, 'published' | 'isPublic' | 'publicSince'>): boolean {
+export function canSoftDeleteOwnState(item: Pick<NovelNode, 'isPublic' | 'publicSince'> & {published: object|null}): boolean {
   return !item.isPublic || (item.published === null && item.publicSince === null);
 }
 export function softDeleteNode(library: Library, id: string, expectedRevision: number, now: number): Library {

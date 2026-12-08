@@ -4,12 +4,18 @@ import { useId } from 'vue';
 import { parseJstLocalDateTime,formatJstLocalDateTime,formatJstDisplay } from '~/utils/jst-publication-time';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { wordClassInputPolicy } from '~/utils/word-class-input-policy';
-import type { AuthorNode } from '~/types/author';
+import { isKind, type AdminEditorNode, type AdminEditorTarget, type AdminEditorRead } from '@eternalia/contracts';
 import { localizeMutationError } from '~/utils/api-error-localization';
 import { localizeSpellingWarning } from '~/utils/spelling-warning-localization';
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const studioRoute = useRoute();
+// Nuxt keeps the outgoing page mounted until the incoming Suspense resolves.
+// Once the actual router commits a different path, that outgoing editor must
+// no longer expose inputs or actions for the previous canonical target.
+const router = useRouter();
+const editorRoutePath = studioRoute.path;
+const editorRouteActive = computed(() => router.currentRoute.value.path === editorRoutePath);
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath, adminGridPath, adminChapterPreviewPath } from '~/utils/admin-node-route';
 import { useDuplicateWordHandoff, type DuplicateWordSource, type DuplicateWordHandoff, type DuplicateWordFailure } from '~/composables/useDuplicateWordHandoff';
@@ -46,10 +52,16 @@ const children: Record<ReaderKind | 'root', ReaderKind[]> = {
 };
 type Filter = 'stories' | 'tips' | 'dictionaries' | 'timeline';
 
-const nodes = ref<AuthorNode[]>([]);
+const nodes = ref<AdminEditorNode[]>([]);
+function isEditable(node: AdminEditorNode|undefined): node is AdminEditorTarget {
+  return node!==undefined && typeof node.draft.body==='string';
+}
 const selectedId = ref<string | null>(null);
 const selectedSeriesId = ref<string | null>(null);
-const selected = computed(() => nodes.value.find(n => n.id === selectedId.value) ?? null);
+const selected = computed(() => {
+  const node=nodes.value.find(n=>n.id===selectedId.value);
+  return isEditable(node)?node:null;
+});
 const seriesList = computed(() => nodes.value.filter(n => n.kind === 'series' && n.parentId === null)
   .sort((a, b) => a.order - b.order || a.draft.title.localeCompare(b.draft.title, 'ja')));
 const selectedSeries = computed(() => seriesList.value.find(n => n.id === selectedSeriesId.value) ?? null);
@@ -65,7 +77,7 @@ watch(() => selected.value?.parentId, parent => { moveCategoryTarget.value = par
 const { authorityNow, setServerTime, isDisposed } = useAuthorPublicationClock(() => nodes.value);
 const publicationStatus = computed(() => {
   if (!selected.value) return '';
-  const state = authorPublicationStatus(selected.value, byId.value, authorityNow.value);
+  const state = authorPublicationStatus<AdminEditorNode>(selected.value, byId.value, authorityNow.value);
   return state.label === 'pubAncestorPrivate'
     ? t(state.label) + '：' + kinds.value[state.ancestor.kind] + ' ' + (state.ancestor.published?.value.title ?? state.ancestor.draft.title)
     : t(state.label);
@@ -429,7 +441,7 @@ function handoffToChapterPreview(): boolean {
   };
   return true;
 }
-function restoreChapterPreview(target: AuthorNode, seriesId: string) {
+function restoreChapterPreview(target: AdminEditorTarget, seriesId: string) {
   const pending = chapterPreviewHandoff.value;
   if (!pending || pending.seriesId !== seriesId || pending.nodeId !== target.id) return;
   chapterPreviewHandoff.value = null;
@@ -476,7 +488,7 @@ const createSettingParent = computed(() => createParentId.value ? byId.value.get
 // The canonical route already determines the series and kind. Only display
 // domain-specific ancestors needed to identify the item; the series belongs
 // to the surrounding page context. Existing section/event fields own theirs.
-function contextParents(kind: ReaderKind, parentId: string | null): AuthorNode[] {
+function contextParents(kind: ReaderKind, parentId: string | null): AdminEditorNode[] {
   const parent = parentId ? byId.value.get(parentId) : undefined;
   if (!parent) return [];
   if (kind === 'chapter' && parent.kind === 'part') {
@@ -623,8 +635,23 @@ watch(() => JSON.stringify({ id: selectedId.value, title: form.title,
 }, { flush: 'post' });
 
 
-async function readAuthorSnapshot() {
-  const response = await $fetch.raw<AuthorNode[]>('/api/admin/nodes');
+async function readAuthorSnapshot(override?:AdminEditorRead) {
+  let read=override;
+  if (!read && props.canonicalTarget) {
+    const {seriesId,nodeId,kind}=props.canonicalTarget;
+    read={mode:'edit',seriesId,kind,id:nodeId};
+  }
+  if (!read && props.canonicalCreate) {
+    // After POST, read the created child, not the old creation context.
+    if (selectedId.value && selectedSeriesId.value) read={mode:'edit',seriesId:selectedSeriesId.value,kind:createKind.value,id:selectedId.value};
+    else {
+      const {seriesId,parentId,kind}=props.canonicalCreate;
+      if (seriesId && parentId && isKind(kind)) read={mode:'create',seriesId,kind,id:parentId};
+    }
+  }
+  // Root series creation has no parent or reference choices to retrieve.
+  if (!read) return {nodes:[] as AdminEditorNode[],sampled:null};
+  const response = await $fetch.raw<AdminEditorNode[]>('/api/admin/editor-context',{query:{...read}});
   if (!Array.isArray(response._data)) throw new Error('Missing author nodes');
   const sampled = Number(response.headers.get('X-Eternalia-Server-Time'));
   return { nodes: response._data, sampled: Number.isSafeInteger(sampled) && sampled > 0 ? sampled : null };
@@ -635,7 +662,7 @@ async function load(): Promise<boolean> {
     if (isDisposed()) return false;
     nodes.value = snapshot.nodes;
     setServerTime(snapshot.sampled);
-    if (!nodes.value.some(n => n.id === selectedId.value)) selectedId.value = null;
+    if (!nodes.value.some(n => n.id === selectedId.value && isEditable(n))) selectedId.value = null;
     if (!seriesList.value.some(n => n.id === selectedSeriesId.value)) selectedSeriesId.value = null;
     errorText.value = '';
     return true;
@@ -675,12 +702,12 @@ function prepareIncoming(source: DuplicateWordSource): WordMeaning[] {
   return (JSON.parse(raw) as WordMeaning[]).map(meaning => ({...meaning,id:crypto.randomUUID(),
     etymologies:meaning.etymologies.map(origin=>({...origin,id:crypto.randomUUID()}))}));
 }
-function prepareHandoff(snapshot: AuthorNode[], handoff: DuplicateWordHandoff):
-  {target:AuthorNode;language:AuthorNode;meanings:string} | DuplicateWordFailure {
+function prepareHandoff(snapshot: AdminEditorNode[], handoff: DuplicateWordHandoff):
+  {target:AdminEditorTarget;language:AdminEditorNode;meanings:string} | DuplicateWordFailure {
   const source = handoff.source;
   const language = snapshot.find(n=>n.id===source.languageId && n.kind==='language' && n.parentId===source.seriesId);
   const target = snapshot.find(n=>n.id===handoff.targetId && n.kind==='word' && n.parentId===source.languageId);
-  if (!language || !target || (source.kind==='edit' && source.nodeId===target.id) ||
+  if (!language || !isEditable(target) || (source.kind==='edit' && source.nodeId===target.id) ||
       (target.draft.title.trim()!==source.title.trim() && target.published?.value.title.trim()!==source.title.trim())) {
     return 'studioWordDuplicateNotFound';
   }
@@ -711,7 +738,7 @@ function isHandoffNavigation(to: string, from: string): boolean {
 function showHandoffFailure(reason: DuplicateWordFailure) {
   statusText.value=''; errorText.value=t(reason);
 }
-function showHandoffSuccess(handoff: DuplicateWordHandoff, prepared: {target:AuthorNode;language:AuthorNode;meanings:string}) {
+function showHandoffSuccess(handoff: DuplicateWordHandoff, prepared: {target:AdminEditorTarget;language:AdminEditorNode;meanings:string}) {
   wordMeanings.value=prepared.meanings;
   statusText.value='';
   const key = handoff.incoming.length===0 ? 'studioWordDuplicateEmptyRedirect'
@@ -769,8 +796,8 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
     try { incoming=prepareIncoming(source); } catch { showHandoffFailure('studioWordDuplicateInvalid');return; }
     const targetPath=adminEditPath(source.seriesId,'word',targetId);
     const handoff:DuplicateWordHandoff={source,targetId,targetPath,incoming,phase:'pending'};
-    let snapshot:AuthorNode[];
-    try { const loaded=await readAuthorSnapshot();snapshot=loaded.nodes; }
+    let snapshot:AdminEditorNode[];
+    try { const loaded=await readAuthorSnapshot({mode:'edit',seriesId:source.seriesId,kind:'word',id:targetId});snapshot=loaded.nodes; }
     catch { showHandoffFailure('studioWordDuplicateNotFound');return; }
     if (JSON.stringify(captureDuplicateSource())!==JSON.stringify(source)) { showHandoffFailure('studioWordDuplicateChanged');return; }
     const prepared=prepareHandoff(snapshot,handoff);
@@ -799,7 +826,7 @@ async function initializeEditor() {
       if (!loaded) { if(receiving)await returnToHandoffSource('studioWordDuplicateNotFound');return; }
       // Recheck against this editor's own fresh author snapshot.
       const target = byId.value.get(nodeId);
-      if (!target || target.kind !== kind || owningSeriesId(nodeId) !== seriesId) {
+      if (!isEditable(target) || target.kind !== kind || owningSeriesId(nodeId) !== seriesId) {
         if(receiving)await returnToHandoffSource('studioWordDuplicateNotFound');
         else errorText.value = t('readerErrorNotPublic');
         return;
@@ -1010,7 +1037,7 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
     : kind==='visibility' ? visibilityActionMessages(node,!node.isPublic) : null;
   if(kind==='visibility'&&operation?.success===null){errorText.value=t('pubPublishFirst');return;}
   if(operation&&!await showConfirmation(t(operation.confirmation), [
-    ...publicationTargetParents(node,byId.value,!props.canonicalTarget).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),
+    ...publicationTargetParents<AdminEditorNode>(node,byId.value,!props.canonicalTarget).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),
     kinds.value[node.kind]+' '+node.draft.title,
     t('pubDateLabel')+(node.publicSince===null?t('pubUnset'):formatJstDisplay(node.publicSince,language.value)),
   ],{accept:t(operation.label),cancel:t('dialogCancel')}))return;
@@ -1046,7 +1073,7 @@ async function softDeleteSelected() {
 </script>
 
 <template>
-  <div>
+  <div v-if="editorRouteActive">
     <TopicPath :items="editorBreadcrumbs" />
     <ReaderPanel>
       <PageTitle :title="canonicalTitle">
