@@ -1,0 +1,120 @@
+name: Diagnose preset child save regression
+on:
+  push:
+    branches: ['infra/chat-preset-save-diagnosis-20261208']
+    paths: ['.github/workflows/chat-preset-save-diagnosis.yml']
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: previous
+            sha: 4edf61ae98ddc334df3eee23c6754d0ad4fc2df2
+            delay: '0'
+          - label: current
+            sha: c953a42c97c0898d79a0bbdb717f9ce2cfe7fd53
+            delay: '0'
+          - label: current-slow-entry
+            sha: c953a42c97c0898d79a0bbdb717f9ce2cfe7fd53
+            delay: '500'
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_http
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_http"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+      ENTRY_DELAY: ${{ matrix.delay }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare real disposable application
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Observe existing unchanged acceptance assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/preset-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('apps/web/browser-acceptance/browser-acceptance.test.mjs')
+          s=p.read_text()
+          start=s.index("test('category preset editor copies only into newly created setting children'")
+          end=s.index("test('related setting links",start)
+          t=s[start:end]
+          anchor="    const page = await author.newPage();"
+          assert t.count(anchor)==1
+          t=t.replace(anchor,anchor+"""
+              page.on('console', msg => { if(msg.text().startsWith('preset-diag ')) console.log(msg.text()); });
+              page.on('request', req => {
+                if(req.method()==='PATCH' && new URL(req.url()).pathname.startsWith('/api/admin/nodes/')) {
+                  const data=req.postDataJSON();
+                  console.log('preset-diag patch',JSON.stringify({path:new URL(req.url()).pathname,title:data.content?.title,body:data.content?.body,revision:data.expectedRevision}));
+                }
+              });
+              page.on('response', res => { if(res.request().method()==='PATCH' && new URL(res.url()).pathname.startsWith('/api/admin/nodes/'))console.log('preset-diag patch-status',new URL(res.url()).pathname,res.status()); });
+              await page.addInitScript(() => {
+                for(const event of ['input','click'])document.addEventListener(event, e => {
+                  const target=e.target;
+                  if(!(target instanceof HTMLElement))return;
+                  if(event==='input' && !(target instanceof HTMLTextAreaElement))return;
+                  if(event==='click' && !target.closest('button')?.textContent?.includes('下書きを保存'))return;
+                  const form=target.closest('form');
+                  console.log('preset-diag '+JSON.stringify({event,url:location.pathname,heading:target.closest('.admin-editor-page')?.querySelector('h1')?.textContent,title:form?.querySelector('input[maxlength="150"]')?.value,body:form?.querySelector('textarea[maxlength="100000"]')?.value}));
+                },true);
+              });
+          """)
+          anchor="    const firstSection=firstSections[0];"
+          assert t.count(anchor)==1
+          t=t.replace(anchor,anchor+"""
+              console.log('preset-diag expected', JSON.stringify({firstTip,firstSection:firstSection.id,category}));
+              if(Number(process.env.ENTRY_DELAY)) await page.route('**/api/admin/series/**/editor-entry/tipSection/'+firstSection.id,async route=>{
+                await new Promise(resolve=>setTimeout(resolve,Number(process.env.ENTRY_DELAY)));
+                await route.continue();
+              });
+          """)
+          p.write_text(s[:start]+t+s[end:])
+          PY
+          node --test --test-concurrency=1 --test-name-pattern='category preset editor copies only' apps/web/browser-acceptance/browser-acceptance.test.mjs
