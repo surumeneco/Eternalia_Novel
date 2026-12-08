@@ -43,12 +43,12 @@ export async function observePublicScopedRead(){
       const word=create('word','word',language,'source word',{meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:noun,definition:'meaning',etymologies:[{id:randomUUID(),languageId:language,wordId:visibleWord,note:'visible'},{id:randomUUID(),languageId:language,wordId:hiddenWord,note:'retained'}]}])});
       const period=create('period','periodization',series,'period',{relativeYears:'-9'}),event=create('event','event',period,'event',{year:'0'});
       const scheduled=create('scheduled','chapter',part,'scheduled public'),deleted=create('deleted','chapter',part,secret+'deleted'),unpublished=create('unpublished','chapter',part,draftMarker+'x'.repeat(20000));
-      for(const id of [series,foreign,volume,part,otherVolume,otherPart,chapter,category,newCategory,hiddenCategory,related,hiddenTip,tip,section,language,visibleWord,hiddenWord,word,period,event,scheduled,deleted])publish(id);
+      for(const id of [series,foreign,volume,part,otherVolume,otherPart,chapter,category,newCategory,hiddenCategory,related,hiddenTip,tip,section,language,visibleWord,hiddenWord,word,period,event,scheduled,deleted])publish(id,id===word?base+22:id===tip?base+21:base);
       hide(hiddenCategory);hide(newCategory);hide(hiddenWord);hide(deleted);db=softDeleteNode(db,deleted,node(deleted).revision,base);
       db=setVisibility(db,scheduled,node(scheduled).revision,true,now+1000,base);
       db=moveTip(db,tip,node(tip).revision,newCategory,base);
       edit(chapter,{title:draftMarker,body:draftMarker+'x'.repeat(50000),details:{}});
-      edit(visibleWord,{title:tag+'-renamed-visible-word',body:'renamed public',details:{}});publish(visibleWord);
+      edit(visibleWord,{title:tag+'-renamed-visible-word',body:'renamed public',details:{}});publish(visibleWord,base+23);
       return db;
     });
     // Read the actual persisted snapshot (including frozen reference labels), not just the mutation's proposed data.
