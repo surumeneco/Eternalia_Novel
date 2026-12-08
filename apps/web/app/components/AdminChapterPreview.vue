@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AuthorNode } from '~/types/author';
+import type { AdminChapterPreview } from '@eternalia/contracts';
 import { pagesForChapter, joinChapterPages } from '@eternalia/contracts';
 import { adminEditPath } from '~/utils/admin-node-route';
 import { chapterPreviewHandoffKey, chapterRecoveryKey, type ChapterPreviewHandoff } from '~/utils/chapter-autosave';
@@ -8,21 +8,14 @@ const { t } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const handoff = useState<ChapterPreviewHandoff | null>(chapterPreviewHandoffKey, () => null);
 const {data:auth, pending:authPending, refresh:refreshAuth} = await useFetch<{authenticated:boolean}>('/api/auth/me');
-const {data:nodes, pending, error, refresh} = await useFetch<AuthorNode[]>('/api/admin/nodes',{immediate:!!auth.value?.authenticated,watch:[auth]});
+const previewUrl = computed(() => '/api/admin/series/'+encodeURIComponent(props.seriesId)+'/chapters/'+encodeURIComponent(props.chapterId)+'/preview');
+const {data:preview, pending, error, refresh} = await useFetch<{chapter:AdminChapterPreview|null}>(previewUrl,{immediate:!!auth.value?.authenticated,watch:[auth]});
 async function reload() { await refreshAuth(); if (auth.value?.authenticated) await refresh(); }
 onMounted(() => { void reload(); window.addEventListener('beforeunload', beforeUnload); });
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
-const byId = computed(() => new Map((nodes.value ?? []).map(n => [n.id,n])));
-const chapter = computed(() => byId.value.get(props.chapterId));
-const valid = computed(() => {
-  if (!auth.value?.authenticated || error.value || chapter.value?.kind !== 'chapter') return false;
-  let n:AuthorNode|undefined = chapter.value; const seen = new Set<string>();
-  while (n && !seen.has(n.id)) {
-    if (n.kind === 'series') return n.id === props.seriesId;
-    seen.add(n.id); n = n.parentId ? byId.value.get(n.parentId) : undefined;
-  }
-  return false;
-});
+const chapter = computed(() => preview.value?.chapter ?? null);
+const valid = computed(() => !!auth.value?.authenticated && !error.value &&
+  chapter.value?.chapterId === props.chapterId && chapter.value.seriesId === props.seriesId);
 const matched = computed(() => handoff.value?.seriesId === props.seriesId && handoff.value.nodeId === props.chapterId ? handoff.value : null);
 const input = computed(() => valid.value ? matched.value?.input : null);
 const pages = computed(() => input.value?.pages ?? (chapter.value ? pagesForChapter(chapter.value.draft) : []));

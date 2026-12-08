@@ -152,6 +152,25 @@ export function projectAdminManagement(library: Library, seriesId: string | null
   }));
 }
 
+/** Read-only saved chapter draft, with no publication or editable metadata. */
+export interface AdminChapterPreview {
+  seriesId: string;
+  chapterId: string;
+  draft: Pick<Content, 'title'|'body'|'pages'>;
+}
+
+/** The legacy read-only store has no indexed query; preserve the same boundary. */
+export function projectAdminChapterPreview(library: Library, seriesId: string, chapterId: string): AdminChapterPreview | null {
+  const active = library.nodes.filter(n => n.deletedAt == null);
+  const chapter = active.find(n => n.id === chapterId && n.kind === 'chapter');
+  const part = active.find(n => n.id === chapter?.parentId && n.kind === 'part');
+  const volume = active.find(n => n.id === part?.parentId && n.kind === 'volume');
+  const series = active.find(n => n.id === volume?.parentId && n.id === seriesId && n.kind === 'series' && n.parentId === null);
+  if (!chapter || !part || !volume || !series) return null;
+  return {seriesId,chapterId,draft:{title:chapter.draft.title,body:chapter.draft.body,
+    ...(chapter.draft.pages === undefined ? {} : {pages:[...chapter.draft.pages]})}};
+}
+
 export function domainError(code: DomainError['code'], message: string, existingWordId?: string): never {
   throw { code, message, ...(existingWordId ? { existingWordId } : {}) } as DomainError;
 }
