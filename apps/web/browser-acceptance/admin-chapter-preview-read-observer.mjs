@@ -38,16 +38,19 @@ export async function observeAdminChapterPreviewRead(){
     if(!supported)assert.equal(response.status(),404);
     let exact=false,protectedScope=false,bytes=null,noStore=false;
     if(supported){
-      exact=eq(await response.json(),expected);bytes=(await response.body()).length;noStore=response.headers()['cache-control']==='no-store';
-      const absent=await Promise.all([[f.seriesB,id],[foreign,id],[f.seriesA,deleted],[f.seriesA,f.part],[f.seriesA,randomUUID()],['invalid',id],[f.seriesA,'invalid']].map(async ([s,c])=>{const r=await ctx.request.get(base+api(s,c));return r.status()===200&&await r.json()===null}));
+      exact=eq(await response.json(),{chapter:expected});bytes=(await response.body()).length;noStore=response.headers()['cache-control']==='no-store';
+      const absent=await Promise.all([[f.seriesB,id],[foreign,id],[f.seriesA,deleted],[f.seriesA,f.part],[f.seriesA,randomUUID()],['invalid',id],[f.seriesA,'invalid']].map(async ([s,c])=>{const r=await ctx.request.get(base+api(s,c));return r.status()===200&&eq(await r.json(),{chapter:null})}));
       const denied=await Promise.all([anon,outsider].map(c=>c.request.get(base+api(f.seriesA,id))));
       protectedScope=absent.every(Boolean)&&denied.every(r=>r.status()===401);
     }
     const page=await ctx.newPage(),requests=[],writes=[];
     page.on('request',r=>{const u=new URL(r.url());if(u.origin!==base||!u.pathname.startsWith('/api/'))return;if(r.method()==='GET')requests.push(u.pathname);else if(!['HEAD','OPTIONS'].includes(r.method()))writes.push(u.pathname)});
-    const wanted=supported?api(f.seriesA,id):'/api/admin/nodes';
-    const [loaded]=await Promise.all([page.waitForResponse(r=>r.request().method()==='GET'&&r.url()===base+wanted&&r.status()===200),page.goto(base+ui(f.seriesA,id))]);
-    await loaded.finished();await page.locator('.rich-body').first().waitFor();await page.waitForFunction(()=>!!document.querySelector('.reading-pages[data-position="top"]'));
+    // useFetch may resolve entirely in SSR: capture the actual HTML payload
+    // as well as browser requests, rather than requiring a client-side GET.
+    const loaded=await page.goto(base+ui(f.seriesA,id));assert.ok(loaded.ok());
+    const html=await loaded.text();
+    const ssrOverfetch=html.includes('UNRELATED-'+prefix)||html.includes(prefix+'-PUBLIC-ONLY')||html.includes(prefix+'-DETAIL-ONLY');
+    await page.locator('.rich-body').first().waitFor();await page.waitForFunction(()=>!!document.querySelector('.reading-pages[data-position="top"]'));
     const titleOk=await page.getByRole('heading',{name:draftTitle,exact:true}).isVisible();
     const first=await page.locator('.rich-body').innerText();
     await page.locator('.reading-pages[data-position="top"]').getByRole('button',{name:'次のページ'}).click();
@@ -58,11 +61,11 @@ export async function observeAdminChapterPreviewRead(){
     await page.goto(base+ui(f.seriesB,id));await page.getByText('対象が見つかりません。',{exact:true}).first().waitFor();
     const cross=await page.locator('.rich-content').count()===0&&!(await page.locator('main').innerText()).includes(draftTitle);
     const after=await snapshot(),unchanged=eq(sorted(after.nodes),sorted(before.nodes))&&writes.length===0;
-    const result={'出力.取得範囲と項目の限定':supported&&exact&&noStore&&dedicated>0&&full===0,
+    const result={'出力.取得範囲と項目の限定':supported&&exact&&noStore&&!ssrOverfetch&&full===0,
       '出力.作者認可と不正scopeの境界':protectedScope,
       '出力.保存済み本文とプレビューの維持':visible&&cross,
       '出力.公開稿非取得と永続データの維持':unchanged&&(supported?exact:true)};
-    console.log('preview read evidence',JSON.stringify({supported,fullBytes:before.bytes,bytes,exact,noStore,full,dedicated,protectedScope,visible,cross,unchanged}));
+    console.log('preview read evidence',JSON.stringify({supported,fullBytes:before.bytes,bytes,exact,noStore,ssrOverfetch,full,dedicated,protectedScope,visible,cross,unchanged}));
     console.log('preview read observed',JSON.stringify(result));return result;
   }finally{await browser.close()}
 }
