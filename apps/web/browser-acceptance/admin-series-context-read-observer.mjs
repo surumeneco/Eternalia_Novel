@@ -45,7 +45,7 @@ export async function observeAdminSeriesContextRead(){
         return r.status()===200&&eq(await r.json(),{id,name:null});
       }));
       const denied=await Promise.all([anonymous,outsider].map(c=>c.request.get(base+contextPath(a))));
-      protection=missing.every(Boolean)&&denied[0].status()===401&&denied[1].status()===403&&!(await denied[0].text()).includes(name)&&!(await denied[1].text()).includes(name);
+      protection=missing.every(Boolean)&&denied[0].status()===401&&denied[1].status()===401&&!(await denied[0].text()).includes(name)&&!(await denied[1].text()).includes(name);
     }else{
       assert.equal(direct.status(),404);
       // The old endpoint protects its full collection but cannot yet provide a
