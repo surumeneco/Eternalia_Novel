@@ -228,7 +228,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     // AC-14: a successful mutation followed by a failed readback is not a
     // verified success. Do not silently acknowledge a stale management view.
     await managedRow.locator('input[type="datetime-local"]').fill('2100-01-01T00:00');
-    await publicationManagement.route('**/api/admin/nodes', async route => {
+    await publicationManagement.route('**/api/admin/series/'+created.id+'/publication', async route => {
       if (route.request().method() === 'GET') {
         await route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"test readback failure"}' });
       } else {
@@ -239,7 +239,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     await publicationManagement.getByText('更新の送信後に最新の状態を取得できませんでした。再読込して内容を確認してください。',{exact:true}).waitFor();
     assert.equal(await publicationManagement.getByText('公開開始日時を更新しました。').count(), 0,
       'a failed post-write readback must not be reported as verified success');
-    await publicationManagement.unroute('**/api/admin/nodes');
+    await publicationManagement.unroute('**/api/admin/series/'+created.id+'/publication');
     await publicationManagement.getByRole('button', { name: '再読込' }).click();
     await managedRow.locator('input[type="datetime-local"]').fill('');
     await managedRow.getByRole('button', { name: '日時を保存' }).click();
