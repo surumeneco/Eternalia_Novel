@@ -32,7 +32,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Select verified Red baseline
-        run: git switch -c feature/cat-public-scoped-read "$GITHUB_SHA"
+        run: git switch -c feature/cat-public-scoped-read 7b36508a32ec30e517cacaca9527718014d51686
       - uses: actions/checkout@v4
         with:
           repository: surumeneco/CAT-TDD
@@ -51,7 +51,7 @@ jobs:
           npm run build:contracts
           npm run build -w @eternalia/api
           npm run db:migrate
-      - name: Verify expected Red against unmodified production
+      - name: Verify Red, guard, Green and regression
         shell: bash
         run: |
           set -euo pipefail
@@ -84,6 +84,20 @@ jobs:
           print('expected unscoped public read observed',value)
           print(next(x for x in lines if x.startswith('public scoped evidence ')))
           PY
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.public.scoped-read/.cat-flow/guards/' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage implementation
+          git diff --binary 7b36508a32ec30e517cacaca9527718014d51686 "$GITHUB_SHA" -- apps/api/src/public-series.controller.ts apps/api/src/public-path.controller.ts apps/api/src/library-storage.service.ts apps/api/src/postgres-library.service.ts packages/contracts/src/novel.ts packages/contracts/src/public-path.ts > "$RUNNER_TEMP/public-scope.patch"
+          git apply --check "$RUNNER_TEMP/public-scope.patch"
+          git apply "$RUNNER_TEMP/public-scope.patch"
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          npm run build:contracts
+          npm run build -w @eternalia/api
+          python "$C" run --work "$W" --id green-public-scoped-read --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-public-scoped-read.json"
+          python "$C" run --work "$W" --id runtime-public-scoped-read --execute
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          node --test packages/contracts/exploratory/*.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

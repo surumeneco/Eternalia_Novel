@@ -1,5 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { projectAdminEditorContext, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, projectAdminGrid, projectAdminManagement, projectAdminChapterPreview, projectAuthorReferenceRows, authorReferenceSummaries, authorReferenceDetail, authorReferenceLabelIds, type AuthorReferenceRead, type AuthorReferenceRow, type AuthorReferenceSummary, type AuthorReferenceDetail, type MaterialReferenceFilter, type MaterialReferenceKind, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Library } from '@eternalia/contracts';
+import { projectAdminEditorContext, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, projectAdminGrid, projectAdminManagement, projectAdminChapterPreview, projectAuthorReferenceRows, authorReferenceSummaries, authorReferenceDetail, authorReferenceLabelIds, type AuthorReferenceRead, type AuthorReferenceRow, type AuthorReferenceSummary, type AuthorReferenceDetail, type MaterialReferenceFilter, type MaterialReferenceKind, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Library, type PublicRead, type PublicReadLibrary } from '@eternalia/contracts';
 import { LocalAlphaLibraryService } from './local-alpha-library.service';
 import { PostgresLibraryService } from './postgres-library.service';
 
@@ -17,6 +17,10 @@ export class LibraryStorageService {
 
   async read(): Promise<Library> {
     return this.postgres.enabled ? this.postgres.read() : this.legacy.read();
+  }
+
+  async readPublic(read: PublicRead, now: number): Promise<PublicReadLibrary> {
+    return this.postgres.enabled ? this.postgres.readPublic(read,now) : this.legacy.read();
   }
 
   async readSeriesName(id: string): Promise<string | null> {
