@@ -59,10 +59,10 @@ export async function observeEditorPublicationStatus() {
     await page.waitForFunction(()=>document.querySelector('.publication-editor .publication-effective-status')?.textContent.includes('閲覧可能'),null,{timeout:18000}).catch(()=>{});
     await grid.waitForFunction(id=>Array.from(document.querySelectorAll('.publication-row')).some(r=>r.querySelector('input[type=checkbox]')?.value===id&&r.querySelector('.publication-effective-status')?.textContent.includes('閲覧可能')),pending,{timeout:4000}).catch(()=>{});
     out['出力.予約期限再評価']=initial.includes('公開待ち')&&same&&early===404&&(await state.innerText()).includes('閲覧可能')&&(await row.innerText()).includes('閲覧可能')&&(await anonymous.request.get(base+'/api/public/items/'+pending)).status()===200;
-    await page.route(/\/api\/admin\/editor-context(?:\?|$)/,async route=>{const response=await route.fetch();const headers=response.headers();delete headers['x-eternalia-server-time'];await route.fulfill({response,headers});});
+    await page.route('**/api/admin/nodes',async route=>{const response=await route.fetch();const headers=response.headers();delete headers['x-eternalia-server-time'];await route.fulfill({response,headers});});
     await open(pending);
     out['出力.権威時刻欠落']=(await state.innerText()).includes('実効公開状態未取得');
-    await page.unroute(/\/api\/admin\/editor-context(?:\?|$)/);
+    await page.unroute('**/api/admin/nodes');
     const after=new Map((await nodes()).map(n=>[n.id,n]));
     out['出力.表示操作無変更']=[tip,priv,unpub].every(id=>eq(before.get(id),after.get(id)))&&eq(original,after.get(pending));
     console.log('editor status observed',JSON.stringify(out));return out;

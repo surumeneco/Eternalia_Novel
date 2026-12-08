@@ -66,19 +66,6 @@ export class AdminNodesController {
     return { admitted: await this.storage.readAdminEditorEntry(seriesId,kind,id) };
   }
 
-  @Get('editor-context')
-  async editorContext(@Query('mode') mode:unknown,@Query('kind') kind:unknown,
-    @Query('seriesId') seriesId:unknown,@Query('id') id:unknown,
-    @Res({passthrough:true}) response:{setHeader(name:string,value:string):void}) {
-    if ((mode!=='edit'&&mode!=='create') || !isKind(kind) || typeof seriesId!=='string' || typeof id!=='string') {
-      throw new BadRequestException('種類または編集範囲が不正です。');
-    }
-    const rows=await this.storage.readAdminEditorContext({mode,kind,seriesId,id});
-    response.setHeader('X-Eternalia-Server-Time',String(Date.now()));
-    response.setHeader('Cache-Control','no-store');
-    return rows;
-  }
-
   @Get('grid/:kind')
   async grid(@Param('kind') kind: string, @Query('seriesId') seriesId: unknown,
     @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {

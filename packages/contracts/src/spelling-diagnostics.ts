@@ -1,7 +1,4 @@
-import type { NovelNode, Content } from './novel.js';
-type SpellingNode = Pick<NovelNode,'id'|'kind'|'parentId'|'deletedAt'> & {
-  draft: Pick<Content,'title'|'details'>; published: {value: Pick<Content,'title'>}|null;
-};
+import { type Library } from './novel.js';
 import { parseLanguageCharacters, type LanguageCharacter } from './language-structure.js';
 import { hasSameLanguageSpellingCollision } from './spelling-collision.js';
 
@@ -15,7 +12,7 @@ export interface SpellingWarning {
  * is rejected by the domain write boundary; this editor diagnostic is advisory.
  * Never mutate a word or overwrite author content.
  */
-export function diagnoseWordSpelling(library: {nodes: readonly SpellingNode[]}, wordId: string, rawSpell: string): SpellingWarning[] {
+export function diagnoseWordSpelling(library: Library, wordId: string, rawSpell: string): SpellingWarning[] {
   const target=library.nodes.find(node => node.id===wordId && node.kind==='word' && node.deletedAt == null);
   if (!target || !target.parentId || typeof rawSpell!=='string') return [];
   const spell=rawSpell.trim();
