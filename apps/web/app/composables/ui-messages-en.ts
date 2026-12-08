@@ -336,6 +336,8 @@ export const enUiMessages = {
   "langCanStart": "Allowed at word start",
   "langCanEnd": "Allowed at word end",
   "langFollowing": "Characters allowed next",
+  "langFollowingShort": "Following",
+  "langCharacterActions": "Actions",
   "langEmptyGlyph": "No character entered",
   "langAddCharacter": "Add character",
   "langCharacterLimit": "A language can contain up to 120 characters.",
