@@ -36,7 +36,7 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 
 ## 作用能力
 | ID | 対象 | Domain |
-| --- | --- | --- | --- |
+| --- | --- | --- |
 
 ## 起点
 | ID | 由来 |
