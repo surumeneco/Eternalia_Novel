@@ -4,7 +4,7 @@
  */
 import {
   BadRequestException, Body, ConflictException, Controller, Get, HttpCode,
-  NotFoundException, Param, Patch, Post, Res, UseGuards,
+  NotFoundException, Param, Patch, Post, Query, Res, UseGuards,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
@@ -55,6 +55,18 @@ export class AdminNodesController {
   async seriesContext(@Param('id') id: string, @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
     response.setHeader('Cache-Control', 'no-store');
     return { id, name: await this.storage.readSeriesName(id) };
+  }
+
+  @Get('grid/:kind')
+  async grid(@Param('kind') kind: string, @Query('seriesId') seriesId: unknown,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    if (!isKind(kind) || (kind === 'series' ? seriesId !== undefined : typeof seriesId !== 'string' || !seriesId)) {
+      throw new BadRequestException('種類またはシリーズ範囲が不正です。');
+    }
+    const rows = await this.storage.readAdminGrid(kind, kind === 'series' ? null : seriesId as string);
+    response.setHeader('X-Eternalia-Server-Time', String(Date.now()));
+    response.setHeader('Cache-Control', 'no-store');
+    return rows;
   }
 
   @Post('nodes')
