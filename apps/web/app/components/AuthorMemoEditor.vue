@@ -197,7 +197,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
       <template v-else>
         <p v-if="loadFailed" class="error-text" role="alert">{{ t(loadedOnce?'memoRefreshFailed':'memoLoadError') }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
-        <p v-if="statusText" role="status">{{ statusText }}</p>
+        <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
         <div class="memo-grid">
           <aside class="memo-sidebar">
             <div class="memo-actions">
