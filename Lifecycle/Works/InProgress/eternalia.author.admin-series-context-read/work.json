@@ -34,7 +34,7 @@
         "apps/api/src/library-storage.service.ts",
         "apps/api/src/postgres-library.service.ts",
         "apps/web/app/composables/useAdminSeriesNavigation.ts",
-        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/app/pages/admin/series/[[]id[]]/index.vue",
         "apps/web/browser-acceptance/management-entry-context-observer.mjs",
         "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
         "apps/web/browser-acceptance/admin-series-context-read.test.mjs",
@@ -47,7 +47,7 @@
         "apps/api/src/library-storage.service.ts",
         "apps/api/src/postgres-library.service.ts",
         "apps/web/app/composables/useAdminSeriesNavigation.ts",
-        "apps/web/app/pages/admin/series/[id]/index.vue"
+        "apps/web/app/pages/admin/series/[[]id[]]/index.vue"
       ],
       "test_paths": [
         "apps/web/browser-acceptance/management-entry-context-observer.mjs",
