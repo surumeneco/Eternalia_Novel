@@ -6,14 +6,48 @@ import { createDictionarySpellingComparator, dictionaryCharacters } from '~/util
 import { commonTimelineYear, parseRelativeYear, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
-import { formatJstDisplay } from '~/utils/jst-publication-time';
+import { formatJstDisplay, formatJstLocalDateTime, parseJstLocalDateTime } from '~/utils/jst-publication-time';
 const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; editRoot?:string }>();
 const {t,language}=useUiLocale();
 const upperFilter=ref('');
 const parentFilter=ref('');
 const query=ref('');
 const speech=ref('');
-watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';});
+const dateLabels={created:'gridCreated',draft:'gridDraftUpdated',published:'gridPublishedUpdated',start:'gridPublicationStart'} as const;
+type DateField=keyof typeof dateLabels;
+const dateField=ref<DateField|''>('');
+const rangeStart=ref('');
+const rangeEnd=ref('');
+const dateRange=computed(()=>{
+  const start=rangeStart.value?parseJstLocalDateTime(rangeStart.value):null;
+  const end=rangeEnd.value?parseJstLocalDateTime(rangeEnd.value):null;
+  const invalid=(!!rangeStart.value&&start===null)||(!!rangeEnd.value&&end===null);
+  const reversed=start!==null&&end!==null&&start>end;
+  return {start,end,error:invalid?'gridDateRangeInvalid' as const:reversed?'gridDateRangeReverse' as const:null};
+});
+function clearDates(){dateField.value='';rangeStart.value='';rangeEnd.value='';}
+watch(dateField,field=>{if(!field){rangeStart.value='';rangeEnd.value='';}});
+watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';clearDates();});
+function dateValue(node:AdminGridNode,field:DateField):number|null{
+  switch(field){
+    case 'created':return node.createdAt;
+    case 'draft':return node.draftUpdatedAt;
+    case 'published':return node.published?.publishedAt??null;
+    case 'start':return node.publicSince;
+  }
+}
+function dateDisplay(node:AdminGridNode,field:DateField):string{
+  const value=dateValue(node,field);
+  if(value===null)return t(field==='published'?'pubNoSnapshot':field==='start'?'pubUnset':'gridDraftTimeUnknown');
+  return (formatJstLocalDateTime(value)?.replace('T',' ')??t('gridDraftTimeUnknown'));
+}
+function matchesDate(node:AdminGridNode):boolean{
+  const {start,end,error}=dateRange.value;
+  if(!dateField.value||error||(start===null&&end===null))return true;
+  const value=dateValue(node,dateField.value);
+  return value!==null&&(start===null||value>=start)&&(end===null||value<=end);
+}
+const extraDateColumn=computed(()=>dateField.value&&!(props.kind==='chapter'&&(dateField.value==='draft'||dateField.value==='published'))?dateField.value:null);
 const {data:auth,pending:authPending,refresh:refreshAuth}=await useFetch<{authenticated:boolean}>('/api/auth/me');
 const gridUrl=computed(()=>'/api/admin/grid/'+props.kind+(props.kind==='series'?'':'?seriesId='+encodeURIComponent(props.seriesId??'')));
 const {data:fetchedNodes,pending:fetchPending,error:fetchError}=await useFetch<AdminGridNode[]>(gridUrl,{
@@ -121,10 +155,11 @@ const orderPath=computed(()=>{
 const hasParentFilter=computed(()=>!!directKind.value&&directKind.value!=='series');
 const missingParent=computed(()=>hasParentFilter.value&&availableParents.value.length===0);
 const hasFilters=computed(()=>Boolean(upperFilter.value||query.value.trim()||speech.value||
+  (dateField.value&&(rangeStart.value||rangeEnd.value))||
   (hasParentFilter.value&&parentFilter.value&&eligibleParents.value.length>1)));
 function clearFilters(){
-  upperFilter.value='';query.value='';speech.value='';
-  parentFilter.value=eligibleParents.value.length===1?eligibleParents.value[0]!.id:'';
+  upperFilter.value='';query.value='';speech.value='';clearDates();
+  parentFilter.value=availableParents.value.length===1?availableParents.value[0]!.id:'';
 }
 const managedTipCounts=computed(()=>{
   const counts=new Map<string,number>();
@@ -203,12 +238,12 @@ function matchesSearch(node:AdminGridNode):boolean{
     if(!speech.value&&!wordMeanings(node).length)return includesText(node.draft.body??'',needle);
     return matchingMeanings(node,needle).length>0;
   }
-  return true;
+  return !needle||includesText(node.draft.title,needle);
 }
 const records=computed(()=>{
   const rows=(nodes.value??[]).filter(node=>node.kind===props.kind&&inSeries(node)&&
     (props.kind!=='chapter'||!upperFilter.value||ancestry(node).some(n=>n.kind==='volume'&&n.id===upperFilter.value))&&
-    (!selectedParent.value||node.parentId===selectedParent.value.id)&&matchesSearch(node));
+    (!selectedParent.value||node.parentId===selectedParent.value.id)&&matchesSearch(node)&&matchesDate(node));
   if(props.kind!=='word')return rows.sort((a,b)=>a.order-b.order||a.draft.title.localeCompare(b.draft.title,'ja'));
   // When showing all languages, group by their own manual order, then compare
   // only words belonging to the same language using that language's draft alphabet.
@@ -274,18 +309,21 @@ function editorPath(node:AdminGridNode):string{
     <template v-else>
       <slot name="navigation" />
       <div v-if="!pending&&!error" class="grid-controls">
-        <div v-if="hasParentFilter" class="grid-filters">
+        <div class="grid-filters">
           <label v-if="kind==='chapter'">{{ parentHeading('volume') }}
             <select v-model="upperFilter" data-parent-filter="volume">
               <option value="">{{ t('studioFilterAll') }}</option>
               <option v-for="parent in upperParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
             </select>
           </label>
-          <label v-if="directKind">{{ parentHeading(directKind) }}
+          <label v-if="hasParentFilter&&directKind">{{ parentHeading(directKind) }}
             <select v-model="parentFilter" :data-parent-filter="directKind">
               <option value="" :disabled="eligibleParents.length===1">{{ t('studioFilterAll') }}</option>
               <option v-for="parent in eligibleParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
             </select>
+          </label>
+          <label v-if="kind!=='tip'&&kind!=='word'">{{ t('gridNameSearch') }}
+            <input v-model="query" type="search" :placeholder="t('gridNameSearch')" />
           </label>
           <label v-if="kind==='tip'">{{ t('readerTipSearch') }}
             <input v-model="query" type="search" :aria-label="t('readerTipSearch')" :placeholder="t('gridTipSearchPlaceholder')" />
@@ -301,6 +339,21 @@ function editorPath(node:AdminGridNode):string{
               </select>
             </label>
           </template>
+          <label>{{ t('gridDateField') }}
+            <select v-model="dateField" data-grid-date-field>
+              <option value="">{{ t('gridDateNone') }}</option>
+              <option v-for="(label,field) in dateLabels" :key="field" :value="field">{{ t(label) }}</option>
+            </select>
+          </label>
+          <template v-if="dateField">
+            <label>{{ t('gridDateFrom') }}<input v-model="rangeStart" type="datetime-local" step="1" data-grid-range-start :aria-invalid="!!dateRange.error" /></label>
+            <label>{{ t('gridDateThrough') }}<input v-model="rangeEnd" type="datetime-local" step="1" data-grid-range-end :aria-invalid="!!dateRange.error" /></label>
+          </template>
+        </div>
+        <p v-if="dateField&&dateRange.error" role="alert" data-grid-range-error class="error-text">{{ t(dateRange.error) }}</p>
+        <div class="grid-filter-summary">
+          <p>{{ t('pubResultsLabel') }} {{ records.length }} {{ t('pubResultsUnit') }}</p>
+          <button v-if="records.length&&hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
         </div>
         <p v-if="kind==='tip'&&tagStatus==='error'" role="alert" class="error-text">{{ t('gridTagLoadError') }}</p>
         <div class="grid-create">
@@ -350,6 +403,7 @@ function editorPath(node:AdminGridNode):string{
           <template v-if="kind==='chapter'">
             <th scope="col">{{ t('gridDraftUpdated') }}</th><th scope="col">{{ t('gridPublishedUpdated') }}</th>
           </template>
+          <th v-if="extraDateColumn" scope="col">{{ t(dateLabels[extraDateColumn]) }} (JST)</th>
           <th scope="col">{{ t('pubSelfLabel') }}</th>
           <th scope="col">{{ t('pubSnapshotLabel') }}</th><th scope="col">{{ t('gridEffectiveStatus') }}</th><th scope="col">{{ t('pubEdit') }}</th></tr></thead>
           <tbody><tr v-for="node in records" :key="node.id">
@@ -369,9 +423,10 @@ function editorPath(node:AdminGridNode):string{
             </template>
             <td v-if="kind!=='word'">{{ node.order }}</td>
             <template v-if="kind==='chapter'">
-              <td>{{ node.draftUpdatedAt == null ? t('gridDraftTimeUnknown') : (formatJstDisplay(node.draftUpdatedAt, language) ?? t('gridDraftTimeUnknown')) }}</td>
-              <td>{{ node.published ? (formatJstDisplay(node.published.publishedAt, language) ?? t('gridDraftTimeUnknown')) : t('pubNoSnapshot') }}</td>
+              <td>{{ dateField==='draft' ? dateDisplay(node,'draft') : node.draftUpdatedAt == null ? t('gridDraftTimeUnknown') : (formatJstDisplay(node.draftUpdatedAt, language) ?? t('gridDraftTimeUnknown')) }}</td>
+              <td>{{ dateField==='published' ? dateDisplay(node,'published') : node.published ? (formatJstDisplay(node.published.publishedAt, language) ?? t('gridDraftTimeUnknown')) : t('pubNoSnapshot') }}</td>
             </template>
+            <td v-if="extraDateColumn">{{ dateDisplay(node,extraDateColumn) }}</td>
             <td>{{ node.isPublic?t('pubPublic'):t('pubPrivate') }}</td>
             <td>{{ node.published?t('pubYes'):t('pubNo') }}</td>
             <td>{{ effectiveStatus(node) }}</td>
@@ -385,6 +440,8 @@ function editorPath(node:AdminGridNode):string{
 <style scoped>
 .grid-filters { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }
 .grid-filters label { flex:1 1 12rem; min-width:0; }
+.grid-filter-summary { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-action-gap); margin-top:var(--space-field-group-gap); }
+.grid-filter-summary p { margin:0; }
 .grid-create { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);margin:1rem 0; }
 .grid-senses { white-space:pre-line; overflow-wrap:anywhere; min-width:10rem; }
 </style>
