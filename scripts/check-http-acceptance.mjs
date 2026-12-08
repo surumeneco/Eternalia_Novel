@@ -170,6 +170,7 @@ try {
     try { await command(['scripts/run-test-junit.mjs', 'browser-management-table-actions', 'apps/web/browser-acceptance/management-table-actions.test.mjs']); } catch (error) { failures.push({ suite: 'browser-management-table-actions', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-dialog-target-layout', 'apps/web/browser-acceptance/dialog-target-layout.test.mjs']); } catch (error) { failures.push({ suite: 'browser-dialog-target-layout', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-success-feedback', 'apps/web/browser-acceptance/success-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-success-feedback', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-preset-row-identity', 'apps/web/browser-acceptance/preset-row-identity.test.mjs']); } catch (error) { failures.push({ suite: 'browser-preset-row-identity', error: String(error) }); console.error(String(error)); }
     // Generated reader IA requires the same real services and Chromium as acceptance.
     // Keep its exact-ID JUnit receipt separate from Node test-runner manifests.
     try {
