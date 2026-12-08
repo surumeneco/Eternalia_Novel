@@ -11,7 +11,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17-alpine
@@ -59,11 +59,11 @@ jobs:
         run: |
           test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
           npm ci
-          npm install --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1 vue@3.5.44 typescript@5.9.3 vue-tsc@2.2.12 @nestjs/core@11.2.8 @nestjs/common@11.2.8 @nestjs/platform-express@11.2.8
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
           npx playwright install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Verify expected Red against original production
+      - name: Verify expected Red, guarded implementation, Green and scoped regression
         shell: bash
         run: |
           set -euo pipefail
@@ -105,6 +105,43 @@ jobs:
           PY
           git cat-file commit HEAD > "$RUNNER_TEMP/reader-red-commit.txt"
           git rev-parse HEAD^{tree} > "$RUNNER_TEMP/reader-red-tree.txt"
+          # Red is inconclusive mechanically; only the reason was reviewed. Do not rewrite the receipt.
+          printf '\n**/.cat-flow/\n**/CAT/Generated/\ncat-runtime/\n' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          git apply --check "${W%/work.json}/candidate.patch"
+          git apply "${W%/work.json}/candidate.patch"
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          # Only the regression transport endpoints change; the existing assertions are retained.
+          git apply --check "${W%/work.json}/regression.patch"
+          git apply "${W%/work.json}/regression.patch"
+          git diff --check
+          kill "$api" "$web"
+          wait "$api" "$web" 2>/dev/null || true
+          npm run build
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api-green.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web-green.log" 2>&1 & web=$!
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          git diff --binary > "$RUNNER_TEMP/reader-verified-candidate.patch"
+          python "$C" run --work "$W" --id green-reader-screen-context --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-reader-screen-context.json"
+          python "$C" run --work "$W" --id runtime-reader-screen-context --execute
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/reader-regression.xml" \
+            apps/web/browser-acceptance/public-series-resume.test.mjs \
+            apps/web/browser-acceptance/public-four-domain-resume.test.mjs \
+            apps/web/browser-acceptance/public-reader-detail-resume.test.mjs \
+            apps/web/browser-acceptance/reader-hierarchy.test.mjs \
+            apps/web/browser-acceptance/timeline-period-filter.test.mjs \
+            apps/web/browser-acceptance/chapter-pages-nojs.test.mjs \
+            apps/web/browser-acceptance/reader-detail-jst-display.test.mjs \
+            apps/web/browser-acceptance/public-child-summaries.test.mjs \
+            apps/web/browser-acceptance/reader-excerpts-history.test.mjs \
+            apps/api/http-acceptance/public-scoped-read.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -115,3 +152,5 @@ jobs:
             Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/
             ${{ runner.temp }}/reader-red-commit.txt
             ${{ runner.temp }}/reader-red-tree.txt
+            ${{ runner.temp }}/reader-verified-candidate.patch
+            ${{ runner.temp }}/reader-regression.xml

@@ -1,0 +1,130 @@
+--- a/apps/web/browser-acceptance/public-series-resume.test.mjs
++++ b/apps/web/browser-acceptance/public-series-resume.test.mjs
+@@ -62,7 +62,7 @@
+           'hidden tab still displays cached child title');
+         await visibility(seriesId,Date.parse('2099-12-10T07:00:00Z'));
+         assert.equal((await context.request.get(base+'/api/public/series/'+seriesId+'/tree')).status(),404);
+-        const revoked=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===404);
++        const revoked=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/screen/settings/'+category)&&r.status()===404);
+         await visible(page,'visible');
+         await revoked;
+         await page.locator('main [role="alert"]').waitFor();
+@@ -71,14 +71,14 @@
+         assert.ok(!(await page.locator('.topic-path').innerText()).includes(seriesTitle));
+         await visible(page,'hidden');
+         await visibility(seriesId,null);
+-        const restored=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===200);
++        const restored=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/screen/settings/'+category)&&r.status()===200);
+         await visible(page,'visible');
+         await restored;
+         await page.getByRole('heading',{name:new RegExp(fixture.prefix+'-resume-category')}).waitFor();
+         await page.getByRole('link',{name:new RegExp(childTitle)}).waitFor();
+-        await page.route('**/api/public/series/'+seriesId+'/tree',
++        await page.route('**/api/public/series/'+seriesId+'/screen/settings/'+category,
+           route=>route.fulfill({status:503,contentType:'application/json',body:'{"message":"temporarily unavailable"}'}));
+-        const failed=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===503);
++        const failed=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/screen/settings/'+category)&&r.status()===503);
+         await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+         await failed;
+         await page.locator('main [role="alert"]').waitFor();
+--- a/apps/web/browser-acceptance/public-four-domain-resume.test.mjs
++++ b/apps/web/browser-acceptance/public-four-domain-resume.test.mjs
+@@ -73,6 +73,8 @@
+           const page=await context.newPage();
+           try{
+             const target=base+url;
++            const targetId=area==='settings'?category:area==='dictionaries'?language:seriesId;
++            const screen='/api/public/series/'+seriesId+'/screen/'+area+'/'+targetId;
+             assert.equal((await page.goto(target))?.status(),200,area);
+             await hydrated(page);
+             await page.getByRole('link',{name:expectedTitle,exact:true}).waitFor();
+@@ -83,7 +85,7 @@
+             await visibility(seriesId,future);
+             const publicTree=await context.request.get(base+'/api/public/series/'+seriesId+'/tree');
+             assert.equal(publicTree.status(),404,'author series scheduling must revoke server projection');
+-            const revoked=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===404);
++            const revoked=page.waitForResponse(r=>r.url().endsWith(screen)&&r.status()===404);
+             await lifecycle(page,'visible');
+             await revoked;
+             await page.locator('main [role="alert"]').waitFor();
+@@ -94,7 +96,7 @@
+ 
+             await lifecycle(page,'hidden');
+             await visibility(seriesId,null);
+-            const restored=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===200);
++            const restored=page.waitForResponse(r=>r.url().endsWith(screen)&&r.status()===200);
+             await lifecycle(page,'visible');
+             await restored;
+             await page.getByRole('link',{name:expectedTitle,exact:true}).waitFor();
+@@ -125,9 +127,9 @@
+         await hydrated(page);
+         await page.locator('main').getByRole('link',{name:marker+'SECRET-word',exact:true}).waitFor();
+         await visibility(seriesId,future);
+-        await page.route('**/api/public/series/'+seriesId+'/tree',route=>
++        await page.route('**/api/public/series/'+seriesId+'/screen/dictionaries/'+language,route=>
+           route.fulfill({status:503,contentType:'application/json',body:'{"message":"unavailable"}'}));
+-        const failed=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===503);
++        const failed=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/screen/dictionaries/'+language)&&r.status()===503);
+         await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+         await failed;
+         await page.locator('main [role="alert"]').waitFor();
+--- a/apps/web/browser-acceptance/public-reader-detail-resume.test.mjs
++++ b/apps/web/browser-acceptance/public-reader-detail-resume.test.mjs
+@@ -88,7 +88,7 @@
+         const denied = await context.request.get(base + '/api/public/items/' + tipId);
+         assert.equal(denied.status(), 404, 'real API must reject hidden ancestor');
+         const revokeFetch = page.waitForResponse(r =>
+-          r.url().endsWith('/api/public/items/' + tipId) && r.status() === 404);
++          r.url().endsWith('/api/public/series/' + seriesId + '/screen/detail/' + tipId) && r.status() === 404);
+         await simulateVisibility(page, 'visible');
+         await revokeFetch;
+         await page.locator('main [role="alert"]').waitFor();
+@@ -99,7 +99,7 @@
+         await simulateVisibility(page, 'hidden');
+         await visibility(categoryId, null);
+         const restoreFetch = page.waitForResponse(r =>
+-          r.url().endsWith('/api/public/items/' + tipId) && r.status() === 200);
++          r.url().endsWith('/api/public/series/' + seriesId + '/screen/detail/' + tipId) && r.status() === 200);
+         await simulateVisibility(page, 'visible');
+         await restoreFetch;
+         await page.getByRole('heading', { name: marker + '-SECRET-TITLE' }).waitFor();
+@@ -129,7 +129,7 @@
+         await visibility(partId, future);
+         assert.equal((await context.request.get(base + '/api/public/items/' + chapterId)).status(), 404);
+         const denied = page.waitForResponse(r =>
+-          r.url().endsWith('/api/public/items/' + chapterId) && r.status() === 404);
++          r.url().endsWith('/api/public/series/' + seriesId + '/screen/detail/' + chapterId) && r.status() === 404);
+         await simulateVisibility(page, 'visible');
+         await denied;
+         await page.locator('main [role="alert"]').waitFor();
+@@ -155,17 +155,17 @@
+       const { page, context } = await readerPage(browser, '/series/' + seriesId + '/settings/' + categoryId + '/' + tipId, marker + '-SECRET-TITLE');
+       try {
+         await visibility(categoryId, future);
+-        await page.route('**/api/public/items/' + tipId, async route => {
++        await page.route('**/api/public/series/' + seriesId + '/screen/detail/' + tipId, async route => {
+           await route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"unavailable"}' });
+         });
+         const failure = page.waitForResponse(r =>
+-          r.url().endsWith('/api/public/items/' + tipId) && r.status() === 503);
++          r.url().endsWith('/api/public/series/' + seriesId + '/screen/detail/' + tipId) && r.status() === 503);
+         await page.evaluate(() =>
+           window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+         await failure;
+         await page.locator('main [role="alert"]').waitFor();
+         assert.ok(!(await page.locator('main').innerText()).includes(marker + '-SECRET-TITLE'));
+-        await page.unroute('**/api/public/items/' + tipId);
++        await page.unroute('**/api/public/series/' + seriesId + '/screen/detail/' + tipId);
+       } finally { await context.close(); }
+     } finally {
+       if (seriesId) { try { await visibility(seriesId, null, false); } catch { /* keep failure */ } }
+--- a/scripts/check-http-acceptance.mjs
++++ b/scripts/check-http-acceptance.mjs
+@@ -98,6 +98,7 @@
+     // Observe the seed fixture before later suites publish additional recent items.
+     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-route', 'apps/web/browser-acceptance/reader-route.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-route', error: String(error) }); console.error(String(error)); }
+     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-hierarchy', 'apps/web/browser-acceptance/reader-hierarchy.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-hierarchy', error: String(error) }); console.error(String(error)); }
++    try { await command(['scripts/run-test-junit.mjs', 'browser-reader-screen-context', 'apps/web/browser-acceptance/reader-screen-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-screen-context', error: String(error) }); console.error(String(error)); }
+     // Inspect every independent suite in one CI run; report failures together.
+     try { await command(['scripts/run-test-junit.mjs', 'browser-auth-boundary', 'apps/web/browser-acceptance/author-csrf-oauth.test.mjs']); } catch (error) { failures.push({ suite: 'browser-auth-boundary', error: String(error) }); console.error(String(error)); }
+     try { await command(['scripts/run-test-junit.mjs', 'browser-admin-grid-shell', 'apps/web/browser-acceptance/admin-grid-shell.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-grid-shell', error: String(error) }); console.error(String(error)); }
