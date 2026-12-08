@@ -252,7 +252,7 @@ function parentHeading(kind:ReaderKind):string{
 function parentTitle(node:AdminGridNode,kind:ReaderKind):string{
   return ancestry(node).find(n=>n.id!==node.id&&n.kind===kind)?.draft.title??'—';
 }
-function draftCommonYear(node:AdminGridNode:number|null{
+function draftCommonYear(node:AdminGridNode):number|null{
   const period=node.parentId?byId.value.get(node.parentId):undefined;
   return period?.kind==='periodization'&&inSeries(period)
     ? commonTimelineYear(period.draft.details.relativeYears,node.draft.details.year):null;
