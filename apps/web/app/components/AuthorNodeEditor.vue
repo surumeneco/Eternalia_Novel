@@ -1101,7 +1101,7 @@ async function softDeleteSelected() {
                   </section>
                 </template>
               </TipLinksEditor>
-              <AuthorReferencePanel v-if="(createKind==='event'||createKind==='tip') && selectedSeriesId" :selected-id="selectedSeriesId" :nodes="nodes" />
+              <AuthorReferencePanel v-if="(createKind==='event'||createKind==='tip') && selectedSeriesId" :series-id="selectedSeriesId" :selected-id="selectedSeriesId" />
               <label v-if="createKind === 'word'" class="create-visibility-option">
                 <input v-model="createWordIsPublic" type="checkbox" />
                 {{ t('studioWordInitialVisibility') }}
@@ -1194,8 +1194,8 @@ async function softDeleteSelected() {
                     </section>
                   </template>
                 </TipLinksEditor>
-                <AuthorReferencePanel v-if="['chapter','tip','word','event'].includes(selected.kind)"
-                  :selected-id="selected.id" :nodes="nodes" />
+                <AuthorReferencePanel v-if="selectedSeriesId && ['chapter','tip','word','event'].includes(selected.kind)"
+                  :series-id="selectedSeriesId" :selected-id="selected.id" />
                 <LanguageStructureEditor v-if="selected.kind === 'language'"
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />
                 <section v-if="selected.kind==='language' && selectedSeriesId" class="language-grammar-list">
