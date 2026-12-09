@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.dates",
+      "input": {
+        "入力.対象断面": "個別日時一括保存"
+      },
+      "state": {},
+      "trigger": "日時一括保存"
+    }
+  ],
+  "process": "eternalia.author.selected-schedule-save",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
