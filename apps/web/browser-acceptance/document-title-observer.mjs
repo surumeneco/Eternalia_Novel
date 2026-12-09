@@ -35,13 +35,18 @@ export async function observeDocumentTitle(){
    }
    await visit(page,s);const before=await read(page);
    await page.locator('main a[href="'+story+'"]').click();await page.waitForURL(base+story);await page.locator('main h1').first().waitFor();
+   // Nuxt updates the URL before the destination page replaces the old DOM.
+   const destination=locale==='ja'?'ストーリー':'Stories';
+   await page.locator('main').getByRole('heading',{level:1,name:destination,exact:true}).waitFor();
    const next=await read(page);
    if(width===320)await page.locator('.nav-toggle').click();
    const other=locale==='ja'?'en':'ja';
    await selectUiLanguage(page,other);
-   await page.waitForFunction(old=>document.querySelector('main h1')?.textContent!==old,next.text);
+   await page.locator('main').getByRole('heading',{level:1,name:other==='ja'?'ストーリー':'Stories',exact:true}).waitFor();
    const switched=await read(page);
-   await page.goBack();await page.waitForURL(base+s);const back=await read(page);
+   await page.goBack();await page.waitForURL(base+s);
+   await page.locator('main').getByRole('heading',{level:1,name:before.text,exact:true}).waitFor();
+   const back=await read(page);
    const publicChapter=publicRows.find(x=>x.path===chapter),draft=authorRows.find(x=>x.path===editor);
    const forbidden=[f.prefix+'-unpublished-draft-title',f.prefix+'-private-tip',f.prefix+'-private-category'];
    const publicOnly=[...publicRows,...denied,...ssr.filter(x=>!x.authorized),before,next,switched,back];

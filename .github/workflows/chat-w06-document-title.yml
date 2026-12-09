@@ -3,7 +3,8 @@ on:
   push:
     branches: ['infra/chat-w06-document-title-20261209']
     paths:
-      - '.github/workflows/chat-document-title.yml'
+      - '.github/workflows/chat-w06-document-title.yml'
+      - 'apps/web/browser-acceptance/document-title-observer.mjs'
       - 'Lifecycle/Works/InProgress/eternalia.ui.document-title/candidate.patch'
 permissions:
   contents: read
