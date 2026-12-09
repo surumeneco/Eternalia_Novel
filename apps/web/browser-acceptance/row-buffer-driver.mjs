@@ -56,7 +56,7 @@ export async function observeMaster() {
       await rowB.getByLabel('名称',{exact:true}).fill('未保存B');
       await rowB.getByLabel('表示順',{exact:true}).fill('7');
       if(type==='classifications')await rowB.getByLabel('値',{exact:true}).fill('未保存値B');
-      await clickAndReload(rowA.getByRole('button',{name:'保存',exact:true}),path+'/'+a.id,'PATCH');
+      await clickAndReload(rowA.getByRole('button',{name:'保存',exact:true}),path+'/'+a.id,'PATCH',path);
       const nextB=await masterRow(page,b[key],label);
       const kept=await nextB.getByLabel('名称',{exact:true}).inputValue()==='未保存B'&&await nextB.getByLabel('表示順',{exact:true}).inputValue()==='7'&&(type==='tags'||await nextB.getByLabel('値',{exact:true}).inputValue()==='未保存値B');
       const rows=await request('GET',path);const latestA=rows.find(x=>x.id===a.id),latestB=rows.find(x=>x.id===b.id);

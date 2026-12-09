@@ -364,7 +364,7 @@ test('UX-02/A-RD03: native CardLink keeps one operation surface and stable dimen
       await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
       await page.goto(base+'/admin');
       await page.locator('main a.card-link').first().waitFor();
-      assert.equal(await page.locator('main a.card-link').count(),3);
+      assert.deepEqual((await page.locator('main a.card-link').evaluateAll(links=>links.map(link=>link.getAttribute('href')))).sort(),['/admin/masters','/admin/series']);
       await page.goto(base+'/admin/series/'+fixture.seriesA);
       await page.locator('main .admin-areas a.card-link').first().waitFor();
       const adminCards=page.locator('main .admin-areas a.card-link');

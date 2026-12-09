@@ -66,3 +66,10 @@ for (const condition of ['一覧所属分離','タグ一意性','越境書込み
     assert.deepEqual(await observeCatalog(condition),{'出力.応答一致':true,'出力.永続状態一致':true});
   });
 }
+
+// Keep the cutover's real schema/route/service observations in ordinary DB regression.
+test('series catalog: mandatory ownership, retired API and preserved scoped behavior', async () => {
+  const {observeCutover}=await import('../../../Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated/cutover-observer.mjs');
+  const observed=await observeCutover();
+  assert.deepEqual(observed,{'出力.DB所属必須':true,'出力.未所属操作拒否':true,'出力.旧API廃止':true,'出力.系列契約維持':true,'出力.全体区分維持':true});
+});
