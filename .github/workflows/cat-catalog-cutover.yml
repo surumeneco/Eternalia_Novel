@@ -21,6 +21,9 @@ jobs:
       DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: f8f11a2129aeee053774e855902cf866c3a31664
+          fetch-depth: 0
       - uses: actions/checkout@v4
         with:
           repository: surumeneco/CAT-TDD
@@ -32,6 +35,10 @@ jobs:
           node-version: '22'
       - name: Prepare disposable database
         run: |
+          git switch -c feature/catalog-cutover-verification
+          git diff f8f11a2129aeee053774e855902cf866c3a31664 "$GITHUB_SHA" -- apps/api/src/series-catalog-scope.ts apps/api/src/author-memos.controller.ts apps/api/src/app.module.ts apps/api/src/author-memos.service.ts apps/api/src/common-masters.controller.ts apps/api/src/common-masters.service.ts apps/api/src/postgres-library.service.ts db/migrations/011_catalog_required_series.sql > /tmp/catalog-cutover.patch
+          test -s /tmp/catalog-cutover.patch
+          git diff --stat f8f11a2129aeee053774e855902cf866c3a31664 "$GITHUB_SHA" -- apps/api/src/series-catalog-scope.ts apps/api/src/author-memos.controller.ts apps/api/src/app.module.ts apps/api/src/author-memos.service.ts apps/api/src/common-masters.controller.ts apps/api/src/common-masters.service.ts apps/api/src/postgres-library.service.ts db/migrations/011_catalog_required_series.sql
           test "$(git -C .cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
           npm ci
           npm run build:contracts
@@ -57,10 +64,25 @@ jobs:
           assert e['reason']=='target Red failure observed; semantic cause review still required', e
           PY
           cat "${W%/work.json}/.cat-flow/reports/red-cutover.xml"
+      - name: Guard actual production changes and verify Green
+        run: |
+          W=Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/work.json
+          C=.cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" guard --work "$W" --stage implementation --phase start
+          git apply --check /tmp/catalog-cutover.patch
+          git apply /tmp/catalog-cutover.patch
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          npm run build -w @eternalia/api
+          npm run db:migrate
+          python "$C" run --work "$W" --id green-cutover --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-cutover.json"
+          cat "${W%/work.json}/.cat-flow/reports/green-cutover.xml"
+          python "$C" obligations --work "$W"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: catalog-cutover-red
+          name: catalog-cutover-green
           path: |
             Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/.cat-flow
             Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated

@@ -1,10 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { Pool, PoolClient } from 'pg';
 
-/** An omitted scope addresses only legacy, unassigned records during cutover. */
-export async function requireLiveSeries(client: Pool | PoolClient, seriesId?: string): Promise<string | null> {
-  if (seriesId === undefined) return null;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seriesId)) {
+/** Catalog entries always belong to a live series. */
+export async function requireLiveSeries(client: Pool | PoolClient, seriesId?: string): Promise<string> {
+  if (!seriesId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seriesId)) {
     throw new BadRequestException('シリーズIDが不正です。');
   }
   const result = await client.query<{id: string}>(
