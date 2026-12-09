@@ -919,7 +919,7 @@ export function publicScreenPlan(library: PublicReadLibrary, read: PublicScreenR
       if(target.kind==='language')return plan(['word','grammar'],['word']);
       break;
     case 'timeline':
-      if(target.kind==='series')return plan(['periodization','event'],[],false);
+      if(target.kind==='series')return plan(['periodization','event'],['event'],false);
       break;
     case 'detail':
       if(target.kind==='chapter')return plan(['volume','part','chapter'],[],true,read.id);
