@@ -4,6 +4,7 @@ on:
     branches: ['infra/chat-ui-copy-20261209']
     paths:
       - '.github/workflows/chat-word-class-guidance.yml'
+      - 'Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/candidate.patch'
 permissions:
   contents: read
 jobs:
@@ -125,13 +126,44 @@ jobs:
           PY
           git cat-file commit HEAD > "$RUNNER_TEMP/word-class-red-commit.txt"
           git rev-parse HEAD^{tree} > "$RUNNER_TEMP/word-class-red-tree.txt"
+          printf '\n**/.cat-flow/\n**/CAT/Generated/\ncat-runtime/\n' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          git apply --check "${W%/work.json}/candidate.patch"
+          git apply "${W%/work.json}/candidate.patch"
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$api" "$web"
+          wait "$api" "$web" 2>/dev/null || true
+          npm run build
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api-green.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web-green.log" 2>&1 & web=$!
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          git diff --binary -- 'apps/web/app/components/WordMeaningsEditor.vue' 'apps/web/app/components/AuthorNodeEditor.vue' 'apps/web/app/composables/useUiLocale.ts' 'apps/web/app/composables/ui-messages-en.ts' > "$RUNNER_TEMP/word-class-verified-candidate.patch"
+          for path in 'apps/web/app/components/WordMeaningsEditor.vue' 'apps/web/app/components/AuthorNodeEditor.vue' 'apps/web/app/composables/useUiLocale.ts' 'apps/web/app/composables/ui-messages-en.ts'; do printf '%s %s\n' "$(git hash-object "$path")" "$path"; done > "$RUNNER_TEMP/word-class-product-blobs.txt"
+          python "$C" run --work "$W" --id green-word-class-guidance --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-word-class-guidance.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/word-class-regression.xml" \
+            apps/web/browser-acceptance/word-class-guidance.test.mjs \
+            apps/web/browser-acceptance/word-class-input-master.test.mjs \
+            apps/web/browser-acceptance/language-class-manual-order.test.mjs \
+            apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs \
+            apps/web/browser-acceptance/word-published-draft-redirect.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: word-class-guidance-red
+          name: word-class-guidance-green
           include-hidden-files: true
           path: |
             Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/
             ${{ runner.temp }}/word-class-red-commit.txt
             ${{ runner.temp }}/word-class-red-tree.txt
+            ${{ runner.temp }}/word-class-verified-candidate.patch
+            ${{ runner.temp }}/word-class-product-blobs.txt
+            ${{ runner.temp }}/word-class-regression.xml

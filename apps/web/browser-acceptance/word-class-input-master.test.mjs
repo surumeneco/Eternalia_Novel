@@ -45,7 +45,9 @@ test('LG-05: author creation and meaning editor never offer unregistered POS fre
       assert.equal(await emptyCreate.isDisabled(), true,
         'an empty master must not switch the POS field into a text input');
       assert.equal(await page.locator('form.create-form input[maxlength="80"]').count(), 0);
-      await page.getByText('マスタ未登録の品詞は入力できません。', { exact: false }).waitFor();
+      await page.getByText('この言語に品詞が登録されていません。', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('link', { name: '品詞を管理', exact: true }).getAttribute('href'),
+        '/admin/series/' + series + '/dictionaries/languages/' + emptyLanguage + '/edit');
 
       await page.goto(base + '/admin/series/' + series + '/create/word/' + registeredLanguage);
       const registeredCreate = page.getByLabel('新しい意味の品詞');

@@ -32,7 +32,8 @@
         "apps/web/browser-acceptance/word-class-guidance.test.mjs",
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/**",
-        ".github/workflows/chat-word-class-guidance.yml"
+        ".github/workflows/chat-word-class-guidance.yml",
+        "apps/web/browser-acceptance/word-class-input-master.test.mjs"
       ],
       "production_paths": [
         "apps/web/app/components/WordMeaningsEditor.vue",
@@ -44,7 +45,8 @@
         "apps/web/browser-acceptance/word-class-guidance-observer.mjs",
         "apps/web/browser-acceptance/word-class-guidance.test.mjs",
         "scripts/check-http-acceptance.mjs",
-        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/**"
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/**",
+        "apps/web/browser-acceptance/word-class-input-master.test.mjs"
       ]
     }
   ],
