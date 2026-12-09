@@ -4,6 +4,7 @@ on:
     branches: ['infra/chat-dictionary-filter-history-20261209']
     paths:
       - '.github/workflows/chat-dictionary-filter-history.yml'
+      - 'apps/web/browser-acceptance/dictionary-filter-history-observer.mjs'
       - 'Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/candidate.patch'
 permissions:
   contents: read

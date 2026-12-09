@@ -20,7 +20,7 @@ export async function observeDictionaryFilterHistory(){
   const path='/series/'+series+'/dictionaries/'+l,detail=path+'/words/'+a,otherPath='/series/'+series+'/dictionaries/'+other;
   for(const width of [320,1280]){
    const page=await anon.newPage();await page.setViewportSize({width,height:844});page.setDefaultTimeout(12000);
-   const q=page.getByLabel('単語を検索',{exact:true}),pos=page.getByLabel('品詞',{exact:true}),list=page.locator('main .domain-list'),titles=()=>list.locator('.card-link-title').allTextContents();
+   const q=page.getByLabel('単語を検索',{exact:true}),pos=page.getByLabel('品詞'),list=page.locator('main .domain-list'),titles=()=>list.locator('.card-link-title').allTextContents();
    const link=()=>list.getByRole('link',{name:'alpha',exact:true});
    const clear=page.getByRole('button',{name:'条件を解除',exact:true});
    const expected=['alpha','beta'];
