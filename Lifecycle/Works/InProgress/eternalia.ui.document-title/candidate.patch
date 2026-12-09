@@ -1,0 +1,32 @@
+--- a/apps/web/app/components/PageTitle.vue
++++ b/apps/web/app/components/PageTitle.vue
+@@ -1,5 +1,6 @@
+ <script setup lang="ts">
+-defineProps<{ title: string }>();
++const props = defineProps<{ title: string }>();
++useHead({ title: computed(() => props.title.trim() && props.title !== 'Eternalia' ? props.title + ' — Eternalia' : 'Eternalia') });
+ </script>
+ 
+ <template>
+--- a/apps/web/nuxt.config.ts
++++ b/apps/web/nuxt.config.ts
+@@ -2,7 +2,7 @@
+   compatibilityDate: '2026-10-28',
+   // Only Bootstrap's responsive grid: no Reboot, typography or DOM-state JS.
+   css: ['bootstrap/dist/css/bootstrap-grid.min.css', '~/assets/css/eternalia.css'],
+-  app: { head: { link: [{ rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css' }] } },
++  app: { head: { title: 'Eternalia', link: [{ rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css' }] } },
+   runtimeConfig: {
+     apiInternalUrl: process.env.NUXT_API_INTERNAL_URL ?? 'http://127.0.0.1:3001',
+   },
+--- a/apps/web/app/pages/series/[id]/index.vue
++++ b/apps/web/app/pages/series/[id]/index.vue
+@@ -19,7 +19,7 @@
+ <template>
+   <PageFrame :items="[{label:t('home'),to:'/'},{label:hasContent ? series!.content.title : t('readerKindSeries')}]">
+       <ReadingSkeleton v-if="revalidating||pending" :label="t('readerLoadingSeries')" />
+-      <div v-else-if="error||!series" role="alert"><h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
++      <div v-else-if="error||!series" role="alert"><PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
+         <button v-if="!unavailable" class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button></div>
+       <template v-else>
+         <PageTitle :title="series.content.title">
