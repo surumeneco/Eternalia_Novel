@@ -21,6 +21,9 @@
   "evidence": [
     {
       "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/6a6ae67b56ae088a35de88f6a4271ef959a7f06a/db/migrations/008_series_catalog.sql"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/610deccc3b1c0a34532ed0708f58886243fbf4c6"
     }
   ],
   "repositories": [
@@ -38,7 +41,8 @@
         "apps/api/src/postgres-library.service.ts",
         "apps/api/src/app.module.ts",
         "db/migrations/008_series_catalog.sql",
-        "db/migrations/011_catalog_required_series.sql"
+        "db/migrations/011_catalog_required_series.sql",
+        ".github/workflows/cat-catalog-conformance.yml"
       ],
       "production_paths": [
         "apps/api/src/author-memos.service.ts",
@@ -55,7 +59,8 @@
         "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated/cutover-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated/cutover-observer.mjs"
-      ]
+      ],
+      "base_ref": "610deccc3b1c0a34532ed0708f58886243fbf4c6"
     }
   ],
   "scope": {
@@ -155,7 +160,58 @@
         "apps/api/src/series-catalog-scope.ts",
         "apps/api/src/postgres-library.service.ts",
         "apps/api/src/app.module.ts",
-        "db/migrations/008_series_catalog.sql"
+        "db/migrations/008_series_catalog.sql",
+        "db/migrations/011_catalog_required_series.sql",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/tsconfig.json",
+        "apps/api/dist/app.module.js",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Binding/runtime.json",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Binding/technology.json"
+      ],
+      "test_ids": [
+        "eternalia.author.catalog-cutover CAT symbolic contract > case.cutover"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "runtime-cutover",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated/cutover-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated/cutover-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/app.module.ts",
+        "db/migrations/008_series_catalog.sql",
+        "db/migrations/011_catalog_required_series.sql",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/tsconfig.json",
+        "apps/api/dist/app.module.js",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Binding/runtime.json",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Binding/technology.json"
       ],
       "test_ids": [
         "eternalia.author.catalog-cutover CAT symbolic contract > case.cutover"
@@ -181,6 +237,8 @@
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",
-    "allow_draft": false
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json",
+    "runtime_constraints": "CAT/Binding/runtime.json"
   }
 }
