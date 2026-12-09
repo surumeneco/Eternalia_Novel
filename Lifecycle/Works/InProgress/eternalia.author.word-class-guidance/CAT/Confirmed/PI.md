@@ -2,7 +2,7 @@
 kind: pi
 id: eternalia.author.word-class-guidance.pi
 cat_version: '0.3'
-status: draft
+status: confirmed
 process: eternalia.author.word-class-guidance
 source_refs:
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
@@ -10,6 +10,7 @@ base_revision: 497e328a1aa4df28615f881059c70af6312483a6
 semantic_contract: markdown-v2
 language: ja
 refs: []
+decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
 # PI: 品詞案内と制約の観測断面
 

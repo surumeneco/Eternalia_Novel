@@ -64,6 +64,10 @@ function wordsOf(origin: WordEtymology) {
     <p class="note">{{ t('wordMeaningsNote') }}</p>
     <p v-if="parseError" class="error-text" role="alert">{{ parseError }}</p>
     <template v-else>
+      <p v-if="!wordClasses.length" class="note">
+        <span>{{ t('wordClassMasterEmpty') }}</span>
+        <slot name="empty-class-action" />
+      </p>
       <button type="button" class="inline-action" :disabled="meanings.length >= 30" @click="addMeaning">
         {{ t('wordMeaningAdd') }}
       </button>
@@ -87,7 +91,6 @@ function wordsOf(origin: WordEtymology) {
               :value="meaning.partOfSpeechId">{{ t('wordLegacy') }}（{{ meaning.partOfSpeechId }}）</option>
           </select>
         </label>
-        <p v-if="!wordClasses.length" class="note">{{ t('wordClassMasterEmpty') }}</p>
         <label>{{ t('wordDefinition') }}
           <textarea v-model="meaning.definition" maxlength="2000" rows="3" />
         </label>

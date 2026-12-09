@@ -2,7 +2,7 @@
 kind: process
 id: eternalia.author.word-class-guidance
 cat_version: '0.3'
-status: draft
+status: confirmed
 process: eternalia.author.word-class-guidance
 source_refs:
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
@@ -10,6 +10,7 @@ base_revision: 497e328a1aa4df28615f881059c70af6312483a6
 semantic_contract: markdown-v2
 language: ja
 refs: ["eternalia.author.word-class-guidance.pi","eternalia.author.word-class-guidance.tce"]
+decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
 # Process: 品詞未登録時の案内と管理への移動
 
