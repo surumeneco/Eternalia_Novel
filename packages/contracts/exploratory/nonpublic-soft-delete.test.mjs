@@ -18,7 +18,7 @@ function setup() {
  const category=add('category',series,'人物');
  const tip=add('tip',category,'対象');
  const leaf=add('tip',category,'参照無し');
- const language=add('language',series,'語族');
+ const language=add('language',series,'語族',{wordClasses:JSON.stringify([{id:uuid(99),name:'名詞',description:''}])});
  const word=add('word',language,'単語');
  const publish=id=>{
   db=publishNode(db,id,db.nodes.find(n=>n.id===id).revision,t0);
@@ -54,13 +54,17 @@ test('AC-76: private published leaf is hidden but retains audit data, no ID reus
  assert.throws(()=>createNode(deleted,{id,kind:'tip',parentId:f.ids.category,content:before.draft,now:t0+4}),e=>e?.code==='bad-request');
  assert.equal(current(f.db,id).deletedAt,null,'original transaction state untouched');
 });
-test('AC-76: public, never-published and stale revisions must not delete',()=>{
+test('AC-76: public and stale revisions must not delete; unpublished unscheduled drafts may delete',()=>{
  const f=setup(),{tip,leaf}=f.ids;
  const pub=current(f.db,tip);
  assert.throws(()=>softDeleteNode(f.db,tip,pub.revision,t0+1),e=>e?.code==='bad-request');
  assert.throws(()=>softDeleteNode(f.db,leaf,0,t0+1),e=>e?.code==='conflict');
  const unpub=f.add('tip',f.ids.category,'草案');
- assert.throws(()=>softDeleteNode(f.db,unpub,current(f.db,unpub).revision,t0+1),e=>e?.code==='bad-request');
+ const deleted=softDeleteNode(f.db,unpub,current(f.db,unpub).revision,t0+1);
+ assert.equal(current(deleted,unpub).deletedAt,t0+1);
+ assert.deepEqual(current(deleted,unpub).draft,current(f.db,unpub).draft);
+ const word=f.add('word',f.ids.language,'未公開語');
+ assert.equal(current(softDeleteNode(f.db,word,current(f.db,word).revision,t0+1),word).deletedAt,t0+1);
  assert.throws(()=>softDeleteNode(f.db,'deadbeef-1111-4111-8111-111111111111',1,t0+1),e=>e?.code==='not-found');
  assert.equal(current(f.db,leaf).deletedAt,null);
 });
@@ -110,7 +114,7 @@ test('AC-76: a word etymology in draft or published data blocks deleting the ref
  const f=setup(),{language,word}=f.ids;
  f.hide(word);
  const used=f.add('word',language,'借用語');
- const meanings=[{id:uuid(90),partOfSpeechId:'',definition:'借用',etymologies:[
+ const meanings=[{id:uuid(90),partOfSpeechId:uuid(99),definition:'借用',etymologies:[
    {id:uuid(91),languageId:language,wordId:word,note:'語源'}]}];
  f.db=editNode(f.db,used,current(f.db,used).revision,
    {title:'借用語',body:'',details:{meanings:JSON.stringify(meanings)}},t0+1);
@@ -119,4 +123,19 @@ test('AC-76: a word etymology in draft or published data blocks deleting the ref
  f.db=editNode(f.db,used,current(f.db,used).revision,
    {title:'借用語',body:'',details:{meanings:'[]'}},t0+3);
  assert.throws(()=>softDeleteNode(f.db,word,current(f.db,word).revision,t0+4),e=>e?.code==='bad-request');
+});
+
+test('AC-76/G15: tombstones preserve audit records but do not block deleting a parent or reference target',()=>{
+ const f=setup(),{tip,leaf}=f.ids;
+ f.hide(tip);
+ const section=f.add('tipSection',tip,'部品');
+ f.db=softDeleteNode(f.db,section,current(f.db,section).revision,t0+1);
+ f.db=editNode(f.db,tip,current(f.db,tip).revision,{title:'対象',body:'参照',details:{relatedTipIds:JSON.stringify([leaf])}},t0+2);
+ f.publish(tip);f.hide(tip);
+ f.db=softDeleteNode(f.db,tip,current(f.db,tip).revision,t0+3);
+ f.db=softDeleteNode(f.db,leaf,current(f.db,leaf).revision,t0+4);
+ assert.equal(current(f.db,section).deletedAt,t0+1);
+ assert.equal(current(f.db,tip).deletedAt,t0+3);
+ assert.equal(current(f.db,leaf).deletedAt,t0+4);
+ assert.deepEqual(JSON.parse(current(f.db,tip).published.value.details.relatedTipIds),[leaf]);
 });

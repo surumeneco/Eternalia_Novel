@@ -1,8 +1,8 @@
 import {
   BadRequestException, Body, ConflictException, Controller,
-  HttpCode, Post, UseGuards,
+  Get, HttpCode, Post, Query, Res, UseGuards,
 } from '@nestjs/common';
-import { reorderSiblings, type DomainError, type Kind } from '@eternalia/contracts';
+import { reorderSiblings, isAdminOrderKind, type DomainError, type Kind } from '@eternalia/contracts';
 import { AuthorGuard } from './author.guard';
 import { LibraryStorageService } from './library-storage.service';
 
@@ -10,6 +10,22 @@ import { LibraryStorageService } from './library-storage.service';
 @UseGuards(AuthorGuard)
 export class AuthorOrderController {
   constructor(private readonly storage: LibraryStorageService) {}
+
+  @Get()
+  async list(@Query('kind') kind: unknown, @Query('seriesId') seriesId: unknown,
+    @Query('parentId') parentId: unknown,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    if (!isAdminOrderKind(kind) || (kind === 'series'
+      ? seriesId !== undefined || parentId !== undefined
+      : typeof seriesId !== 'string' || !seriesId || typeof parentId !== 'string' || !parentId)) {
+      throw new BadRequestException('並べ替え対象の範囲が不正です。');
+    }
+    const rows = await this.storage.readAdminManagement(kind === 'series' ? null : seriesId as string,
+      {kind,parentId:kind === 'series' ? null : parentId as string});
+    response.setHeader('X-Eternalia-Server-Time', String(Date.now()));
+    response.setHeader('Cache-Control', 'no-store');
+    return rows;
+  }
 
   @Post()
   @HttpCode(200)

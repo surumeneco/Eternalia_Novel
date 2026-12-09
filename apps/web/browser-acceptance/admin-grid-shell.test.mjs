@@ -34,21 +34,89 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
     const nodes=await (await context.request.get(base+'/api/admin/nodes')).json();
     const byId=new Map(nodes.map(n=>[n.id,n]));
     const page=await context.newPage();
+    await page.goto(base+root+'/timeline');
+    await page.waitForURL(url=>url.pathname===root+'/timeline/periods');
+    await ready(page);
+    const timelineNav=page.locator('main nav[aria-label="年表"]');
+    const timelineTable=page.locator('main .admin-node-grid');
+    for(const group of ['periods','events','periods']){
+      const path=root+'/timeline/'+group;
+      if(new URL(page.url()).pathname!==path)await timelineNav.locator('a[href="'+path+'"]').click();
+      await page.waitForURL(url=>url.pathname===path);
+      await timelineTable.locator('a[href="'+path+'/'+(group==='periods'?fixture.period:fixture.event)+'/edit"]').waitFor();
+      assert.equal(await timelineNav.locator('a[aria-current="page"]').getAttribute('href'),path);
+    }
     for(const [group,id] of groups){
-      const grid=root+'/'+group, edit=grid+'/'+id+'/edit';
+      const grid=root+'/'+(group==='dictionaries/languages'?'dictionaries':group), edit=root+'/'+group+'/'+id+'/edit';
       await page.goto(base+grid); await ready(page);
       const row=page.locator('main .admin-node-grid tr').filter({has:page.locator('a[href="'+edit+'"]')});
       await row.waitFor();
       assert.equal(await row.locator('th[scope="row"]').innerText(),byId.get(id).draft.title,grid);
       assert.equal(await page.locator('main .admin-node-grid a[href*="'+fixture.languageB+'"]').count(),0,grid);
+      if(group==='stories/chapters'){
+        const headers=await page.locator('main .admin-node-grid thead th').allTextContents();
+        const draftIndex=headers.indexOf('下書き更新日時'), publishedIndex=headers.indexOf('公開版更新日時');
+        assert.ok(draftIndex>0&&publishedIndex>draftIndex);
+        const node=byId.get(id);
+        const format=stamp=>new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(stamp);
+        assert.ok(Object.hasOwn(node,'draftUpdatedAt'));
+        assert.equal(await row.locator('th,td').nth(draftIndex).innerText(),node.draftUpdatedAt===null?'記録なし':format(node.draftUpdatedAt));
+        assert.equal(await row.locator('th,td').nth(publishedIndex).innerText(),node.published?format(node.published.publishedAt):'公開版なし');
+      }
+      if(group==='settings/categories'){
+        const table=page.locator('main .admin-node-grid');
+        const headers=await table.locator('thead th').allTextContents();
+        const managedIndex=headers.indexOf('管理設定数');
+        const publicIndex=headers.indexOf('公開設定数（取得時点）');
+        assert.ok(managedIndex>0&&publicIndex>managedIndex);
+        const response=await context.request.get(base+'/api/admin/nodes');
+        assert.match(response.headers()['x-eternalia-server-time']??'',/^\d+$/);
+        const fresh=await response.json();
+        const published=await (await context.request.get(base+'/api/public/series/'+fixture.seriesA+'/tree')).json();
+        const count=(items,kind,parent)=>items.filter(n=>n.kind===kind&&n.parentId===parent).length;
+        await row.locator('th,td').nth(publicIndex).filter({hasText:/^\d+$/}).waitFor().catch(async error=>{
+          console.error('category count row',await row.innerText().catch(()=>'<missing>'));throw error;
+        });
+        assert.equal(Number(await row.locator('th,td').nth(managedIndex).innerText()),count(fresh,'tip',id));
+        assert.equal(Number(await row.locator('th,td').nth(publicIndex).innerText()),count(published,'tip',id));
+      }
+      if(group==='settings/tips'||group==='dictionaries/words'){
+        const table=page.locator('main .admin-node-grid');
+        const isWord=group==='dictionaries/words';
+        assert.equal(await table.getByRole('columnheader',{name:isWord?'品詞・意味':'タグ',exact:true}).count(),1);
+        if(isWord)assert.equal(await page.getByRole('combobox',{name:'品詞',exact:true}).count(),1);
+        const search=page.getByRole('searchbox',{name:isWord?'単語を検索':'設定を検索',exact:true});
+        await search.fill(byId.get(id).draft.title);
+        await row.waitFor();
+        assert.deepEqual(await table.locator('tbody th[scope="row"]').allTextContents(),[byId.get(id).draft.title]);
+      }
+      if(group==='dictionaries/languages'){
+        const table=page.locator('main .admin-node-grid');
+        assert.equal(await table.getByRole('columnheader',{name:'使用時期',exact:true}).count(),1);
+        assert.equal(await row.locator('td').first().innerText(),byId.get(id).draft.details.usagePeriod||'未設定');
+        assert.equal(await page.locator('main a[href="'+root+'/dictionaries/languages"]').count(),0);
+        for(const target of ['words','grammar'])assert.equal(await page.locator('main a[href="'+root+'/dictionaries/'+target+'"]').count(),1);
+        const createPath=root+'/create/language/'+fixture.seriesA;
+        await page.locator('main .grid-create a[href="'+createPath+'"]').click();
+        await page.locator('form.create-form').waitFor();
+        await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+        await page.locator('form.create-form').getByRole('button',{name:'キャンセル',exact:true}).click();
+        await page.waitForURL(url=>url.pathname===grid);
+        await row.waitFor();
+      }
       await row.locator('a[href="'+edit+'"]').click();
       await page.waitForURL(url=>url.pathname===edit);
       // The page route may mount before the asynchronous author data/selection settles.
-      const heading=page.locator('.studio-editor h2').filter({hasText:'：'+byId.get(id).draft.title});
+      const heading=page.locator('main .page-title h1').filter({hasText:'：'+byId.get(id).draft.title});
       await heading.waitFor({timeout:10000});
       assert.ok((await heading.innerText()).endsWith('：'+byId.get(id).draft.title),edit);
       assert.equal(await page.locator('.studio-editor .create-form').count(),0,edit);
       await page.locator('.studio-editor .publication-editor').waitFor();
+      const crumbs=page.locator('main nav.topic-path');
+      assert.equal(await crumbs.locator('[aria-current="page"]').innerText(),await heading.innerText(),edit);
+      const returnPath=group==='settings/sections'?root+'/settings/tips/'+byId.get(id).parentId+'/edit':grid;
+      assert.equal(await crumbs.locator('a').last().getAttribute('href'),returnPath,edit);
+      assert.equal(await page.locator('main a[href^="/studio"],main .studio-title').count(),0,edit);
     }
     const chapter=root+'/stories/chapters/'+fixture.chapter;
     await page.goto(base+chapter+'/preview');
@@ -259,4 +327,125 @@ test('AC-83: an expired server session removes author entry controls on public-p
     await pool.query('DELETE FROM author_sessions WHERE session_digest=$1',[digest]);
     await pool.end();await browser.close();
   }
+});
+
+/** A-GR07 / 320 Table: native table scroll, visible keyboard focus and edit
+ * navigation on narrow viewports. 640px is a viewport proxy for 200% desktop
+ * reflow, not a claim of physical device or browser zoom acceptance. */
+const scrollCases=[
+  ['stories/chapters',fixture.chapter],
+  ['settings/tips',fixture.tip],
+  ['dictionaries/words',fixture.word],
+];
+async function scrollGrid(page,group,id){
+  const grid=root+'/'+group, edit=grid+'/'+id+'/edit';
+  await page.goto(base+grid);await ready(page);
+  const scroller=page.locator('main .admin-grid-scroller');
+  const link=scroller.locator('a[href="'+edit+'"]');
+  await link.waitFor();
+  // Wait for the client snapshot after hydration, not the initial SSR table.
+  await page.waitForFunction(({edit})=>{
+    const sc=document.querySelector('main .admin-grid-scroller');
+    if(!sc)return false;
+    const a=Array.from(sc.querySelectorAll('a[href]')).find(el=>el.getAttribute('href')===edit);
+    const row=a?.closest('tr');
+    const text=row?.textContent??'';
+    return !!row&&!text.includes('実効公開状態未取得')&&!text.includes('Publication status unavailable');
+  },{edit});
+  return {scroller,link,edit};
+}
+async function gridGeometry(scroller){
+  return scroller.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,left:el.scrollLeft,
+    documentWidth:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth}));
+}
+test('A-GR07: narrow management tables permit visible keyboard scrolling and edit navigation',{timeout:150000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const width of [320,390,640]){
+      const context=await authorContext(browser,{viewport:{width,height:844},deviceScaleFactor:width===640?2:1,reducedMotion:'reduce'});
+      try{
+        const page=await context.newPage();
+        for(const [group,id] of scrollCases){
+          const {scroller,link,edit}=await scrollGrid(page,group,id);
+          const initial=await gridGeometry(scroller);
+          assert.ok(initial.documentScroll<=initial.documentWidth+1,JSON.stringify({width,group,initial}));
+          // Reach the scroll region using actual Tab navigation. Entering an
+          // off-screen edit link instead of the region leaves no independent
+          // way to compare non-interactive columns with focus visible.
+          for(let i=0;i<100;i++){
+            await page.keyboard.press('Tab');
+            if(await scroller.evaluate(el=>el.contains(document.activeElement)))break;
+          }
+          const focus=await scroller.evaluate(el=>({self:document.activeElement===el,inside:el.contains(document.activeElement),
+            tag:document.activeElement?.tagName,focusVisible:el.matches(':focus-visible'),outline:getComputedStyle(el).outlineStyle,
+            label:el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')}));
+          console.log('A-GR07 keyboard initial',JSON.stringify({width,group,initial,focus}));
+          assert.ok(focus.inside,JSON.stringify({width,group,focus}));
+          if(initial.scroll>initial.width+1){
+            assert.ok(focus.self&&focus.focusVisible&&focus.outline!=='none',JSON.stringify({width,group,focus}));
+            await page.keyboard.press('ArrowRight');
+            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft>0);
+            await page.keyboard.press('ArrowLeft');
+            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft<=1);
+          }
+          let reached=false;
+          for(let i=0;i<100;i++){
+            if(await link.evaluate(el=>el===document.activeElement)){reached=true;break;}
+            await page.keyboard.press('Tab');
+          }
+          assert.ok(reached,JSON.stringify({width,group}));
+          const visible=await link.evaluate(el=>{
+            const r=el.getBoundingClientRect(),s=el.closest('.admin-grid-scroller').getBoundingClientRect();
+            return r.left>=Math.max(s.left,0)-1&&r.right<=Math.min(s.right,innerWidth)+1&&r.top>=0&&r.bottom<=innerHeight+1&&el.matches(':focus-visible');
+          });
+          assert.ok(visible,JSON.stringify({width,group,geometry:await gridGeometry(scroller)}));
+          await page.keyboard.press('Enter');
+          await page.waitForURL(url=>url.pathname===edit);
+          await page.locator('main .studio-editor .publication-editor').waitFor();
+        }
+      }finally{await context.close();}
+    }
+  }finally{await browser.close();}
+});
+test('A-GR07: emulated touch scroll stays inside the table and reaches editing',{timeout:150000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const width of [320,390]){
+      const context=await authorContext(browser,{viewport:{width,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+      try{
+        const page=await context.newPage();
+        const cdp=await context.newCDPSession(page);
+        for(const [group,id] of scrollCases){
+          const {scroller,link,edit}=await scrollGrid(page,group,id);
+          await scroller.scrollIntoViewIfNeeded();
+          const initial=await gridGeometry(scroller);
+          if(initial.scroll>initial.width+1){
+            const box=await scroller.boundingBox();
+            assert.ok(box&&box.width>60&&box.height>20);
+            const x=Math.round(box.x+box.width*.8),y=Math.round(Math.min(box.y+box.height/2,800));
+            // Dispatch a bounded leftward finger drag within the visible table.
+            // A single synthetic gesture can leave the viewport or be ignored
+            // in headless mobile emulation; actual touch moves are observable.
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+            for(let i=1;i<=8;i++){
+              await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-Math.round(box.width*.6*i/8),y}]});
+              await page.waitForTimeout(30);
+            }
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft>0);
+          }
+          const after=await gridGeometry(scroller);
+          console.log('A-GR07 touch',JSON.stringify({width,group,initial,after}));
+          assert.ok(after.documentScroll<=after.documentWidth+1,JSON.stringify({width,group,after}));
+          // A genuine tap should reach the same canonical editor after scroll.
+          // Playwright may scroll vertically to the row, but touch scroll must
+          // already have changed the table's horizontal position.
+          await link.tap();
+          await page.waitForURL(url=>url.pathname===edit);
+          await page.locator('main .studio-editor .publication-editor').waitFor();
+        }
+        await cdp.detach();
+      }finally{await context.close();}
+    }
+  }finally{await browser.close();}
 });

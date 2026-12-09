@@ -13,7 +13,17 @@ export interface ReaderNode {
     pages?: string[];
     details: Record<string, string>;
   };
+  /** Configured public start; publishedAt is the snapshot update time. */
+  publicSince: number;
   publishedAt: number;
   /** Present on recent-feed items: already-public ancestor series. */
   seriesId?: string;
+}
+
+export type ReaderScreenNode = Omit<ReaderNode,'content'> & { content: Pick<ReaderNode['content'],'title'|'details'> & Partial<Pick<ReaderNode['content'],'body'|'pages'>> };
+
+/** Public recent-feed metadata, never derived from a draft or its edit time. */
+export interface RecentReaderNode extends ReaderNode {
+  seriesId: string;
+  seriesTitle: string;
 }

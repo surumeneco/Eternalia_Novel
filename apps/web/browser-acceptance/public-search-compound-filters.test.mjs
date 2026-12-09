@@ -52,19 +52,18 @@ async function publicTree(id) {
   return response.json();
 }
 
-async function switchSeries(page, id, reload = false) {
-  const select = page.locator('.search-filters select').first();
-  if (reload || (await select.inputValue()) === id) await select.selectOption('');
-  const tree = page.waitForResponse(response =>
-    response.url().includes('/api/public/series/' + id + '/tree') && response.status() === 200);
-  await select.selectOption(id);
-  await tree;
+async function switchSeries(page, id) {
+  await page.goto(base + '/search');
+  await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+  await page.locator('#public-search-series').selectOption(id);
+  await page.waitForURL(url => url.searchParams.get('series') === id);
+  await page.locator('main [role="status"]').waitFor();
 }
 
 /** Assert exact result IDs and order, not just count or the absence of a token. */
 async function search(page, seriesName, domain, term, sort, expectedHrefs) {
-  await page.locator('.search-filters select').nth(1).selectOption(domain);
-  await page.locator('.search-filters select').nth(2).selectOption(sort);
+  await page.locator('#public-search-domain').selectOption(domain);
+  await page.locator('#public-search-sort').selectOption(sort);
   await page.locator('.search-filters input[type="search"]').fill(term);
   await page.waitForFunction(({ seriesName, expectedHrefs }) => {
     const main = document.querySelector('main.site-main');
@@ -93,11 +92,12 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
       const seriesA = await create('series', null, seriesAName);
       const seriesB = await create('series', null, seriesBName);
       createdSeries.push(seriesA, seriesB);
-      const tagMaster = await author('POST','/api/admin/masters/tags',{
+      const tagMaster = await author('POST','/api/admin/series/'+seriesA+'/masters/tags',{
         group:stamp,name:token,order:0,
       });
       const categoryA = await create('category', seriesA, stamp + '-category-A');
-      const languageA = await create('language', seriesA, stamp + '-language-A');
+      const nounId = randomUUID();
+      const languageA = await create('language', seriesA, stamp + '-language-A', {wordClasses:JSON.stringify([{id:nounId,name:'名詞',description:''}])});
       const tipZ = await create('tip', categoryA, 'Zeta-' + token, {
         tagIds: JSON.stringify([tagMaster.id]), relatedTipIds: '[]',
       });
@@ -106,12 +106,14 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
       });
       const wordA = await create('word', languageA, stamp + '-word', {
         meanings: JSON.stringify([{
-          id: randomUUID(), partOfSpeechId: '', definition: 'definition-' + token, etymologies: [],
+          id: randomUUID(), partOfSpeechId: nounId, definition: 'definition-' + token, etymologies: [],
         }]),
       });
+      const tagMasterB=await author('POST','/api/admin/series/'+seriesB+'/masters/tags',{group:stamp,name:token,order:0});
+      assert.notEqual(tagMaster.id,tagMasterB.id);
       const categoryB = await create('category', seriesB, stamp + '-category-B');
       const tipB = await create('tip', categoryB, 'Other-' + token, {
-        tagIds: JSON.stringify([tagMaster.id]), relatedTipIds: '[]',
+        tagIds: JSON.stringify([tagMasterB.id]), relatedTipIds: '[]',
       });
       for (const id of [seriesA, seriesB, categoryA, languageA, categoryB, tipZ, tipA, wordA, tipB]) {
         await publish(id);
@@ -131,10 +133,10 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       try {
         const page = await context.newPage();
-        const response = await page.goto(base + '/search?series=' + seriesA);
+        const response = await page.goto(base + '/search');
         assert.equal(response?.status(), 200);
         await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-        await page.locator('.search-filters select').first()
+        await page.locator('#public-search-series')
           .locator('option[value="' + seriesA + '"]').waitFor({ state: 'attached' });
         await switchSeries(page, seriesA);
 
@@ -157,11 +159,11 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
               ]);
               return name.get(x).localeCompare(name.get(y), 'ja');
             }));
-        assert.equal(await page.locator('main a[href="/items/' + tipB + '"]').count(), 0);
+        assert.equal(await page.locator('main a[href="' + tipHref(seriesB,categoryB,tipB) + '"]').count(), 0);
 
         await switchSeries(page, seriesB);
         await search(page, seriesBName, 'all', token, 'manual', [tipHref(seriesB, categoryB, tipB)]);
-        assert.equal(await page.locator('main a[href="/items/' + tipA + '"]').count(), 0);
+        assert.equal(await page.locator('main a[href="' + tipHref(seriesA,categoryA,tipA) + '"]').count(), 0);
 
         // A's ancestor becomes future-scheduled; a word under another parent stays public.
         await visibility(categoryA, future);

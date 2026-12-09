@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.all",
+      "model_ref": "all",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.all"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.pair",
+      "model_ref": "pair",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.pair"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.single",
+      "model_ref": "single",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.single"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.none",
+      "model_ref": "none",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.none"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.no-period",
+      "model_ref": "no-period",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.no-period"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.no-event",
+      "model_ref": "no-event",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.no-event"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.error",
+      "model_ref": "error",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.error"
+    }
+  ],
+  "model_sha256": "81bdbca4151b7c8f7c1888ef1b2e5bae2973b42ecd1598596344cdc26a32d6d1",
+  "process": "eternalia.reader.timeline-comparison",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "9617a0a486b4c452e5cef1e44aedab709b1b3e12cc2064d25803ef9362ec8dda"
+}

@@ -1,6 +1,8 @@
 # CAT Draft — AC-34: 公開済み章の非公開化と再公開
 
-Status: Draft (not Confirmed)
+Status: historical Draft (not Confirmed; re-publication expectation superseded by PB-18)
+
+Current confirmed scope: `Lifecycle/Works/InProgress/eternalia.author.republication/CAT/Confirmed/Process.md`. The previous V3 expectation below is retained only as historical evidence, not a current oracle.
 Source: forGPT/Creating/Projects/Websites/Eternalia_Novel/10_要件定義/100_機能仕様.md (PB-10〜12), 40_開発・検証/400_受入検証計画.md (AC-34)
 Scope: 公開済みの章を作者が非公開化し、既存公開スナップショットを保持したまま再公開する。
 

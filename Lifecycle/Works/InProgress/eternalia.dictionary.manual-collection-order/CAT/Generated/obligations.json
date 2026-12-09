@@ -1,0 +1,153 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.move",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.manual-collection-order.pi#move",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.manual-collection-order",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.manual-collection-order",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "character.up.available",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#character.up.available:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "character.up.boundary",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#character.up.boundary:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "character.down.available",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#character.down.available:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "character.down.boundary",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#character.down.boundary:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "meaning.up.available",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#meaning.up.available:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "meaning.up.boundary",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#meaning.up.boundary:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "meaning.down.available",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#meaning.down.available:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "meaning.down.boundary",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#meaning.down.boundary:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "origin.up.available",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#origin.up.available:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "origin.up.boundary",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#origin.up.boundary:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "origin.down.available",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#origin.down.available:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "origin.down.boundary",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.dictionary.manual-collection-order.tce#origin.down.boundary:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.dictionary.manual-collection-order",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.dictionary.manual-collection-order": "4cd6521d51b655cd8e2546b9387c87aba01e60d32a6f98685b60b34013b19f1a",
+    "eternalia.dictionary.manual-collection-order.pi": "37c3ffc9be586c43f6efe44786e3ba889e363d2cc8f302904e1328b1ab96f7ea",
+    "eternalia.dictionary.manual-collection-order.tce": "61682fc68cc3de7334d1659c3937ab2b9388be74978352371503889996663767"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

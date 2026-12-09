@@ -1,0 +1,10 @@
+{
+  "schema": "cat-project-typecheck/v1",
+  "repository": "eternalia",
+  "projects": [
+    {
+      "config": "apps/api/tsconfig.json",
+      "compiler": "tsc"
+    }
+  ]
+}

@@ -76,21 +76,28 @@ export function parseWordMeanings(raw: string): WordMeaning[] {
  * local editor buffer. Never writes the library or its published snapshot.
  */
 export function appendDuplicateWordMeaning(
-  raw: string, entry: { id: string; partOfSpeechId: string; definition: string },
+  raw: string, entry: { id: string; partOfSpeechId: string; definition: string } | WordMeaning[],
 ): string {
-  const existing = parseWordMeanings(raw || '[]');
-  if (existing.length >= 30) invalid('この単語に登録できる意味は最大30件です。');
-  if (!identifier.test(entry.id) || existing.some(meaning => meaning.id === entry.id)) {
-    invalid('追加入力の意味IDが不正です。');
-  }
-  const partOfSpeechId = reference(entry.partOfSpeechId, '品詞マスタID') ?? '';
-  const definition = boundedText(entry.definition, 2000, '意味');
-  const append = { id: entry.id, partOfSpeechId, definition, etymologies: [] };
-  // Same-POS meanings should stay together, without changing their original IDs/order.
-  let lastMatch = -1;
-  for (let index = 0; index < existing.length; index++) {
-    if (existing[index]?.partOfSpeechId === partOfSpeechId) lastMatch = index;
-  }
-  existing.splice(lastMatch >= 0 ? lastMatch + 1 : existing.length, 0, append);
-  return JSON.stringify(existing);
+  const original = raw || '[]';
+  // Validate the complete arrays, but keep the actual editor values (including
+  // whitespace and the complete nested etymology records) until explicit save.
+  parseWordMeanings(original);
+  const existing = JSON.parse(original) as WordMeaning[];
+  const incoming: WordMeaning[] = Array.isArray(entry) ? entry : [{
+    id: entry.id, partOfSpeechId: reference(entry.partOfSpeechId, '品詞マスタID') ?? '',
+    definition: boundedText(entry.definition, 2000, '意味'), etymologies: [],
+  }];
+  if (existing.length + incoming.length > 30) invalid('この単語に登録できる意味は最大30件です。');
+  parseWordMeanings(JSON.stringify([...existing, ...incoming]));
+
+  // Locate the final existing occurrence of each POS, not a grouped or sorted
+  // view of the existing meanings. The incoming order is stable within each
+  // insertion gap, and unmatched meanings are appended in their input order.
+  const last = new Map<string, number>();
+  existing.forEach((meaning, index) => last.set(meaning.partOfSpeechId, index));
+  const merged = existing.flatMap((meaning, index) => last.get(meaning.partOfSpeechId) === index
+    ? [meaning, ...incoming.filter(value => value.partOfSpeechId === meaning.partOfSpeechId)]
+    : [meaning]);
+  merged.push(...incoming.filter(meaning => !last.has(meaning.partOfSpeechId)));
+  return JSON.stringify(merged);
 }

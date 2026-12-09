@@ -77,10 +77,10 @@ jobs:
       - name: Check Nuxt types independently
         if: success() || failure()
         run: npm run typecheck -w @eternalia/web
-      - name: Exercise generated CAT spelling-collision suite
+      - name: Exercise generated CAT suites without live HTTP
         run: |
           npm install --no-save --package-lock=false --ignore-scripts vitest@3.2.4
-          node node_modules/vitest/vitest.mjs run packages/contracts/tests/generated apps/web/tests/generated --maxWorkers=1
+          node node_modules/vitest/vitest.mjs run packages/contracts/tests/generated apps/web/tests/generated --maxWorkers=1 --exclude '**/cat_case_reader_required_ia_080440471660.test.ts'
       - name: Verify canonical-create CAT JUnit adapter
         run: |
           node --test scripts/run-cat-vitest-suite-junit.test.mjs
@@ -173,7 +173,7 @@ jobs:
         run: npm ci
       - name: Install pinned Chromium browser test tooling
         run: |
-          npm install --no-save --package-lock=false playwright@1.56.1
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
           npx playwright install --with-deps chromium
       - name: Build contracts, API and Nuxt
         run: npm run build
@@ -195,5 +195,13 @@ jobs:
         with:
           name: alpha-http-browser-junit
           path: artifacts/alpha-junit
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload generated CAT live HTTP JUnit receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-live-cat-junit
+          path: artifacts/alpha-cat-junit
           if-no-files-found: warn
           retention-days: 7

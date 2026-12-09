@@ -11,7 +11,7 @@ test('canonical author route projection covers every material kind',()=>{
   assert.equal(adminCreatePath(null,'series',null),'/admin/series/create');
   assert.equal(adminEditPath('s','series','s'),'/admin/series/s/edit');
   for(const [kind,group] of Object.entries(paths)){
-    assert.equal(adminGridPath('s',kind),'/admin/series/s/'+group);
+    assert.equal(adminGridPath('s',kind),'/admin/series/s/'+(kind==='language'?'dictionaries':group));
     assert.equal(adminEditPath('s',kind,'id'),'/admin/series/s/'+group+'/id/edit');
     assert.equal(adminCreatePath('s',kind,'parent'),'/admin/series/s/create/'+kind+'/parent');
     assert.throws(()=>adminCreatePath('s',kind,null));

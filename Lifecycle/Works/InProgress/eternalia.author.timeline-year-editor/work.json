@@ -1,0 +1,680 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.author.timeline-year-editor",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/5",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/154cf0d05293253731d02438fb100f4a6e48b156/apps/web/app/pages/studio.vue"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/**",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TimelineYearEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/author-timeline-integer-year.test.mjs",
+        "scripts/audit-ui6-trial.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "docs/cat/drafts/ui6-role-trial.md",
+        "docs/ui-component-dependency-inventory.md"
+      ],
+      "production_paths": [
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TimelineYearEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "apps/web/browser-acceptance/author-timeline-integer-year.test.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.timeline-year-editor"
+    ],
+    "changed_ids": [
+      "E12",
+      "E13",
+      "A-ED04"
+    ],
+    "preserved_ids": [
+      "TL-01",
+      "TL-02",
+      "TL-03",
+      "TL-05",
+      "TL-07"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-create-period",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.create-period"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-create-period",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.create-period"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-create-event",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.create-event"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-create-event",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.create-event"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-edit-period",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.edit-period"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-edit-period",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.edit-period"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-edit-event",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.edit-event"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-edit-event",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.edit-event"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-unset",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.unset"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-unset",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.unset"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-unknown",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.unknown"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-unknown",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.unknown"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-invalid",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.invalid"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-invalid",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.invalid"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-unsafe",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.unsafe"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-unsafe",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.unsafe"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-cancel",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.cancel"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-cancel",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=20000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.cancel"
+      ],
+      "timeout_seconds": 60
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}

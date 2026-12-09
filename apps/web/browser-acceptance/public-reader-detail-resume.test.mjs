@@ -80,7 +80,7 @@ test('PUB-DETAIL-RESUME-01/02: generic Tip detail clears on hidden, rejects revo
       const categoryId = await create('category', seriesId, marker + '-category');
       const tipId = await create('tip', categoryId, marker + '-SECRET-TITLE');
       for (const id of [seriesId, categoryId, tipId]) await publish(id);
-      const { page, context } = await readerPage(browser, '/items/' + tipId, marker + '-SECRET-TITLE');
+      const { page, context } = await readerPage(browser, '/series/' + seriesId + '/settings/' + categoryId + '/' + tipId, marker + '-SECRET-TITLE');
       try {
         await simulateVisibility(page, 'hidden');
         await assertNoBody(page, marker + '-SECRET-TITLE');
@@ -88,7 +88,7 @@ test('PUB-DETAIL-RESUME-01/02: generic Tip detail clears on hidden, rejects revo
         const denied = await context.request.get(base + '/api/public/items/' + tipId);
         assert.equal(denied.status(), 404, 'real API must reject hidden ancestor');
         const revokeFetch = page.waitForResponse(r =>
-          r.url().endsWith('/api/public/items/' + tipId) && r.status() === 404);
+          r.url().endsWith('/api/public/series/' + seriesId + '/screen/detail/' + tipId) && r.status() === 404);
         await simulateVisibility(page, 'visible');
         await revokeFetch;
         await page.locator('main [role="alert"]').waitFor();
@@ -99,7 +99,7 @@ test('PUB-DETAIL-RESUME-01/02: generic Tip detail clears on hidden, rejects revo
         await simulateVisibility(page, 'hidden');
         await visibility(categoryId, null);
         const restoreFetch = page.waitForResponse(r =>
-          r.url().endsWith('/api/public/items/' + tipId) && r.status() === 200);
+          r.url().endsWith('/api/public/series/' + seriesId + '/screen/detail/' + tipId) && r.status() === 200);
         await simulateVisibility(page, 'visible');
         await restoreFetch;
         await page.getByRole('heading', { name: marker + '-SECRET-TITLE' }).waitFor();
@@ -122,14 +122,14 @@ test('PUB-DETAIL-RESUME-03: chapter body and predecessor/successor disappear whe
       const partId = await create('part', volumeId, marker + '-part');
       const chapterId = await create('chapter', partId, marker + '-SECRET-CHAPTER');
       for (const id of [seriesId, volumeId, partId, chapterId]) await publish(id);
-      const { page, context } = await readerPage(browser, '/read/' + chapterId, marker + '-SECRET-CHAPTER');
+      const { page, context } = await readerPage(browser, '/series/' + seriesId + '/stories/' + volumeId + '/parts/' + partId + '/chapters/' + chapterId, marker + '-SECRET-CHAPTER');
       try {
         await simulateVisibility(page, 'hidden');
         await assertNoBody(page, marker + '-SECRET-CHAPTER');
         await visibility(partId, future);
         assert.equal((await context.request.get(base + '/api/public/items/' + chapterId)).status(), 404);
         const denied = page.waitForResponse(r =>
-          r.url().endsWith('/api/public/items/' + chapterId) && r.status() === 404);
+          r.url().endsWith('/api/public/series/' + seriesId + '/screen/detail/' + chapterId) && r.status() === 404);
         await simulateVisibility(page, 'visible');
         await denied;
         await page.locator('main [role="alert"]').waitFor();
@@ -152,20 +152,20 @@ test('PUB-DETAIL-RESUME-04: BFCache-style pageshow cannot revive stale detail af
       const categoryId = await create('category', seriesId, marker + '-category');
       const tipId = await create('tip', categoryId, marker + '-SECRET-TITLE');
       for (const id of [seriesId, categoryId, tipId]) await publish(id);
-      const { page, context } = await readerPage(browser, '/items/' + tipId, marker + '-SECRET-TITLE');
+      const { page, context } = await readerPage(browser, '/series/' + seriesId + '/settings/' + categoryId + '/' + tipId, marker + '-SECRET-TITLE');
       try {
         await visibility(categoryId, future);
-        await page.route('**/api/public/items/' + tipId, async route => {
+        await page.route('**/api/public/series/' + seriesId + '/screen/detail/' + tipId, async route => {
           await route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"unavailable"}' });
         });
         const failure = page.waitForResponse(r =>
-          r.url().endsWith('/api/public/items/' + tipId) && r.status() === 503);
+          r.url().endsWith('/api/public/series/' + seriesId + '/screen/detail/' + tipId) && r.status() === 503);
         await page.evaluate(() =>
           window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
         await failure;
         await page.locator('main [role="alert"]').waitFor();
         assert.ok(!(await page.locator('main').innerText()).includes(marker + '-SECRET-TITLE'));
-        await page.unroute('**/api/public/items/' + tipId);
+        await page.unroute('**/api/public/series/' + seriesId + '/screen/detail/' + tipId);
       } finally { await context.close(); }
     } finally {
       if (seriesId) { try { await visibility(seriesId, null, false); } catch { /* keep failure */ } }

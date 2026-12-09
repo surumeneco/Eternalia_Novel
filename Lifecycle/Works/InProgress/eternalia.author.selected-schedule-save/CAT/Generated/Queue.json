@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/.cat-flow/evidence/green-dates.json",
+      "id": "case.dates",
+      "model_ref": "dates",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.dates"
+    }
+  ],
+  "model_sha256": "809d5357eb083e43a8b8b9b0d770dd428baac944bd886ad29146d6bfac730108",
+  "process": "eternalia.author.selected-schedule-save",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "01d15545a4a8e1cd0f639cd4a95d6bb50121119ff51457b760868ebe4079f159"
+}

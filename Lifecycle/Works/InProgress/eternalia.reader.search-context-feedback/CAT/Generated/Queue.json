@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.search-context-feedback/.cat-flow/evidence/green-search.json",
+      "id": "case.search",
+      "model_ref": "search",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.search"
+    }
+  ],
+  "model_sha256": "db4717149ecd4fef52ecdf528b38099072d7e188df502bc2ddc4007abaa0ddb5",
+  "process": "eternalia.reader.search-context-feedback",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "f269a0acd2dedacbcdef4efbc6bbf2c35a05cf4602ec6d3dfd4d8891ac6939ec"
+}

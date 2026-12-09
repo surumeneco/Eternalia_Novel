@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 /** LG-05 author UI: a word's POS is picked from its language master, not typed. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,16 +38,18 @@ test('LG-05: author creation and meaning editor never offer unregistered POS fre
       const emptyWord = await create('word', emptyLanguage, prefix + '-word', { meanings: '[]' });
       const page = await context.newPage();
 
-      await page.goto(base + '/studio?create=word&parent=' + emptyLanguage);
+      await page.goto(base + '/admin/series/' + series + '/create/word/' + emptyLanguage);
       const emptyCreate = page.getByLabel('新しい意味の品詞');
       await emptyCreate.waitFor();
       assert.equal(await emptyCreate.evaluate(el => el.tagName.toLowerCase()), 'select');
       assert.equal(await emptyCreate.isDisabled(), true,
         'an empty master must not switch the POS field into a text input');
       assert.equal(await page.locator('form.create-form input[maxlength="80"]').count(), 0);
-      await page.getByText('マスタ未登録の品詞は入力できません。', { exact: false }).waitFor();
+      await page.getByText('この言語に品詞が登録されていません。', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('link', { name: '品詞を管理', exact: true }).getAttribute('href'),
+        '/admin/series/' + series + '/dictionaries/languages/' + emptyLanguage + '/edit');
 
-      await page.goto(base + '/studio?create=word&parent=' + registeredLanguage);
+      await page.goto(base + '/admin/series/' + series + '/create/word/' + registeredLanguage);
       const registeredCreate = page.getByLabel('新しい意味の品詞');
       await registeredCreate.waitFor();
       assert.equal(await registeredCreate.isEnabled(), true);
@@ -57,9 +60,9 @@ test('LG-05: author creation and meaning editor never offer unregistered POS fre
       assert.equal(await registeredCreate.inputValue(), noun.id);
       await registeredCreate.selectOption(''); // avoid unsaved-input navigation prompt
 
-      await page.goto(base + '/studio?item=' + emptyWord);
+      await page.goto(await adminEditorUrl(page, base, emptyWord));
       await page.getByRole('heading', { name: '単語：' + prefix + '-word' }).waitFor();
-      await page.getByRole('button', { name: '意味を追加' }).click();
+      await page.getByRole('button', { name: '意味を追加' }).first().click();
       const meaningEditor = page.locator('fieldset.word-meanings section.word-meaning');
       await meaningEditor.waitFor();
       const emptyEdit = meaningEditor.locator('select').first();
@@ -169,7 +172,7 @@ test('LG-05: a draft-only POS ID remains private until its owning language maste
       options => options.some(text => text.includes(secretName))), false);
 
     const editor = await author.newPage();
-    await editor.goto(base + '/studio?item=' + word);
+    await editor.goto(await adminEditorUrl(editor, base, word));
     await editor.getByRole('heading', { name: '単語：' + wordName }).waitFor();
     const selected = editor.locator('fieldset.word-meanings section.word-meaning select').first();
     assert.equal(await selected.inputValue(), pendingClassId,

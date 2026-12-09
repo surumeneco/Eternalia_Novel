@@ -1,0 +1,229 @@
+{
+  "coverage_checks": {
+    "カード選択": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.card-link.tce#card.select:1:1:出力.遷移結果": {
+      "result": "proved"
+    },
+    "eternalia.ui.card-link.tce#card.select:1:2:出力.単一操作面": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "概要",
+          "名称",
+          "余白"
+        ]
+      },
+      "id": "入力.操作位置",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.ui.card-link.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "選択対象",
+          "他対象",
+          "移動なし"
+        ]
+      },
+      "id": "出力.遷移結果",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.card-link.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.単一操作面",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.card-link.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.card-link.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.card-link.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.card-link.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "select-card",
+      "source_pi": "eternalia.ui.card-link.pi",
+      "trigger": "カード選択"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.card-link",
+  "process_interfaces": [
+    "eternalia.ui.card-link.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "選択対象"
+              },
+              "target": "出力.遷移結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.単一操作面"
+            }
+          ]
+        }
+      ],
+      "id": "card.select",
+      "source_artifact": "eternalia.ui.card-link.tce",
+      "trigger": "カード選択",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.card-link",
+    "eternalia.ui.card-link.pi",
+    "eternalia.ui.card-link.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.card-link",
+      "kind": "process",
+      "sha256": "6350cd05ef65a6ad02270608aedd538aeaaf9244f1290efd84d58be896440f39"
+    },
+    {
+      "id": "eternalia.ui.card-link.pi",
+      "kind": "pi",
+      "sha256": "5425df1d0ca57ce0a8a21555fb31d70ea00810f4c8ae908bdbc96348590c4fb6"
+    },
+    {
+      "id": "eternalia.ui.card-link.tce",
+      "kind": "tce",
+      "sha256": "23dc70a76520b7ed261f1f717dc7bf9d5285710eb57526f055c6d21aa78805de"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.card-link.pi",
+      "artifacts": [
+        "eternalia.ui.card-link.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.操作位置",
+        "出力.遷移結果",
+        "出力.単一操作面"
+      ],
+      "operations": [
+        "select-card"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.card-link",
+      "interfaces": [
+        "eternalia.ui.card-link.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "カード選択"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.card-link.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "card.select"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "5425df1d0ca57ce0a8a21555fb31d70ea00810f4c8ae908bdbc96348590c4fb6",
+    "process": "6350cd05ef65a6ad02270608aedd538aeaaf9244f1290efd84d58be896440f39",
+    "tce": "23dc70a76520b7ed261f1f717dc7bf9d5285710eb57526f055c6d21aa78805de"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "カード選択",
+      "origin": "eternalia.ui.card-link.pi/select-card"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

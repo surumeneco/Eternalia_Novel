@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/.cat-flow/evidence/green-word-class-guidance.json",
+      "id": "case.guidance",
+      "model_ref": "guidance",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.guidance"
+    }
+  ],
+  "model_sha256": "6a4d75812207a7c2a44c3d539d7baad220cd96bd06744c8a9986222ab4d4dbb3",
+  "process": "eternalia.author.word-class-guidance",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "e361df0e57744436ebdff3c2d228edf72b84064746aa1b300a2d0dca2310e31a"
+}

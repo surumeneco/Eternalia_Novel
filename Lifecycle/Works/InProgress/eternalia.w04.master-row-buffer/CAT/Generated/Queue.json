@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.row.save-other",
+      "model_ref": "row.save-other",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.row.save-other"
+    }
+  ],
+  "model_sha256": "64eccc11d68b6d536364a61aae81cf9bdf5bbedacb1049b035a5ff5428577f79",
+  "process": "eternalia.author.master-row-edit",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "16cb24b3cf04379e708e16f78a4243b576d33a574e8b8c0047522c779e98d040"
+}

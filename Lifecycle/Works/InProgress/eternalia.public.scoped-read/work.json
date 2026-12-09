@@ -1,0 +1,219 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.public.scoped-read",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01e5PvThGlVGx/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/f7b1e974eb7e448e3d6c55a7775278414ead2f2a"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "f7b1e974eb7e448e3d6c55a7775278414ead2f2a",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/public-path.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts",
+        "apps/api/http-acceptance/public-scoped-read-observer.mjs",
+        "apps/api/http-acceptance/public-scoped-read.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/**",
+        ".github/workflows/chat-public-scoped-read-cat.yml"
+      ],
+      "production_paths": [
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/public-path.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts"
+      ],
+      "test_paths": [
+        "apps/api/http-acceptance/public-scoped-read-observer.mjs",
+        "apps/api/http-acceptance/public-scoped-read.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/**"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.public.scoped-read"
+    ],
+    "changed_ids": [
+      "A-BE02"
+    ],
+    "preserved_ids": [
+      "PB-02",
+      "PB-03",
+      "PB-05",
+      "PB-06",
+      "PB-10",
+      "PB-11",
+      "PB-12",
+      "PB-18",
+      "ST-05",
+      "LG-06"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vitest",
+    "Node",
+    "NestJS",
+    "PostgreSQL"
+  ],
+  "checks": [
+    {
+      "id": "red-public-scoped-read",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/public-path.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts",
+        "apps/api/http-acceptance/public-scoped-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.public.scoped-read CAT symbolic contract > case.public.scoped"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-public-scoped-read",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/public-path.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts",
+        "apps/api/http-acceptance/public-scoped-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.public.scoped-read CAT symbolic contract > case.public.scoped"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "runtime-public-scoped-read",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/api/http-acceptance/public-scoped-read.test.mjs"
+      ],
+      "input_paths": [
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/public-path.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts",
+        "apps/api/http-acceptance/public-scoped-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.scoped-read/CAT/Binding/runtime.json",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/dist/app.module.js",
+        "apps/api/http-acceptance/public-scoped-read.test.mjs"
+      ],
+      "test_ids": [
+        "A-BE02: public reads preserve responses and limit PostgreSQL result scope"
+      ],
+      "timeout_seconds": 420
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json",
+    "runtime_constraints": "CAT/Binding/runtime.json"
+  }
+}

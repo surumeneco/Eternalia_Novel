@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.public.dictionary-detail-navigation/.cat-flow/evidence/green-dictionary-detail-navigation.json",
+      "id": "case.navigation",
+      "model_ref": "navigation",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.navigation"
+    }
+  ],
+  "model_sha256": "b04dafb102440bd26176786dd2a39a765ea3e5c5b9a53ab86184b355f0dfc4ec",
+  "process": "eternalia.public.dictionary-detail-navigation",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "f69f6c136e1fd43bcf18fc671bd21a4c766d2475aec2b102196f0bea0d1db5c6"
+}

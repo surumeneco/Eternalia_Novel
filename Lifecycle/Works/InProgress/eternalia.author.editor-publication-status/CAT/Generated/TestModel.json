@@ -1,0 +1,312 @@
+{
+  "coverage_checks": {
+    "個別公開状態": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.editor-publication-status.tce#state:1:1:出力.公開版設定分離": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-publication-status.tce#state:1:2:出力.自身非公開": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-publication-status.tce#state:1:3:出力.予約期限再評価": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-publication-status.tce#state:1:4:出力.公開版祖先判定": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-publication-status.tce#state:1:5:出力.権威時刻欠落": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-publication-status.tce#state:1:6:出力.表示操作無変更": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "公開状態と時刻"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.editor-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開版設定分離",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.自身非公開",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.予約期限再評価",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開版祖先判定",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.権威時刻欠落",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.表示操作無変更",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-publication-status.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.editor-publication-status.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.editor-publication-status.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.editor-publication-status.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.author.editor-publication-status.pi",
+      "trigger": "個別公開状態"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.editor-publication-status",
+  "process_interfaces": [
+    "eternalia.author.editor-publication-status.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開版設定分離"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.自身非公開"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.予約期限再評価"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開版祖先判定"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.権威時刻欠落"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示操作無変更"
+            }
+          ]
+        }
+      ],
+      "id": "state",
+      "source_artifact": "eternalia.author.editor-publication-status.tce",
+      "trigger": "個別公開状態",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "公開状態と時刻"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.editor-publication-status",
+    "eternalia.author.editor-publication-status.pi",
+    "eternalia.author.editor-publication-status.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.editor-publication-status",
+      "kind": "process",
+      "sha256": "abade877c9d647abae56966ce62b469bb47492bdd54679f1be612d863ff9fd3b"
+    },
+    {
+      "id": "eternalia.author.editor-publication-status.pi",
+      "kind": "pi",
+      "sha256": "0e48089f7fec0c85cce2bd5ca412296a5708c9b5f5af5a0133cc6b39031c16d4"
+    },
+    {
+      "id": "eternalia.author.editor-publication-status.tce",
+      "kind": "tce",
+      "sha256": "b9218dee634dcc617463d9775acef800486537a78d521b941912e63668312ec0"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.editor-publication-status.pi",
+      "artifacts": [
+        "eternalia.author.editor-publication-status.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.公開版設定分離",
+        "出力.自身非公開",
+        "出力.予約期限再評価",
+        "出力.公開版祖先判定",
+        "出力.権威時刻欠落",
+        "出力.表示操作無変更"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.editor-publication-status",
+      "interfaces": [
+        "eternalia.author.editor-publication-status.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "個別公開状態"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.editor-publication-status.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "state"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "0e48089f7fec0c85cce2bd5ca412296a5708c9b5f5af5a0133cc6b39031c16d4",
+    "process": "abade877c9d647abae56966ce62b469bb47492bdd54679f1be612d863ff9fd3b",
+    "tce": "b9218dee634dcc617463d9775acef800486537a78d521b941912e63668312ec0"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "個別公開状態",
+      "origin": "eternalia.author.editor-publication-status.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

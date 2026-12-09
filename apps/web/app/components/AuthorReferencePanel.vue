@@ -1,55 +1,76 @@
 <script setup lang="ts">
-import type { AuthorNode } from '~/types/author';
+import type { AuthorReferenceKind, AuthorReferenceSummary, AuthorReferenceDetail, MaterialReferenceFilter } from '@eternalia/contracts';
+import { materialReferenceKinds } from '@eternalia/contracts';
 const { t } = useUiLocale();
-const props=defineProps<{ selectedId:string; nodes:AuthorNode[] }>();
+const props=defineProps<{seriesId:string;selectedId:string}>();
 const query=ref('');
-const kindFilter=ref<'all'|'tip'|'word'|'grammar'>('all');
-const highlightedId=ref('');
-const byId=computed(()=>new Map(props.nodes.map(node=>[node.id,node])));
-const seriesId=computed(()=>{
-  let node=byId.value.get(props.selectedId);
-  const seen=new Set<string>();
-  while(node && !seen.has(node.id)) {
-    if(node.kind==='series') return node.id;
-    seen.add(node.id);
-    node=node.parentId?byId.value.get(node.parentId):undefined;
+const referenceKinds=[...materialReferenceKinds,'memo'] as const;
+const kindFilter=ref<'all'|AuthorReferenceKind>('all');
+const highlightedKey=ref('');
+const materialEntries=ref<AuthorReferenceSummary[]>([]);
+const memoEntries=ref<AuthorReferenceSummary[]>([]);
+type LoadStatus='idle'|'loading'|'ready'|'failed';
+const materialStatus=ref<LoadStatus>('idle'),memoStatus=ref<LoadStatus>('idle'),detailStatus=ref<LoadStatus>('idle');
+const detail=ref<AuthorReferenceDetail|null>(null);
+const root=computed(()=>'/api/admin/series/'+encodeURIComponent(props.seriesId)+'/references');
+const wantsMaterials=computed(()=>kindFilter.value!=='memo');
+const wantsMemos=computed(()=>kindFilter.value==='all'||kindFilter.value==='memo');
+const entryKey=(entry:AuthorReferenceSummary)=>entry.kind+':'+entry.id;
+const entries=computed(()=>[...materialEntries.value,...memoEntries.value].sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100));
+const active=computed(()=>entries.value.find(entry=>entryKey(entry)===highlightedKey.value)??null);
+let generation=0,detailGeneration=0,mounted=false,timer:ReturnType<typeof setTimeout>|undefined;
+async function fetchGroup(group:'materials'|'memo',request:number){
+  const scope=props.seriesId,kind=group==='memo'?'memo':kindFilter.value==='all'?'materials':kindFilter.value as MaterialReferenceFilter;
+  const rows=group==='memo'?memoEntries:materialEntries,status=group==='memo'?memoStatus:materialStatus;
+  rows.value=[];status.value='loading';
+  try{
+    const result=await $fetch<AuthorReferenceSummary[]>(root.value,{query:{kind,q:query.value,excludeId:props.selectedId}});
+    if(!mounted||request!==generation||scope!==props.seriesId)return;
+    rows.value=result;status.value='ready';
+  }catch{
+    if(mounted&&request===generation&&scope===props.seriesId)status.value='failed';
   }
-  return '';
-});
-const entries=computed(()=>props.nodes.filter(node=>{
-  if(!seriesId.value || node.id===props.selectedId || !['tip','word','grammar'].includes(node.kind)) return false;
-  if(kindFilter.value!=='all' && node.kind!==kindFilter.value) return false;
-  let current:AuthorNode|undefined=node;
-  const visited=new Set<string>();
-  while(current && current.kind!=='series' && !visited.has(current.id)) {
-    visited.add(current.id);
-    current=current.parentId?byId.value.get(current.parentId):undefined;
+}
+function scheduleSearch(){
+  if(!mounted)return;
+  clearTimeout(timer);const request=++generation;
+  materialEntries.value=[];memoEntries.value=[];
+  materialStatus.value=props.seriesId&&wantsMaterials.value?'loading':'idle';
+  memoStatus.value=props.seriesId&&wantsMemos.value?'loading':'idle';
+  if(!props.seriesId)return;
+  timer=setTimeout(()=>{
+    if(!mounted||request!==generation)return;
+    if(wantsMaterials.value)void fetchGroup('materials',request);
+    if(wantsMemos.value)void fetchGroup('memo',request);
+  },120);
+}
+async function loadDetail(){
+  const selected=active.value,scope=props.seriesId,request=++detailGeneration;
+  detail.value=null;detailStatus.value=selected?'loading':'idle';
+  if(!selected||!mounted||!scope)return;
+  try{
+    const response=await $fetch<{entry:AuthorReferenceDetail|null}>(root.value+'/'+selected.kind+'/'+encodeURIComponent(selected.id));
+    if(!mounted||request!==detailGeneration||scope!==props.seriesId||entryKey(selected)!==highlightedKey.value)return;
+    const entry=response.entry;
+    detail.value=entry&&entryKey(entry)===entryKey(selected)?entry:null;
+    detailStatus.value='ready';
+  }catch{
+    if(mounted&&request===detailGeneration&&scope===props.seriesId)detailStatus.value='failed';
   }
-  if(current?.id!==seriesId.value) return false;
-  const needle=query.value.trim().toLocaleLowerCase();
-  if (!needle) return true;
-  const fields = [node.draft.title, node.draft.body];
-  if (node.kind === 'tip') {
-    for (const section of props.nodes) {
-      if (section.kind === 'tipSection' && section.parentId === node.id) {
-        fields.push(section.draft.title, section.draft.body);
-      }
-    }
-  }
-  return fields.some(value => value.toLocaleLowerCase().includes(needle));
-}).sort((a,b)=>a.draft.title.localeCompare(b.draft.title,'ja')).slice(0,100));
-const active=computed(()=>entries.value.find(node=>node.id===highlightedId.value)??null);
-const activeSections=computed(()=>active.value?.kind==='tip'
-  ? props.nodes.filter(node=>node.kind==='tipSection' && node.parentId===active.value?.id)
-      .sort((a,b)=>a.order-b.order || a.draft.title.localeCompare(b.draft.title,'ja'))
-  : []);
-const labels = computed(() => ({tip:t('readerKindTip'),word:t('readerKindWord'),grammar:t('readerKindGrammar')}));
-watch(()=>props.selectedId,()=>{highlightedId.value='';});
+}
+function choose(entry:AuthorReferenceSummary){const key=entryKey(entry);highlightedKey.value=highlightedKey.value===key?'':key}
+watch([()=>props.seriesId,()=>props.selectedId],()=>{highlightedKey.value='';scheduleSearch()},{flush:'sync'});
+watch([query,kindFilter],scheduleSearch,{flush:'sync'});
+watch(active,()=>void loadDetail(),{flush:'sync'});
+onMounted(()=>{mounted=true;scheduleSearch()});
+onBeforeUnmount(()=>{mounted=false;clearTimeout(timer);generation++;detailGeneration++});
+const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKindTip'),language:t('readerKindLanguage'),word:t('readerKindWord'),grammar:t('readerKindGrammar'),periodization:t('readerKindPeriodization'),event:t('readerKindEvent'),memo:t('studioMemos')}));
 </script>
 
 <template>
   <section class="author-reference" :aria-label="t('readerRefAria')">
-    <h3>{{ t('readerRefTitle') }}</h3>
+    <details open>
+    <summary>{{ t('readerRefTitle') }}</summary>
     <p class="note">{{ t('readerRefDescription') }}</p>
     <div class="reference-filters">
       <label>{{ t('searchQueryLabel') }}
@@ -58,42 +79,67 @@ watch(()=>props.selectedId,()=>{highlightedId.value='';});
       <label>{{ t('readerRefKind') }}
         <select v-model="kindFilter">
           <option value="all">{{ t('studioFilterAll') }}</option>
-          <option value="tip">{{ t('readerKindTip') }}</option>
-          <option value="word">{{ t('readerKindWord') }}</option>
-          <option value="grammar">{{ t('readerKindGrammar') }}</option>
+          <option v-for="kind in referenceKinds" :key="kind" :value="kind">{{ labels[kind] }}</option>
         </select>
       </label>
     </div>
-    <p v-if="!entries.length" class="note">{{ t('readerRefNone') }}</p>
-    <ul v-else class="reference-list">
-      <li v-for="entry in entries" :key="entry.id">
-        <button type="button" class="inline-action" :aria-pressed="highlightedId===entry.id"
-          @click="highlightedId=highlightedId===entry.id?'':entry.id">
-          {{ labels[entry.kind as 'tip'|'word'|'grammar'] }}：{{ entry.draft.title }}
+    <p v-if="materialStatus==='loading'||memoStatus==='loading'" role="status">{{ t('loading') }}</p>
+    <p v-if="materialStatus==='failed'" class="error-text" role="alert">
+      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="fetchGroup('materials',generation)">{{ t('retry') }}</button>
+    </p>
+    <p v-if="memoStatus==='failed'" class="error-text" role="alert">
+      {{ t('memoLoadError') }} <button type="button" class="inline-action" @click="fetchGroup('memo',generation)">{{ t('retry') }}</button>
+    </p>
+    <p v-if="!entries.length&&(!wantsMaterials||materialStatus==='ready')&&(!wantsMemos||memoStatus==='ready')" class="note">{{ t('readerRefNone') }}</p>
+    <ul v-if="entries.length" class="reference-list">
+      <li v-for="entry in entries" :key="entryKey(entry)">
+        <button type="button" class="inline-action" :aria-pressed="highlightedKey===entryKey(entry)"
+          :aria-describedby="entry.parentLabel?'reference-parent-'+entry.kind+'-'+entry.id:undefined"
+          @click="choose(entry)">
+          {{ labels[entry.kind] }}：{{ entry.title }}
         </button>
+        <span v-if="entry.parentLabel" :id="'reference-parent-'+entry.kind+'-'+entry.id" class="note reference-parent">{{ entry.parentLabel }}</span>
       </li>
     </ul>
-    <article v-if="active && active.id!==selectedId" class="reference-detail">
-      <h4>{{ active.draft.title }}</h4>
-      <p class="note">{{ active.published ? t('readerRefHasSnapshot') : t('studioUnpublished') }}{{ t('readerRefDraft') }}</p>
-      <p class="reference-body">{{ active.draft.body || t('readerRefEmptyBody') }}</p>
-      <WordMeaningsReader v-if="active.kind==='word'" :serialized="active.draft.details.meanings" />
-      <dl v-if="activeSections.length" class="reference-sections">
-        <div v-for="section in activeSections" :key="section.id">
-          <dt>{{ section.draft.title }}</dt>
-          <dd>{{ section.draft.body || t('readerRefEmptySection') }}</dd>
+    <p v-if="active&&detailStatus==='loading'" role="status">{{ t('loading') }}</p>
+    <p v-else-if="active&&detailStatus==='failed'" class="error-text" role="alert">
+      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="loadDetail">{{ t('retry') }}</button>
+    </p>
+    <p v-else-if="active&&detailStatus==='ready'&&!detail" class="note">{{ t('apiErrorNotFound') }}</p>
+    <article v-if="active&&detail&&entryKey(detail)===entryKey(active)" class="reference-detail">
+      <h4>{{ detail.title }}</h4>
+      <p v-if="detail.kind==='memo'" class="note">{{ t('readerRefPrivateMemo') }}</p>
+      <p v-else class="note">{{ detail.hasSnapshot ? t('readerRefHasSnapshot') : t('studioUnpublished') }}{{ t('readerRefDraft') }}</p>
+      <p v-if="detail.parentLabel" class="note">{{ detail.parentLabel }}</p>
+      <dl v-if="detail.years" class="reference-sections">
+        <div v-if="detail.kind==='periodization'"><dt>{{ t('studioPeriodRelativeYears') }}</dt><dd>{{ detail.years.offset ?? t('readerRefYearUnavailable') }}</dd></div>
+        <template v-else>
+          <div><dt>{{ t('readerRelativeYear') }}</dt><dd>{{ detail.years.local ?? t('readerRefYearUnavailable') }}</dd></div>
+          <div><dt>{{ t('readerCommonYear') }}</dt><dd>{{ detail.years.common ?? t('readerRefYearUnavailable') }}</dd></div>
+        </template>
+      </dl>
+      <p class="reference-body">{{ detail.body || t('readerRefEmptyBody') }}</p>
+      <WordMeaningsReader v-if="detail.kind==='word'" :serialized="JSON.stringify(detail.meanings??[])" :link-words="false" />
+      <LanguageStructureReader v-if="detail.kind==='language'" :characters="detail.characters" :word-classes="detail.wordClasses" />
+      <dl v-if="detail.sections?.length" class="reference-sections">
+        <div v-for="(section,index) in detail.sections" :key="index">
+          <dt>{{ section.title }}</dt>
+          <dd>{{ section.body || t('readerRefEmptySection') }}</dd>
         </div>
       </dl>
     </article>
+    </details>
   </section>
 </template>
 <style scoped>
 .author-reference { border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem;margin:1.5rem 0;min-width:0; }
-.reference-filters { display:flex;gap:.75rem;flex-wrap:wrap; }
+.reference-filters { display:flex;gap:var(--space-field-group-gap);flex-wrap:wrap; }
 .reference-filters label { flex:1 1 9rem;font-weight:normal; }
-.reference-filters input,.reference-filters select { display:block;width:100%;min-width:0;margin-top:.35rem; }
 .reference-list { list-style:none;padding:0;max-height:16rem;overflow:auto;display:flex;gap:.4rem;flex-wrap:wrap; }
-.reference-list button { font-size:var(--font-size-s); }
+.reference-list li { min-width:0;max-width:100%; }
+.reference-list button { font-size:var(--font-size-s);max-width:100%;overflow-wrap:anywhere; }
+.reference-parent { display:block;overflow-wrap:anywhere; }
+.author-reference summary { cursor:pointer;font-weight:650;overflow-wrap:anywhere; }
 .reference-list button[aria-pressed=true] { outline:2px solid var(--color-concept-main); }
 .reference-detail { margin-top:1rem;padding:.75rem;background:var(--color-background-base); }
 .reference-body { white-space:pre-wrap;overflow-wrap:anywhere;max-height:16rem;overflow:auto; }

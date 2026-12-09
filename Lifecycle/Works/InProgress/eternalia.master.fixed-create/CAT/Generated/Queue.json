@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.master.fixed-create/.cat-flow/evidence/green-add.json",
+      "id": "case.add",
+      "model_ref": "add",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.add"
+    }
+  ],
+  "model_sha256": "2f9a470452019cace8615a9e81d01ba42745ad456a1b8d8166d26e590a7580d0",
+  "process": "eternalia.master.fixed-create",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "2581615cbcd486f4d07552e94c83978a1ef33e656174f017d2a54dfc087a9bca"
+}

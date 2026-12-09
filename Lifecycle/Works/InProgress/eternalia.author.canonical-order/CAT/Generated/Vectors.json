@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.order",
+      "input": {
+        "入力.条件": "同親兄弟と他系列"
+      },
+      "state": {},
+      "trigger": "並べ替え"
+    }
+  ],
+  "process": "eternalia.author.canonical-order",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

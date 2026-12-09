@@ -99,7 +99,7 @@ test('AC-67: language, part of speech and meaning filters combine without leakin
     }
 
     const page = await reader.newPage();
-    const wordLink = name => page.getByRole('link', { name, exact: true });
+    const wordLink = name => page.locator('.domain-list').getByRole('link', { name, exact: true });
     await page.goto(base + '/series/' + series + '/dictionaries/' + languageA);
     const query = page.getByLabel('単語を検索');
     const part = page.getByLabel('品詞');
@@ -111,8 +111,11 @@ test('AC-67: language, part of speech and meaning filters combine without leakin
     assert.equal(await wordLink(wordAName).count(), 1);
     assert.ok((await wordLink(wordAName).getAttribute('href'))?.endsWith('/dictionaries/' + languageA + '/words/' + wordA));
     await part.selectOption('動詞');
-    assert.equal(await wordLink(wordAName).count(), 1,
-      'word with noun and verb senses remains when filtering on verb');
+    assert.equal(await wordLink(wordAName).count(), 0,
+      'the queried sense must have the selected part of speech');
+    await query.fill(wordAName);
+    await wordLink(wordAName).waitFor();
+    assert.equal(await wordLink(wordAName).count(), 1, 'spelling match with a verb sense remains');
     await query.fill('火の意味');
     await wordLink(wordBName).waitFor();
     assert.equal(await wordLink(wordAName).count(), 0);

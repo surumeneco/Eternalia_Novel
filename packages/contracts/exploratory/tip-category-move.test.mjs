@@ -70,7 +70,7 @@ test('AC-46: draft move does not reorder old published list; explicit publish ap
  db=publishNode(db,targetTip,db.nodes.find(n=>n.id===targetTip).revision,now);
  const previous=db.nodes.find(n=>n.id===id.tip);
  db=moveTip(db,id.tip,previous.revision,id.b,now+1);
- assert.equal(db.nodes.find(n=>n.id===id.tip).order,previous.order);
+ assert.equal(db.nodes.find(n=>n.id===id.tip).order,1,'draft appends to the destination without colliding');
  assert.equal(publicTree(db,id.s,now+2).find(n=>n.id===id.tip).order,previous.order);
  db=publishNode(db,id.tip,db.nodes.find(n=>n.id===id.tip).revision,now+3);
  assert.equal(toReader(db,id.tip,now+4).order,1);

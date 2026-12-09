@@ -55,14 +55,14 @@ async function publicTree(id) {
 }
 
 async function selectAndSearch(page, { seriesId, seriesTitle, domain, term, expectedHrefs }) {
-  const seriesSelect = page.locator('.search-filters select').first();
-  if ((await seriesSelect.inputValue()) !== seriesId) {
-    const treeResponse = page.waitForResponse(response =>
-      response.url().includes('/api/public/series/' + seriesId + '/tree') && response.status() === 200);
-    await seriesSelect.selectOption(seriesId);
-    await treeResponse;
+  if (new URL(page.url()).searchParams.get('series') !== seriesId) {
+    await page.goto(base + '/search');
+    await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    await page.locator('#public-search-series').selectOption(seriesId);
+    await page.waitForURL(url => url.searchParams.get('series') === seriesId);
+    await page.getByRole('status').filter({hasText:seriesTitle}).waitFor();
   }
-  await page.locator('.search-filters select').nth(1).selectOption(domain);
+  await page.locator('#public-search-domain').selectOption(domain);
   await page.locator('.search-filters input[type="search"]').fill(term);
   await page.waitForFunction(({ seriesTitle, expectedHrefs }) => {
     const status = document.querySelector('main [role="status"]');
@@ -93,19 +93,18 @@ test('SEARCH-ISOLATION-01/02/03: identical public tags and dictionary meanings n
       const seriesC = await create('series', null, stamp + '-private-C');
       createdSeries.push(seriesA, seriesB, seriesC);
 
-      const tagMaster = await author('POST','/api/admin/masters/tags',{
-        group:stamp,name:tag,order:0,
-      });
       const items = [];
       for (const [seriesId, letter] of [[seriesA, 'A'], [seriesB, 'B'], [seriesC, 'C']]) {
+        const tagMaster=await author('POST','/api/admin/series/'+seriesId+'/masters/tags',{group:stamp,name:tag,order:0});
         const category = await create('category', seriesId, stamp + '-category-' + letter);
-        const language = await create('language', seriesId, stamp + '-language-' + letter);
+        const nounId = randomUUID();
+      const language = await create('language', seriesId, stamp + '-language-' + letter, {wordClasses:JSON.stringify([{id:nounId,name:'名詞',description:''}])});
         const tip = await create('tip', category, stamp + '-tip-' + letter, {
           tagIds: JSON.stringify([tagMaster.id]), relatedTipIds: '[]',
         });
         const word = await create('word', language, stamp + '-word-' + letter, {
           meanings: JSON.stringify([{
-            id: randomUUID(), partOfSpeechId: '', definition: meaning, etymologies: [],
+            id: randomUUID(), partOfSpeechId: nounId, definition: meaning, etymologies: [],
           }]),
         });
         for (const id of [seriesId, category, language, tip, word]) await publish(id);
@@ -128,12 +127,11 @@ test('SEARCH-ISOLATION-01/02/03: identical public tags and dictionary meanings n
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       try {
         const page = await context.newPage();
-        await page.goto(base + '/search?series=' + seriesA);
+        await page.goto(base + '/search');
         await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-        const seriesSelect = page.locator('.search-filters select').first();
+        const seriesSelect = page.locator('#public-search-series');
         await seriesSelect.locator('option[value="' + seriesA + '"]').waitFor({ state: 'attached' });
         assert.equal(await seriesSelect.locator('option[value="' + seriesC + '"]').count(), 0);
-        await seriesSelect.selectOption(''); // Force fresh loading of the A tree.
 
         await selectAndSearch(page, {
           seriesId: seriesA, seriesTitle: seriesAName, domain: 'tips', term: tag,
@@ -172,7 +170,7 @@ test('SEARCH-ISOLATION-01/02/03: identical public tags and dictionary meanings n
         const visibleSearch = await page.locator('main').innerText();
         assert.ok(!visibleSearch.includes(stamp + '-word-B'));
         assert.ok(!visibleSearch.includes(meaning));
-        assert.equal(await page.locator('main a[href="/items/' + b.word + '"]').count(), 0);
+        assert.equal(await page.locator('main a[href="' + wordHref(b) + '"]').count(), 0);
         await page.close();
       } finally { await context.close(); }
     } finally {

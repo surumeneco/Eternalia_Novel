@@ -16,7 +16,9 @@ language: ja
 
 # CM-10 / AC-76: 非公開済みデータの論理削除（Draft）
 
-## 利用者採用済み意味論
+## 2026-11-12時点の歴史的意味論
+
+> 2026-12-02のCM-10更新（G15）により、DEL-01〜04の削除可否は後続のConfirmed [`eternalia.content.delete-admission`](../../../Lifecycle/CAT/Confirmed/eternalia.content.delete-admission/Process.md) に置き換えられています。未公開・未予約の対象は削除可能、削除済みの子・参照元は有効依存に含めません。本Draftの旧記述は履歴として保持します。
 
 2026-11-12決定。削除は非公開済みの対象に限り、子孫および参照元の存在する対象の連鎖削除を認めない。削除した管理情報は公開状態と別に保持し、ゴミ箱・復元UIは実装しない。独立のDisabledフラグも設けない。
 

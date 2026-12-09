@@ -1,0 +1,298 @@
+{
+  "coverage_checks": {
+    "文字比較": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.右文字順位",
+        "入力.左文字順位"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.dictionary.character-rank-order.tce#equal:1:1:出力.文字順": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.character-rank-order.tce#left:1:1:出力.文字順": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.character-rank-order.tce#right:1:1:出力.文字順": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 119,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.左文字順位",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.character-rank-order.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 119,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.右文字順位",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.character-rank-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "左前",
+          "同順位",
+          "右前"
+        ]
+      },
+      "id": "出力.文字順",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.character-rank-order.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.dictionary.character-rank-order.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.dictionary.character-rank-order.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.dictionary.character-rank-order.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.dictionary.reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.dictionary.reader"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "compare",
+      "source_pi": "eternalia.dictionary.character-rank-order.pi",
+      "trigger": "文字比較"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.dictionary.character-rank-order",
+  "process_interfaces": [
+    "eternalia.dictionary.character-rank-order.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "左前"
+              },
+              "target": "出力.文字順"
+            }
+          ]
+        }
+      ],
+      "id": "left",
+      "source_artifact": "eternalia.dictionary.character-rank-order.tce",
+      "trigger": "文字比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.左文字順位"
+          },
+          {
+            "ref": "入力.右文字順位"
+          }
+        ],
+        "op": "lt"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "同順位"
+              },
+              "target": "出力.文字順"
+            }
+          ]
+        }
+      ],
+      "id": "equal",
+      "source_artifact": "eternalia.dictionary.character-rank-order.tce",
+      "trigger": "文字比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.左文字順位"
+          },
+          {
+            "ref": "入力.右文字順位"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "右前"
+              },
+              "target": "出力.文字順"
+            }
+          ]
+        }
+      ],
+      "id": "right",
+      "source_artifact": "eternalia.dictionary.character-rank-order.tce",
+      "trigger": "文字比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.左文字順位"
+          },
+          {
+            "ref": "入力.右文字順位"
+          }
+        ],
+        "op": "gt"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.dictionary.character-rank-order",
+    "eternalia.dictionary.character-rank-order.pi",
+    "eternalia.dictionary.character-rank-order.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.dictionary.character-rank-order",
+      "kind": "process",
+      "sha256": "0587dd21ad0d3827b1120b351eaba5fa4e63ca4f7b1a14bc8e810faa2c9f5c49"
+    },
+    {
+      "id": "eternalia.dictionary.character-rank-order.pi",
+      "kind": "pi",
+      "sha256": "5e820272ce6f0fa210032720bd0630cecb199796163fcb112142ad78846a7efa"
+    },
+    {
+      "id": "eternalia.dictionary.character-rank-order.tce",
+      "kind": "tce",
+      "sha256": "51bb18aaef534532f08bebe76190d4f899150641f7619cc70a618492b7a5db3a"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.dictionary.character-rank-order.pi",
+      "artifacts": [
+        "eternalia.dictionary.character-rank-order.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.左文字順位",
+        "入力.右文字順位",
+        "出力.文字順"
+      ],
+      "operations": [
+        "compare"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.dictionary.character-rank-order",
+      "interfaces": [
+        "eternalia.dictionary.character-rank-order.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "文字比較"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.dictionary.character-rank-order.tce",
+        "local_coverage": "closed",
+        "outcome_count": 3,
+        "rules": [
+          "left",
+          "equal",
+          "right"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "5e820272ce6f0fa210032720bd0630cecb199796163fcb112142ad78846a7efa",
+    "process": "0587dd21ad0d3827b1120b351eaba5fa4e63ca4f7b1a14bc8e810faa2c9f5c49",
+    "tce": "51bb18aaef534532f08bebe76190d4f899150641f7619cc70a618492b7a5db3a"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "文字比較",
+      "origin": "eternalia.dictionary.character-rank-order.pi/compare"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

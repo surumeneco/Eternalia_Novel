@@ -2,8 +2,8 @@
  * Public ancestry for breadcrumbs and chapter navigation. Every segment must
  * pass the same gate as the direct published item endpoint.
  */
-import { type Library, type ReaderNode, publicAncestorsOf, toReader } from './novel.js';
-export function publicPath(library:Library,id:string,now:number):ReaderNode[] {
+import { type PublicReadLibrary, type ReaderNode, publicAncestorsOf, toReader } from './novel.js';
+export function publicPath(library:PublicReadLibrary,id:string,now:number):ReaderNode[] {
   let chain;
   try {chain=publicAncestorsOf(library,id);}catch{return [];}
   const result:ReaderNode[]=[];

@@ -4,14 +4,15 @@
  */
 import {
   BadRequestException, Body, ConflictException, Controller, Get, HttpCode,
-  NotFoundException, Param, Patch, Post, UseGuards,
+  NotFoundException, Param, Patch, Post, Query, Res, UseGuards,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
-  createNode, editNode, isKind, managedList, moveTip, publishNode, setVisibility, softDeleteNode,
+  createNode, editNode, isKind, isMaterialReferenceKind, managedList, moveTip, publishNode, setVisibility, softDeleteNode,
   type Content, type DomainError, type Kind,
 } from '@eternalia/contracts';
 import { AuthorGuard } from './author.guard';
+import { AuthorMemosService } from './author-memos.service';
 import { LibraryStorageService } from './library-storage.service';
 
 function record(input: unknown): Record<string, unknown> {
@@ -39,11 +40,90 @@ async function withinDomain<T>(work: () => Promise<T>): Promise<T> {
 @Controller('admin')
 @UseGuards(AuthorGuard)
 export class AdminNodesController {
-  constructor(private readonly storage: LibraryStorageService) {}
+  constructor(private readonly storage: LibraryStorageService, private readonly memos: AuthorMemosService) {}
 
   @Get('nodes')
-  async list() {
-    return managedList(await this.storage.read());
+  async list(@Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    const result = managedList(await this.storage.read());
+    // Sample the server clock at the end of the same protected read. Preserve
+    // the existing array response contract for all author clients.
+    response.setHeader('X-Eternalia-Server-Time', String(Date.now()));
+    response.setHeader('Cache-Control', 'no-store');
+    return result;
+  }
+
+  @Get('series/:id/context')
+  async seriesContext(@Param('id') id: string, @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    response.setHeader('Cache-Control', 'no-store');
+    return { id, name: await this.storage.readSeriesName(id) };
+  }
+
+  @Get('series/:seriesId/editor-entry/:kind/:id')
+  async editorEntry(@Param('seriesId') seriesId: string, @Param('kind') kind: string, @Param('id') id: string,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    response.setHeader('Cache-Control', 'no-store');
+    if (!isKind(kind)) throw new BadRequestException('種類が不正です。');
+    return { admitted: await this.storage.readAdminEditorEntry(seriesId,kind,id) };
+  }
+
+  @Get('editor-context')
+  async editorContext(@Query('mode') mode:unknown,@Query('kind') kind:unknown,
+    @Query('seriesId') seriesId:unknown,@Query('id') id:unknown,
+    @Res({passthrough:true}) response:{setHeader(name:string,value:string):void}) {
+    if ((mode!=='edit'&&mode!=='create') || !isKind(kind) || typeof seriesId!=='string' || typeof id!=='string') {
+      throw new BadRequestException('種類または編集範囲が不正です。');
+    }
+    const rows=await this.storage.readAdminEditorContext({mode,kind,seriesId,id});
+    response.setHeader('X-Eternalia-Server-Time',String(Date.now()));
+    response.setHeader('Cache-Control','no-store');
+    return rows;
+  }
+
+  @Get('grid/:kind')
+  async grid(@Param('kind') kind: string, @Query('seriesId') seriesId: unknown,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    if (!isKind(kind) || (kind === 'series' ? seriesId !== undefined : typeof seriesId !== 'string' || !seriesId)) {
+      throw new BadRequestException('種類またはシリーズ範囲が不正です。');
+    }
+    const rows = await this.storage.readAdminGrid(kind, kind === 'series' ? null : seriesId as string);
+    response.setHeader('X-Eternalia-Server-Time', String(Date.now()));
+    response.setHeader('Cache-Control', 'no-store');
+    return rows;
+  }
+
+  @Get('series/:id/publication')
+  async publication(@Param('id') id: string,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    const rows = await this.storage.readAdminManagement(id);
+    response.setHeader('X-Eternalia-Server-Time', String(Date.now()));
+    response.setHeader('Cache-Control', 'no-store');
+    return rows;
+  }
+
+  @Get('series/:seriesId/chapters/:chapterId/preview')
+  async chapterPreview(@Param('seriesId') seriesId: string, @Param('chapterId') chapterId: string,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    const chapter = await this.storage.readAdminChapterPreview(seriesId, chapterId);
+    response.setHeader('Cache-Control', 'no-store');
+    return { chapter };
+  }
+
+  @Get('series/:seriesId/references')
+  async referenceSearch(@Param('seriesId') seriesId:string,@Query('kind') kind:unknown,@Query('q') q:unknown,
+    @Query('excludeId') excludeId:unknown,@Res({passthrough:true}) response:{setHeader(name:string,value:string):void}) {
+    if(kind!=='materials'&&kind!=='memo'&&!isMaterialReferenceKind(kind))throw new BadRequestException('資料の種類が不正です。');
+    if((q!==undefined&&typeof q!=='string')||(excludeId!==undefined&&typeof excludeId!=='string'))throw new BadRequestException('検索条件が不正です。');
+    response.setHeader('Cache-Control','no-store');
+    const query=q??'';
+    return kind==='memo'?this.memos.searchReferences(seriesId,query):this.storage.searchAuthorReferences(seriesId,kind,query,excludeId);
+  }
+  @Get('series/:seriesId/references/:kind/:id')
+  async referenceDetail(@Param('seriesId') seriesId:string,@Param('kind') kind:string,@Param('id') id:string,
+    @Res({passthrough:true}) response:{setHeader(name:string,value:string):void}) {
+    if(kind!=='memo'&&!isMaterialReferenceKind(kind))throw new BadRequestException('資料の種類が不正です。');
+    response.setHeader('Cache-Control','no-store');
+    const entry=kind==='memo'?await this.memos.readReference(seriesId,id):await this.storage.readAuthorReference(seriesId,kind,id);
+    return {entry};
   }
 
   @Post('nodes')

@@ -23,12 +23,12 @@ test('studio editing and publication fixed messages have Japanese fallback keys'
     studioNewItemDiscard: '未保存の新規項目を破棄しますか？',
     studioRubyInvalid: 'ルビ記号または改行を含む選択範囲にはルビを付けられません。',
     studioBodyTooLong: '本文の文字数上限を超えています。',
-    studioLibraryLoadError: 'ライブラリを取得できませんでした。認証・DB設定を確認してください。',
+    studioLibraryLoadError: 'ライブラリを読み込めませんでした。',
     studioPostUpdateRefreshError: '更新の送信後に最新の状態を取得できませんでした。再読込して内容を確認してください。',
-    studioSaveError: '保存に失敗しました。再読込して競合状態を確認してください。',
+    studioSaveError: '保存できませんでした。',
     studioCreateTitleRequired: 'タイトルを入力してください。',
     studioCreated: '項目を作成しました。',
-    studioDraftSaved: '下書きを保存しました。公開版は変更されていません。',
+    studioDraftSaved: '下書きを保存しました。',
     studioPublishConfirm: '保存済みの下書きを公開版へ反映します。未保存の変更は含みません。続行しますか？',
     studioPublished: '公開スナップショットを更新しました。',
     studioVisibilityChanged: '公開条件を変更しました。',
@@ -69,7 +69,7 @@ test('remaining author studio labels have typed Japanese fallback entries', () =
     "studioLogout": "ログアウト",
     "studioDraftVsPublication": "下書き保存と公開スナップショットの反映は別操作です。",
     "studioAuthChecking": "認証状態を確認しています。",
-    "studioAuthNotConfigured": "作者認証が設定されていません。サーバー側でDiscord OAuth2とPostgreSQLを設定してください。",
+    "studioAuthNotConfigured": "現在、作者としての操作を利用できません。",
     "studioAnonymousReadable": "匿名閲覧は認証なしで利用できます。",
     "studioLoginRequired": "編集するには、許可された作者のDiscordアカウントで認証してください。",
     "studioDiscordLogin": "Discordでログイン",
@@ -98,7 +98,7 @@ test('remaining author studio labels have typed Japanese fallback entries', () =
     "studioRelativeYear": "相対年",
     "studioSaveDraft": "下書きを保存",
     "studioPublicationSettings": "公開設定",
-    "studioPublicationNote": "公開版を更新しても、祖先の非公開・予約公開条件を満たさない項目は読者から見えません。",
+    "studioPublicationNote": "下書きの保存では公開版は変わりません。祖先の非公開や予約公開の条件により読者から見えない場合があります。",
     "studioApplyPublishedDraft": "保存済み下書きを公開版へ反映",
     "studioHide": "非公開にする",
     "studioShow": "公開に戻す",
@@ -126,11 +126,11 @@ test('publication management fixed text uses typed Japanese fallback keys', () =
     "pubLoadError": "公開管理データを取得できません。",
     "pubDateRequired": "公開開始日時を入力してください。",
     "pubDateSaved": "公開開始日時を更新しました。",
-    "pubDateSaveFailed": "日時の変更に失敗しました。競合の可能性があるため再読込してください。",
+    "pubDateSaveFailed": "日時を変更できませんでした。",
     "pubPublishConfirm": "保存済みの下書きを公開版に反映し、公開設定を有効にします。よろしいですか？",
     "pubPublishFirst": "公開版がない項目は、先に公開版を作成してください。",
     "pubUpdated": "公開設定を更新しました。",
-    "pubUpdateFailed": "更新に失敗しました。再読込して改訂番号を確認してください。",
+    "pubUpdateFailed": "更新できませんでした。",
     "pubBackToEdit": "執筆・編集へ戻る",
     "pubAuthNotConfigured": "作者認証が設定されていません。",
     "pubLoginRequired": "公開管理には作者としてのログインが必要です。",
@@ -168,7 +168,7 @@ test('author memo UI fixed text uses typed Japanese fallback keys', () => {
     "memoDiscardConfirm": "未保存のメモがあります。破棄しますか？",
     "memoLoadError": "メモを取得できませんでした。",
     "memoSaved": "メモを保存しました。",
-    "memoSaveFailed": "保存に失敗しました。改訂番号の競合を確認してください。",
+    "memoSaveFailed": "保存できませんでした。",
     "memoAuthChecking": "認証を確認しています。",
     "memoLoginRequired": "作者としてログインするとメモを編集できます。",
     "memoNew": "新規メモ",
@@ -192,14 +192,14 @@ test('author memo UI fixed text uses typed Japanese fallback keys', () => {
 test('author ordering UI fixed text uses typed Japanese fallback keys', () => {
   const labels = {
     "orderAllSeries": "全シリーズ",
-    "orderAll": "全体",
     "orderLoadError": "項目を取得できませんでした。",
-    "orderConfirm": "この操作は公開中の項目の表示順にも反映されます。並べ替えますか？",
+    "orderConfirmPublished": "この操作は公開版の表示順にも反映されます。並べ替えますか？",
+    "orderConfirmPrivate": "指定した順序を反映しますか？",
     "orderSaved": "順序を反映しました。",
     "orderReloadFailed": "順序変更の送信後、最新状態を取得できませんでした。再読込して確認してください。",
-    "orderSaveFailed": "並べ替えに失敗しました。競合の可能性があります。再読込してください。",
+    "orderSaveFailed": "並べ替えに失敗しました。",
     "orderDiscard": "未反映の並べ替えを破棄しますか？",
-    "orderDescription": "同じ親・同じ種類の項目を並べ替えます。反映すると公開中の表示順も変更されます。",
+    "orderScopedDescription": "同じ親・同じ種類の項目の表示順を変更します。",
     "orderAuthNotConfigured": "作者認証が設定されていません。",
     "orderLoginRequired": "作者としてログインしてください。",
     "orderParentLabel": "親となる項目",
@@ -213,7 +213,7 @@ test('author ordering UI fixed text uses typed Japanese fallback keys', () => {
     "orderUndo": "変更を取り消す",
     "orderReload": "サーバーから再読込",
     "orderApply": "表示順を反映",
-    "orderBack": "執筆・編集に戻る"
+    "orderBackToGrid": "管理一覧に戻る"
 };
   for (const [key, expected] of Object.entries(labels)) {
     assert.equal(translateUiMessage(key, 'ja'), expected, key);
@@ -243,7 +243,12 @@ test('structured author editors use typed Japanese fallback labels', () => {
     "wordMeaningAdd": "意味を追加",
     "presetLegend": "設定項目のプリセット",
     "presetNote": "新しく作る設定にのみ、この時点の項目名・順序・本文を複製します。既存の設定は変更されません。",
-    "presetParseError": "プリセットのデータ形式が正しくありません。JSONを修正してください。",
+    "presetParseError": "プリセットのデータを読み込めませんでした。変更せずに再取得してください。",
+    "tipPresetPreview": "作成時に複製される設定項目",
+    "tipPresetEmpty": "このカテゴリには項目プリセットがありません。",
+    "tipSections": "設定項目一覧",
+    "tipSectionAdd": "設定項目を追加",
+    "tipSectionBack": "親設定の編集に戻る",
     "presetName": "項目名",
     "presetBody": "テンプレート本文",
     "presetDelete": "削除",
@@ -305,7 +310,6 @@ test('shared shell accessibility and navigation labels use Japanese fallback', (
 test('public search UI fixed text uses typed Japanese fallback keys', () => {
   const labels = {
     "searchTitle": "公開資料を検索",
-    "searchIntro": "公開中のシリーズを選び、ストーリー・設定集・辞書・年表から探します。",
     "searchSelectSeries": "シリーズを選択",
     "searchQueryLabel": "検索語",
     "searchPlaceholder": "名称・本文・タグ・語義",
@@ -315,13 +319,29 @@ test('public search UI fixed text uses typed Japanese fallback keys', () => {
     "searchManual": "設定された順序",
     "searchChooseSeries": "検索対象のシリーズを選択してください。",
     "searchLoading": "公開資料を読み込んでいます。",
-    "searchLoadError": "公開資料を取得できませんでした。シリーズの公開状態を確認してください。",
+    "searchLoadError": "公開資料を取得できませんでした。",
     "searchResultsUnit": "件の公開資料",
     "searchPublishedUpdated": "公開版更新：",
-    "searchEmpty": "条件に一致する公開資料はありません。"
+    "searchEmpty": "条件に一致する公開資料はありません。",
+    "searchInitialEmpty": "公開中の資料はありません。"
 };
   for (const [key, expected] of Object.entries(labels)) {
     assert.equal(translateUiMessage(key, 'ja'), expected, key);
     assert.equal(translateUiMessage(key, 'unknown'), expected, key + ' fallback');
   }
+});
+
+test('management grid feedback is localized without conjecturing a failure cause', () => {
+  const labels = {
+    gridInitialEmpty: ['設定はまだありません。','No Setting entries yet.'],
+    gridNoMatches: ['条件に一致する設定はありません。','No Setting entries match the filters.'],
+    gridParentMissing: ['先に設定を作成してください。','Create a Setting first.'],
+    gridManageParent: ['設定管理へ','Manage Setting'],
+    gridLoadError: ['設定一覧を読み込めませんでした。','Could not load the Setting list.'],
+  };
+  for (const [key, [ja, en]] of Object.entries(labels)) {
+    assert.equal(translateUiMessage(key, 'ja').replace('{target}', '設定'), ja);
+    assert.equal(translateUiMessage(key, 'en').replace('{target}', 'Setting'), en);
+  }
+  assert.equal(translateUiMessage('studioLibraryLoadError', 'en'), 'Unable to load the library.');
 });

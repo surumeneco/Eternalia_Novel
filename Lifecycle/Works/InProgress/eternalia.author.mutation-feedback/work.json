@@ -1,0 +1,189 @@
+{
+  "checks": [
+    {
+      "id": "red-feedback",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=240000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/api-error-localization.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/mutation-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.mutation-feedback CAT symbolic contract > case.feedback"
+      ],
+      "timeout_seconds": 300
+    },
+    {
+      "id": "green-feedback",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=240000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/api-error-localization.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/mutation-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.mutation-feedback CAT symbolic contract > case.feedback"
+      ],
+      "timeout_seconds": 300
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/5b62c2090cc0ba92d135ba379146ce3330eb8023"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/cd8a34c0ec1a4d3a779f265b2cf945701f867442"
+    }
+  ],
+  "id": "eternalia.author.mutation-feedback",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/api-error-localization.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/mutation-feedback-observer.mjs",
+        "apps/web/browser-acceptance/mutation-feedback.test.mjs",
+        "apps/web/tests/api-error-localization.test.mjs",
+        "apps/web/tests/ui-locale.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/**",
+        ".github/workflows/cat-mutation-feedback.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/api-error-localization.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/mutation-feedback-observer.mjs",
+        "apps/web/browser-acceptance/mutation-feedback.test.mjs",
+        "apps/web/tests/api-error-localization.test.mjs",
+        "apps/web/tests/ui-locale.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/**"
+      ],
+      "base_ref": "cd8a34c0ec1a4d3a779f265b2cf945701f867442"
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.mutation-feedback"
+    ],
+    "changed_ids": [
+      "A-CW02",
+      "A-CW04"
+    ],
+    "preserved_ids": [
+      "CM-02",
+      "CM-13",
+      "PB-06",
+      "AU-05",
+      "CM-12"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json"
+  }
+}

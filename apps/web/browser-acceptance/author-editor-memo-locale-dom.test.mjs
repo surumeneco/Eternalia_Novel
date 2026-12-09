@@ -25,21 +25,21 @@ test('AUTHOR-MEMO-01/02: stale author memo save localizes 409 in en and ja, pres
     try {
       const context = await authorContext(browser);
       const title = fixture.prefix + '-memo-conflict-' + randomUUID().slice(0, 8);
-      const tagResponse = await context.request.post(base + '/api/admin/masters/tags', {
+      const tagResponse = await context.request.post(base + ('/api/admin/series/'+fixture.seriesA+'/masters/tags'), {
         headers: { Origin: base },
         data: { group:'memo-' + randomUUID(), name:'資料', order:0 },
       });
       assert.equal(tagResponse.status(),201,await tagResponse.text());
       const tag = await tagResponse.json();
       const original = { title, body: '原稿のメモ', tags: [tag.id] };
-      const createdResponse = await context.request.post(base + '/api/admin/memos', {
+      const createdResponse = await context.request.post(base + ('/api/admin/series/'+fixture.seriesA+'/memos'), {
         headers: { Origin: base }, data: original,
       });
       assert.equal(createdResponse.status(), 201, await createdResponse.text());
       const created = await createdResponse.json();
 
       const page = await context.newPage();
-      await page.goto(base + '/studio/memos');
+      await page.goto(base + ('/admin/series/'+fixture.seriesA+'/memos'));
       const entry = page.locator('.memo-list button').filter({ hasText: title });
       await entry.waitFor();
       await entry.click();
@@ -50,7 +50,7 @@ test('AUTHOR-MEMO-01/02: stale author memo save localizes 409 in en and ja, pres
       await draftBody.fill(unsaved);
 
       const concurrentResponse = await context.request.patch(
-        base + '/api/admin/memos/' + encodeURIComponent(created.id), {
+        base + ('/api/admin/series/'+fixture.seriesA+'/memos/') + encodeURIComponent(created.id), {
           headers: { Origin: base },
           data: { ...original, body: '競合編集済みの原稿', expectedRevision: created.revision },
         },
@@ -77,7 +77,7 @@ test('AUTHOR-MEMO-01/02: stale author memo save localizes 409 in en and ja, pres
       assert.equal(await draftBody.inputValue(), unsaved,
         'Japanese conflict must not replace author-written unsaved body');
 
-      const persisted = await context.request.get(base + '/api/admin/memos');
+      const persisted = await context.request.get(base + ('/api/admin/series/'+fixture.seriesA+'/memos'));
       assert.equal(persisted.status(), 200);
       const memo = (await persisted.json()).find(item => item.id === created.id);
       assert.equal(memo.revision, concurrent.revision, 'failed writes cannot advance revision');
@@ -94,17 +94,18 @@ test('AUTHOR-MEMO-04: anonymous author memo and edit routes never expose drafts 
     try {
       const context = await browser.newContext();
       const page = await context.newPage();
-      for (const path of ['/studio/memos', '/studio?item=' + fixture.tip]) {
+      for (const path of [('/admin/series/'+fixture.seriesA+'/memos'), '/admin/series/' + fixture.seriesA + '/settings/tips/' + fixture.tip + '/edit']) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path);
         await page.locator('main.site-main section.stone-panel h1').waitFor();
+        assert.equal(new URL(page.url()).pathname, '/login');
         assert.equal(await page.locator('main.site-main nav.topic-path[aria-label]').count(), 1);
         assert.equal(await page.locator('main.site-main section.stone-panel').count(), 1);
         assert.equal(await page.locator('.memo-list, .memo-editor, .studio-grid, .author-reference').count(), 0);
         assert.ok(!(await page.locator('main').innerText()).includes(fixture.prefix + '-visible-setting'),
           path + ' must not leak author draft titles');
       }
-      const response = await context.request.get(base + '/api/admin/memos');
+      const response = await context.request.get(base + ('/api/admin/series/'+fixture.seriesA+'/memos'));
       assert.equal(response.status(), 401, 'memo collection must reject anonymous requests');
       await context.close();
     } finally {
@@ -119,9 +120,9 @@ test('AUTHOR-MEMO-03: note and chapter/Tip author screens compose shell, panel a
       const context = await authorContext(browser);
       const page = await context.newPage();
       for (const [path, selector, hasReference] of [
-        ['/studio/memos', '.memo-grid', false],
-        ['/studio?item=' + fixture.tip, '.studio-editor .author-reference', true],
-        ['/studio?item=' + fixture.chapter, '.studio-editor .author-reference', true],
+        [('/admin/series/'+fixture.seriesA+'/memos'), '.memo-grid', false],
+        ['/admin/series/' + fixture.seriesA + '/settings/tips/' + fixture.tip + '/edit', '.studio-editor .author-reference', true],
+        ['/admin/series/' + fixture.seriesA + '/stories/chapters/' + fixture.chapter + '/edit', '.studio-editor .author-reference', true],
       ]) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path);

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.add",
+      "input": {
+        "入力.対象断面": "辞書編集の四集合"
+      },
+      "state": {},
+      "trigger": "追加操作確認"
+    }
+  ],
+  "process": "eternalia.dictionary.fixed-collection-add",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

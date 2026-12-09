@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { createNode, editNode, publishNode, setVisibility, publicSeries, publicTree, toReader, reorderSiblings } from '@eternalia/contracts';
+import { createNode, editNode, moveTip, publishNode, setVisibility, publicSeries, publicTree, toReader, reorderSiblings } from '@eternalia/contracts';
 
 const require = createRequire(import.meta.url);
 require('reflect-metadata');
@@ -64,7 +64,7 @@ test('PostgreSQL advisory lock serializes competing edits of the same draft', as
   }
 });
 
-test('PostgreSQL preserves separate word senses and hides unpublished etymology source references', async () => {
+test('PostgreSQL preserves separate word senses and published source references while denying hidden targets', async () => {
   const repository = new PostgresLibraryService();
   const seriesId=randomUUID(), sourceLanguageId=randomUUID(), targetLanguageId=randomUUID();
   const sourceWordId=randomUUID(), targetWordId=randomUUID();
@@ -102,9 +102,15 @@ test('PostgreSQL preserves separate word senses and hides unpublished etymology 
     await repository.mutate(db => setVisibility(
       db,sourceWordId,db.nodes.find(node=>node.id===sourceWordId).revision,false,null,now+2,
     ));
-    const hidden=JSON.parse(toReader(await repository.read(),targetWordId,now+3).content.details.meanings);
-    assert.equal(hidden[0].etymologies[0].wordId,undefined);
-    assert.equal(hidden[0].etymologies[0].wordTitle,undefined);
+    const reloaded=await repository.read();
+    const hidden=JSON.parse(toReader(reloaded,targetWordId,now+3).content.details.meanings);
+    assert.equal(hidden[0].etymologies[0].wordId,sourceWordId);
+    assert.equal(hidden[0].etymologies[0].wordTitle,'原形');
+    assert.equal(hidden[0].etymologies[0].note,'元の語');
+    assert.equal(hidden[1].id,senseB);
+    assert.equal(toReader(reloaded,sourceWordId,now+3),null);
+    assert.equal(reloaded.nodes.find(node=>node.id===targetWordId).draft.details.meanings,JSON.stringify(meanings));
+    assert.deepEqual(reloaded.nodes.find(node=>node.id===targetWordId).published.value.etymologySpellings,{[`${senseA}/${meanings[0].etymologies[0].id}`]:'原形'});
   } finally {
     await repository.onModuleDestroy();
   }
@@ -186,4 +192,176 @@ test('PostgreSQL keeps homographic words distinct across languages and series', 
   } finally {
     await repository.onModuleDestroy();
   }
+});
+
+
+test('A-BE08: PostgreSQL reload preserves independent Tip draft and public order across move/reorder/publish', async () => {
+  const repository = new PostgresLibraryService();
+  const [series, a, b, x, y, z] = Array.from({length:6}, () => randomUUID());
+  const now=Date.UTC(2026,9,29);
+  const row=(db,id)=>db.nodes.find(n=>n.id===id);
+  try {
+    await repository.mutate(db=>{
+      let next=db;
+      for (const [id,kind,parentId] of [[series,'series',null],[a,'category',series],[b,'category',series],[x,'tip',a],[y,'tip',a],[z,'tip',b]]) {
+        next=createNode(next,{id,kind,parentId,content:{title:id,body:'',details:{}},now});
+        next=publishNode(next,id,1,now);
+      }
+      return next;
+    });
+    await repository.mutate(db=>moveTip(db,y,row(db,y).revision,b,now+1));
+    let loaded=await repository.read();
+    assert.equal(row(loaded,y).order,1);
+    assert.equal(row(loaded,y).published.order,1);
+    assert.equal(toReader(loaded,y,now+2).parentId,a);
+    await repository.mutate(db=>reorderSiblings(db,{parentId:b,kind:'tip',orderedIds:[y,z],expectedRevisions:{[y]:row(db,y).revision,[z]:row(db,z).revision}},now+2));
+    loaded=await repository.read();
+    assert.equal(row(loaded,y).order,0);
+    assert.equal(toReader(loaded,y,now+3).order,1);
+    assert.equal(toReader(loaded,y,now+3).parentId,a);
+    await repository.mutate(db=>publishNode(db,y,row(db,y).revision,now+3));
+    loaded=await repository.read();
+    assert.equal(toReader(loaded,y,now+4).parentId,b);
+    assert.deepEqual(publicTree(loaded,series,now+4).filter(n=>n.kind==='tip'&&n.parentId===b).map(n=>[n.id,n.order]),[[z,1],[y,2]]);
+    assert.equal(toReader(loaded,x,now+4).order,0);
+  } finally { await repository.onModuleDestroy(); }
+});
+
+test('A-BE08: migration 007 backfills existing published ranks without changing legacy data', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { Client } = require('pg');
+  assert.ok(process.env.DATABASE_URL, 'disposable PostgreSQL test database required');
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  const schema = 'migration_test_' + randomUUID().replaceAll('-', '');
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    // An isolated, transactional schema recreates the pre-007 storage.
+    // No application tables, existing user records, or migration ledger are touched.
+    await client.query('CREATE SCHEMA ' + schema);
+    await client.query('SET LOCAL search_path TO ' + schema);
+    for (const file of ['001_library.sql', '002_auth.sql', '003_author_memos.sql',
+      '004_published_parent.sql', '005_soft_delete.sql', '006_common_masters.sql']) {
+      await client.query(await readFile(new URL('../../../db/migrations/' + file, import.meta.url), 'utf8'));
+    }
+    const [series, oldCategory, newCategory, moved, deleted, hidden, unpublished] =
+      Array.from({ length: 7 }, () => randomUUID());
+    const data = (title) => ({ title, body: '本文', details: {} });
+    for (const [id, kind, parent, rank, visible, deletedAt] of [
+      [series, 'series', null, 0, true, null],
+      [oldCategory, 'category', series, 0, true, null],
+      [newCategory, 'category', series, 1, true, null],
+      [moved, 'tip', newCategory, 9, true, null],
+      [deleted, 'tip', oldCategory, 9, false, '2026-10-29T00:00:00Z'],
+      [hidden, 'tip', newCategory, 2147483647, false, null],
+      [unpublished, 'tip', newCategory, 0, false, null],
+    ]) {
+      await client.query(
+        'INSERT INTO content_nodes(id,kind,parent_id,sort_order,draft_content,draft_revision,is_public,public_since,deleted_at) VALUES($1,$2,$3,$4,$5,3,$6,$7,$8)',
+        [id, kind, parent, rank, data('下書き ' + id), visible, visible ? '2026-10-28T00:00:00Z' : null, deletedAt],
+      );
+    }
+    for (const [id, parent] of [[series, null], [oldCategory, series], [newCategory, series],
+      [moved, oldCategory], [deleted, oldCategory], [hidden, newCategory]]) {
+      await client.query(
+        'INSERT INTO published_snapshots(node_id,source_draft_revision,snapshot,published_at,parent_id) VALUES($1,2,$2,$3,$4)',
+        [id, data('公開版 ' + id), '2026-10-28T00:00:00Z', parent],
+      );
+    }
+    // The real migration starts after earlier writes have committed. Flush the
+    // fixture's deferred FK checks before DDL while retaining rollback isolation.
+    await client.query('SET CONSTRAINTS ALL IMMEDIATE');
+    const draftsBefore = (await client.query('SELECT to_jsonb(n) AS value FROM content_nodes n ORDER BY id')).rows;
+    const publishedBefore = (await client.query('SELECT to_jsonb(p) AS value FROM published_snapshots p ORDER BY node_id')).rows;
+    await client.query(await readFile(new URL('../../../db/migrations/007_published_order.sql', import.meta.url), 'utf8'));
+    const draftsAfter = (await client.query('SELECT to_jsonb(n) AS value FROM content_nodes n ORDER BY id')).rows;
+    const publishedAfter = (await client.query('SELECT to_jsonb(p) AS value FROM published_snapshots p ORDER BY node_id')).rows;
+    assert.deepEqual(draftsAfter, draftsBefore);
+    assert.deepEqual(publishedAfter.map(({ value: { sort_order, ...value } }) => ({ value })), publishedBefore);
+    const oldRanks = new Map(draftsBefore.map(({ value }) => [value.id, value.sort_order]));
+    for (const { value } of publishedAfter) assert.equal(value.sort_order, oldRanks.get(value.node_id));
+    assert.equal(publishedAfter.find(({ value }) => value.node_id === moved).value.parent_id, oldCategory);
+    assert.equal(publishedAfter.find(({ value }) => value.node_id === hidden).value.sort_order, 2147483647);
+    assert.ok(!publishedAfter.some(({ value }) => value.node_id === unpublished));
+    // The same transaction also checks the installed constraints, without persisting changes.
+    for (const [invalid, sqlState] of [[null, '23502'], [-1, '23514']]) {
+      await client.query('SAVEPOINT rank_constraint');
+      await assert.rejects(client.query('UPDATE published_snapshots SET sort_order=$1 WHERE node_id=$2', [invalid, moved]),
+        error => error.code === sqlState);
+      await client.query('ROLLBACK TO SAVEPOINT rank_constraint');
+      await client.query('RELEASE SAVEPOINT rank_constraint');
+    }
+  } finally {
+    try { await client.query('ROLLBACK'); } finally { await client.end(); }
+  }
+});
+
+// A07: read through the actual persistence boundary after each distinct operation.
+test('PostgreSQL preserves independent draft-save and published snapshot timestamps', async () => {
+  const repository = new PostgresLibraryService();
+  const ids = [randomUUID(),randomUUID(),randomUUID(),randomUUID()];
+  const now=Date.UTC(2026,11,6), data=title=>({title,body:'本文',details:{}});
+  const chapter=async()=> (await repository.read()).nodes.find(n=>n.id===ids[3]);
+  try {
+    for (const [i,kind] of ['series','volume','part','chapter'].entries()) {
+      await repository.mutate(db=>createNode(db,{id:ids[i],kind,parentId:i?ids[i-1]:null,content:data(kind),now}));
+      await repository.mutate(db=>publishNode(db,ids[i],1,now+1000));
+    }
+    assert.equal((await chapter()).draftUpdatedAt,now);
+    assert.equal((await chapter()).published.publishedAt,now+1000);
+    await repository.mutate(db=>editNode(db,ids[3],1,data('第二稿'),now+2000));
+    assert.equal((await chapter()).draftUpdatedAt,now+2000);
+    assert.equal((await chapter()).published.publishedAt,now+1000);
+    await repository.mutate(db=>setVisibility(db,ids[3],2,false,null,now+3000));
+    assert.equal((await chapter()).draftUpdatedAt,now+2000);
+    await repository.mutate(db=>publishNode(db,ids[3],3,now+4000));
+    assert.equal((await chapter()).draftUpdatedAt,now+2000);
+    assert.equal((await chapter()).published.publishedAt,now+4000);
+    const reader=toReader(await repository.read(),ids[3],now+5000);
+    assert.equal(reader.content.title,'第二稿');
+    assert.equal(Object.hasOwn(reader,'draftUpdatedAt'),false);
+  } finally { await repository.onModuleDestroy(); }
+});
+
+// PB-18 persistence regression: the same repository transaction used by the
+// individual and batch visibility endpoint must capture the current saved draft.
+test('PostgreSQL re-publication captures the saved version and freezes future reservation', async () => {
+  const repository = new PostgresLibraryService();
+  const series = randomUUID(), category = randomUUID(), tip = randomUUID(), child = randomUUID();
+  const now = Date.UTC(2026,11,6);
+  const content = title => ({title,body:'本文',details:{}});
+  const get = (db,id) => db.nodes.find(n=>n.id===id);
+  try {
+    await repository.mutate(db => {
+      let next = db;
+      for (const [id,kind,parentId] of [[series,'series',null],[category,'category',series],[tip,'tip',category],[child,'tipSection',tip]]) {
+        next=createNode(next,{id,kind,parentId,content:content(kind),now});
+        next=publishNode(next,id,1,now);
+      }
+      return next;
+    });
+    await repository.mutate(db=>setVisibility(db,tip,1,false,null,now+1000));
+    await repository.mutate(db=>editNode(db,tip,2,content('再公開対象'),now+2000));
+    await repository.mutate(db=>editNode(db,child,1,content('未公開の子下書き'),now+2000));
+    const before=await repository.read(), childBefore=structuredClone(get(before,child));
+    await assert.rejects(repository.mutate(db=>setVisibility(db,tip,2,true,now+6000,now+3000)),e=>e.code==='conflict');
+    assert.deepEqual(get(await repository.read(),tip),get(before,tip));
+    await repository.mutate(db=>setVisibility(db,tip,3,true,now+6000,now+3000));
+    const reopened=await repository.read(), node=get(reopened,tip);
+    assert.equal(node.published.value.title,'再公開対象');
+    assert.equal(node.published.sourceRevision,3);
+    assert.equal(node.published.publishedAt,now+3000);
+    assert.equal(node.draftUpdatedAt,now+2000);
+    assert.deepEqual(get(reopened,child),childBefore);
+    assert.equal(toReader(reopened,tip,now+5999),null);
+    assert.equal(toReader(reopened,child,now+5999),null);
+    await repository.mutate(db=>editNode(db,tip,4,content('予約後の下書き'),now+4000));
+    const later=await repository.read();
+    assert.equal(toReader(later,tip,now+6000)?.content.title,'再公開対象');
+    assert.equal(toReader(later,child,now+6000)?.content.title,'tipSection');
+    await repository.mutate(db=>setVisibility(db,tip,5,true,now+8000,now+7000));
+    const redated=await repository.read();
+    assert.deepEqual(get(redated,tip).published,node.published);
+    assert.equal(toReader(redated,tip,now+8000)?.content.title,'再公開対象');
+  } finally { await repository.onModuleDestroy(); }
 });

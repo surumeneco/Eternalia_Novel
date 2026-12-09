@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import type { ReaderNode } from '~/types/reader';
+import type { RecentReaderNode } from '~/types/reader';
+import { chapterRecoveryPrefix } from '~/utils/chapter-autosave';
 import { mobileBackgroundAllowed } from '~/utils/mobile-shell-background';
 const { t, language } = useUiLocale();
 const route = useRoute();
+const router = useRouter();
+const logoutBusy = ref(false);
+const logoutFailed = ref(false);
 const clientReady = ref(false);
 const navOpen = ref(false);
 const asideOpen = ref(false);
@@ -10,6 +14,7 @@ const languageOpen = ref(false);
 const navToggle = ref<HTMLButtonElement | null>(null);
 const asideToggle = ref<HTMLButtonElement | null>(null);
 const localeToggle = ref<HTMLButtonElement | null>(null);
+const localeContainer = ref<HTMLElement | null>(null);
 const navPanel = ref<HTMLElement | null>(null);
 const asidePanel = ref<HTMLElement | null>(null);
 const mainContent = ref<HTMLElement | null>(null);
@@ -48,6 +53,10 @@ async function toggleLanguageMenu() {
   if (overlayOpen.value) await closeMobileMenu(false);
   languageOpen.value = !languageOpen.value;
 }
+function dismissLanguageOutside(event: MouseEvent) {
+  if (!languageOpen.value || !localeContainer.value || event.composedPath().includes(localeContainer.value)) return;
+  languageOpen.value = false;
+}
 async function closeLanguageMenu() {
   languageOpen.value = false;
   await nextTick();
@@ -65,11 +74,37 @@ async function recheckMenuAuth() {
   if (authError.value) clearAuth();
 }
 usePublicReaderRevalidation([{clear:clearAuth,refresh:recheckMenuAuth}]);
+async function signOut() {
+  if (logoutBusy.value || auth.value?.authenticated !== true) return;
+  logoutBusy.value = true;
+  logoutFailed.value = false;
+  try {
+    // Close the mobile overlay before the editor's existing route-leave dialog.
+    if (overlayOpen.value) await closeMobileMenu(false);
+    if (router.currentRoute.value.path !== '/login') {
+      const failure = await router.push('/login');
+      if (failure || router.currentRoute.value.path !== '/login') return;
+    }
+    await $fetch('/api/auth/logout', { method: 'POST', body: {} });
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith(chapterRecoveryPrefix)) sessionStorage.removeItem(key);
+      }
+    } catch { /* storage unavailable */ }
+    // A full navigation discards private Nuxt payloads and author handoffs.
+    window.location.replace('/login');
+  } catch {
+    logoutFailed.value = true;
+    await recheckMenuAuth();
+  } finally {
+    logoutBusy.value = false;
+  }
+}
 function onAuthFocus() {
   if (document.visibilityState === 'visible') void recheckMenuAuth();
 }
-const { data: recent, error: recentError, clear: clearRecent, refresh: refreshRecent } =
-  await useFetch<ReaderNode[]>('/api/public/recent');
+const { data: recent, pending: recentPending, error: recentError, clear: clearRecent, refresh: refreshRecent } =
+  await useFetch<RecentReaderNode[]>('/api/public/recent');
 const { revalidating: recentRevalidating } = usePublicReaderRevalidation([
   { clear: clearRecent, refresh: refreshRecent },
 ]);
@@ -98,11 +133,13 @@ onMounted(() => {
   mobileViewport = window.matchMedia('(max-width: 1100px)');
   mobileViewport.addEventListener('change', onViewportChange);
   window.addEventListener('keydown', dismissMenus);
+  document.addEventListener('click', dismissLanguageOutside, true);
 });
 onBeforeUnmount(() => {
   if (import.meta.client) {
     mobileViewport?.removeEventListener('change', onViewportChange);
     window.removeEventListener('keydown', dismissMenus);
+    document.removeEventListener('click', dismissLanguageOutside, true);
     window.removeEventListener('focus', onAuthFocus);
   }
 });
@@ -111,26 +148,41 @@ watch(() => route.fullPath, () => {
   languageOpen.value = false;
   if (import.meta.client) void recheckMenuAuth();
 });
-const seriesId = computed(() => {
-  const match = /^\/series\/([^/]+)/.exec(route.path);
-  if (match) return decodeURIComponent(match[1]!);
-  return typeof route.query.series === 'string' ? route.query.series : null;
+// A canonical route owns its series scope. A query can establish scope only
+// for the public search, never for an author management route.
+const seriesRoot = computed(() => {
+  const adminMatch = /^\/admin\/series\/([^/]+)(?:\/|$)/.exec(route.path);
+  if (adminMatch) {
+    return auth.value?.authenticated === true && typeof route.params.id === 'string'
+      ? '/admin/series/' + encodeURIComponent(route.params.id) : null;
+  }
+  if (route.path.startsWith('/admin')) return null;
+  const readerMatch = /^\/series\/([^/]+)(?:\/|$)/.exec(route.path);
+  if (readerMatch) return '/series/' + readerMatch[1];
+  if (route.path === '/search' && typeof route.query.series === 'string') {
+    return '/series/' + encodeURIComponent(route.query.series);
+  }
+  return null;
 });
 const navigation = computed(() => [
   { to: '/', label: t('home') },
-  ...(seriesId.value ? [
-    { to: '/series/' + seriesId.value, label: t('readerKindSeries') },
-    { to: '/series/' + seriesId.value + '/stories', label: t('stories') },
-    { to: '/series/' + seriesId.value + '/settings', label: t('tips') },
-    { to: '/series/' + seriesId.value + '/dictionaries', label: t('dictionaries') },
-    { to: '/series/' + seriesId.value + '/timeline', label: t('timeline') },
+  ...(seriesRoot.value ? [
+    { to: seriesRoot.value, label: t('readerKindSeries') },
+    { to: seriesRoot.value + '/stories', label: t('stories') },
+    { to: seriesRoot.value + '/settings', label: t('tips') },
+    { to: seriesRoot.value + '/dictionaries', label: t('dictionaries') },
+    { to: seriesRoot.value + '/timeline', label: t('timeline') },
   ] : []),
-  { to: '/search', label: t('shellSearch') },
+  { to: seriesRoot.value?.startsWith('/series/') ? '/search?series=' + seriesRoot.value.slice('/series/'.length) : '/search', label: t('shellSearch') },
   ...(auth.value?.authenticated === true ? [{ to: '/admin', label: t('adminHome') }] : []),
 ]);
-function recentLink(node: ReaderNode) {
+function recentLink(node: RecentReaderNode) {
   return '/jump/' + encodeURIComponent(node.id);
 }
+const recentKindNames = computed<Partial<Record<RecentReaderNode['kind'], string>>>(() => ({
+  chapter: t('chapter'), tip: t('tip'), tipSection: t('tipSection'), word: t('word'),
+  grammar: t('grammar'), event: t('event'),
+}));
 function selectLanguage(value: 'ja' | 'en') {
   language.value = value;
   void closeLanguageMenu();
@@ -149,10 +201,11 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
         <NuxtLink class="brand" to="/" :inert="overlayOpen">Eternalia</NuxtLink>
         <nav ref="navPanel" id="global-navigation" tabindex="-1" :inert="asideOpen" :aria-label="t('shellGlobalNav')" class="header-nav" :class="{ 'is-open': navOpen }">
           <NuxtLink v-for="link in navigation" :key="link.to" :to="link.to" @click="followMobileLink()">{{ link.label }}</NuxtLink>
-          <NuxtLink v-if="!auth?.authenticated" class="mobile-login" to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
+          <NuxtLink v-if="!auth?.authenticated" class="login-link" to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
+          <button v-else type="button" data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</button>
         </nav>
         <div class="header-actions">
-          <div class="locale-container">
+          <div ref="localeContainer" class="locale-container">
             <button ref="localeToggle" type="button" class="locale-switch icon-button" :disabled="!clientReady"
               :aria-label="t('selectLanguage')" :aria-expanded="languageOpen" aria-controls="language-list"
               @click="toggleLanguageMenu()">
@@ -176,13 +229,30 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
       <aside ref="asidePanel" id="updates-aside" tabindex="-1" :inert="navOpen" class="site-aside" :class="{ 'is-open': asideOpen }" :aria-label="t('shellAside')">
         <section class="stone-panel">
           <h2>{{ t('recent') }}</h2>
-          <ol v-if="!recentRevalidating && !recentError && recent?.length" class="recent-aside-list">
-            <li v-for="node in recent.slice(0, 10)" :key="node.id"><NuxtLink :to="recentLink(node)" @click="followMobileLink()">{{ node.content.title }}</NuxtLink></li>
+          <ReadingSkeleton v-if="recentRevalidating || recentPending" :label="t('readerLoadingRecent')" :lines="2" />
+          <div v-else-if="recentError" role="alert">
+            <p class="error-text">{{ t('recentLoadError') }}</p>
+            <button type="button" class="inline-action" @click="refreshRecent()">{{ t('retry') }}</button>
+          </div>
+          <ol v-else-if="recent?.length" class="recent-aside-list">
+            <li v-for="node in recent.slice(0, 10)" :key="node.id">
+              <NuxtLink class="recent-aside-item" :to="recentLink(node)"
+                :aria-labelledby="'recent-aside-title-' + node.id" :aria-describedby="'recent-aside-meta-' + node.id"
+                @click="followMobileLink()">
+                <span :id="'recent-aside-title-' + node.id" class="recent-aside-title">{{ node.content.title }}</span>
+                <span :id="'recent-aside-meta-' + node.id" class="recent-aside-meta note">
+                  <span class="recent-series-name">{{ node.seriesTitle }}</span>
+                  <span class="recent-kind">{{ recentKindNames[node.kind] ?? node.kind }}</span>
+                  <RecentUpdateDates :public-since="node.publicSince" :published-at="node.publishedAt" />
+                </span>
+              </NuxtLink>
+            </li>
           </ol>
           <p v-else>{{ t('noRecent') }}</p>
         </section>
       </aside>
       <main ref="mainContent" id="main-content" :inert="overlayOpen" class="site-main" tabindex="-1">
+        <p v-if="logoutFailed" role="alert" class="error-text">{{ t('shellLogoutFailed') }}</p>
         <slot />
         <div class="page-top-panel"><a href="#top"><i class="bi bi-arrow-up-circle" aria-hidden="true" /> {{ t('backToTop') }}</a></div>
       </main>
@@ -204,8 +274,11 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .language-dropdown button { color:var(--color-text-base);background:transparent;border:0;padding:.6rem;text-align:left; }
 .language-dropdown button:hover,.language-dropdown button[aria-pressed="true"] { background:var(--color-background-soft); }
 .recent-aside-list { list-style:none;padding:0;margin:0;display:grid;gap:.6rem; }
-.recent-aside-list li { border-bottom:1px solid var(--color-border-base);padding-bottom:.5rem;overflow-wrap:anywhere; }
-.mobile-login { display:none; }
+.recent-aside-list li { border-bottom:1px solid var(--color-border-base);overflow-wrap:anywhere; }
+.recent-aside-item { display:grid;gap:.35rem;padding:.5rem;text-decoration:none; }
+.recent-aside-item:hover,.recent-aside-item:focus-visible { background:var(--color-background-soft); }
+.recent-aside-title { text-decoration:underline; }
+.recent-aside-meta { display:grid;gap:.2rem;font-size:var(--font-size-s); }
 .mobile-menu-backdrop { position:fixed;inset:0;z-index:60;background:#0006;touch-action:none; }
 :global(body:has(.mobile-menu-backdrop)) { overflow:hidden; }
 .header-nav.is-open, .site-aside.is-open { overscroll-behavior:contain; }
@@ -217,8 +290,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   .header-nav { position:absolute;top:100%;right:.5rem;width:min(18rem,calc(100vw - 1rem));max-height:calc(100dvh - 4.5rem);overflow-y:auto;
     padding:.6rem;background:var(--color-background-base);box-shadow:0 12px 26px #0008;border:1px solid var(--color-border-base); }
   .header-nav.is-open { display:flex; }
-  .header-nav a { color:var(--color-text-base); }
+  .header-nav a, .header-nav button[data-author-logout] { color:var(--color-text-base); }
   .header-nav a:visited { color:var(--color-text-base); }
-  .mobile-login { display:block; }
 }
 </style>

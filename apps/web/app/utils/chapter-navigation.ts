@@ -1,14 +1,14 @@
 /** Ordered published chapter navigation within one Series.
  * Input must be the existing public tree, never the author's library.
  */
-import type { ReaderKind, ReaderNode } from '../types/reader';
+import type { ReaderKind, ReaderScreenNode } from '../types/reader';
 
-export function publishedChapterSequence(tree: readonly ReaderNode[], seriesId: string): ReaderNode[] {
+export function publishedChapterSequence<T extends ReaderScreenNode>(tree: readonly T[], seriesId: string): T[] {
   if (!tree.some(node => node.id === seriesId && node.kind === 'series')) return [];
 
   // Index the supplied public tree once. Re-filtering it for every volume and
   // part makes chapter traversal quadratic as a series grows.
-  const byParent = new Map<string | null, Map<ReaderKind, ReaderNode[]>>();
+  const byParent = new Map<string | null, Map<ReaderKind, T[]>>();
   for (const node of tree) {
     let byKind = byParent.get(node.parentId);
     if (!byKind) {
@@ -23,7 +23,7 @@ export function publishedChapterSequence(tree: readonly ReaderNode[], seriesId: 
     siblings.push(node);
   }
 
-  const children = (parentId: string, kind: ReaderKind): ReaderNode[] =>
+  const children = (parentId: string, kind: ReaderKind): T[] =>
     [...(byParent.get(parentId)?.get(kind) ?? [])]
       .sort((a, b) => a.order - b.order || a.content.title.localeCompare(b.content.title, 'ja'));
   return children(seriesId, 'volume')

@@ -1,0 +1,104 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.character.up.available",
+      "model_ref": "character.up.available",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.character.up.available"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.character.up.boundary",
+      "model_ref": "character.up.boundary",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.character.up.boundary"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.character.down.available",
+      "model_ref": "character.down.available",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.character.down.available"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.character.down.boundary",
+      "model_ref": "character.down.boundary",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.character.down.boundary"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.meaning.up.available",
+      "model_ref": "meaning.up.available",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.meaning.up.available"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.meaning.up.boundary",
+      "model_ref": "meaning.up.boundary",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.meaning.up.boundary"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.meaning.down.available",
+      "model_ref": "meaning.down.available",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.meaning.down.available"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.meaning.down.boundary",
+      "model_ref": "meaning.down.boundary",
+      "order": 8,
+      "status": "pending",
+      "vector_ref": "case.meaning.down.boundary"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.origin.up.available",
+      "model_ref": "origin.up.available",
+      "order": 9,
+      "status": "pending",
+      "vector_ref": "case.origin.up.available"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.origin.up.boundary",
+      "model_ref": "origin.up.boundary",
+      "order": 10,
+      "status": "pending",
+      "vector_ref": "case.origin.up.boundary"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.origin.down.available",
+      "model_ref": "origin.down.available",
+      "order": 11,
+      "status": "pending",
+      "vector_ref": "case.origin.down.available"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.origin.down.boundary",
+      "model_ref": "origin.down.boundary",
+      "order": 12,
+      "status": "pending",
+      "vector_ref": "case.origin.down.boundary"
+    }
+  ],
+  "model_sha256": "10a9a3db211ecc69621ce0e8ced34dba09bec42eb8d7b91db0b6fd161944c52c",
+  "process": "eternalia.dictionary.manual-collection-order",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "5716b7c8702f0af49ed751df919ff298a5ba9fb933484a76f294165135f8ed65"
+}

@@ -1,0 +1,328 @@
+{
+  "coverage_checks": {
+    "削除条件検証": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.content.delete-admission.tce#delete.admission:1:1:出力.未公開削除": {
+      "result": "proved"
+    },
+    "eternalia.content.delete-admission.tce#delete.admission:1:2:出力.自身非公開削除": {
+      "result": "proved"
+    },
+    "eternalia.content.delete-admission.tce#delete.admission:1:3:出力.削除済子許容": {
+      "result": "proved"
+    },
+    "eternalia.content.delete-admission.tce#delete.admission:1:4:出力.削除済参照許容": {
+      "result": "proved"
+    },
+    "eternalia.content.delete-admission.tce#delete.admission:1:5:出力.有効依存拒否": {
+      "result": "proved"
+    },
+    "eternalia.content.delete-admission.tce#delete.admission:1:6:出力.公開予約祖先遮断拒否": {
+      "result": "proved"
+    },
+    "eternalia.content.delete-admission.tce#delete.admission:1:7:出力.監査保持": {
+      "result": "proved"
+    },
+    "eternalia.content.delete-admission.tce#delete.admission:1:8:出力.競合拒否": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.未公開削除",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.delete-admission.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.自身非公開削除",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.delete-admission.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.削除済子許容",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.delete-admission.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.削除済参照許容",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.delete-admission.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.有効依存拒否",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.delete-admission.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開予約祖先遮断拒否",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.delete-admission.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.監査保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.delete-admission.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.競合拒否",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.content.delete-admission.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.content.delete-admission.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.content.delete-admission.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.content.delete-admission.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "check",
+      "source_pi": "eternalia.content.delete-admission.pi",
+      "trigger": "削除条件検証"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.content.delete-admission",
+  "process_interfaces": [
+    "eternalia.content.delete-admission.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.未公開削除"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.自身非公開削除"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.削除済子許容"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.削除済参照許容"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.有効依存拒否"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開予約祖先遮断拒否"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.監査保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.競合拒否"
+            }
+          ]
+        }
+      ],
+      "id": "delete.admission",
+      "source_artifact": "eternalia.content.delete-admission.tce",
+      "trigger": "削除条件検証",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.content.delete-admission",
+    "eternalia.content.delete-admission.pi",
+    "eternalia.content.delete-admission.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.content.delete-admission",
+      "kind": "process",
+      "sha256": "55453e59a5b3ffc0e0033a15e6bcd7ca34374374b192d0a223785e299d5fd63b"
+    },
+    {
+      "id": "eternalia.content.delete-admission.pi",
+      "kind": "pi",
+      "sha256": "8ba25b249146c4004d458a2e3708a05bd686d4e87390617c98b9ef98c8f73dd6"
+    },
+    {
+      "id": "eternalia.content.delete-admission.tce",
+      "kind": "tce",
+      "sha256": "b8ae421d7152513ac1f7d4bbfe514dd1ab0f5801a26150f4b37ce063e30013a5"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.content.delete-admission.pi",
+      "artifacts": [
+        "eternalia.content.delete-admission.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.未公開削除",
+        "出力.自身非公開削除",
+        "出力.削除済子許容",
+        "出力.削除済参照許容",
+        "出力.有効依存拒否",
+        "出力.公開予約祖先遮断拒否",
+        "出力.監査保持",
+        "出力.競合拒否"
+      ],
+      "operations": [
+        "check"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.content.delete-admission",
+      "interfaces": [
+        "eternalia.content.delete-admission.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "削除条件検証"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.content.delete-admission.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "delete.admission"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "8ba25b249146c4004d458a2e3708a05bd686d4e87390617c98b9ef98c8f73dd6",
+    "process": "55453e59a5b3ffc0e0033a15e6bcd7ca34374374b192d0a223785e299d5fd63b",
+    "tce": "b8ae421d7152513ac1f7d4bbfe514dd1ab0f5801a26150f4b37ce063e30013a5"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "削除条件検証",
+      "origin": "eternalia.content.delete-admission.pi/check"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

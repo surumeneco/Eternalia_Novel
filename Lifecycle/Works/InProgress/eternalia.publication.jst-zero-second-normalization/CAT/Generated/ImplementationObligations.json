@@ -1,0 +1,69 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.normalize",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.publication.jst-zero-second-normalization.pi#normalize",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.publication.jst-zero-second-normalization",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.publication.jst-zero-second-normalization",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "jst.zero-second.accept",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.publication.jst-zero-second-normalization.tce#jst.zero-second.accept:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.publication.jst-zero-second-normalization",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.publication.jst-zero-second-normalization": "3ddf2b529c359431737dba1d288579217df0c0c23a293c532fbc498d22bf5be0",
+    "eternalia.publication.jst-zero-second-normalization.pi": "cb7f5ac8d99c4713993ae9d2270ab121bd3e0c3cef5f17bdc7fd100248836afe",
+    "eternalia.publication.jst-zero-second-normalization.tce": "37ca27c91936ab18e34a26f3c1124113494c9e91784335b1a9b8182dc1cc0e97"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

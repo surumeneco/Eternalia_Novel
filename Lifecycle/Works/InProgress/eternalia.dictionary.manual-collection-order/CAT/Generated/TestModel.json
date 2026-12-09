@@ -1,0 +1,2054 @@
+{
+  "coverage_checks": {
+    "行移動": {
+      "abstract_state_count": 600,
+      "excluded_by_pi_constraints": true,
+      "guard_refs": [
+        "入力.位置",
+        "入力.対象",
+        "入力.方向",
+        "入力.末尾位置"
+      ],
+      "overlap_count": null,
+      "overlaps": [],
+      "partition_fields": [
+        "入力.位置",
+        "入力.末尾位置"
+      ],
+      "proof_method": "integer-reference-range-order-partition/v1",
+      "proof_scope": "local-guard-truth-partition-not-effect-or-implementation",
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": null,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.dictionary.manual-collection-order.tce#character.down.available:1:1:出力.移動後位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.available:1:2:出力.表示位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.available:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.available:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.available:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.available:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.available:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.available:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.boundary:1:1:出力.移動後位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.boundary:1:2:出力.表示位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.boundary:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.boundary:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.boundary:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.boundary:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.boundary:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.down.boundary:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.available:1:1:出力.移動後位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.available:1:2:出力.表示位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.available:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.available:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.available:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.available:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.available:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.available:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.boundary:1:1:出力.移動後位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.boundary:1:2:出力.表示位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.boundary:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.boundary:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.boundary:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.boundary:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.boundary:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#character.up.boundary:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.available:1:1:出力.移動後位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.available:1:2:出力.表示位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.available:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.available:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.available:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.available:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.available:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.available:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.boundary:1:1:出力.移動後位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.boundary:1:2:出力.表示位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.boundary:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.boundary:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.boundary:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.boundary:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.boundary:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.down.boundary:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.available:1:1:出力.移動後位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.available:1:2:出力.表示位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.available:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.available:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.available:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.available:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.available:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.available:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.boundary:1:1:出力.移動後位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.boundary:1:2:出力.表示位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.boundary:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.boundary:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.boundary:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.boundary:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.boundary:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#meaning.up.boundary:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.available:1:1:出力.移動後位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.available:1:2:出力.表示位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.available:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.available:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.available:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.available:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.available:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.available:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.boundary:1:1:出力.移動後位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.boundary:1:2:出力.表示位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.boundary:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.boundary:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.boundary:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.boundary:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.boundary:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.down.boundary:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.available:1:1:出力.移動後位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.available:1:2:出力.表示位置": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.available:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.available:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.available:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.available:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.available:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.available:1:8:出力.更新通知": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.boundary:1:1:出力.移動後位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.boundary:1:2:出力.表示位置": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.boundary:1:3:出力.操作表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.boundary:1:4:出力.操作可能": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.boundary:1:5:出力.要素内容保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.boundary:1:6:出力.他要素順保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.boundary:1:7:出力.別配列保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.manual-collection-order.tce#origin.up.boundary:1:8:出力.更新通知": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "文字",
+          "意味",
+          "語源"
+        ]
+      },
+      "id": "入力.対象",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "前",
+          "後"
+        ]
+      },
+      "id": "入力.方向",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 119,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.位置",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 119,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.末尾位置",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.移動後位置",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.表示位置",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.操作表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.操作可能",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.要素内容保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.他要素順保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.別配列保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.更新通知",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.dictionary.manual-collection-order.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.dictionary.manual-collection-order.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.dictionary.manual-collection-order.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.dictionary.author-edit"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.dictionary.author-edit"
+  },
+  "pi_constraint_scopes": [
+    {
+      "expr": {
+        "args": [
+          {
+            "ref": "入力.位置"
+          },
+          {
+            "ref": "入力.末尾位置"
+          }
+        ],
+        "op": "le"
+      },
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi",
+      "triggers": [
+        "行移動"
+      ]
+    },
+    {
+      "expr": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "意味"
+              }
+            ],
+            "op": "ne"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.末尾位置"
+              },
+              {
+                "literal": 29
+              }
+            ],
+            "op": "le"
+          }
+        ],
+        "op": "or"
+      },
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi",
+      "triggers": [
+        "行移動"
+      ]
+    },
+    {
+      "expr": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "語源"
+              }
+            ],
+            "op": "ne"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.末尾位置"
+              },
+              {
+                "literal": 11
+              }
+            ],
+            "op": "le"
+          }
+        ],
+        "op": "or"
+      },
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi",
+      "triggers": [
+        "行移動"
+      ]
+    }
+  ],
+  "pi_constraints": [
+    {
+      "args": [
+        {
+          "ref": "入力.位置"
+        },
+        {
+          "ref": "入力.末尾位置"
+        }
+      ],
+      "op": "le"
+    },
+    {
+      "args": [
+        {
+          "args": [
+            {
+              "ref": "入力.対象"
+            },
+            {
+              "literal": "意味"
+            }
+          ],
+          "op": "ne"
+        },
+        {
+          "args": [
+            {
+              "ref": "入力.末尾位置"
+            },
+            {
+              "literal": 29
+            }
+          ],
+          "op": "le"
+        }
+      ],
+      "op": "or"
+    },
+    {
+      "args": [
+        {
+          "args": [
+            {
+              "ref": "入力.対象"
+            },
+            {
+              "literal": "語源"
+            }
+          ],
+          "op": "ne"
+        },
+        {
+          "args": [
+            {
+              "ref": "入力.末尾位置"
+            },
+            {
+              "literal": 11
+            }
+          ],
+          "op": "le"
+        }
+      ],
+      "op": "or"
+    }
+  ],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "move",
+      "source_pi": "eternalia.dictionary.manual-collection-order.pi",
+      "trigger": "行移動"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.dictionary.manual-collection-order",
+  "process_interfaces": [
+    "eternalia.dictionary.manual-collection-order.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "sub"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "sub"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "character.up.available",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "文字"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "前"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "literal": 0
+              }
+            ],
+            "op": "gt"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "character.up.boundary",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "文字"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "前"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "literal": 0
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "character.down.available",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "文字"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "後"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "ref": "入力.末尾位置"
+              }
+            ],
+            "op": "lt"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "character.down.boundary",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "文字"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "後"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "ref": "入力.末尾位置"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "sub"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "sub"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "meaning.up.available",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "意味"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "前"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "literal": 0
+              }
+            ],
+            "op": "gt"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "meaning.up.boundary",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "意味"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "前"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "literal": 0
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "meaning.down.available",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "意味"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "後"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "ref": "入力.末尾位置"
+              }
+            ],
+            "op": "lt"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "meaning.down.boundary",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "意味"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "後"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "ref": "入力.末尾位置"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "sub"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "sub"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "origin.up.available",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "語源"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "前"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "literal": 0
+              }
+            ],
+            "op": "gt"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "origin.up.boundary",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "語源"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "前"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "literal": 0
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.位置"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "origin.down.available",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "語源"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "後"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "ref": "入力.末尾位置"
+              }
+            ],
+            "op": "lt"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.移動後位置"
+            },
+            {
+              "expr": {
+                "ref": "入力.位置"
+              },
+              "target": "出力.表示位置"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.操作可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.要素内容保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.他要素順保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別配列保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.更新通知"
+            }
+          ]
+        }
+      ],
+      "id": "origin.down.boundary",
+      "source_artifact": "eternalia.dictionary.manual-collection-order.tce",
+      "trigger": "行移動",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.対象"
+              },
+              {
+                "literal": "語源"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.方向"
+              },
+              {
+                "literal": "後"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.位置"
+              },
+              {
+                "ref": "入力.末尾位置"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.dictionary.manual-collection-order",
+    "eternalia.dictionary.manual-collection-order.pi",
+    "eternalia.dictionary.manual-collection-order.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.dictionary.manual-collection-order",
+      "kind": "process",
+      "sha256": "4cd6521d51b655cd8e2546b9387c87aba01e60d32a6f98685b60b34013b19f1a"
+    },
+    {
+      "id": "eternalia.dictionary.manual-collection-order.pi",
+      "kind": "pi",
+      "sha256": "37c3ffc9be586c43f6efe44786e3ba889e363d2cc8f302904e1328b1ab96f7ea"
+    },
+    {
+      "id": "eternalia.dictionary.manual-collection-order.tce",
+      "kind": "tce",
+      "sha256": "61682fc68cc3de7334d1659c3937ab2b9388be74978352371503889996663767"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.dictionary.manual-collection-order.pi",
+      "artifacts": [
+        "eternalia.dictionary.manual-collection-order.pi"
+      ],
+      "constraint_count": 3,
+      "fields": [
+        "入力.対象",
+        "入力.方向",
+        "入力.位置",
+        "入力.末尾位置",
+        "出力.移動後位置",
+        "出力.表示位置",
+        "出力.操作表示",
+        "出力.操作可能",
+        "出力.要素内容保持",
+        "出力.他要素順保持",
+        "出力.別配列保持",
+        "出力.更新通知"
+      ],
+      "operations": [
+        "move"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.dictionary.manual-collection-order",
+      "interfaces": [
+        "eternalia.dictionary.manual-collection-order.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "行移動"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.dictionary.manual-collection-order.tce",
+        "local_coverage": "closed",
+        "outcome_count": 12,
+        "rules": [
+          "character.up.available",
+          "character.up.boundary",
+          "character.down.available",
+          "character.down.boundary",
+          "meaning.up.available",
+          "meaning.up.boundary",
+          "meaning.down.available",
+          "meaning.down.boundary",
+          "origin.up.available",
+          "origin.up.boundary",
+          "origin.down.available",
+          "origin.down.boundary"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "37c3ffc9be586c43f6efe44786e3ba889e363d2cc8f302904e1328b1ab96f7ea",
+    "process": "4cd6521d51b655cd8e2546b9387c87aba01e60d32a6f98685b60b34013b19f1a",
+    "tce": "61682fc68cc3de7334d1659c3937ab2b9388be74978352371503889996663767"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "行移動",
+      "origin": "eternalia.dictionary.manual-collection-order.pi/move"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

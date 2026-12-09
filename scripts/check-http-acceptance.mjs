@@ -5,7 +5,7 @@
  * This is HTTP/SSR integration, not an actual browser or Discord OAuth E2E.
  */
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -77,13 +77,29 @@ try {
   server(['apps/web/.output/server/index.mjs']);
   await ready('http://127.0.0.1:' + apiPort + '/api/health');
   await ready('http://127.0.0.1:' + port + '/');
+  if (process.env.HTTP_CAPACITY_CAT_FLOW) {
+    // The selected canonical check uses the same disposable DB and actual servers.
+    const work = 'Lifecycle/Works/InProgress/eternalia.w04.http-capacity/work.json';
+    const stage = process.env.HTTP_CAPACITY_CAT_STAGE;
+    if (!['red', 'green'].includes(stage)) throw new Error('Invalid CAT capacity stage');
+    const child = spawn('python3', [process.env.HTTP_CAPACITY_CAT_FLOW, 'run', '--work', work,
+      '--id', stage + '-chapter', '--execute'], { cwd: process.cwd(), env, stdio: 'inherit' });
+    const code = await new Promise((resolve, reject) => {
+      child.once('error', reject); child.once('exit', resolve);
+    });
+    if (code !== 0) throw new Error('Canonical capacity check exited with code ' + code);
+  } else {
   // Browser interactions use the synthetic author session before HTTP tests
   // revoke that fixture during their logout assertion.
   // Collect all browser failures, run the independent HTTP suites as well,
   // and fail the whole command rather than silently succeeding with red JUnit.
   const failures = [];
   if (process.env.HTTP_BROWSER_ACCEPTANCE === '1') {
+    // Observe the seed fixture before later suites publish additional recent items.
+    try { await command(['scripts/run-test-junit.mjs', 'browser-reader-route', 'apps/web/browser-acceptance/reader-route.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-route', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-hierarchy', 'apps/web/browser-acceptance/reader-hierarchy.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-hierarchy', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-reader-screen-context', 'apps/web/browser-acceptance/reader-screen-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-screen-context', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-reader-language-following', 'apps/web/browser-acceptance/reader-language-following.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-language-following', error: String(error) }); console.error(String(error)); }
     // Inspect every independent suite in one CI run; report failures together.
     try { await command(['scripts/run-test-junit.mjs', 'browser-auth-boundary', 'apps/web/browser-acceptance/author-csrf-oauth.test.mjs']); } catch (error) { failures.push({ suite: 'browser-auth-boundary', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-admin-grid-shell', 'apps/web/browser-acceptance/admin-grid-shell.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-grid-shell', error: String(error) }); console.error(String(error)); }
@@ -96,12 +112,16 @@ try {
     try { await command(['scripts/run-test-junit.mjs', 'browser-locale-switch', 'apps/web/browser-acceptance/locale-switch.test.mjs']); } catch (error) { failures.push({ suite: 'browser-locale-switch', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-shell-keyboard-bypass', 'apps/web/browser-acceptance/shell-keyboard-bypass.test.mjs']); } catch (error) { failures.push({ suite: 'browser-shell-keyboard-bypass', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-locale', 'apps/web/browser-acceptance/reader-locale.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-locale', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-timeline-comparison-empty', 'apps/web/browser-acceptance/timeline-comparison-empty.test.mjs']); } catch (error) { failures.push({ suite: 'browser-timeline-comparison-empty', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-document-title', 'apps/web/browser-acceptance/document-title.test.mjs']); } catch (error) { failures.push({ suite: 'browser-document-title', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-search-locale', 'apps/web/browser-acceptance/search-locale-live.test.mjs']); } catch (error) { failures.push({ suite: 'browser-search-locale', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-series-first-ia', 'apps/web/browser-acceptance/series-first-ia.test.mjs']); } catch (error) { failures.push({ suite: 'browser-series-first-ia', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-author-create-navigation', 'apps/web/browser-acceptance/author-create-navigation.test.mjs']); } catch (error) { failures.push({ suite: 'browser-author-create-navigation', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-author-detail-edit', 'apps/web/browser-acceptance/author-detail-edit-navigation.test.mjs']); } catch (error) { failures.push({ suite: 'browser-author-detail-edit', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-author-management-locale-dom', 'apps/web/browser-acceptance/author-management-locale-dom.test.mjs']); } catch (error) { failures.push({ suite: 'browser-author-management-locale-dom', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-author-editor-memo-locale-dom', 'apps/web/browser-acceptance/author-editor-memo-locale-dom.test.mjs']); } catch (error) { failures.push({ suite: 'browser-author-editor-memo-locale-dom', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-author-reference-memos', 'apps/web/browser-acceptance/author-reference-memos.test.mjs']); } catch (error) { failures.push({ suite: 'browser-author-reference-memos', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-author-series-management', 'apps/web/browser-acceptance/author-series-management.test.mjs']); } catch (error) { failures.push({ suite: 'browser-author-series-management', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-ui6-public-collection-dom', 'apps/web/browser-acceptance/ui6-public-collection-dom.test.mjs']); } catch (error) { failures.push({ suite: 'browser-ui6-public-collection-dom', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-reactive-common-locale', 'apps/web/browser-acceptance/reactive-common-locale.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reactive-common-locale', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-detail-jst', 'apps/web/browser-acceptance/reader-detail-jst-display.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-detail-jst', error: String(error) }); console.error(String(error)); }
@@ -119,13 +139,64 @@ try {
     try { await command(['scripts/run-test-junit.mjs', 'browser-author-error-locale', 'apps/web/browser-acceptance/author-api-error-locale.test.mjs']); } catch (error) { failures.push({ suite: 'browser-author-error-locale', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-publication-jst', 'apps/web/browser-acceptance/author-jst-publication.test.mjs']); } catch (error) { failures.push({ suite: 'browser-publication-jst', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-canonical-publication-actions', 'apps/web/browser-acceptance/canonical-publication-actions.test.mjs']); } catch (error) { failures.push({ suite: 'browser-canonical-publication-actions', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-publication-grid', 'apps/web/browser-acceptance/publication-grid.test.mjs']); } catch (error) { failures.push({ suite: 'browser-publication-grid', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-editor-publication-status', 'apps/web/browser-acceptance/editor-publication-status.test.mjs']); } catch (error) { failures.push({ suite: 'browser-editor-publication-status', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-batch-publication-language', 'apps/web/browser-acceptance/batch-publication-language.test.mjs']); } catch (error) { failures.push({ suite: 'browser-batch-publication-language', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-selected-schedule-save', 'apps/web/browser-acceptance/selected-schedule-save.test.mjs']); } catch (error) { failures.push({ suite: 'browser-selected-schedule-save', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-visibility-actions', 'apps/web/browser-acceptance/visibility-actions.test.mjs']); } catch (error) { failures.push({ suite: 'browser-visibility-actions', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-publication-targets', 'apps/web/browser-acceptance/publication-targets.test.mjs']); } catch (error) { failures.push({ suite: 'browser-publication-targets', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-publication-route', 'apps/web/browser-acceptance/publication-route.test.mjs']); } catch (error) { failures.push({ suite: 'browser-publication-route', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-order-route', 'apps/web/browser-acceptance/order-route.test.mjs']); } catch (error) { failures.push({ suite: 'browser-order-route', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-editor-route', 'apps/web/browser-acceptance/editor-route.test.mjs']); } catch (error) { failures.push({ suite: 'browser-editor-route', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-timeline-period', 'apps/web/browser-acceptance/timeline-period-filter.test.mjs']); } catch (error) { failures.push({ suite: 'browser-timeline-period', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-dictionary-compound-filters', 'apps/web/browser-acceptance/dictionary-compound-filters.test.mjs']); } catch (error) { failures.push({ suite: 'browser-dictionary-compound-filters', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-dictionary-filter-history', 'apps/web/browser-acceptance/dictionary-filter-history.test.mjs']); } catch (error) { failures.push({ suite: 'browser-dictionary-filter-history', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-dictionary-detail-navigation', 'apps/web/browser-acceptance/dictionary-detail-navigation.test.mjs']); } catch (error) { failures.push({ suite: 'browser-dictionary-detail-navigation', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-dictionary-spelling-order', 'apps/web/browser-acceptance/dictionary-spelling-order.test.mjs']); } catch (error) { failures.push({ suite: 'browser-dictionary-spelling-order', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-language-class-manual-order', 'apps/web/browser-acceptance/language-class-manual-order.test.mjs']); } catch (error) { failures.push({ suite: 'browser-language-class-manual-order', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-word-class-input-master', 'apps/web/browser-acceptance/word-class-input-master.test.mjs']); } catch (error) { failures.push({ suite: 'browser-word-class-input-master', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-word-class-guidance', 'apps/web/browser-acceptance/word-class-guidance.test.mjs']); } catch (error) { failures.push({ suite: 'browser-word-class-guidance', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-word-published-draft-redirect', 'apps/web/browser-acceptance/word-published-draft-redirect.test.mjs']); } catch (error) { failures.push({ suite: 'browser-word-published-draft-redirect', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-word-duplicate-editor-handoff', 'apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs']); } catch (error) { failures.push({ suite: 'browser-word-duplicate-editor-handoff', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-row-buffer', 'apps/web/browser-acceptance/row-buffer.test.mjs']); } catch (error) { failures.push({ suite: 'browser-row-buffer', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-catalog-ui-cutover', 'apps/web/browser-acceptance/catalog-ui-cutover.test.mjs']); } catch (error) { failures.push({ suite: 'browser-catalog-ui-cutover', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-series-page-context', 'apps/web/browser-acceptance/series-page-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-series-page-context', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-oauth-recovery', 'apps/web/browser-acceptance/oauth-recovery.test.mjs']); } catch (error) { failures.push({ suite: 'browser-oauth-recovery', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser', 'apps/web/browser-acceptance/browser-acceptance.test.mjs']); } catch (error) { failures.push({ suite: 'browser', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-public-child-summaries', 'apps/web/browser-acceptance/public-child-summaries.test.mjs']); } catch (error) { failures.push({ suite: 'browser-public-child-summaries', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-fixed-collection-add', 'apps/web/browser-acceptance/fixed-collection-add.test.mjs']); } catch (error) { failures.push({ suite: 'browser-fixed-collection-add', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-master-fixed-create', 'apps/web/browser-acceptance/master-fixed-create.test.mjs']); } catch (error) { failures.push({ suite: 'browser-master-fixed-create', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-collection-limit-feedback', 'apps/web/browser-acceptance/collection-limit-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-collection-limit-feedback', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-search-context-feedback', 'apps/web/browser-acceptance/search-context-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-search-context-feedback', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-grid-state-feedback', 'apps/web/browser-acceptance/grid-state-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-grid-state-feedback', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-reader-excerpts-history', 'apps/web/browser-acceptance/reader-excerpts-history.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-excerpts-history', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-mutation-feedback', 'apps/web/browser-acceptance/mutation-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-mutation-feedback', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-order-editor-feedback', 'apps/web/browser-acceptance/order-editor-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-order-editor-feedback', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-reader-contract-verification', 'apps/web/browser-acceptance/reader-contract-verification.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-contract-verification', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-admin-grid-context', 'apps/web/browser-acceptance/admin-grid-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-grid-context', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-management-entry-context', 'apps/web/browser-acceptance/management-entry-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-management-entry-context', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-form-control-consistency', 'apps/web/browser-acceptance/form-control-consistency.test.mjs']); } catch (error) { failures.push({ suite: 'browser-form-control-consistency', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-management-table-actions', 'apps/web/browser-acceptance/management-table-actions.test.mjs']); } catch (error) { failures.push({ suite: 'browser-management-table-actions', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-dialog-target-layout', 'apps/web/browser-acceptance/dialog-target-layout.test.mjs']); } catch (error) { failures.push({ suite: 'browser-dialog-target-layout', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-success-feedback', 'apps/web/browser-acceptance/success-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-success-feedback', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-chapter-save-feedback', 'apps/web/browser-acceptance/chapter-save-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-chapter-save-feedback', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-preset-row-identity', 'apps/web/browser-acceptance/preset-row-identity.test.mjs']); } catch (error) { failures.push({ suite: 'browser-preset-row-identity', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-character-following-editor', 'apps/web/browser-acceptance/character-following-editor.test.mjs']); } catch (error) { failures.push({ suite: 'browser-character-following-editor', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-admin-series-context-read', 'apps/web/browser-acceptance/admin-series-context-read.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-series-context-read', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-admin-grid-filters', 'apps/web/browser-acceptance/admin-grid-filters.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-grid-filters', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-admin-grid-projection', 'apps/web/browser-acceptance/admin-grid-projection.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-grid-projection', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-admin-publication-order-read', 'apps/web/browser-acceptance/admin-publication-order-read.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-publication-order-read', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-admin-chapter-preview-read', 'apps/web/browser-acceptance/admin-chapter-preview-read.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-chapter-preview-read', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-admin-reference-read', 'apps/web/browser-acceptance/admin-reference-read.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-reference-read', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-admin-editor-entry', 'apps/web/browser-acceptance/admin-editor-entry.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-editor-entry', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-editor-route-transition', 'apps/web/browser-acceptance/editor-route-transition.test.mjs']); } catch (error) { failures.push({ suite: 'browser-editor-route-transition', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-admin-editor-context', 'apps/web/browser-acceptance/admin-editor-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-editor-context', error: String(error) }); console.error(String(error)); }
+    // Generated reader IA requires the same real services and Chromium as acceptance.
+    // Keep its exact-ID JUnit receipt separate from Node test-runner manifests.
+    try {
+      await mkdir('artifacts/alpha-cat-junit', { recursive: true });
+      await command(['scripts/run-cat-vitest-suite-junit.mjs', '--report', 'artifacts/alpha-cat-junit/reader-required-ia.xml', '--process', 'eternalia.ui.reader-required-ia', '--ids', 'case.reader.required.ia', '--', 'apps/web/tests/generated/cat_case_reader_required_ia_080440471660.test.ts']);
+    } catch (error) { failures.push({ suite: 'cat-reader-required-ia', error: String(error) }); console.error(String(error)); }
   }  // Run separate boundary tests before the main suite revokes the synthetic author session.
   await command(['scripts/run-test-junit.mjs', 'http-write-boundary', 'apps/api/http-acceptance/author-write-boundary.test.mjs']);
   await command(['scripts/run-test-junit.mjs', 'http-revision-conflict', 'apps/api/http-acceptance/author-revision-conflict.test.mjs']);
@@ -136,10 +207,13 @@ try {
   await command(['scripts/run-test-junit.mjs', 'http-word-published-spelling', 'apps/api/http-acceptance/word-published-snapshot-collision.test.mjs']);
   await command(['scripts/run-test-junit.mjs', 'http-word-pos-create-master', 'apps/api/http-acceptance/word-pos-create-master.test.mjs']);
   await command(['scripts/run-test-junit.mjs', 'http-word-pos-stable-id', 'apps/api/http-acceptance/word-pos-stable-id.test.mjs']);
+  await command(['scripts/run-test-junit.mjs', 'http-auth-attempt-audit', 'apps/api/http-acceptance/auth-attempt-audit.test.mjs']);
+  await command(['scripts/run-test-junit.mjs', 'http-public-scoped-read', 'apps/api/http-acceptance/public-scoped-read.test.mjs']);
   await command(['scripts/run-test-junit.mjs', 'http', 'apps/api/http-acceptance/http-acceptance.test.mjs']);
   if (failures.length > 0) {
     const suites = failures.map(failure => failure.suite).join(', ');
     throw new Error('Browser acceptance suites failed: ' + suites);
+  }
   }
 } finally {
   for (const child of processes) child.kill();

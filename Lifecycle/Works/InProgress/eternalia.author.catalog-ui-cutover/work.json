@@ -1,0 +1,177 @@
+{
+  "checks": [
+    {
+      "id": "red-cutover",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Binding/driver.json",
+        "apps/web/browser-acceptance/catalog-ui-cutover-observer.mjs",
+        "apps/web/app/pages/admin/index.vue",
+        "apps/web/app/pages/admin/masters/index.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.catalog-ui-cutover CAT symbolic contract > case.cutover"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-cutover",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Binding/driver.json",
+        "apps/web/browser-acceptance/catalog-ui-cutover-observer.mjs",
+        "apps/web/app/pages/admin/index.vue",
+        "apps/web/app/pages/admin/masters/index.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.catalog-ui-cutover CAT symbolic contract > case.cutover"
+      ],
+      "timeout_seconds": 240
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/c5f32877cbcf16e07487ed1861fa7d7568243f9d"
+    }
+  ],
+  "id": "eternalia.author.catalog-ui-cutover",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/pages/admin/index.vue",
+        "apps/web/app/pages/admin/masters/index.vue",
+        "apps/web/app/pages/admin/masters/tags.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/browser-acceptance/catalog-ui-cutover-observer.mjs",
+        "apps/web/browser-acceptance/catalog-ui-cutover.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/**",
+        ".github/workflows/cat-catalog-ui-cutover.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/pages/admin/index.vue",
+        "apps/web/app/pages/admin/masters/index.vue",
+        "apps/web/app/pages/admin/masters/tags.vue",
+        "apps/web/app/pages/studio/memos.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/catalog-ui-cutover-observer.mjs",
+        "apps/web/browser-acceptance/catalog-ui-cutover.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/**"
+      ],
+      "base_ref": "c5f32877cbcf16e07487ed1861fa7d7568243f9d"
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.catalog-ui-cutover"
+    ],
+    "changed_ids": [
+      "A-MT08",
+      "A-IA07"
+    ],
+    "preserved_ids": [
+      "CM-02",
+      "CM-12",
+      "CM-13",
+      "U23",
+      "U27"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json"
+  }
+}

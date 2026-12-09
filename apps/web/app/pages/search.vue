@@ -1,16 +1,51 @@
 <script setup lang="ts">
 import type { ReaderKind, ReaderNode } from '~/types/reader';
+import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import { publicNodeRoute } from '~/utils/public-node-route';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
+import { isPublicUnavailable } from '~/composables/usePublicReaderRevalidation';
 
 type Domain = 'all' | 'stories' | 'tips' | 'dictionaries' | 'timeline';
 type SortOrder = 'recent' | 'title' | 'manual';
 const { t, language } = useUiLocale();
 const route = useRoute();
-const selectedSeriesId = ref(typeof route.query.series === 'string' ? route.query.series : '');
-const query = ref('');
-const domain = ref<Domain>('all');
-const sortOrder = ref<SortOrder>('recent');
+const router = useRouter();
+const selectedSeriesId = computed(() => typeof route.query.series === 'string' ? route.query.series : '');
+function filtersFromUrl(values: typeof route.query): { query: string; domain: Domain; sort: SortOrder } {
+  const domain = values.domain;
+  const sort = values.sort;
+  return {
+    query: typeof values.q === 'string' ? values.q.slice(0, 150) : '',
+    domain: domain === 'stories' || domain === 'tips' || domain === 'dictionaries' || domain === 'timeline' ? domain : 'all',
+    sort: sort === 'title' || sort === 'manual' ? sort : 'recent',
+  };
+}
+const initialFilters = filtersFromUrl(route.query);
+const query = ref(initialFilters.query);
+const domain = ref<Domain>(initialFilters.domain);
+const sortOrder = ref<SortOrder>(initialFilters.sort);
+// Keep a single browser history entry for the current search; returning from
+// a result or loading its URL restores the same conditions. Never carry a
+// series' controls to another route or push history on each keystroke.
+watch(() => router.currentRoute.value, next => {
+  if (next.path !== '/search') return;
+  const filters = filtersFromUrl(next.query);
+  query.value = filters.query;
+  domain.value = filters.domain;
+  sortOrder.value = filters.sort;
+}, { flush: 'sync' });
+watch([query, domain, sortOrder], () => {
+  const current = router.currentRoute.value;
+  if (current.path !== '/search' || typeof current.query.series !== 'string' || !current.query.series) return;
+  const prior = filtersFromUrl(current.query);
+  if (prior.query === query.value && prior.domain === domain.value && prior.sort === sortOrder.value) return;
+  void router.replace({ path: '/search', query: {
+    ...current.query,
+    q: query.value || undefined,
+    domain: domain.value === 'all' ? undefined : domain.value,
+    sort: sortOrder.value === 'recent' ? undefined : sortOrder.value,
+  } });
+}, { flush: 'post' });
 const domains = computed<Array<{ id: Domain; label: string }>>(() => [
   { id: 'all', label: t('studioFilterAll') },
   { id: 'stories', label: t('stories') },
@@ -36,11 +71,11 @@ const { data: series, pending: seriesPending, error: seriesError, refresh: refre
 const { data: tree, pending: treePending, error: treeError, refresh: refreshTree,
   clear: clearTree } =
   await useAsyncData<ReaderNode[]>(
-    'search-public-series-tree',
+    computed(() => 'search-public-series-tree:' + selectedSeriesId.value),
     async () => selectedSeriesId.value
       ? await $fetch<ReaderNode[]>('/api/public/series/' + encodeURIComponent(selectedSeriesId.value) + '/tree')
       : [],
-    { watch: [selectedSeriesId], default: () => [] },
+    { default: () => [] },
   );
 // A live reader tab can retain a previously published snapshot when an
 // author revokes an ancestor in another tab. A new HTTP request already
@@ -54,7 +89,17 @@ const { revalidating: revalidationPending } = usePublicReaderRevalidation([
 
 const selectedSeries = computed(() => (series.value ?? [])
   .find(item => item.id === selectedSeriesId.value));
-const byId = computed(() => new Map((tree.value ?? []).map(node => [node.id, node])));
+const scopedTree = computed(() => (tree.value ?? []).some(node => node.kind === 'series' && node.id === selectedSeriesId.value) ? tree.value ?? [] : []);
+const byId = computed(() => new Map(scopedTree.value.map(node => [node.id, node])));
+function chooseSeries(event: Event) {
+  const id = (event.target as HTMLSelectElement).value;
+  if (id) void navigateTo({ path: '/search', query: { series: id } });
+}
+function clearFilters() {
+  query.value = '';
+  domain.value = 'all';
+  sortOrder.value = 'recent';
+}
 const kindOrder: Record<ReaderKind, number> = {
   series: -1, volume: 0, part: 0, chapter: 0,
   category: 1, tip: 0, tipSection: 0,
@@ -106,7 +151,8 @@ function searchFields(node: ReaderNode): string[] {
   return fields;
 }
 const normalizedQuery = computed(() => query.value.trim().toLocaleLowerCase());
-const results = computed(() => (tree.value ?? [])
+const hasFilters = computed(() => !!normalizedQuery.value || domain.value !== 'all' || sortOrder.value !== 'recent');
+const results = computed(() => scopedTree.value
   .filter(node => node.kind !== 'series')
   .filter(node => domain.value === 'all' || domainKinds[domain.value].includes(node.kind))
   .filter(node => !normalizedQuery.value || searchFields(node)
@@ -117,8 +163,9 @@ const results = computed(() => (tree.value ?? [])
     return manualOrder(a, b);
   }));
 function itemLink(node: ReaderNode): string {
-  return publicNodeRoute(tree.value ?? [],node.id) ?? '/jump/' + encodeURIComponent(node.id);
+  return publicNodeRoute(scopedTree.value,node.id) ?? '/jump/' + encodeURIComponent(node.id);
 }
+const summaries = computed(() => new Map(results.value.map(node => [node.id, richContentExcerpt(node.content.body)])));
 function parentName(node: ReaderNode): string {
   return node.parentId ? byId.value.get(node.parentId)?.content.title ?? '' : '';
 }
@@ -126,43 +173,52 @@ function parentName(node: ReaderNode): string {
 
 <template>
   <div>
-    <TopicPath :items="[{ label: t('home'), to: '/' }, { label: t('searchTitle') }]" />
+    <TopicPath :items="[{ label: t('home'), to: '/' }, ...(selectedSeries && !revalidationPending && !seriesPending && !seriesError && !isPublicUnavailable(treeError) ? [{ label: selectedSeries.content.title, to: '/series/' + encodeURIComponent(selectedSeriesId) }] : []), { label: t('searchTitle') }]" />
     <ReaderPanel>
-      <h1>{{ t('searchTitle') }}</h1>
-      <p class="note">{{ t('searchIntro') }}</p>
+      <PageTitle :title="t('searchTitle')" />
       <ReadingSkeleton v-if="revalidationPending || seriesPending" :label="t('loading')" />
       <div v-else-if="seriesError" role="alert">
         <p class="error-text">{{ t('seriesLoadError') }}</p>
         <button type="button" class="inline-action" @click="refreshSeries()">{{ t('retry') }}</button>
       </div>
+      <template v-else-if="!selectedSeriesId">
+        <p v-if="!series?.length" class="note">{{ t('seriesEmpty') }}</p>
+        <template v-else>
+          <div class="search-filters">
+            <label>{{ t('studioKindSeries') }}
+              <select id="public-search-series" :value="''" @change="chooseSeries">
+                <option value="">{{ t('searchSelectSeries') }}</option>
+                <option v-for="item in series" :key="item.id" :value="item.id">{{ item.content.title }}</option>
+              </select>
+            </label>
+          </div>
+          <p class="note">{{ t('searchChooseSeries') }}</p>
+        </template>
+      </template>
+      <div v-else-if="!selectedSeries || isPublicUnavailable(treeError)" role="alert">
+        <p class="error-text">{{ t('readerSeriesUnavailable') }}</p>
+        <NuxtLink to="/search">{{ t('searchSelectSeries') }}</NuxtLink>
+      </div>
       <template v-else>
         <div class="search-filters">
-          <label>{{ t('studioKindSeries') }}
-            <select v-model="selectedSeriesId">
-              <option value="">{{ t('searchSelectSeries') }}</option>
-              <option v-for="item in series" :key="item.id" :value="item.id">{{ item.content.title }}</option>
-            </select>
-          </label>
           <label>{{ t('searchQueryLabel') }}
             <input v-model="query" type="search" maxlength="150" :placeholder="t('searchPlaceholder')" />
           </label>
           <label>{{ t('shellResourceTypes') }}
-            <select v-model="domain">
+            <select id="public-search-domain" v-model="domain">
               <option v-for="item in domains" :key="item.id" :value="item.id">{{ item.label }}</option>
             </select>
           </label>
           <label>{{ t('searchSortLabel') }}
-            <select v-model="sortOrder">
+            <select id="public-search-sort" v-model="sortOrder">
               <option value="recent">{{ t('searchRecent') }}</option>
               <option value="title">{{ t('searchTitleSort') }}</option>
               <option value="manual">{{ t('searchManual') }}</option>
             </select>
           </label>
         </div>
-        <p v-if="!series?.length" class="note">{{ t('seriesEmpty') }}</p>
-        <p v-else-if="!selectedSeriesId" class="note">{{ t('searchChooseSeries') }}</p>
-        <ReadingSkeleton v-else-if="treePending" :label="t('searchLoading')" />
-        <div v-else-if="treeError || !selectedSeries" role="alert">
+        <ReadingSkeleton v-if="treePending" :label="t('searchLoading')" />
+        <div v-else-if="treeError" role="alert">
           <p class="error-text">{{ t('searchLoadError') }}</p>
           <button type="button" class="inline-action" @click="refreshTree()">{{ t('retry') }}</button>
         </div>
@@ -174,13 +230,16 @@ function parentName(node: ReaderNode): string {
               <span class="note"> · {{ kindLabels[item.kind] }}
                 <template v-if="parentName(item)"> · {{ parentName(item) }}</template>
               </span>
-              <p v-if="item.content.body" class="result-summary">{{ item.content.body }}</p>
+              <p v-if="summaries.get(item.id)" class="result-summary">{{ summaries.get(item.id) }}</p>
               <small class="note">{{ t('searchPublishedUpdated') }}
                 <time :datetime="new Date(item.publishedAt).toISOString()">{{ formatJstDisplay(item.publishedAt, language) }}</time>
               </small>
             </li>
           </ul>
-          <p v-else>{{ t('searchEmpty') }}</p>
+          <template v-else>
+            <p>{{ t(hasFilters ? 'searchEmpty' : 'searchInitialEmpty') }}</p>
+            <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters">{{ t('readerClearFilters') }}</button>
+          </template>
         </template>
       </template>
     </ReaderPanel>
@@ -188,12 +247,8 @@ function parentName(node: ReaderNode): string {
 </template>
 
 <style scoped>
-.search-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); gap:.75rem 1rem; margin:1.2rem 0; }
+.search-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); gap:var(--space-field-group-gap); margin:1.2rem 0; }
 .search-filters label { display:block; min-width:0; }
-.search-filters select,.search-filters input {
-  display:block; width:100%; margin-top:.35rem; padding:.6rem; border:1px solid var(--color-border-base);
-  border-radius:var(--radius-input); background:var(--color-background-input); color:var(--color-text-base);
-}
 .search-result { padding:.8rem 0; overflow-wrap:anywhere; }
 .result-summary { white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical;
   -webkit-line-clamp:3; line-clamp:3; overflow:hidden; margin:.4rem 0; }

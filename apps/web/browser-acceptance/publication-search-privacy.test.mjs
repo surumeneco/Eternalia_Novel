@@ -80,18 +80,11 @@ test('PUB-SEARCH-01/02/03: scheduled item and scheduled ancestor stay out of ano
         const page = await context.newPage();
         await page.goto(base + '/search?series=' + seriesId);
         await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-        const seriesSelect = page.locator('.search-filters select').first();
-        await seriesSelect.waitFor();
-        return { page, seriesSelect };
+        return { page };
       }
       async function readSearch(visible) {
-        const { page, seriesSelect } = await openSearch();
+        const { page } = await openSearch();
         try {
-          await seriesSelect.locator('option[value="' + seriesId + '"]').waitFor({ state: 'attached' });
-          // openSearch already waits for Vue hydration; do not toggle and
-          // persist an unrelated UI-language cookie across reader pages.
-          await seriesSelect.selectOption('');
-          await seriesSelect.selectOption(seriesId);
           await page.locator('.search-filters input[type="search"]').fill(tipTitle);
           await page.getByRole('status').filter({ hasText: seriesTitle }).waitFor();
           await page.waitForFunction(
@@ -132,9 +125,10 @@ test('PUB-SEARCH-01/02/03: scheduled item and scheduled ancestor stay out of ano
       const response = await fetch(base + '/api/public/series');
       assert.equal(response.status, 200);
       assert.ok(!(await response.json()).some(node => node.id === seriesId));
-      const { page, seriesSelect } = await openSearch();
+      const { page } = await openSearch();
       try {
-        assert.equal(await seriesSelect.locator('option[value="' + seriesId + '"]').count(), 0);
+        await page.locator('main [role="alert"]').waitFor();
+        assert.equal(await page.locator('#public-search-series').count(), 0);
         assert.ok(!(await page.locator('main').innerText()).includes(tipTitle));
         assert.ok(!(await page.locator('main').innerText()).includes(seriesTitle));
       } finally {

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.grid",
+      "input": {
+        "入力.条件": "同系列と混在結果"
+      },
+      "state": {},
+      "trigger": "公開管理"
+    }
+  ],
+  "process": "eternalia.author.publication-grid",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -1,0 +1,923 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.dictionary.manual-collection-order",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/56db771da08e9a38459bd39fbcac2c1cd4f713ec/apps/web/app/components/LanguageStructureEditor.vue"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/56db771da08e9a38459bd39fbcac2c1cd4f713ec/apps/web/app/components/WordMeaningsEditor.vue"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/**",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/language-class-manual-order.test.mjs",
+        "scripts/audit-ui6-trial.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs",
+        "docs/cat/drafts/ui6-role-trial.md"
+      ],
+      "production_paths": [
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "apps/web/browser-acceptance/language-class-manual-order.test.mjs",
+        "scripts/audit-ui6-trial.test.mjs",
+        "scripts/audit-ui6-route-composition.test.mjs",
+        "scripts/audit-ui-component-deps.test.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.dictionary.manual-collection-order"
+    ],
+    "changed_ids": [
+      "LG-02",
+      "LG-05",
+      "LG-11",
+      "A-LC07",
+      "A-LC04"
+    ],
+    "preserved_ids": [
+      "LG-07",
+      "LG-06",
+      "PB-18",
+      "dictionary.classes.manual-order",
+      "dictionary.class.id-stability"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-character-up-available",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.character.up.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-character-up-available",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.character.up.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-character-up-boundary",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.character.up.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-character-up-boundary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.character.up.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-character-down-available",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.character.down.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-character-down-available",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.character.down.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-character-down-boundary",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.character.down.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-character-down-boundary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.character.down.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-meaning-up-available",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.meaning.up.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-meaning-up-available",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.meaning.up.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-meaning-up-boundary",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.meaning.up.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-meaning-up-boundary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.meaning.up.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-meaning-down-available",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.meaning.down.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-meaning-down-available",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.meaning.down.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-meaning-down-boundary",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.meaning.down.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-meaning-down-boundary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.meaning.down.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-origin-up-available",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.origin.up.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-origin-up-available",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.origin.up.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-origin-up-boundary",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.origin.up.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-origin-up-boundary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.origin.up.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-origin-down-available",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.origin.down.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-origin-down-available",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.origin.down.available"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-origin-down-boundary",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.origin.down.boundary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-origin-down-boundary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/order-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Generated/editor-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.manual-collection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/utils/word-class-input-policy.ts",
+        "package-lock.json",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.manual-collection-order CAT symbolic contract > case.origin.down.boundary"
+      ],
+      "timeout_seconds": 90
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}

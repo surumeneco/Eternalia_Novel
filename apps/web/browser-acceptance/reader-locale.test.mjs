@@ -32,7 +32,7 @@ test('READER-01/02/03: public series and reader areas localize immediately witho
    assert.ok((await page.locator('.domain-filters label').first().innerText()).includes('Search words'));
    
    await page.getByLabel('Search words').fill(fixture.prefix+'-visible-word');
-   assert.equal(await page.locator('.domain-list li').first().locator('a').innerText(),fixture.prefix+'-visible-word');
+   assert.equal(await page.locator('.domain-list li').first().locator('.card-link-title').innerText(),fixture.prefix+'-visible-word');
 
    await page.goto(base+'/series/'+fixture.seriesA+'/settings/'+fixture.category);
    await page.getByRole('link',{name:fixture.prefix+'-visible-setting',exact:true}).waitFor();
@@ -42,19 +42,20 @@ test('READER-01/02/03: public series and reader areas localize immediately witho
    await page.goto(base+'/series/'+fixture.seriesA+'/timeline');
    await page.getByRole('heading',{name:title+' — Timeline'}).waitFor();
    assert.ok((await page.locator('.period-filter').innerText()).includes('Period'));
-   await page.locator('.period-filter select').selectOption(fixture.period);
-   assert.ok((await page.locator('main').innerText()).includes('Relative year 12'));
+   await page.locator('.period-filter').getByRole('button',{name:'Clear selection'}).click();
+   await page.locator('.period-filter input[value="'+fixture.period+'"]').check();
+   assert.ok((await page.locator('main').innerText()).includes('Relative year 12')||await page.locator('.event-year[aria-label="Relative year 12"]').count()>0);
 
    await page.goto(base+'/series/'+fixture.seriesA+'/stories/'+fixture.volume+'/parts/'+fixture.part+'/chapters/'+fixture.chapter);
    const chapterTitle=fixture.prefix+'-chapter-A';
    await page.getByRole('heading',{name:chapterTitle}).waitFor();
    assert.ok((await page.locator('main').innerText()).includes(fixture.prefix+'-published-body'));
-   await page.getByRole('button',{name:'Next page'}).waitFor();
+   await page.locator('.reading-pages[data-position="top"]').getByRole('button',{name:'Next page'}).waitFor();
    await page.getByRole('link',{name:'Back to contents'}).waitFor();
 
    await selectUiLanguage(page, 'ja');
    await page.getByRole('link',{name:'目次へ戻る'}).waitFor();
-   await page.getByRole('button',{name:'次のページ'}).waitFor();
+   await page.locator('.reading-pages[data-position="top"]').getByRole('button',{name:'次のページ'}).waitFor();
    assert.ok((await page.locator('main').innerText()).includes(chapterTitle));
    await page.goto(base+'/series/'+fixture.seriesA+'/dictionaries/'+fixture.language);
    assert.ok((await page.locator('.domain-filters label').first().innerText()).includes('単語を検索'));

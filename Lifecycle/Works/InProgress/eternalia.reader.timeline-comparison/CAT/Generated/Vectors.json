@@ -1,0 +1,63 @@
+{
+  "cases": [
+    {
+      "id": "case.all",
+      "input": {
+        "入力.条件": "全区分"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.pair",
+      "input": {
+        "入力.条件": "二つ"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.single",
+      "input": {
+        "入力.条件": "単一区分"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.none",
+      "input": {
+        "入力.条件": "選択なし"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.no-period",
+      "input": {
+        "入力.条件": "公開区分なし"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.no-event",
+      "input": {
+        "入力.条件": "出来事なし"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.error",
+      "input": {
+        "入力.条件": "取得失敗"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    }
+  ],
+  "process": "eternalia.reader.timeline-comparison",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

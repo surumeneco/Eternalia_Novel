@@ -1,0 +1,244 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.public.reader-screen-context",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/5bf820001df22824a243f5d9e645f9df8ca09a42"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/pull/285"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "5bf820001df22824a243f5d9e645f9df8ca09a42",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/pages/series/[[]id]/timeline/index.vue",
+        "apps/web/browser-acceptance/reader-screen-context-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/**",
+        ".github/workflows/chat-reader-screen-r19.yml"
+      ],
+      "production_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/pages/series/[[]id]/timeline/index.vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/reader-screen-context-observer.mjs",
+        "apps/web/browser-acceptance/reader-screen-context.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/**"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.public.reader-screen-context"
+    ],
+    "changed_ids": [
+      "R19",
+      "A-RD12",
+      "A-BE02"
+    ],
+    "preserved_ids": [
+      "R06",
+      "R07",
+      "R08",
+      "R10",
+      "R11",
+      "R12",
+      "R14",
+      "R15",
+      "R16",
+      "R17",
+      "R18",
+      "R20",
+      "R21",
+      "PB-02",
+      "PB-03",
+      "PB-05",
+      "PB-06",
+      "TL-03",
+      "TL-04"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright",
+    "Node",
+    "NestJS",
+    "PostgreSQL"
+  ],
+  "checks": [
+    {
+      "id": "red-reader-screen-context",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "apps/web/app/pages/series/[id]/index.vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/utils/public-node-route.ts",
+        "apps/web/app/utils/chapter-navigation.ts",
+        "apps/web/app/types/reader.ts",
+        "apps/web/browser-acceptance/reader-screen-context-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.reader-screen-context CAT symbolic contract > case.screen.context"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-reader-screen-context",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "apps/web/app/pages/series/[id]/index.vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/utils/public-node-route.ts",
+        "apps/web/app/utils/chapter-navigation.ts",
+        "apps/web/app/types/reader.ts",
+        "apps/web/browser-acceptance/reader-screen-context-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.reader-screen-context CAT symbolic contract > case.screen.context"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "runtime-reader-screen-context",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/reader-screen-context.test.mjs"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "apps/web/app/pages/series/[id]/index.vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/utils/public-node-route.ts",
+        "apps/web/app/utils/chapter-navigation.ts",
+        "apps/web/app/types/reader.ts",
+        "apps/web/browser-acceptance/reader-screen-context-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Binding/driver.json",
+        "apps/web/browser-acceptance/reader-screen-context.test.mjs",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/dist/app.module.js",
+        "apps/web/package.json",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "reader screens retrieve only the required public context"
+      ],
+      "timeout_seconds": 420
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json",
+    "runtime_constraints": "CAT/Binding/runtime.json"
+  }
+}

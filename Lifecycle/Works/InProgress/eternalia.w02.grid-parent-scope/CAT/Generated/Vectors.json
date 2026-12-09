@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "case.context.open",
+      "input": {},
+      "state": {},
+      "trigger": "文脈表示"
+    }
+  ],
+  "process": "eternalia.author.grid-parent-scope",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

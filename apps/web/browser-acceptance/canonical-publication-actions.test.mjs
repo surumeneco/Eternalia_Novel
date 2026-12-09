@@ -67,33 +67,48 @@ test('AC-93: all canonical editor kinds change their own snapshot, visibility an
       await page.goto(base+path);
       const editor=page.locator('.publication-editor');
       await editor.waitFor();
-      const publish=editor.getByRole('button',{name:'保存済み下書きを公開版へ反映',exact:true});
+      const publish=editor.getByRole('button',{name:'公開する',exact:true});
       const date=editor.locator('input[type="datetime-local"]');
       const dateButton=editor.getByRole('button',{name:'日時を設定',exact:true});
       const visible=editor.getByRole('button',{name:'非公開にする',exact:true});
-      const hidden=editor.getByRole('button',{name:'公開に戻す',exact:true});
+      const hidden=editor.getByRole('button',{name:'公開する',exact:true});
       assert.equal(await date.isDisabled(),true,path);
       await reader(id,404);
       await publish.click();
       const dialog=page.locator('dialog[open]');
       await dialog.waitFor();
-      await dialog.getByRole('button',{name:'実行',exact:true}).click();
-      await waitStatus(page,'公開スナップショットを更新しました。');
+      assert.ok((await dialog.locator('.dialog-targets').innerText()).includes(initial.draft.title));
+      await dialog.getByRole('button',{name:'公開する',exact:true}).click();
+      await waitStatus(page,'公開しました。');
       await reader(id,200,initial.draft.title);
       await date.fill('2099-02-03T09:15');
       await dateButton.click();
-      await waitStatus(page,'公開条件を変更しました。');
+      await waitStatus(page,'公開開始日時を更新しました。');
       assert.equal((await get(id)).publicSince,Date.parse('2099-02-03T00:15:00Z'),path);
       await reader(id,404);
       await date.fill('2020-02-03T09:15');
       await dateButton.click();
-      await waitStatus(page,'公開条件を変更しました。');
+      await waitStatus(page,'公開開始日時を更新しました。');
       assert.equal((await get(id)).publicSince,Date.parse('2020-02-03T00:15:00Z'),path);
       await reader(id,200,initial.draft.title);
       await visible.click();
+      await dialog.getByRole('button',{name:'非公開にする',exact:true}).click();
+      await waitStatus(page,'非公開にしました。');
       await hidden.waitFor();
       await reader(id,404);
+      if (id===word) {
+        const privateApply=editor.getByRole('button',{name:'非公開のまま反映する',exact:true});
+        await privateApply.click();
+        const privateDialog=page.locator('dialog[open]');
+        await privateDialog.getByText(/単語の公開設定は非公開のまま/).waitFor();
+        await privateDialog.getByRole('button',{name:'非公開のまま反映する',exact:true}).click();
+        await waitStatus(page,'非公開のまま反映しました。');
+        assert.equal((await get(id)).isPublic,false);
+        await reader(id,404);
+      }
       await hidden.click();
+      await dialog.getByRole('button',{name:'公開する',exact:true}).click();
+      await waitStatus(page,'公開しました。');
       await visible.waitFor();
       await reader(id,200,initial.draft.title);
       const after=await get(id);
@@ -132,7 +147,7 @@ test('AC-90/93: shared confirmation traps focus and cancel/Escape preserve saved
     const title=page.locator('.studio-editor form input[maxlength="150"]').first();
     await title.waitFor();
     await title.fill(stamp+'-unsaved');
-    const publish=page.locator('.publication-editor').getByRole('button',{name:'保存済み下書きを公開版へ反映',exact:true});
+    const publish=page.locator('.publication-editor').getByRole('button',{name:'公開に反映する',exact:true});
     for(const dismissal of ['escape','cancel']){
       await publish.click();
       const dialog=page.locator('dialog[open]');
@@ -153,8 +168,8 @@ test('AC-90/93: shared confirmation traps focus and cancel/Escape preserve saved
       await reader(tip,200,initial.draft.title);
     }
     await publish.click();
-    await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
-    await waitStatus(page,'公開スナップショットを更新しました。');
+    await page.locator('dialog[open]').getByRole('button',{name:'公開に反映する',exact:true}).click();
+    await waitStatus(page,'公開に反映しました。');
     await reader(tip,200,savedTitle);
     assert.equal(await title.inputValue(),stamp+'-unsaved');
     assert.deepEqual((await get(tip)).draft,baseline.draft);
@@ -200,12 +215,14 @@ test('AC-94: canonical publication batch updates across story, dictionary and ti
     await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const page=await ctx.newPage();
     await page.goto(base+'/admin/series/'+series+'/publication');
-    await page.waitForFunction(id=>document.querySelector('.publication-filters select')?.value===id,series);
+    await page.locator('.publication-row input[value="'+chapter1+'"]').waitFor();
+    assert.equal(await page.getByLabel('シリーズを選択').count(),0);
     const check=id=>page.locator('.publication-row input[type="checkbox"][value="'+id+'"]');
     const batch=async(kind,count)=>{
-      await page.getByRole('button',{name:kind,exact:true}).click();
-      if(kind==='選択項目の公開版更新')await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
-      await page.getByText('変更完了件数 '+count,{exact:true}).waitFor();
+      const result=kind==='公開に反映する'?'公開に反映しました。':kind==='選択項目を非公開にする'?'非公開にしました。':'公開しました。';
+      await page.locator('.batch-toolbar').getByRole('button',{name:kind,exact:true}).click();
+      await page.locator('dialog[open]').getByRole('button',{name:kind,exact:true}).click();
+      await page.getByText(count+'件：'+result,{exact:true}).waitFor();
     };
     for(const [section,first,second] of [['stories',chapter1,chapter2],['dictionaries',word,grammar],['timeline',event1,event2]]){
       await page.getByLabel('領域').selectOption(section);
@@ -219,14 +236,14 @@ test('AC-94: canonical publication batch updates across story, dictionary and ti
       // Hide/show modifies only the chosen rows, not draft or start dates.
       await check(first).check();
       await check(second).check();
-      await batch('選択項目を非公開',2);
+      await batch('選択項目を非公開にする',2);
       await reader(first,404);
       await reader(second,404);
       assert.equal((await get(first)).publicSince,past);
       assert.equal((await get(second)).publicSince,future);
       await check(first).check();
       await check(second).check();
-      await batch('選択項目を公開',2);
+      await batch('選択項目の公開設定を公開にする',2);
       await reader(first,200,initialFirst.draft.title);
       await reader(second,404);
       assert.deepEqual((await get(first)).draft,initialFirst.draft);
@@ -242,7 +259,7 @@ test('AC-94: canonical publication batch updates across story, dictionary and ti
       await page.getByRole('heading',{name:initialFirst.draft.title+'-updated',exact:true}).waitFor();
       await check(first).check();
       await check(second).check();
-      await batch('選択項目の公開版更新',2);
+      await batch('公開に反映する',2);
       await reader(first,200,initialFirst.draft.title+'-updated');
       await reader(second,404);
       assert.equal((await get(second)).publicSince,future);
@@ -252,7 +269,9 @@ test('AC-94: canonical publication batch updates across story, dictionary and ti
     await page.getByLabel('領域').selectOption('stories');
     await check(chapter1).check();
     await check(chapter3).check();
-    await batch('選択項目を公開',1);
+    await page.locator('.batch-toolbar').getByRole('button',{name:'選択項目の公開設定を公開にする',exact:true}).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'選択項目の公開設定を公開にする',exact:true}).click();
+    await page.getByText('1件：公開設定を維持しました。',{exact:true}).waitFor();
     await page.getByRole('alert').filter({hasText:prefix+'-chapter-no-snapshot'}).waitFor();
     assert.equal((await get(chapter3)).published,null);
     await reader(chapter3,404);

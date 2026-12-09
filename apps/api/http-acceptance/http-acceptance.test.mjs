@@ -76,7 +76,7 @@ test('published chapter body survives an unpublished draft edit across direct re
   assert.equal(publicResponse.status, 200);
   assert.ok(publicResponse.value.content.body.includes(fixture.prefix + '-published-body'));
   assert.ok(!publicResponse.body.includes(fixture.prefix + '-unpublished-draft'));
-  const reader = await get('/read/' + fixture.chapter + '?series=' + fixture.seriesA);
+  const reader = await get('/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter + '?series=' + fixture.seriesA);
   assert.equal(reader.status, 200);
   assert.ok(reader.body.includes(fixture.prefix + '-published-body'));
   assert.ok(!reader.body.includes(fixture.prefix + '-unpublished-draft'));
@@ -120,11 +120,11 @@ test('anonymous requests cannot read or mutate author library or memos', async (
   assert.equal(before.status, 200);
   const attempts = [
     ['GET', '/api/admin/nodes'],
-    ['GET', '/api/admin/memos'],
+    ['GET', ('/api/admin/series/'+fixture.seriesA+'/memos')],
     ['POST', '/api/admin/nodes', {
       kind: 'series', content: { title: 'intrusion', body: '', details: {} },
     }],
-    ['POST', '/api/admin/memos', { title: 'intrusion', body: '', tags: [] }],
+    ['POST', ('/api/admin/series/'+fixture.seriesA+'/memos'), { title: 'intrusion', body: '', tags: [] }],
     ['PATCH', '/api/admin/nodes/' + fixture.chapter, {
       expectedRevision: 2,
       content: { title: 'intrusion', body: 'intrusion', details: {} },
@@ -177,7 +177,7 @@ test('authenticated non-author session cannot mutate author resources', async ()
   const outsiderToken = fixture.outsiderToken;
   assert.ok(authorToken && outsiderToken && authorToken !== outsiderToken);
   const beforeNodes = await request(authorToken, 'GET', '/api/admin/nodes');
-  const beforeMemos = await request(authorToken, 'GET', '/api/admin/memos');
+  const beforeMemos = await request(authorToken, 'GET', ('/api/admin/series/'+fixture.seriesA+'/memos'));
   const beforePublic = await get('/api/public/items/' + fixture.chapter);
   assert.equal(beforeNodes.status, 200);
   assert.equal(beforeMemos.status, 200);
@@ -187,11 +187,11 @@ test('authenticated non-author session cannot mutate author resources', async ()
 
   const denied = [
     ['GET', '/api/admin/nodes'],
-    ['GET', '/api/admin/memos'],
+    ['GET', ('/api/admin/series/'+fixture.seriesA+'/memos')],
     ['POST', '/api/admin/nodes', {
       kind: 'series', content: { title: 'non-author-create', body: '', details: {} },
     }],
-    ['POST', '/api/admin/memos', {
+    ['POST', ('/api/admin/series/'+fixture.seriesA+'/memos'), {
       title: 'non-author-memo', body: '', tags: [],
     }],
     ['PATCH', '/api/admin/nodes/' + fixture.chapter, {
@@ -218,7 +218,7 @@ test('authenticated non-author session cannot mutate author resources', async ()
   }
 
   const afterNodes = await request(authorToken, 'GET', '/api/admin/nodes');
-  const afterMemos = await request(authorToken, 'GET', '/api/admin/memos');
+  const afterMemos = await request(authorToken, 'GET', ('/api/admin/series/'+fixture.seriesA+'/memos'));
   const afterPublic = await get('/api/public/items/' + fixture.chapter);
   assert.equal(afterNodes.status, 200);
   assert.equal(afterMemos.status, 200);
@@ -238,7 +238,6 @@ test('SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SS
     '/search?series=' + fixture.seriesA,
     '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter,
     '/series/' + fixture.seriesA + '/settings/' + fixture.category + '/' + fixture.tip,
-    '/studio',
   ];
   for (const path of publicPages) {
     const result = await get(path);
@@ -248,7 +247,17 @@ test('SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SS
     assert.ok(directives.includes('no-store'), 'no-store required on ' + path + ': ' + control);
     assert.ok(directives.includes('private'), 'private required on ' + path + ': ' + control);
   }
-  const hidden = await get('/read/' + fixture.scheduled);
+  for (const path of ['/admin', '/admin/series', '/admin/series/' + fixture.seriesA + '/edit', '/admin/series/' + fixture.seriesA + '/memos']) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await fetch(base + path, { method, redirect: 'manual' });
+      assert.ok(response.status < 500, method + ' ' + path);
+      const directives = (response.headers.get('cache-control') ?? '').toLowerCase().split(',').map(value => value.trim());
+      assert.ok(directives.includes('no-store'), method + ' ' + path + ' requires no-store');
+      assert.ok(directives.includes('private'), method + ' ' + path + ' requires private');
+      await response.text();
+    }
+  }
+  const hidden = await get('/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.scheduled);
   assert.match(hidden.headers.get('cache-control') ?? '', /no-store/i);
   assert.ok(!hidden.body.includes(fixture.prefix + '-scheduled-secret'),
     'SSR cannot expose scheduled chapter name even in an error page');
@@ -326,7 +335,7 @@ test('invalid word meanings reject atomically without changing the published sna
   assert.equal((await json('/api/public/items/' + word)).value.content.body, '承認された新稿');
 });
 
-test('chapter visibility toggle preserves a newer unpublished draft and public sibling', async () => {
+test('chapter re-publication captures the saved draft and preserves public sibling', async () => {
   // AC-34 exploratory HTTP verification; a synthetic author session is not
   // a real Discord OAuth2 acceptance test or a canonical CAT-generated test.
   const cookie = 'eternalia_author=' + fixture.authorToken;
@@ -382,8 +391,9 @@ test('chapter visibility toggle preserves a newer unpublished draft and public s
   assert.equal(restored.status, 200, restored.body);
   const reopened = await json('/api/public/items/' + chapter);
   assert.equal(reopened.status, 200);
-  assert.equal(reopened.value.content.body, '旧公開本文',
-    'reopening visibility must not implicitly publish the newer draft');
+  assert.equal(reopened.value.content.body, '公開前の新稿',
+    'PB-18: explicit re-publication must capture the current saved draft');
+  assert.equal((await json('/api/public/items/' + sibling)).value.content.body, '兄弟本文');
   const nodes = await fetch(base + '/api/admin/nodes', { headers: { Cookie: cookie } });
   assert.equal(nodes.status, 200);
   const stored = (await nodes.json()).find(node => node.id === chapter);
@@ -766,6 +776,59 @@ test('stale publish and visibility writes return 409 without changing public con
     { expectedRevision: 999999, isPublic: false, publicSince: null });
   assert.equal(futureVisibility.status, 409, 'future revision cannot hide public content');
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body, '改訂後本文');
+});
+
+// R-08 / A-BE05: actual proxy, API and PostgreSQL save/read boundaries.
+test('maximum legal chapter JSON survives proxy and direct API; oversized chapter rejects atomically', { timeout: 60000 }, async () => {
+  const { observeMaxChapter } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
+  for (const [rootName, character] of [['web', '文'], ['api', '\u0001']]) {
+    const { output, f, id, content, after } = await observeMaxChapter(rootName, character);
+    assert.deepEqual(output, { '出力.保存保持': true, '出力.公開稿維持': true });
+    const invalid = { ...content, body: content.body + '文', pages: [...content.pages.slice(0, -1), content.pages.at(-1) + '文'] };
+    const r = await f.request(f[rootName], 'PATCH', `/api/admin/nodes/${id}`, { expectedRevision: 2, content: invalid });
+    assert.equal(r.status, 400, 'semantic chapter length remains limited');
+    assert.deepEqual(await f.read(id), after);
+  }
+});
+
+// A-BE04/05: large typed values survive the real HTTP/storage boundary as well.
+test('maximum structured details survive proxy save and reload; transport ceiling remains bounded', { timeout: 60000 }, async () => {
+  const { httpFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
+  const { capacityFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.structured-capacity/CAT/Generated/capacity-driver.mjs');
+  const f = await httpFixture();
+  const series = await f.create(f.web, 'series', null, { title: 'Capacity test world', body: '', details: {} });
+  const details = Object.fromEntries(['characters','wordClasses'].map(key => [key, capacityFixture(key).raw]));
+  const languageContent = { title: 'Capacity language', body: '', details };
+  const language = await f.create(f.web, 'language', series, languageContent);
+  assert.deepEqual((await f.read(language)).draft.details, details);
+  const source = await f.create(f.web, 'word', language, { title: 'source', body: '', details: {} });
+  const pos = JSON.parse(details.wordClasses)[0].id;
+  const meanings = capacityFixture('meanings').entries.map(m => ({ ...m, partOfSpeechId: pos,
+    etymologies: m.etymologies.map(e => ({ ...e, languageId: language, wordId: source })) }));
+  const cases = [
+    [language, languageContent],
+    [await f.create(f.web, 'word', language, { title: 'target', body: '', details: {} }),
+      { title: 'target', body: '', details: { meanings: JSON.stringify(meanings) } }],
+    [await f.create(f.web, 'category', series, { title: 'category', body: '', details: {} }),
+      { title: 'category', body: '', details: { presets: capacityFixture('presets').raw } }],
+  ];
+  for (const [id, content] of cases) {
+    const before = await f.read(id);
+    assert.ok(Buffer.byteLength(JSON.stringify(content)) > 512 * 1024);
+    const result = await f.request(f.web, 'PATCH', `/api/admin/nodes/${id}`, { expectedRevision: before.revision, content });
+    assert.equal(result.status, 200, `structured save: ${result.status}`);
+    const after = await f.read(id);
+    assert.deepEqual(after.draft.details, content.details);
+    assert.deepEqual(after.published, before.published);
+    assert.equal(after.revision, before.revision + 1);
+  }
+  const before = await f.read(language);
+  const tooLarge = await f.request(f.api, 'PATCH', `/api/admin/nodes/${language}`, {
+    expectedRevision: before.revision, content: { ...languageContent, body: 'x'.repeat(8 * 1024 * 1024) },
+  });
+  assert.equal(tooLarge.status, 413);
+  assert.equal(tooLarge.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await f.read(language), before);
 });
 
 test('synthetic author completes four-domain HTTP publication and privacy cycle', async () => {

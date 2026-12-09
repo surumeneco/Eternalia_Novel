@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.visibility",
+      "input": {
+        "入力.対象断面": "公開中と非公開と公開版なし"
+      },
+      "state": {},
+      "trigger": "公開設定操作"
+    }
+  ],
+  "process": "eternalia.author.visibility-actions",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

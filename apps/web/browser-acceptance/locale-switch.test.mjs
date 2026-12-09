@@ -63,3 +63,40 @@ test('CM-08: header switches ja/en and preserves published author text on reload
       await context.close();
     }finally{await browser.close();}
   });
+
+// A-X05: outside dismissal must not select a language or break explicit selection.
+test('A-X05: locale dropdown dismisses outside on desktop and mobile', {timeout:90_000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  try {
+    for (const width of [1280,390]) {
+      const page=await browser.newPage({viewport:{width,height:844}});
+      try {
+        await page.goto(base+'/');
+        const opener=page.locator('button.locale-switch:not(:disabled)');
+        const menu=page.locator('#language-list');
+        await opener.waitFor();
+        await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+        for (const locale of ['ja','en']) {
+          if (await page.locator('html').getAttribute('lang') !== locale) {
+            await selectUiLanguage(page,locale);
+            await page.locator(`html[lang="${locale}"]`).waitFor();
+          }
+          await opener.click();
+          await menu.waitFor({state:'visible'});
+          // On narrow screens the dropdown overlays the heading's centre.
+          // Click the left edge, outside the dropdown, with normal hit testing.
+          await page.getByRole('main').getByRole('heading',{name:'Eternalia',exact:true}).click({position:{x:5,y:5}});
+          await menu.waitFor({state:'hidden'});
+          assert.equal(await opener.getAttribute('aria-expanded'),'false');
+          assert.equal(await page.locator('html').getAttribute('lang'),locale);
+          await opener.click();
+          await menu.waitFor({state:'visible'});
+          await page.keyboard.press('Escape');
+          await menu.waitFor({state:'hidden'});
+          assert.equal(await opener.evaluate(el=>document.activeElement===el),true);
+          assert.equal(await page.locator('html').getAttribute('lang'),locale);
+        }
+      } finally { await page.close(); }
+    }
+  } finally { await browser.close(); }
+});

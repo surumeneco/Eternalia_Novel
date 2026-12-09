@@ -42,13 +42,30 @@ export function localizeApiError(
     }
     return fallback;
   }
-  if (data.code === 'duplicate-spelling') return t('apiErrorDuplicateSpelling');
+  const key = messageKey(error, data);
+  return key ? t(key) : fallback;
+}
+function messageKey(error: unknown, data: ApiPayload): ApiErrorMessageKey | null {
+  if (data.code === 'duplicate-spelling') return 'apiErrorDuplicateSpelling';
   switch (statusCode(error, data)) {
-    case 400: return t('apiErrorInvalid');
-    case 401: return t('apiErrorUnauthenticated');
-    case 403: return t('apiErrorForbidden');
-    case 404: return t('apiErrorNotFound');
-    case 409: return t('apiErrorConflict');
-    default: return fallback;
+    case 400: return 'apiErrorInvalid';
+    case 401: return 'apiErrorUnauthenticated';
+    case 403: return 'apiErrorForbidden';
+    case 404: return 'apiErrorNotFound';
+    case 409: return 'apiErrorConflict';
+    default: return null;
   }
+}
+
+/** An absent response, request timeout or server failure does not establish
+ * whether the mutation committed. Only an actual rejection is a known failure. */
+export function localizeMutationError(
+  error: unknown, language: string, t: (key: ApiErrorMessageKey) => string,
+  rejected: string, unconfirmed: string,
+): string {
+  const data = payload(error);
+  const status = statusCode(error, data);
+  if (status === null || status === 408 || status < 400 || status >= 500) return unconfirmed;
+  const key = messageKey(error, data);
+  return localizeApiError(error, language, t, key ? t(key) : rejected);
 }

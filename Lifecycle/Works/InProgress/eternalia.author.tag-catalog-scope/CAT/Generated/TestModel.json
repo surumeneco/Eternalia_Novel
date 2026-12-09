@@ -1,0 +1,336 @@
+{
+  "coverage_checks": {
+    "所属確定": {
+      "abstract_state_count": 2,
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.シリーズ"
+      ],
+      "overlap_count": null,
+      "overlaps": [],
+      "partition_fields": [
+        "入力.シリーズ"
+      ],
+      "proof_method": "string-literal-equality-partition/v1",
+      "proof_scope": "local-guard-truth-partition-not-effect-or-implementation",
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": null,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.tag-catalog-scope.tce#scoped:1:1:出力.取得所属": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-catalog-scope.tce#scoped:1:2:出力.管理所属": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-catalog-scope.tce#scoped:1:3:出力.候補適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-catalog-scope.tce#scoped:1:4:出力.旧共通要求": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-catalog-scope.tce#unresolved:1:1:出力.取得所属": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-catalog-scope.tce#unresolved:1:2:出力.管理所属": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-catalog-scope.tce#unresolved:1:3:出力.候補適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-catalog-scope.tce#unresolved:1:4:出力.旧共通要求": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "string"
+      },
+      "id": "入力.シリーズ",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.tag-catalog-scope.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.取得所属",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-catalog-scope.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.管理所属",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-catalog-scope.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.候補適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-catalog-scope.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.旧共通要求",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-catalog-scope.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.tag-catalog-scope.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.tag-catalog-scope.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.tag-catalog-scope.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "load",
+      "source_pi": "eternalia.author.tag-catalog-scope.pi",
+      "trigger": "所属確定"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.tag-catalog-scope",
+  "process_interfaces": [
+    "eternalia.author.tag-catalog-scope.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "ref": "入力.シリーズ"
+              },
+              "target": "出力.取得所属"
+            },
+            {
+              "expr": {
+                "ref": "入力.シリーズ"
+              },
+              "target": "出力.管理所属"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.候補適合"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.旧共通要求"
+            }
+          ]
+        }
+      ],
+      "id": "scoped",
+      "source_artifact": "eternalia.author.tag-catalog-scope.tce",
+      "trigger": "所属確定",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.シリーズ"
+          },
+          {
+            "literal": ""
+          }
+        ],
+        "op": "ne"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": ""
+              },
+              "target": "出力.取得所属"
+            },
+            {
+              "expr": {
+                "literal": ""
+              },
+              "target": "出力.管理所属"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.候補適合"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.旧共通要求"
+            }
+          ]
+        }
+      ],
+      "id": "unresolved",
+      "source_artifact": "eternalia.author.tag-catalog-scope.tce",
+      "trigger": "所属確定",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.シリーズ"
+          },
+          {
+            "literal": ""
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.tag-catalog-scope",
+    "eternalia.author.tag-catalog-scope.pi",
+    "eternalia.author.tag-catalog-scope.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.tag-catalog-scope",
+      "kind": "process",
+      "sha256": "a2fa4e8ef27fa4ecde46d713f95eac4c318d1523d0e382626314f2e58ff2d67d"
+    },
+    {
+      "id": "eternalia.author.tag-catalog-scope.pi",
+      "kind": "pi",
+      "sha256": "217b2b554c06062f4fa60228f3eaef5170c0b9033fe8b49d55a2e830c6f8ee38"
+    },
+    {
+      "id": "eternalia.author.tag-catalog-scope.tce",
+      "kind": "tce",
+      "sha256": "c5a405a326e06ecedd04e52ec61c5aa52b19c3bf435a2a84e12d7b1d90e0e92c"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.tag-catalog-scope.pi",
+      "artifacts": [
+        "eternalia.author.tag-catalog-scope.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.シリーズ",
+        "出力.取得所属",
+        "出力.管理所属",
+        "出力.候補適合",
+        "出力.旧共通要求"
+      ],
+      "operations": [
+        "load"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.tag-catalog-scope",
+      "interfaces": [
+        "eternalia.author.tag-catalog-scope.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "所属確定"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.tag-catalog-scope.tce",
+        "local_coverage": "closed",
+        "outcome_count": 2,
+        "rules": [
+          "scoped",
+          "unresolved"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "217b2b554c06062f4fa60228f3eaef5170c0b9033fe8b49d55a2e830c6f8ee38",
+    "process": "a2fa4e8ef27fa4ecde46d713f95eac4c318d1523d0e382626314f2e58ff2d67d",
+    "tce": "c5a405a326e06ecedd04e52ec61c5aa52b19c3bf435a2a84e12d7b1d90e0e92c"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "所属確定",
+      "origin": "eternalia.author.tag-catalog-scope.pi/load"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

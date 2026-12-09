@@ -64,7 +64,7 @@ test('LG-07: each public language displays spelling ascending, independent of cr
       await create('word', languageB, omega, senses('動詞', '歩く')),
       await create('word', languageB, delta, senses('名詞', '空')),
     ];
-    // The adopted comparator uses Japanese collation, not the deployment locale.
+    // Languages without a character master retain the Japanese collation fallback.
     // These two distinct spellings reverse order between ja and en-US.
     const languageCName = prefix + '-language-C';
     const languageC = await create('language', series, languageCName, classes);
@@ -72,14 +72,22 @@ test('LG-07: each public language displays spelling ascending, independent of cr
     const smallKatakana = prefix + '-ァ';
     wordIds.push(await create('word', languageC, hiragana, senses('名詞', '空')));
     wordIds.push(await create('word', languageC, smallKatakana, senses('名詞', '海')));
-    await publish(series); await publish(languageA); await publish(languageB); await publish(languageC);
+    // This language deliberately reverses the lexical order of its glyphs and
+    // contains a multicodepoint glyph. Each word has the same POS so neither
+    // POS nor creation order can accidentally determine the result.
+    const languageDName = prefix + '-language-D';
+    const characters = ['z','ch','a','c'].map(glyph => ({id:randomUUID(),glyph,pronunciation:'',canStart:true,canEnd:true,nextIds:[]}));
+    const languageD = await create('language',series,languageDName,{...classes,characters:JSON.stringify(characters)});
+    for(const spelling of ['q','c','a','za','zz','ch','z'])
+      wordIds.push(await create('word',languageD,spelling,senses('名詞','意味')));
+    await publish(series); await publish(languageA); await publish(languageB); await publish(languageC); await publish(languageD);
     for (const id of wordIds) await publish(id);
     const page = await reader.newPage();
     const openLanguage = async (languageId, languageName) => {
       await page.goto(base + '/series/' + series + '/dictionaries/' + languageId);
       await page.getByRole('heading', { name: languageName, exact: true }).waitFor();
     };
-    const words = async () => page.locator('.domain-list > li > a').allTextContents();
+    const words = async () => page.locator('.domain-list > li > a .card-link-title').allTextContents();
     await openLanguage(languageA, languageAName);
     assert.deepEqual(await words(), [alpha, beta, zeta]);
     await page.getByLabel('品詞').selectOption('名詞');
@@ -93,6 +101,33 @@ test('LG-07: each public language displays spelling ascending, independent of cr
     assert.equal(await page.getByRole('heading', { name: languageAName, exact: true }).count(), 0);
     await openLanguage(languageC, languageCName);
     assert.deepEqual(await words(), [smallKatakana, hiragana], 'canonical dictionary route must retain adopted Japanese spelling comparator');
+    await openLanguage(languageD, languageDName);
+    const oldOrder=['z','zz','za','ch','a','c','q'];
+    assert.deepEqual(await words(),oldOrder,'public list follows the published character master');
+    await page.getByLabel('品詞').selectOption('名詞');
+    assert.deepEqual(await words(),oldOrder,'filter retains the language-specific sort order');
+    // Reorder the language draft without publishing it. Author list uses the
+    // draft alphabet while the public reader must still use the old snapshot.
+    const current=(await nodes()).find(n=>n.id===languageD);
+    const revised=[characters[2],characters[3],characters[1],characters[0]];
+    const change=await author.request.patch(base+'/api/admin/nodes/'+languageD,{
+      headers:{Origin:base},data:{expectedRevision:current.revision,content:{...current.draft,details:{...current.draft.details,characters:JSON.stringify(revised)}}},
+    });
+    assert.equal(change.status(),200,await change.text());
+    const newOrder=['a','c','ch','z','za','zz','q'];
+    await openLanguage(languageD,languageDName);
+    assert.deepEqual(await words(),oldOrder,'draft character order cannot leak');
+    const authorPage=await author.newPage();
+    await authorPage.goto(base+'/admin/series/'+series+'/dictionaries/words');
+    await authorPage.locator('[data-parent-filter="language"]').selectOption(languageD);
+    const authorRows=authorPage.locator('.admin-node-grid tbody th[scope="row"]');
+    await authorRows.first().waitFor();
+    assert.deepEqual(await authorRows.allTextContents(),newOrder,'author list uses the selected language draft order');
+    assert.equal(await authorPage.getByRole('columnheader',{name:'表示順',exact:true}).count(),0);
+    await publish(languageD);
+    await openLanguage(languageD,languageDName);
+    assert.deepEqual(await words(),newOrder,'language publication updates word sorting without republishing words');
+    await authorPage.close();
     await page.close();
     await reader.close();
     await author.close();

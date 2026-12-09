@@ -1,0 +1,69 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.check",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.content.delete-admission.pi#check",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.content.delete-admission",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.content.delete-admission",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "delete.admission",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.content.delete-admission.tce#delete.admission:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.content.delete-admission",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.content.delete-admission": "55453e59a5b3ffc0e0033a15e6bcd7ca34374374b192d0a223785e299d5fd63b",
+    "eternalia.content.delete-admission.pi": "8ba25b249146c4004d458a2e3708a05bd686d4e87390617c98b9ef98c8f73dd6",
+    "eternalia.content.delete-admission.tce": "b8ae421d7152513ac1f7d4bbfe514dd1ab0f5801a26150f4b37ce063e30013a5"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

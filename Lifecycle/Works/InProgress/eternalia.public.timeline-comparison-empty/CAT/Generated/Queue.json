@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/.cat-flow/evidence/green-timeline-comparison-empty.json",
+      "id": "case.empty",
+      "model_ref": "empty",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.empty"
+    }
+  ],
+  "model_sha256": "f3396c0fe53e303b36308b273f987d27baac0a93d5584b32494eaa3df87a0474",
+  "process": "eternalia.public.timeline-comparison-empty",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "8f26e3ac37b62f24da4fd0f691b0a1468008322784871d60c87974099a9be6b9"
+}

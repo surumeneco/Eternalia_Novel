@@ -25,8 +25,8 @@ test('READER-JST-01/02/03: reader detail and chapters keep JST instant across cl
         const context = await browser.newContext({ timezoneId, viewport: { width: 390, height: 844 } });
         try {
           for (const [path, id] of [
-            ['/read/', fixture.chapter],
-            ['/items/', fixture.tip],
+            ['/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/', fixture.chapter],
+            ['/series/' + fixture.seriesA + '/settings/' + fixture.category + '/', fixture.tip],
           ]) {
             const response = await context.request.get(base + '/api/public/items/' + id);
             assert.equal(response.status(), 200);

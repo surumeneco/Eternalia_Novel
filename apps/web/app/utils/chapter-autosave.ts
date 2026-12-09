@@ -54,3 +54,18 @@ export function isAutosaveRevisionConflict(error: unknown): boolean {
   const value = error as { statusCode?: number; status?: number; response?: { status?: number } };
   return value.statusCode === 409 || value.status === 409 || value.response?.status === 409;
 }
+
+/** One navigation handoff, held only in the current Nuxt application. */
+export interface ChapterPreviewHandoff {
+  seriesId: string;
+  nodeId: string;
+  page: number;
+  input: null | {
+    title: string;
+    pages: string[];
+    details: Record<string, string>;
+    baseRevision: number;
+    conflicted: boolean;
+  };
+}
+export const chapterPreviewHandoffKey = 'studio-chapter-preview-handoff';

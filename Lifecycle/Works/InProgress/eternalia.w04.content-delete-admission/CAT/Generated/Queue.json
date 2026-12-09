@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/tmp/resume-product/Lifecycle/Works/InProgress/eternalia.w04.content-delete-admission/.cat-flow/evidence/green-delete.json",
+      "id": "case.delete.admission",
+      "model_ref": "delete.admission",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.delete.admission"
+    }
+  ],
+  "model_sha256": "e4bc981d9d547ae13f81827ed16d01275a3bcfd886108d462e2f51b3518d6374",
+  "process": "eternalia.content.delete-admission",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "7c7f83352bbc58c32caffc6d4f4e51c309a31346822fb792180baefcd400a21b"
+}

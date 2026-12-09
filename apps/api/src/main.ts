@@ -18,8 +18,10 @@ async function bootstrap(): Promise<void> {
   });
   // Keep diagnostics/cache protection ahead of parsing, including malformed JSON
   // and oversized payloads rejected before guards/controllers execute.
-  // 100k Japanese characters may exceed Express' default JSON byte limit.
-  app.useBodyParser('json', { limit: '512kb' });
+  // The transport ceiling must accommodate legal structured details and both
+  // chapter representations, including JSON escaping and multibyte text.
+  // Domain-specific field and item limits remain enforced by the controllers/contracts.
+  app.useBodyParser('json', { limit: 8 * 1024 * 1024 });
   await app.listen(Number(process.env.API_PORT ?? 3001), '127.0.0.1');
 }
 bootstrap().catch((error: unknown) => {

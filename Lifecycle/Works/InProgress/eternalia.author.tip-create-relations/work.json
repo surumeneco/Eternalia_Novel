@@ -1,0 +1,231 @@
+{
+  "checks": [
+    {
+      "id": "red-create",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.tip-create-relations CAT symbolic contract > case.create"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-create",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.tip-create-relations CAT symbolic contract > case.create"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-reject",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.tip-create-relations CAT symbolic contract > case.reject"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-cancel",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Binding/driver.json",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.tip-create-relations CAT symbolic contract > case.cancel"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/ae2a309848a4a080f8368f4fd9106e622b89c3e7/apps/web/app/pages/studio.vue"
+    }
+  ],
+  "id": "eternalia.author.tip-create-relations",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/**",
+        "Lifecycle/CAT/Draft/eternalia.author.tip-create-relations/**",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/browser-acceptance/author-create-navigation.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-observer.mjs",
+        ".github/workflows/cat-tip-create-relations.yml",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs"
+      ],
+      "production_paths": [
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/TipLinksEditor.vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/author-create-navigation.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-observer.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs"
+      ]
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.tip-create-relations"
+    ],
+    "changed_ids": [
+      "ST-05",
+      "E07",
+      "A-ED01"
+    ],
+    "preserved_ids": [
+      "ST-01",
+      "ST-03",
+      "ST-04",
+      "CM-12",
+      "AC-48",
+      "AC-67"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false
+  }
+}

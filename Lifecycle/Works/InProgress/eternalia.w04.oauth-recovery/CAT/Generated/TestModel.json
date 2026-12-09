@@ -1,0 +1,228 @@
+{
+  "coverage_checks": {
+    "認可失敗": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.oauth-recovery.tce#oauth.callback-failure:1:1:出力.無効応答安全回復": {
+      "result": "proved"
+    },
+    "eternalia.author.oauth-recovery.tce#oauth.callback-failure:1:2:出力.取消安全回復": {
+      "result": "proved"
+    },
+    "eternalia.author.oauth-recovery.tce#oauth.callback-failure:1:3:出力.作者セッション非発行": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.無効応答安全回復",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.oauth-recovery.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.取消安全回復",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.oauth-recovery.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.作者セッション非発行",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.oauth-recovery.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.oauth-recovery.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.oauth-recovery.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.oauth-recovery.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author.oauth"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author.oauth"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "callback-failure",
+      "source_pi": "eternalia.author.oauth-recovery.pi",
+      "trigger": "認可失敗"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.oauth-recovery",
+  "process_interfaces": [
+    "eternalia.author.oauth-recovery.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.無効応答安全回復"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消安全回復"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.作者セッション非発行"
+            }
+          ]
+        }
+      ],
+      "id": "oauth.callback-failure",
+      "source_artifact": "eternalia.author.oauth-recovery.tce",
+      "trigger": "認可失敗",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.oauth-recovery",
+    "eternalia.author.oauth-recovery.pi",
+    "eternalia.author.oauth-recovery.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.oauth-recovery",
+      "kind": "process",
+      "sha256": "48febfbd57c97feb645f828cc1e0a6f7f934cfd20e07f2257ff723cd9b0da4dc"
+    },
+    {
+      "id": "eternalia.author.oauth-recovery.pi",
+      "kind": "pi",
+      "sha256": "11a6654a01d611540259e9a6bc58cd233ea6daadad641d75c8604c5d730e1dd1"
+    },
+    {
+      "id": "eternalia.author.oauth-recovery.tce",
+      "kind": "tce",
+      "sha256": "0d793758e3e9f9c0db33a4c6bd4f2ab29b250962215d89ee6f6397224f163a6d"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.oauth-recovery.pi",
+      "artifacts": [
+        "eternalia.author.oauth-recovery.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.無効応答安全回復",
+        "出力.取消安全回復",
+        "出力.作者セッション非発行"
+      ],
+      "operations": [
+        "callback-failure"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.oauth-recovery",
+      "interfaces": [
+        "eternalia.author.oauth-recovery.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "認可失敗"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.oauth-recovery.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "oauth.callback-failure"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "11a6654a01d611540259e9a6bc58cd233ea6daadad641d75c8604c5d730e1dd1",
+    "process": "48febfbd57c97feb645f828cc1e0a6f7f934cfd20e07f2257ff723cd9b0da4dc",
+    "tce": "0d793758e3e9f9c0db33a4c6bd4f2ab29b250962215d89ee6f6397224f163a6d"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "認可失敗",
+      "origin": "eternalia.author.oauth-recovery.pi/callback-failure"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

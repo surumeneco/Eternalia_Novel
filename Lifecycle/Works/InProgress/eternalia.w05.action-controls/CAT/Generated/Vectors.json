@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "case.action.surface",
+      "input": {},
+      "state": {},
+      "trigger": "操作群表示確認"
+    }
+  ],
+  "process": "eternalia.ui.action-controls",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

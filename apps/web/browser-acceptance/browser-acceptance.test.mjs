@@ -1,3 +1,4 @@
+import { adminEditorUrl } from './admin-editor-url.mjs';
 /**
  * Browser acceptance against the real built Nuxt/Nest/PostgreSQL application.
  * A synthetic author session is seeded only in an empty disposable CI database.
@@ -20,20 +21,28 @@ async function respondToAppDialog(page, accepted) {
   await dialog.getByRole('button', { name: accepted ? '実行' : 'キャンセル', exact: true }).click();
 }
 async function publishFromEditor(editor) {
-  await editor.locator('.publication-editor').getByRole('button', { name: '保存済み下書きを公開版へ反映' }).click();
-  await respondToAppDialog(editor, true);
-  await editor.getByText('公開スナップショットを更新しました。').waitFor();
+  const section = editor.locator('.publication-editor');
+  const privateApply = section.getByRole('button', { name: '非公開のまま反映する', exact: true });
+  const action = await privateApply.count() ? privateApply : section.getByRole('button', { name: /^(公開する|公開に反映する)$/ });
+  const label = await action.innerText();
+  await action.click();
+  const dialog = editor.locator('dialog.eternalia-dialog[open]');
+  await dialog.getByRole('button', { name: label, exact: true }).click();
+  const result = { '公開する': '公開しました。', '公開に反映する': '公開に反映しました。', '非公開のまま反映する': '非公開のまま反映しました。' };
+  await editor.getByText(result[label], { exact: true }).waitFor();
 }
 async function setEditorVisibility(editor, visible) {
   const section = editor.locator('.publication-editor');
-  await section.getByRole('button', { name: visible ? '公開に戻す' : '非公開にする' }).click();
-  await editor.getByText('公開条件を変更しました。').waitFor();
+  const label=visible?'公開する':'非公開にする';
+  await section.getByRole('button',{name:label,exact:true}).click();
+  await editor.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:label,exact:true}).click();
+  await editor.getByText(visible?'公開しました。':'非公開にしました。',{exact:true}).waitFor();
 }
 async function setEditorSchedule(editor, date) {
   const section = editor.locator('.publication-editor');
   await section.locator('input[type="datetime-local"]').fill(date);
   await section.getByRole('button', { name: '日時を設定' }).click();
-  await editor.getByText('公開条件を変更しました。').waitFor();
+  await editor.getByText('公開開始日時を更新しました。').waitFor();
 }
 
 
@@ -60,12 +69,12 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     assert.ok(overflow.content <= overflow.viewport + 2,
       'story page must not require horizontal scrolling on mobile: ' + JSON.stringify(overflow));
 
-    await readerPage.goto(base + '/read/' + fixture.chapter);
-    await readerPage.getByRole('button', { name: '次のページ' }).waitFor();
+    await readerPage.goto(base + '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter);
+    await readerPage.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '次のページ' }).waitFor();
     assert.ok((await readerPage.locator('.rich-body').innerText())
       .includes(fixture.prefix + '-published-body'));
-    await readerPage.getByRole('button', { name: '次のページ' }).click();
-    assert.equal((await readerPage.locator('.reading-pages span').innerText()).trim(), '2 / 2');
+    await readerPage.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '次のページ' }).click();
+    assert.equal((await readerPage.locator('.reading-pages[data-position="top"] .reading-page-position').innerText()).trim(), '2 / 2');
     assert.ok(!(await readerPage.locator('body').innerText())
       .includes(fixture.prefix + '-unpublished-draft-body'));
 
@@ -78,7 +87,13 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       await readerPage.goto(base + '/series/' + fixture.seriesA + '/' + area);
       const heading = area === 'timeline' ? fixture.prefix + '-world-A — ' + title : title;
       await readerPage.locator('.site-main').getByRole('heading', { name: heading, exact: true }).waitFor();
-      if (area === 'timeline') await readerPage.locator('main .period-filter select').waitFor();
+      if (area === 'timeline') {
+        const periodChoice = readerPage.locator('.period-filter').getByRole('checkbox', {
+          name: fixture.prefix + '-visible-period', exact: true,
+        });
+        await periodChoice.waitFor();
+        assert.equal(await periodChoice.isChecked(), true, 'published period is selected by default');
+      }
       const content = await readerPage.locator('body').innerText();
       assert.ok(content.includes(fixture.prefix + '-world-A'), 'missing series at ' + area);
     }
@@ -110,9 +125,9 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       httpOnly: true, sameSite: 'Lax',
     }]);
     const studio = await author.newPage();
-    await studio.goto(base + '/studio');
-    await studio.getByRole('button', { name: '新規シリーズ' }).waitFor();
-    await studio.getByRole('button', { name: '新規シリーズ' }).click();
+    await studio.goto(base + '/admin/series');
+    await studio.getByRole('link', { name: '新規シリーズ' }).click();
+    await studio.locator('form.create-form').waitFor();
     const title = fixture.prefix + '-browser-created';
     await studio.locator('.create-form input').fill(title);
     await studio.getByRole('button', { name: '作成', exact: true }).click();
@@ -122,7 +137,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     const textarea = studio.locator('.studio-editor textarea');
     await textarea.fill('ブラウザから保存した公開用の説明');
     await studio.getByRole('button', { name: '下書きを保存' }).click();
-    await studio.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await studio.getByText('下書きを保存しました。').waitFor();
 
     const nodesResponse = await author.request.get(base + '/api/admin/nodes');
     assert.equal(nodesResponse.status(), 200);
@@ -171,22 +186,41 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     await setEditorSchedule(studio, '2100-01-01T00:00');
     assert.equal((await reader.request.get(base + '/api/public/items/' + created.id)).status(), 404,
       'future publication date must hide the direct anonymous endpoint');
-    // Clear the future schedule through the separate publication management
-    // screen. An empty date must be accepted as immediate publication.
+    // A series's own date belongs to its individual editor. The scoped
+    // publication grid edits descendants, not the series itself.
+    await setEditorSchedule(studio, '');
+    const childTitle=title+'-scheduled-arc';
+    const createChild=await author.request.post(base+'/api/admin/nodes',{
+      headers:{Origin:base},data:{kind:'volume',parentId:created.id,content:{title:childTitle,body:childTitle,details:{}}}});
+    assert.equal(createChild.status(),201,await createChild.text());
+    const childId=(await createChild.json()).id;
+    async function changeChild(operation,fields={}) {
+      const readback=await author.request.get(base+'/api/admin/nodes');
+      assert.equal(readback.status(),200);
+      const child=(await readback.json()).find(n=>n.id===childId);
+      assert.ok(child);
+      const response=await author.request.post(base+'/api/admin/nodes/'+childId+'/'+operation,{
+        headers:{Origin:base},data:{expectedRevision:child.revision,...fields}});
+      assert.equal(response.status(),200,await response.text());
+    }
+    await changeChild('publish');
+    await changeChild('visibility',{isPublic:true,publicSince:Date.parse('2099-12-31T15:00:00Z')});
+    assert.equal((await reader.request.get(base+'/api/public/items/'+childId)).status(),404);
     const publicationManagement = await author.newPage();
-    await publicationManagement.goto(base + '/studio/publication?series=' + created.id);
+    await publicationManagement.goto(base + '/admin/series/' + created.id + '/publication');
     const visibilityFilter = publicationManagement.getByLabel('公開状態');
+    const managedRow = publicationManagement.locator('.publication-row').filter({
+      has: publicationManagement.getByRole('heading', { name: childTitle, exact: true }),
+    });
+    await managedRow.waitFor();
     await visibilityFilter.selectOption('visible');
-    assert.equal(await publicationManagement.getByRole('heading', { name: title, exact: true }).count(), 0,
-      'future-scheduled series must not appear in the visible filter');
+    assert.equal(await managedRow.count(), 0,
+      'future-scheduled arc must not appear in the visible filter');
     await visibilityFilter.selectOption('hidden');
-    await publicationManagement.getByRole('heading', { name: title, exact: true }).waitFor();
+    await managedRow.waitFor();
     assert.equal(await publicationManagement.getByRole('heading', { name: fixture.prefix + '-world-A', exact: true }).count(), 0,
       'another series must never appear in the selected series publication list');
     await visibilityFilter.selectOption('all');
-    const managedRow = publicationManagement.locator('.publication-row').filter({
-      has: publicationManagement.getByRole('heading', { name: title, exact: true }),
-    });
     await managedRow.locator('input[type="datetime-local"]').fill('');
     await managedRow.getByRole('button', { name: '日時を保存' }).click();
     await publicationManagement.getByText('公開開始日時を更新しました。').waitFor();
@@ -194,7 +228,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     // AC-14: a successful mutation followed by a failed readback is not a
     // verified success. Do not silently acknowledge a stale management view.
     await managedRow.locator('input[type="datetime-local"]').fill('2100-01-01T00:00');
-    await publicationManagement.route('**/api/admin/nodes', async route => {
+    await publicationManagement.route('**/api/admin/series/'+created.id+'/publication', async route => {
       if (route.request().method() === 'GET') {
         await route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"test readback failure"}' });
       } else {
@@ -202,14 +236,17 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       }
     });
     await managedRow.getByRole('button', { name: '日時を保存' }).click();
-    await publicationManagement.getByText('公開管理データを取得できません。').waitFor();
+    await publicationManagement.getByText('更新の送信後に最新の状態を取得できませんでした。再読込して内容を確認してください。',{exact:true}).waitFor();
     assert.equal(await publicationManagement.getByText('公開開始日時を更新しました。').count(), 0,
       'a failed post-write readback must not be reported as verified success');
-    await publicationManagement.unroute('**/api/admin/nodes');
+    await publicationManagement.unroute('**/api/admin/series/'+created.id+'/publication');
     await publicationManagement.getByRole('button', { name: '再読込' }).click();
     await managedRow.locator('input[type="datetime-local"]').fill('');
     await managedRow.getByRole('button', { name: '日時を保存' }).click();
     await publicationManagement.getByText('公開開始日時を更新しました。').waitFor();
+    const childAfterClear=await reader.request.get(base+'/api/public/items/'+childId);
+    assert.equal(childAfterClear.status(),200,'clearing a descendant schedule restores public access');
+    assert.equal((await childAfterClear.json()).content.body,childTitle);
     await publicationManagement.close();
     const afterScheduleClear = await reader.request.get(base + '/api/public/items/' + created.id);
     assert.equal(afterScheduleClear.status(), 200, 'clearing a schedule restores public access');
@@ -219,23 +256,23 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
 
     // Cancelling the native discard warning must preserve unsaved text.
     await textarea.fill('下書き未保存の編集内容');
-    await studio.getByRole('button', { name: '新規シリーズ' }).click();
+    await studio.locator('main nav.topic-path a[href="/admin/series"]').click();
     await respondToAppDialog(studio, false);
     assert.equal(await textarea.inputValue(), '下書き未保存の編集内容');
-    await studio.getByRole('link', { name: 'メモ', exact: true }).click();
+    await studio.locator('main nav.topic-path a[href="/admin"]').click();
     await respondToAppDialog(studio, false);
-    assert.equal(new URL(studio.url()).pathname, '/studio',
+    assert.equal(new URL(studio.url()).pathname, '/admin/series/' + created.id + '/edit',
       'cancelled nested-route navigation must retain the editor');
     assert.equal(await textarea.inputValue(), '下書き未保存の編集内容');
 
-    await studio.getByRole('link', { name: 'メモ', exact: true }).click();
+    await studio.locator('main nav.topic-path a[href="/admin"]').click();
     await respondToAppDialog(studio, true);
-    await studio.getByRole('heading', { name: 'メモ', exact: true }).waitFor();
+    await studio.getByRole('heading', { name: '管理ホーム', exact: true }).waitFor();
 
     // The chapter editor must preserve the selected text and place the caret
     // inside the reading field when inserting ruby markup.
     const manuscript = await author.newPage();
-    await manuscript.goto(base + '/studio?item=' + fixture.chapter);
+    await manuscript.goto(await adminEditorUrl(manuscript, base, fixture.chapter));
     const chapterBody = manuscript.locator('.studio-editor textarea');
     await chapterBody.waitFor();
     await chapterBody.fill('漢字');
@@ -284,27 +321,57 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     // Direct child routes of the author workspace must render their own pages.
     const adminViews = await author.newPage();
     for (const [path, heading] of [
-      ['/studio/memos', 'メモ'],
-      ['/studio/order', '並べ替え'],
-      ['/studio/publication', '公開管理'],
+      [('/admin/series/'+fixture.seriesA+'/memos'), 'メモ'],
+      ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '並べ替え'],
+      ['/admin/series/' + fixture.seriesA + '/publication', '公開管理'],
     ]) {
       await adminViews.goto(base + path);
       await adminViews.getByRole('heading', { name: heading, exact: true }).waitFor();
     }
-    // A6/W6.1: exercise the actual studio visibility controls for one
-    // published item from each domain, then restore the original state.
-    // The later HTTP acceptance tests share these disposable fixtures.
+    // PB-18: use independent targets, not the shared fixture whose original
+    // published snapshot is needed by later anonymous search/HTTP tests.
+    await manuscript.close();
     const visibilityPage = await author.newPage();
+    async function createVisibilityTarget(kind, parentId, details = {}) {
+      const title = fixture.prefix + '-reopen-' + kind;
+      const response = await author.request.post(base + '/api/admin/nodes', {
+        headers: { Origin: base }, data: { kind, parentId, content: { title, body: '旧公開本文', details } },
+      });
+      assert.equal(response.status(), 201, await response.text());
+      const id = (await response.json()).id;
+      const publish = await author.request.post(base + '/api/admin/nodes/' + id + '/publish', {
+        headers: { Origin: base }, data: { expectedRevision: 1 },
+      });
+      assert.equal(publish.status(), 200, await publish.text());
+      return id;
+    }
+    const testSeries = await createVisibilityTarget('series', null);
+    const testVolume = await createVisibilityTarget('volume', testSeries);
+    const testPart = await createVisibilityTarget('part', testVolume);
+    const testCategory = await createVisibilityTarget('category', testSeries);
+    const testTip = await createVisibilityTarget('tip', testCategory);
+    const testLanguage = await createVisibilityTarget('language', testSeries);
+    const testPeriod = await createVisibilityTarget('periodization', testSeries);
     for (const [kind, id, directPath] of [
-      ['chapter', fixture.chapter, '/read/'],
-      ['tipSection', fixture.section, '/items/'],
-      ['word', fixture.word, '/items/'],
-      ['event', fixture.event, '/items/'],
+      ['chapter', await createVisibilityTarget('chapter', testPart), '/series/' + testSeries + '/stories/' + testVolume + '/parts/' + testPart + '/chapters/'],
+      ['tipSection', await createVisibilityTarget('tipSection', testTip), '/series/' + testSeries + '/settings/' + testCategory + '/' + testTip + '/sections/'],
+      ['word', await createVisibilityTarget('word', testLanguage), '/series/' + testSeries + '/dictionaries/' + testLanguage + '/words/'],
+      ['event', await createVisibilityTarget('event', testPeriod, { year: '12' }), '/series/' + testSeries + '/timeline/periods/' + testPeriod + '/events/'],
     ]) {
       const beforeResponse = await reader.request.get(base + '/api/public/items/' + id);
       assert.equal(beforeResponse.status(), 200, kind + ' initially public');
       const before = await beforeResponse.json();
-      await visibilityPage.goto(base + '/studio?item=' + id);
+      const saved = (await (await author.request.get(base + '/api/admin/nodes')).json()).find(node => node.id === id);
+      assert.ok(saved);
+      const newBody = '再公開する保存済み本文-' + kind;
+      const edited = await author.request.patch(base + '/api/admin/nodes/' + id, {
+        headers: { Origin: base }, data: { expectedRevision: saved.revision,
+          content: { title: saved.draft.title, body: newBody, details: saved.draft.details } },
+      });
+      assert.equal(edited.status(), 200, await edited.text());
+      assert.deepEqual((await (await reader.request.get(base + '/api/public/items/' + id)).json()).content, before.content,
+        kind + ' saved draft must not change the published snapshot');
+      await visibilityPage.goto(await adminEditorUrl(visibilityPage, base, id));
       await setEditorVisibility(visibilityPage, false);
       assert.equal((await reader.request.get(base + '/api/public/items/' + id)).status(), 404,
         kind + ' must be inaccessible to anonymous readers while private');
@@ -315,8 +382,9 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       const reopenedResponse = await reader.request.get(base + '/api/public/items/' + id);
       assert.equal(reopenedResponse.status(), 200, kind + ' should reopen');
       const reopened = await reopenedResponse.json();
-      assert.deepEqual(reopened.content, before.content,
-        kind + ' visibility changes must preserve the published snapshot');
+      assert.equal(reopened.content.body, newBody, kind + ' re-publication must capture the current saved draft');
+      assert.equal(reopened.content.title, before.content.title);
+      assert.deepEqual(reopened.content.details, before.content.details);
     }
     await visibilityPage.close();
     await author.close();
@@ -365,7 +433,8 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
     const category = await create('category', series, 'category', { presets: '[]' });
     const tip = await create('tip', category, 'tip');
     const section = await create('tipSection', tip, 'section');
-    const language = await create('language', series, 'language', { characters: '[]', wordClasses: '[]' });
+    const nounId = randomUUID();
+    const language = await create('language', series, 'language', { characters: '[]', wordClasses: JSON.stringify([{id:nounId,name:'名詞',description:''}]) });
     const word = await create('word', language, 'word', { meanings: '[]' });
     const authorNodesResponse = await author.request.get(base + '/api/admin/nodes');
     assert.equal(authorNodesResponse.status(), 200);
@@ -379,21 +448,22 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
     for (const [kind, id] of [
       ['chapter', chapter], ['tipSection', section], ['word', word], ['grammar', grammar], ['event', event],
     ]) {
-      await page.goto(base + '/studio?item=' + id);
-      const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+      await page.goto(await adminEditorUrl(page, base, id));
+      const editor = page.getByRole('textbox', { name: kind==='grammar'?'解説':'本文・説明', exact: true });
       await editor.waitFor();
       assert.equal(await editor.count(), 1, kind + ' must expose exactly one labeled body editor');
       const first = prefix + '-' + kind + '-first-publication';
       const second = prefix + '-' + kind + '-second-publication';
       await editor.fill(first);
       if (kind === 'word') {
-        await page.getByRole('button', { name: '意味を追加' }).click();
+        await page.getByRole('button', { name: '意味を追加' }).first().click();
+        await page.locator('.word-meaning select').first().selectOption(nounId);
         await page.locator('.word-meaning textarea').first().fill('第一の意味');
-        await page.getByRole('button', { name: '語源を追加' }).click();
+        await page.getByRole('button', { name: '語源を追加' }).first().click();
         await page.locator('.word-origin textarea').first().fill('語源は意味単位で保存');
       }
       await page.getByRole('button', { name: '下書きを保存' }).click();
-      await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+      await page.getByText('下書きを保存しました。').waitFor();
       assert.equal((await publicItem(id)).status, 404, kind + ' saved draft must remain private');
       await page.reload();
       await editor.waitFor();
@@ -421,7 +491,7 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
 
       await editor.fill(second);
       await page.getByRole('button', { name: '下書きを保存' }).click();
-      await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+      await page.getByText('下書きを保存しました。').waitFor();
       assert.equal((await publicItem(id)).value?.content.body, first,
         kind + ' second draft must not change public snapshot');
       await page.reload();
@@ -470,12 +540,12 @@ test('long multilingual manuscript survives browser reload and explicit publicat
     const manuscript = ('日本語と漢字・ひらがな・カタカナ。Élève、Straße、𠮷、📚。\n' +
       'ルビ｜言葉《ことば》とページ区切り。\n').repeat(250);
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + chapter);
+    await page.goto(await adminEditorUrl(page, base, chapter));
     const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
     await editor.waitFor();
     await editor.fill(manuscript);
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     await editor.waitFor();
     assert.equal(await editor.inputValue(), manuscript, 'long multilingual draft must round-trip exactly');
@@ -490,7 +560,7 @@ test('long multilingual manuscript survives browser reload and explicit publicat
   }
 });
 
-test('author memo browser persists tags and handles failed post-write readback', { timeout: 90_000 }, async () => {
+test('author memo browser persists tags and acknowledges committed saves independently of collection readback', { timeout: 90_000 }, async () => {
   assert.ok(base?.startsWith('http://127.0.0.1:'), 'loopback acceptance URL required');
   const browser = await chromium.launch({ headless: true });
   try {
@@ -501,14 +571,14 @@ test('author memo browser persists tags and handles failed post-write readback',
     }]);
     const memoTags = [];
     for (const name of ['人物', '調査']) {
-      const response = await author.request.post(base + '/api/admin/masters/tags', {
+      const response = await author.request.post(base + '/api/admin/series/'+fixture.seriesA+'/masters/tags', {
         headers:{ Origin:base }, data:{group:fixture.prefix + '-memo-catalog',name,order:memoTags.length},
       });
       assert.equal(response.status(),201,await response.text());
       memoTags.push(await response.json());
     }
     const page = await author.newPage();
-    await page.goto(base + '/studio/memos');
+    await page.goto(base + ('/admin/series/'+fixture.seriesA+'/memos'));
     await page.getByRole('button', { name: '新規メモ' }).click();
     const title = fixture.prefix + '-browser-memo';
     await page.locator('.memo-editor input').first().fill(title);
@@ -521,7 +591,7 @@ test('author memo browser persists tags and handles failed post-write readback',
     await page.getByRole('button', { name: '保存', exact: true }).click();
     await page.getByText('メモを保存しました。').waitFor();
 
-    const listResponse = await author.request.get(base + '/api/admin/memos');
+    const listResponse = await author.request.get(base + ('/api/admin/series/'+fixture.seriesA+'/memos'));
     assert.equal(listResponse.status(), 200);
     const created = (await listResponse.json()).find(memo => memo.title === title);
     assert.ok(created?.id, 'memo must persist to PostgreSQL');
@@ -530,12 +600,12 @@ test('author memo browser persists tags and handles failed post-write readback',
     await page.getByRole('button', { name: new RegExp(title) }).waitFor();
 
     await editor.fill('未保存のメモ変更');
-    await page.getByLabel('パンくずリスト').getByRole('link', { name: '執筆・編集' }).click();
+    await page.getByLabel('パンくずリスト').getByRole('link', { name: '管理ホーム' }).click();
     await respondToAppDialog(page, false);
-    assert.equal(new URL(page.url()).pathname, '/studio/memos');
+    assert.equal(new URL(page.url()).pathname, ('/admin/series/'+fixture.seriesA+'/memos'));
     assert.equal(await editor.inputValue(), '未保存のメモ変更');
 
-    await page.route('**/api/admin/memos', async route => {
+    await page.route(('**/api/admin/series/'+fixture.seriesA+'/memos'), async route => {
       if (route.request().method() === 'GET') {
         await route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"test readback failure"}' });
       } else {
@@ -543,16 +613,27 @@ test('author memo browser persists tags and handles failed post-write readback',
       }
     });
     await page.getByRole('button', { name: '保存', exact: true }).click();
-    await page.getByText('メモを取得できませんでした。').waitFor();
-    assert.equal(await page.getByText('メモを保存しました。').count(), 0,
-      'memo save must not claim verified success after failed readback');
+    // The mutation response itself contains the committed memo and revision.
+    await page.getByText('メモを保存しました。',{exact:true}).waitFor();
+    assert.equal(await editor.inputValue(),'未保存のメモ変更');
+    assert.equal(await page.getByRole('button',{name:new RegExp(title)}).count(),1);
+    const confirmedResponse=await author.request.get(base+('/api/admin/series/'+fixture.seriesA+'/memos'));
+    assert.equal(confirmedResponse.status(),200);
+    const confirmed=(await confirmedResponse.json()).find(memo=>memo.id===created.id);
+    assert.equal(confirmed.body,'未保存のメモ変更');
+    assert.equal(confirmed.revision,created.revision+1);
+    await page.locator('.memo-sidebar').getByRole('button',{name:'再読込',exact:true}).click();
+    await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor();
+    assert.equal(await editor.inputValue(),'未保存のメモ変更','failed explicit readback must not discard the acknowledged edit');
+    assert.equal(await page.locator('dialog[open]').count(),0,'acknowledged edits are not dirty');
 
-    await page.unroute('**/api/admin/memos');
-    await page.getByRole('button', { name: '再読込' }).click();
-    await respondToAppDialog(page, true);
+    await page.unroute(('**/api/admin/series/'+fixture.seriesA+'/memos'));
+    await page.locator('.memo-sidebar').getByRole('button', { name: '再読込', exact: true }).click();
+    await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.querySelector('.memo-editor button[type=submit]')?.disabled===false);
     assert.equal(await editor.inputValue(), '未保存のメモ変更',
       'reloading after a successful write must recover the persisted edit');
-    const finalResponse = await author.request.get(base + '/api/admin/memos');
+    const finalResponse = await author.request.get(base + ('/api/admin/series/'+fixture.seriesA+'/memos'));
     assert.equal(finalResponse.status(), 200);
     const finalMemo = (await finalResponse.json()).find(memo => memo.id === created.id);
     assert.equal(finalMemo.body, '未保存のメモ変更');
@@ -587,9 +668,8 @@ test('author browser reorders only sibling chapters and protects unapplied chang
     const first = await create('chapter', part, 'first');
     const second = await create('chapter', part, 'second');
     const page = await author.newPage();
-    await page.goto(base + '/studio/order?series=' + series);
-    await page.getByLabel('親となる項目').selectOption(part);
-    await page.getByLabel('項目の種類').selectOption('chapter');
+    const orderPath='/admin/series/'+series+'/order/chapter/'+part;
+    await page.goto(base + orderPath);
     const list = page.locator('.order-list li');
     await list.first().waitFor();
     assert.ok((await list.nth(0).innerText()).includes(prefix + '-first'));
@@ -597,9 +677,9 @@ test('author browser reorders only sibling chapters and protects unapplied chang
     await list.nth(0).getByRole('button', { name: '下へ' }).click();
     assert.ok((await list.nth(0).innerText()).includes(prefix + '-second'));
 
-    await page.getByRole('link', { name: '執筆・編集に戻る' }).click();
+    await page.getByRole('link', { name: '管理一覧に戻る' }).click();
     await respondToAppDialog(page, false);
-    assert.equal(new URL(page.url()).pathname, '/studio/order',
+    assert.equal(new URL(page.url()).pathname, orderPath,
       'cancelling the discard dialog must retain unapplied ordering');
     assert.ok((await list.nth(0).innerText()).includes(prefix + '-second'));
 
@@ -631,22 +711,22 @@ test('unsaved manuscript survives cancelled navigation and is discarded only aft
       httpOnly: true, sameSite: 'Lax',
     }]);
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + fixture.chapter);
+    await page.goto(await adminEditorUrl(page, base, fixture.chapter));
     const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
     await editor.waitFor();
     const persisted = await editor.inputValue();
     const unsaved = persisted + '\n未保存の移動保護確認';
     await editor.fill(unsaved);
-    await page.getByRole('link', { name: 'メモ', exact: true }).click();
+    await page.locator('main nav.topic-path a[href="/admin/series/' + fixture.seriesA + '/stories/chapters"]').click();
     await respondToAppDialog(page, false);
-    assert.equal(new URL(page.url()).pathname, '/studio',
+    assert.equal(new URL(page.url()).pathname, '/admin/series/' + fixture.seriesA + '/stories/chapters/' + fixture.chapter + '/edit',
       'cancelled navigation must stay in the manuscript editor');
     assert.equal(await editor.inputValue(), unsaved,
       'cancelled navigation must preserve unsaved manuscript input');
-    await page.getByRole('link', { name: 'メモ', exact: true }).click();
+    await page.locator('main nav.topic-path a[href="/admin/series/' + fixture.seriesA + '/stories/chapters"]').click();
     await respondToAppDialog(page, true);
-    await page.getByRole('heading', { name: 'メモ', exact: true }).waitFor();
-    await page.goto(base + '/studio?item=' + fixture.chapter);
+    await page.locator('.admin-node-grid').waitFor();
+    await page.goto(await adminEditorUrl(page, base, fixture.chapter));
     await editor.waitFor();
     assert.equal(await editor.inputValue(), persisted,
       'confirmed discard must not persist unsaved manuscript input');
@@ -666,7 +746,7 @@ test('author manuscript editor fits narrow mobile viewports without horizontal o
       httpOnly: true, sameSite: 'Lax',
     }]);
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + fixture.chapter);
+    await page.goto(await adminEditorUrl(page, base, fixture.chapter));
     const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
     await editor.waitFor();
     for (const width of [390, 320]) {
@@ -719,19 +799,19 @@ test('stale author editor reports revision conflict without overwriting the save
     const chapter = await create('chapter', part, 'chapter');
     const firstPage = await author.newPage();
     const stalePage = await author.newPage();
-    await firstPage.goto(base + '/studio?item=' + chapter);
-    await stalePage.goto(base + '/studio?item=' + chapter);
+    await firstPage.goto(await adminEditorUrl(firstPage, base, chapter));
+    await stalePage.goto(await adminEditorUrl(stalePage, base, chapter));
     const firstEditor = firstPage.getByRole('textbox', { name: '本文・説明', exact: true });
     const staleEditor = stalePage.getByRole('textbox', { name: '本文・説明', exact: true });
     await firstEditor.waitFor();
     await staleEditor.waitFor();
     await firstEditor.fill('先に保存された本文');
     await firstPage.getByRole('button', { name: '下書きを保存' }).click();
-    await firstPage.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await firstPage.getByText('下書きを保存しました。').waitFor();
     await staleEditor.fill('競合して保存できない本文');
     await stalePage.getByRole('button', { name: '下書きを保存' }).click();
     await stalePage.getByRole('alert').waitFor();
-    assert.equal(await stalePage.getByText('下書きを保存しました。公開版は変更されていません。').count(), 0,
+    assert.equal(await stalePage.getByText('下書きを保存しました。').count(), 0,
       'stale editor must not claim a successful save');
     assert.equal(await staleEditor.inputValue(), '競合して保存できない本文',
       'failed save must retain the local text for conflict resolution');
@@ -757,7 +837,7 @@ test('browser logout revokes synthetic author session and protected API access',
     }]);
     const page = await author.newPage();
     page.on('dialog', dialog => dialog.accept());
-    await page.goto(base + '/studio');
+    await page.goto(base + '/admin');
     await page.getByRole('button', { name: 'ログアウト', exact: true }).click();
     await page.getByRole('link', { name: 'Discordでログイン' }).waitFor();
     assert.equal((await author.request.get(base + '/api/admin/nodes')).status(), 401,
@@ -793,17 +873,17 @@ test('anonymous browser cannot access author workspace data or editing controls'
     const anonymous = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await anonymous.newPage();
     for (const [path, privateSelector] of [
-      ['/studio', '.studio-editor textarea'],
-      ['/studio/memos', '.memo-editor'],
-      ['/studio/order', '.order-list'],
-      ['/studio/publication', '.publication-list'],
+      ['/admin/series/' + fixture.seriesA + '/edit', '.studio-editor textarea'],
+      [('/admin/series/'+fixture.seriesA+'/memos'), '.memo-editor'],
+      ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '.order-list'],
+      ['/admin/series/' + fixture.seriesA + '/publication', '.publication-list'],
     ]) {
       await page.goto(base + path);
       await page.getByRole('link', { name: 'Discordでログイン' }).waitFor();
       assert.equal(await page.locator(privateSelector).count(), 0,
         path + ' must not render private author controls without a session');
     }
-    for (const path of ['/api/admin/nodes', '/api/admin/memos']) {
+    for (const path of ['/api/admin/nodes', ('/api/admin/series/'+fixture.seriesA+'/memos')]) {
       assert.equal((await anonymous.request.get(base + path)).status(), 401,
         path + ' must not expose private data');
     }
@@ -825,13 +905,13 @@ test('authenticated non-author reader cannot enter the author workspace', { time
       httpOnly: true, sameSite: 'Lax',
     }]);
     const page = await reader.newPage();
-    await page.goto(base + '/studio');
+    await page.goto(base + '/admin/series/' + fixture.seriesA + '/edit');
     await page.getByRole('link', { name: 'Discordでログイン' }).waitFor();
     assert.equal(await page.locator('.studio-editor').count(), 0,
       'a signed-in reader must not receive author editing controls');
     assert.equal((await reader.request.get(base + '/api/admin/nodes')).status(), 401,
       'a signed-in reader must not read private author data');
-    const publicPage = await page.goto(base + '/stories/' + fixture.seriesA);
+    const publicPage = await page.goto(base + '/series/' + fixture.seriesA + '/stories');
     assert.equal(publicPage?.status(), 200,
       'non-author login must not prevent reading public content');
     assert.ok((await page.locator('body').innerText()).includes(fixture.prefix + '-world-A'));
@@ -865,39 +945,72 @@ test('category preset editor copies only into newly created setting children', {
       return response.json();
     }
     const series = await create('series', null, 'series');
-    const category = await create('category', series, 'category', { presets: '[]' });
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + category);
-    // AC-47: category nesting is disallowed in the author UI as well as the API.
-    await page.getByRole('button', { name: '子項目を追加' }).click();
-    assert.deepEqual(
-      await page.locator('.create-form select option').evaluateAll(options =>
-        options.map(option => option.value)),
-      ['tip'], 'a category must only offer tip children, never nested categories');
-    await page.getByRole('button', { name: 'キャンセル', exact: true }).click();
-    const presets = page.locator('.presets-editor');
+    const admin = base + '/admin/series/' + series;
+    const edit = (kind,id) => admin + '/settings/' + kind + '/' + id + '/edit';
+    await page.goto(admin + '/create/category/' + series);
+    let form = page.locator('form.create-form');
+    await form.waitFor();
+    await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    await form.locator(':scope > label input[maxlength="150"]').fill(prefix+'-category');
+    let presets = form.locator('.presets-editor');
     await presets.getByRole('button', { name: '項目を追加' }).click();
     await presets.locator('input').first().fill('最初の項目');
     await presets.locator('textarea').first().fill('最初の本文');
-    await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
-
-    const firstTip = await create('tip', category, 'first-tip');
-    const firstSection = (await nodes()).find(node => node.kind === 'tipSection' && node.parentId === firstTip);
-    assert.equal(firstSection?.draft.title, '最初の項目');
-    assert.equal(firstSection?.draft.body, '最初の本文');
-
-    await presets.locator('input').first().fill('更新後の項目');
-    await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
-    const oldSection = (await nodes()).find(node => node.id === firstSection.id);
-    assert.equal(oldSection.draft.title, '最初の項目',
-      'existing setting sections must not inherit later preset changes');
-
-    const secondTip = await create('tip', category, 'second-tip');
-    const secondSection = (await nodes()).find(node => node.kind === 'tipSection' && node.parentId === secondTip);
-    assert.equal(secondSection?.draft.title, '更新後の項目');
-    assert.equal(secondSection?.draft.body, '最初の本文');
+    await presets.getByRole('button', { name: '項目を追加' }).click();
+    await presets.locator('input').nth(1).fill('次の項目');
+    await presets.locator('textarea').nth(1).fill('次の本文');
+    let responsePromise = page.waitForResponse(r => r.request().method()==='POST' && new URL(r.url()).pathname==='/api/admin/nodes');
+    await form.getByRole('button',{name:'作成',exact:true}).click();
+    let response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const category=(await response.json()).id;
+    await page.waitForURL(edit('categories',category));
+    assert.deepEqual(JSON.parse((await nodes()).find(n=>n.id===category).draft.details.presets),[
+      {title:'最初の項目',body:'最初の本文'},{title:'次の項目',body:'次の本文'}]);
+    // AC-47: the canonical route must reject an invalid child kind.
+    await page.goto(admin + '/create/category/' + category);
+    await page.getByText(/正しくありません/).first().waitFor();
+    assert.equal(await page.locator('form.create-form').count(),0);
+    // The saved category's ordered templates are visible before the new Tip exists.
+    await page.goto(admin + '/create/tip/' + category);
+    form=page.locator('form.create-form');await form.waitFor();
+    const preview=form.locator('.tip-preset-preview');await preview.waitFor();
+    assert.deepEqual(await preview.locator('li strong').allTextContents(),['最初の項目','次の項目']);
+    assert.deepEqual(await preview.locator('li p').allTextContents(),['最初の本文','次の本文']);
+    await form.locator(':scope > label input[maxlength="150"]').fill(prefix+'-first-tip');
+    responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
+    await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const firstTip=(await response.json()).id;await page.waitForURL(edit('tips',firstTip));
+    const firstSections=(await nodes()).filter(n=>n.kind==='tipSection'&&n.parentId===firstTip).sort((a,b)=>a.order-b.order);
+    assert.deepEqual(firstSections.map(n=>[n.draft.title,n.draft.body,n.isPublic,n.published]),[['最初の項目','最初の本文',false,null],['次の項目','次の本文',false,null]]);
+    const firstSection=firstSections[0];
+    let list=page.locator('.admin-editor-page .tip-section-list');
+    // The outgoing creation page can briefly render the newly saved editor.
+    // Observe the exact ordered list inside the incoming canonical edit page.
+    await page.waitForFunction(expected => JSON.stringify(Array.from(document.querySelectorAll('.admin-editor-page .tip-section-list li a'), link => link.textContent)) === JSON.stringify(expected), ['最初の項目','次の項目']);
+    await list.getByRole('link',{name:'最初の項目',exact:true}).click();await page.waitForURL(edit('sections',firstSection.id));
+    const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[maxlength="100000"]').fill('独立して編集した本文');
+    await sectionForm.getByRole('button',{name:'下書きを保存',exact:true}).click();
+    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
+    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
+    list=page.locator('.tip-section-list');await list.getByRole('link',{name:'設定項目を追加',exact:true}).click();
+    await page.waitForURL(admin+'/create/tipSection/'+firstTip);form=page.locator('form.create-form');
+    await form.locator(':scope > label input[maxlength="150"]').fill('追加した設定項目');await form.locator('textarea[maxlength="100000"]').fill('追加した本文');
+    responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
+    await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const added=(await response.json()).id;await page.waitForURL(edit('sections',added));
+    const newSection=(await nodes()).find(n=>n.id===added);assert.equal(newSection.parentId,firstTip);assert.equal(newSection.draft.body,'追加した本文');assert.equal(newSection.published,null);
+    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
+    await page.locator('.tip-section-list').getByRole('link',{name:'追加した設定項目',exact:true}).waitFor();
+    assert.deepEqual(await page.locator('.tip-section-list li a').allTextContents(),['最初の項目','次の項目','追加した設定項目']);
+    // A later template edit must not change already-created, independently edited children.
+    await page.goto(edit('categories',category));presets=page.locator('.presets-editor');await presets.locator('input').first().fill('更新後の項目');
+    await page.getByRole('button',{name:'下書きを保存',exact:true}).click();
+    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
+    const oldSection=(await nodes()).find(n=>n.id===firstSection.id);assert.equal(oldSection.draft.title,'最初の項目');assert.equal(oldSection.draft.body,'独立して編集した本文');assert.equal(oldSection.published,null);
+    const secondTip=await create('tip',category,'second-tip');
+    const secondSections=(await nodes()).filter(n=>n.kind==='tipSection'&&n.parentId===secondTip).sort((a,b)=>a.order-b.order);
+    assert.deepEqual(secondSections.map(n=>[n.draft.title,n.draft.body]),[['更新後の項目','最初の本文'],['次の項目','次の本文']]);
     await author.close();
   } finally {
     await browser.close();
@@ -934,25 +1047,66 @@ test('related setting links exclude hidden targets from public projection', { ti
     const source = await create('tip', category, 'source');
     const target = await create('tip', category, 'target');
     for (const id of [series, category, target]) await publish(id);
+    const foreignSeries = await create('series', null, 'foreign-series');
+    const foreignTagResponse = await author.request.post(base + '/api/admin/series/' + foreignSeries + '/masters/tags', {
+      headers:{ Origin:base },data:{group:prefix,name:'別シリーズ',order:0},
+    });
+    assert.equal(foreignTagResponse.status(),201,await foreignTagResponse.text());
+    const foreignTag = await foreignTagResponse.json();
+    const legacyTagResponse = await author.request.post(base + '/api/admin/masters/tags', {
+      headers:{ Origin:base },data:{group:prefix,name:'旧未所属',order:0},
+    });
+    assert.equal(legacyTagResponse.status(),404,'legacy creation must be unavailable');
     const catalogTags = [];
     for (const name of ['人物','地名']) {
-      const response = await author.request.post(base + '/api/admin/masters/tags', {
+      const response = await author.request.post(base + '/api/admin/series/' + series + '/masters/tags', {
         headers:{ Origin:base },data:{group:prefix,name,order:catalogTags.length},
       });
       assert.equal(response.status(),201,await response.text());
       catalogTags.push(await response.json());
     }
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + source);
+    await page.goto(await adminEditorUrl(page, base, source));
     const links = page.locator('.tip-links-editor');
-    for (const tag of catalogTags) {
-      await links.locator('.tag-add select').selectOption(tag.id);
-      await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
-    }
+    const options = links.locator('.tag-add select option');
+    await options.filter({hasText:'人物'}).waitFor({state:'attached'});
+    const candidateIds = await options.evaluateAll(items => items.map(item => item.value).filter(Boolean));
+    assert.deepEqual(candidateIds, catalogTags.map(tag => tag.id));
+    assert.ok(!candidateIds.includes(foreignTag.id));
+    assert.equal(await links.getByRole('link',{name:'タグ管理',exact:true}).getAttribute('href'), '/admin/series/' + series + '/masters/tags');
+    await links.locator('.tag-add select').selectOption(catalogTags[0].id);
+    await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
+    const form=page.locator('.studio-editor form');
+    await form.locator('input[maxlength="150"]').fill(prefix+'-edited-source');
+    await form.locator('textarea').fill('タグ管理からの復帰で保持する未保存の設定本文');
+    await links.locator('.related-add select').selectOption(target);
+    const manage=links.getByRole('link',{name:'タグ管理',exact:true});
+    await manage.scrollIntoViewIfNeeded();
+    const scrollBefore=await page.evaluate(()=>window.scrollY);
+    await manage.click();
+    const manager=page.locator('dialog.tag-management-dialog[open]');
+    await manager.getByRole('textbox',{name:'新規タググループ'}).fill(prefix);
+    await manager.getByRole('textbox',{name:'新規名称'}).fill('復帰検証用');
+    await manager.getByRole('button',{name:'追加',exact:true}).click();
+    await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
+    await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
+    await manager.waitFor({state:'hidden'});
+    await options.filter({hasText:'復帰検証用'}).waitFor({state:'attached'});
+    assert.equal(page.url(),await adminEditorUrl(page, base, source));
+    assert.equal(await form.locator('input[maxlength="150"]').inputValue(),prefix+'-edited-source');
+    assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
+    assert.equal(await links.locator('.related-add select').inputValue(),target);
+    assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));
+    assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,'parent scroll is retained');
+    const unchanged=(await (await author.request.get(base+'/api/admin/nodes')).json()).find(node=>node.id===source);
+    assert.equal(unchanged.draft.title,prefix+'-source');
+    assert.equal(unchanged.draft.body,'');
+    await links.locator('.tag-add select').selectOption(catalogTags[1].id);
+    await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
     await links.locator('.related-add select').selectOption(target);
     await links.getByRole('button', { name: '関連に追加' }).click();
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     assert.equal((await anonymous.request.get(base + '/api/public/items/' + source)).status(), 404);
     await publishFromEditor(page);
 
@@ -1005,22 +1159,22 @@ test('language editor persists character adjacency and word classes before publi
     const series = await create('series', null, 'series');
     const language = await create('language', series, 'language', { characters: '[]', wordClasses: '[]' });
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + language);
+    await page.goto(await adminEditorUrl(page, base, language));
     const structure = page.locator('.language-structure');
-    await structure.getByRole('button', { name: '文字を追加' }).click();
-    await structure.getByRole('button', { name: '文字を追加' }).click();
+    await structure.getByRole('button', { name: '文字を追加' }).first().click();
+    await structure.getByRole('button', { name: '文字を追加' }).first().click();
     const entries = structure.locator(':scope > fieldset').first().locator('.symbol-entry');
     await entries.nth(0).locator('input').nth(0).fill('a');
     await entries.nth(0).locator('input').nth(1).fill('a');
     await entries.nth(1).locator('input').nth(0).fill('b');
     await entries.nth(1).locator('input').nth(1).fill('b');
-    await entries.nth(0).locator('.following-grid input').nth(1).check();
-    await structure.getByRole('button', { name: '品詞を追加' }).click();
+    await structure.locator('.following-grid').first().locator('input').nth(1).check();
+    await structure.getByRole('button', { name: '品詞を追加' }).first().click();
     const wordClass = structure.locator(':scope > fieldset').nth(1).locator('.symbol-entry');
     await wordClass.locator('input').fill('名詞');
     await wordClass.locator('textarea').fill('物事の名称');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
 
     const adminResponse = await author.request.get(base + '/api/admin/nodes');
     assert.equal(adminResponse.status(), 200);
@@ -1058,7 +1212,7 @@ test('anonymous search finds published words but never private or unpublished te
     const page = await anonymous.newPage();
     await page.goto(base + '/search?series=' + fixture.seriesA);
     const query = page.getByLabel('検索語');
-    const domain = page.locator('.search-filters select').nth(1);
+    const domain = page.locator('#public-search-domain');
     await query.fill(fixture.prefix + '-visible-word-body');
     const wordLink = page.getByRole('link', { name: fixture.prefix + '-visible-word', exact: true });
     await wordLink.waitFor();
@@ -1110,13 +1264,13 @@ test('reader renders semantic ruby and keyboard-operable page boundaries', { tim
       assert.equal(response.status(), 200);
     }
     const page = await anonymous.newPage();
-    await page.goto(base + '/read/' + chapter);
+    await page.goto(base + '/series/' + series + '/stories/' + volume + '/parts/' + part + '/chapters/' + chapter);
     const body = page.locator('.rich-content .rich-body');
     await page.locator('ruby rt', { hasText: 'かんじ' }).waitFor();
     assert.ok((await body.innerText()).includes('一頁'));
     assert.ok(!(await body.innerText()).includes('二頁'));
-    const previous = page.getByRole('button', { name: '前のページ' });
-    const next = page.getByRole('button', { name: '次のページ' });
+    const previous = page.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '前のページ' });
+    const next = page.locator('.reading-pages[data-position="top"]').getByRole('button', { name: '次のページ' });
     assert.equal(await previous.isDisabled(), true);
     await next.focus();
     await next.press('Enter');
@@ -1212,21 +1366,20 @@ test('published descendants are hidden by private ancestors across all four doma
     for (const id of leaves) await expectPublic(id, false, 'private series blocks descendant ' + id);
     const page = await anonymous.newPage();
     for (const [id, route, suffix] of [
-      [chapter, '/read/', 'chapter'],
-      [section, '/items/', 'section'],
-      [word, '/items/', 'word'],
-      [event, '/items/', 'event'],
+      [chapter, '/series/' + series + '/stories/' + volume + '/parts/' + part + '/chapters/', 'chapter'],
+      [section, '/series/' + series + '/settings/' + category + '/' + tip + '/sections/', 'section'],
+      [word, '/series/' + series + '/dictionaries/' + language + '/words/', 'word'],
+      [event, '/series/' + series + '/timeline/periods/' + period + '/events/', 'event'],
     ]) {
       await page.goto(base + route + id);
       assert.ok(!(await page.locator('body').innerText()).includes(prefix + '-' + suffix),
         'private ancestor must not leak ' + suffix + ' in direct reader page');
     }
     await page.goto(base + '/search?series=' + series);
-    await page.getByLabel('検索語').fill(prefix + '-word');
-    // A private series is absent from the public series selector; the search
-    // page may show a generic unavailable-series alert rather than an empty
-    // results message. Both are safe provided the private title never leaks.
+    // A private series cannot establish a search scope. The unavailable state
+    // must not expose its title, inputs or search results.
     await page.getByRole('alert').waitFor();
+    assert.equal(await page.getByLabel('検索語').count(), 0);
     assert.equal(await page.getByRole('link', { name: prefix + '-word', exact: true }).count(), 0,
       'private ancestor must hide word from anonymous search');
     assert.ok(!(await page.locator('body').innerText()).includes(prefix + '-word'),
@@ -1425,9 +1578,8 @@ test('AC-09: duplicate registration rejects with existing word, then redirects u
     assert.notEqual(sameInOtherLanguage, word);
 
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + language);
-    await page.getByRole('heading', { name: '言語：' + prefix + '-language' }).waitFor();
-    await page.getByRole('button', {name:'子項目を追加'}).click();
+    await page.goto(base + '/admin/series/' + series + '/create/word/' + language);
+    await page.locator('form.create-form').waitFor();
     await page.getByRole('textbox', {name:'タイトル'}).fill(title);
     await page.getByRole('combobox', {name:'新しい意味の品詞'}).selectOption(nounId);
     await page.getByRole('textbox', {name:'新しい意味・説明'}).fill('追加した未保存の名詞');
@@ -1446,7 +1598,7 @@ test('AC-09: duplicate registration rejects with existing word, then redirects u
     assert.deepEqual((await (await anon.request.get(base + '/api/public/items/' + word)).json()).content,
       originalPublic.content, 'duplicate attempt must leave the existing public snapshot intact');
     await page.getByRole('button', {name:'下書きを保存'}).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     const afterSave = (await (await author.request.get(base + '/api/admin/nodes')).json())
       .find(node => node.id === word);
     assert.equal(JSON.parse(afterSave.draft.details.meanings).length,2);
@@ -1509,7 +1661,7 @@ test('LG-08: author editor warns about retained published spelling, then clears 
     assert.equal((await originalReader.json()).content.title, publishedSpelling);
 
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + editorId);
+    await page.goto(await adminEditorUrl(page, base, editorId));
     await page.getByRole('heading', { name: '単語：' + prefix + '-editor' }).waitFor();
     const input = page.getByRole('textbox', { name: '名称・見出し', exact: true });
     await input.fill(publishedSpelling);
@@ -1598,9 +1750,9 @@ test('two same-class word meanings retain independent etymologies through draft 
     const word = await create('word', language, prefix + '-word', { meanings: '[]' });
     for (const id of [series, language]) await publish(id);
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + word);
-    await page.getByRole('button', { name: '意味を追加' }).click();
-    await page.getByRole('button', { name: '意味を追加' }).click();
+    await page.goto(await adminEditorUrl(page, base, word));
+    await page.getByRole('button', { name: '意味を追加' }).first().click();
+    await page.getByRole('button', { name: '意味を追加' }).first().click();
     const meanings = page.locator('.word-meaning');
     assert.equal(await meanings.count(), 2);
     for (const [index, definition, origin] of [
@@ -1610,11 +1762,11 @@ test('two same-class word meanings retain independent etymologies through draft 
       const meaning = meanings.nth(index);
       await meaning.locator('select').first().selectOption(nounId);
       await meaning.getByRole('textbox', { name: '意味・説明' }).fill(definition);
-      await meaning.getByRole('button', { name: '語源を追加' }).click();
+      await meaning.getByRole('button', { name: '語源を追加' }).first().click();
       await meaning.getByRole('textbox', { name: '語源の説明' }).fill(origin);
     }
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     assert.equal((await anonymous.request.get(base + '/api/public/items/' + word)).status(), 404);
     await page.reload();
     await meanings.nth(1).waitFor();
@@ -1631,7 +1783,7 @@ test('two same-class word meanings retain independent etymologies through draft 
 
     await meanings.nth(0).getByRole('textbox', { name: '意味・説明' }).fill('更新後の第一義');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     assert.deepEqual(await publicMeanings(word), first, 'unpublished edit must not affect public meanings');
     await publishFromEditor(page);
     const second = await publicMeanings(word);
@@ -1645,6 +1797,58 @@ test('two same-class word meanings retain independent etymologies through draft 
   } finally {
     await browser.close();
   }
+});
+
+
+test('G14: etymology links remain in meaning order; hidden destinations return 404 without draft leakage', { timeout: 90_000 }, async () => {
+  assert.ok(base?.startsWith('http://127.0.0.1:'), 'loopback acceptance URL required');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const author = await browser.newContext();
+    await author.addCookies([{ name: 'eternalia_author', value: fixture.authorToken, url: base, httpOnly: true, sameSite: 'Lax' }]);
+    const anonymous = await browser.newContext();
+    async function create(kind, parentId, title, details = {}) {
+      const response = await author.request.post(base + '/api/admin/nodes', { headers: { Origin: base }, data: { kind, parentId, content: { title, body: '', details } } });
+      assert.equal(response.status(), 201, await response.text());
+      return (await response.json()).id;
+    }
+    async function publish(id, expectedRevision = 1) {
+      const response = await author.request.post(base + '/api/admin/nodes/' + id + '/publish', { headers: { Origin: base }, data: { expectedRevision } });
+      assert.equal(response.status(), 200, await response.text());
+    }
+    const series = await create('series', null, fixture.prefix + '-etymology-g14');
+    const nounId = randomUUID();
+    const language = await create('language', series, 'source', { wordClasses: JSON.stringify([{ id: nounId, name: '名詞', description: '' }]) });
+    const originLanguage = await create('language', series, 'origin');
+    const al = await create('word', originLanguage, 'al');
+    const era = await create('word', originLanguage, 'era');
+    const word = await create('word', language, 'source-word', { meanings: JSON.stringify([{ id: randomUUID(), partOfSpeechId: nounId, definition: '複合語', etymologies: [{ id: randomUUID(), languageId: originLanguage, wordId: al, note: '空' }, { id: randomUUID(), languageId: originLanguage, wordId: era, note: '流れ' }] }]) });
+    for (const id of [series, language, originLanguage, era, word]) await publish(id);
+    const page = await anonymous.newPage();
+    await page.goto(base + '/jump/' + word);
+    const line = page.locator('.meaning-origins');
+    await line.waitFor();
+    assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: al(空) + era(流れ)');
+    assert.deepEqual(await line.getByRole('link').allTextContents(), ['al','era']);
+    assert.deepEqual(await line.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), ['/jump/' + al, '/jump/' + era]);
+    assert.equal((await anonymous.request.get(base + '/jump/' + al)).status(), 404);
+    assert.equal((await anonymous.request.get(base + '/api/public/items/' + al)).status(), 404);
+    await line.getByRole('link', { name: 'al', exact: true }).click();
+    await page.waitForURL('**/jump/' + al);
+    assert.equal(await page.locator('h1').count(), 1);
+    const edit = await author.request.patch(base + '/api/admin/nodes/' + al, { headers: { Origin: base }, data: { expectedRevision: 1, content: { title: 'private-new-spelling', body: '', details: {} } } });
+    assert.equal(edit.status(), 200, await edit.text());
+    await page.goto(base + '/jump/' + word);
+    assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: al(空) + era(流れ)');
+    await publish(al, 2);
+    await page.reload();
+    assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: private-new-spelling(空) + era(流れ)');
+    const hidden = await author.request.post(base + '/api/admin/nodes/' + al + '/visibility', { headers: { Origin: base }, data: { expectedRevision: 2, isPublic: false, publicSince: null } });
+    assert.equal(hidden.status(), 200, await hidden.text());
+    await page.reload();
+    assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: al(空) + era(流れ)');
+    assert.equal((await anonymous.request.get(base + '/jump/' + al)).status(), 404);
+  } finally { await browser.close(); }
 });
 
 
@@ -1677,7 +1881,7 @@ test('author references unpublished settings and words without losing unsaved ma
     const word = await create('word', language, 'word', '作者限定の単語本文');
 
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + chapter);
+    await page.goto(await adminEditorUrl(page, base, chapter));
     const manuscript = page.getByRole('textbox', { name: '本文・説明', exact: true });
     const unsaved = prefix + '-まだ保存していない原稿';
     await manuscript.fill(unsaved);
@@ -1697,7 +1901,7 @@ test('author references unpublished settings and words without losing unsaved ma
         'author reference must not expose unpublished data to anonymous readers');
     }
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     await manuscript.waitFor();
     assert.equal(await manuscript.inputValue(), unsaved, 'saved manuscript must survive reload after reference lookup');
@@ -1739,7 +1943,7 @@ test('published tags search across categories without changing ownership or priv
     const series = await create('series', null, 'series');
     const categoryA = await create('category', series, 'category-A');
     const categoryB = await create('category', series, 'category-B');
-    const tagResponse = await author.request.post(base + '/api/admin/masters/tags', {
+    const tagResponse = await author.request.post(base + '/api/admin/series/'+series+'/masters/tags', {
       headers: { Origin: base }, data:{group:prefix,name:tag,order:0},
     });
     assert.equal(tagResponse.status(),201,await tagResponse.text());
@@ -1756,10 +1960,9 @@ test('published tags search across categories without changing ownership or priv
     // SSR inputs can be visible before Vue has installed their handlers.
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
     await page.locator('button.locale-switch:not(:disabled)').waitFor();
-    assert.equal(await page.locator('.search-filters select').first().inputValue(), series);
-    await page.locator('.search-filters select').first()
-      .locator('option[value="' + series + '"]').waitFor({ state: 'attached' });
-    await page.locator('.search-filters select').nth(1).selectOption('tips');
+    assert.equal(new URL(page.url()).searchParams.get('series'), series);
+    assert.equal(await page.locator('#public-search-series').count(), 0);
+    await page.locator('#public-search-domain').selectOption('tips');
     await page.locator('.search-filters input[type="search"]').fill(tag);
     const results = page.locator('main .search-result a');
     await page.getByRole('status').filter({ hasText: '：2' }).waitFor();
@@ -1790,8 +1993,9 @@ test('published tags search across categories without changing ownership or priv
     // SSR inputs can be visible before Vue has installed their handlers.
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
     await page.locator('button.locale-switch:not(:disabled)').waitFor();
-    assert.equal(await page.locator('.search-filters select').first().inputValue(), series);
-    await page.locator('.search-filters select').nth(1).selectOption('tips');
+    assert.equal(new URL(page.url()).searchParams.get('series'), series);
+    assert.equal(await page.locator('#public-search-series').count(), 0);
+    await page.locator('#public-search-domain').selectOption('tips');
     await page.locator('.search-filters input[type="search"]').fill(tag);
     await page.getByRole('status').filter({ hasText: '：1' }).waitFor();
     assert.equal(await page.locator('main .search-result a').filter({hasText:prefix + '-tip-A'}).count(), 0);
@@ -1837,8 +2041,8 @@ test('AC-37/38: new word defaults public but supports private creation without r
     await publish(language);
 
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + language);
-    await page.getByRole('button', { name: '子項目を追加' }).click();
+    await page.goto(base + '/admin/series/' + series + '/create/word/' + language);
+    await page.locator('form.create-form').waitFor();
     const initialVisibility = page.getByRole('checkbox', { name: '新規単語を公開設定で作成' });
     assert.equal(await initialVisibility.isChecked(), true, 'new word should default to public');
     await page.getByText('公開設定でも、公開版を反映するまでは読者に表示されません。').waitFor();
@@ -1862,8 +2066,8 @@ test('AC-37/38: new word defaults public but supports private creation without r
     await setEditorVisibility(page, true);
     assert.equal((await reader.request.get(base + '/api/public/items/' + privateWord.id)).status(), 200);
 
-    await page.goto(base + '/studio?item=' + language);
-    await page.getByRole('button', { name: '子項目を追加' }).click();
+    await page.goto(base + '/admin/series/' + series + '/create/word/' + language);
+    await page.locator('form.create-form').waitFor();
     assert.equal(await page.getByRole('checkbox', { name: '新規単語を公開設定で作成' }).isChecked(), true,
       'new creation form must reset to the public default');
     await page.getByRole('textbox', { name: 'タイトル', exact: true }).fill(prefix + '-default');
@@ -1882,7 +2086,7 @@ test('AC-37/38: new word defaults public but supports private creation without r
   }
 });
 
-test('AC-01: author creates series, volume, part and chapter through studio and reloads draft', { timeout: 90_000 }, async () => {
+test('AC-01: author creates series, volume, part and chapter through canonical routes and reloads draft', { timeout: 90_000 }, async () => {
   assert.ok(base?.startsWith('http://127.0.0.1:'), 'loopback acceptance URL required');
   const browser = await chromium.launch({ headless: true });
   try {
@@ -1892,10 +2096,10 @@ test('AC-01: author creates series, volume, part and chapter through studio and 
       httpOnly: true, sameSite: 'Lax',
     }]);
     const page = await author.newPage();
-    await page.goto(base + '/studio');
+    await page.goto(base + '/admin/series');
     const prefix = fixture.prefix + '-ui-hierarchy';
     const seriesTitle = prefix + '-series';
-    await page.getByRole('button', { name: '新規シリーズ' }).click();
+    await page.getByRole('link', { name: '新規シリーズ' }).click();
     await page.getByRole('textbox', { name: 'タイトル', exact: true }).fill(seriesTitle);
     await page.getByRole('button', { name: '作成', exact: true }).click();
     await page.getByRole('heading', { name: 'シリーズ：' + seriesTitle }).waitFor();
@@ -1905,18 +2109,23 @@ test('AC-01: author creates series, volume, part and chapter through studio and 
       { kind: 'part', label: '部', title: prefix + '-part' },
       { kind: 'chapter', label: '章', title: prefix + '-chapter' },
     ];
+    const createdSeriesId = (await (await author.request.get(base + '/api/admin/nodes')).json()).find(n=>n.kind==='series'&&n.draft.title===seriesTitle).id;
+    let createParent = createdSeriesId;
     for (const child of children) {
-      await page.getByRole('button', { name: '子項目を追加' }).click();
-      assert.equal(await page.getByRole('combobox', { name: '種類' }).inputValue(), child.kind);
+      await page.goto(base + '/admin/series/' + createdSeriesId + '/create/' + child.kind + '/' + createParent);
+      await page.locator('form.create-form').waitFor();
+      assert.equal(await page.locator('.create-kind').innerText(), '種類：' + child.label);
+      assert.equal(await page.getByRole('combobox', { name: '種類',exact:true }).count(),0);
       await page.getByRole('textbox', { name: 'タイトル', exact: true }).fill(child.title);
       await page.getByRole('button', { name: '作成', exact: true }).click();
       await page.getByRole('heading', { name: child.label + '：' + child.title }).waitFor();
+      createParent = (await (await author.request.get(base + '/api/admin/nodes')).json()).find(n=>n.kind===child.kind&&n.parentId===createParent&&n.draft.title===child.title).id;
     }
 
     const chapterBody = '階層UIから保存した章本文。\n改行を含む日本語の原稿。';
     await page.getByRole('textbox', { name: '本文・説明', exact: true }).fill(chapterBody);
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
 
     const response = await author.request.get(base + '/api/admin/nodes');
     assert.equal(response.status(), 200);
@@ -1933,7 +2142,7 @@ test('AC-01: author creates series, volume, part and chapter through studio and 
     }
     const chapter = nodes.find(node => node.id === parentId);
     assert.equal(chapter.draft.body, chapterBody);
-    await page.goto(base + '/studio?item=' + chapter.id);
+    await page.goto(await adminEditorUrl(page, base, chapter.id));
     await page.getByRole('heading', { name: '章：' + children[2].title }).waitFor();
     assert.equal(await page.getByRole('textbox', { name: '本文・説明', exact: true }).inputValue(), chapterBody);
     await page.close();
@@ -1967,8 +2176,7 @@ test('AC-02: author reorders sibling volumes and renames one without changing id
     const first = await create('volume', series, firstTitle);
     const second = await create('volume', series, secondTitle);
     const page = await author.newPage();
-    await page.goto(base + '/studio/order?series=' + series);
-    await page.getByRole('combobox', { name: '親となる項目' }).selectOption(series);
+    await page.goto(base + '/admin/series/'+series+'/order/volume/'+series);
     await page.getByRole('button', { name: firstTitle + 'を下へ移動' }).waitFor();
     assert.deepEqual(await page.locator('.order-list li > span').allInnerTexts(), [firstTitle, secondTitle]);
     await page.getByRole('button', { name: firstTitle + 'を下へ移動' }).click();
@@ -1985,14 +2193,13 @@ test('AC-02: author reorders sibling volumes and renames one without changing id
     assert.equal(firstNode.parentId, series);
     assert.equal(secondNode.parentId, series);
     await page.reload();
-    await page.getByRole('combobox', { name: '親となる項目' }).selectOption(series);
     await page.getByRole('button', { name: secondTitle + 'を下へ移動' }).waitFor();
     assert.deepEqual(await page.locator('.order-list li > span').allInnerTexts(), [secondTitle, firstTitle]);
 
-    await page.goto(base + '/studio?item=' + first);
+    await page.goto(await adminEditorUrl(page, base, first));
     await page.getByRole('textbox', { name: '名称・見出し', exact: true }).fill(prefix + '-volume-A-renamed');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     assert.equal(await page.getByRole('textbox', { name: '名称・見出し', exact: true }).inputValue(),
       prefix + '-volume-A-renamed');
@@ -2030,8 +2237,8 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
     assert.equal(createResponse.status(), 201, await createResponse.text());
     const id = (await createResponse.json()).id;
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + id);
-    const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+    await page.goto(await adminEditorUrl(page, base, id));
+    const editor = page.getByRole('textbox', { name: '概要', exact: true });
     const unsaved = '通信断の間も保持すべき原稿。\n再試行後に永続化する。';
     await editor.fill(unsaved);
     const path = '**/api/admin/nodes/' + id;
@@ -2045,7 +2252,7 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
       }
     });
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByRole('alert').getByText('保存に失敗しました。再読込して競合状態を確認してください。').waitFor();
+    await page.getByRole('alert').getByText('操作結果を確認できませんでした。最新の状態を確認してください。').waitFor();
     assert.equal(interrupted, true);
     assert.equal(await editor.inputValue(), unsaved, 'network failure must retain the unsaved buffer');
     let nodes = await (await author.request.get(base + '/api/admin/nodes')).json();
@@ -2053,12 +2260,12 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
 
     await page.unroute(path);
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     nodes = await (await author.request.get(base + '/api/admin/nodes')).json();
     assert.equal(nodes.find(node => node.id === id).draft.body, unsaved);
     assert.equal(nodes.find(node => node.id === id).published, null);
     await page.reload();
-    assert.equal(await page.getByRole('textbox', { name: '本文・説明', exact: true }).inputValue(), unsaved);
+    assert.equal(await page.getByRole('textbox', { name: '概要', exact: true }).inputValue(), unsaved);
     await page.close();
     await author.close();
   } finally {
@@ -2182,7 +2389,7 @@ test('AC-24/27: two same-named story hierarchies remain isolated when one series
     assert.ok(!treeB.some(node => node.id === a.chapter));
 
     const page = await reader.newPage();
-    await page.goto(base + '/read/' + a.chapter);
+    await page.goto(base + '/series/' + a.series + '/stories/' + a.volume + '/parts/' + a.part + '/chapters/' + a.chapter);
     const body = await page.locator('.rich-body').innerText();
     assert.ok(body.includes(prefix + '-body-A'));
     assert.ok(!body.includes(prefix + '-body-B'));
@@ -2221,9 +2428,9 @@ test('AC-47: category editing works but nested categories are blocked in UI and 
     assert.equal(createSeries.status(), 201, await createSeries.text());
     const series = (await createSeries.json()).id;
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + series);
-    await page.getByRole('button', { name: '子項目を追加' }).click();
-    await page.getByRole('combobox', { name: '種類' }).selectOption('category');
+    await page.goto(base + '/admin/series/' + series + '/create/category/' + series);
+    await page.locator('form.create-form').waitFor();
+    assert.equal(await page.locator('.create-kind').innerText(),'種類：カテゴリ');
     const categoryTitle = prefix + '-category';
     await page.getByRole('textbox', { name: 'タイトル', exact: true }).fill(categoryTitle);
     await page.getByRole('button', { name: '作成', exact: true }).click();
@@ -2233,16 +2440,15 @@ test('AC-47: category editing works but nested categories are blocked in UI and 
     assert.ok(category?.id);
     assert.equal(category.parentId, series);
 
-    await page.getByRole('button', { name: '子項目を追加' }).click();
-    const options = await page.getByRole('combobox', { name: '種類' }).locator('option')
-      .evaluateAll(elements => elements.map(element => element.value));
-    assert.deepEqual(options, ['tip'], 'nested categories must not be offered as child kinds');
-    await page.getByRole('button', { name: 'キャンセル' }).click();
+    await page.goto(base + '/admin/series/' + series + '/create/category/' + category.id);
+    await page.getByText(/正しくありません/).first().waitFor();
+    assert.equal(await page.locator('form.create-form').count(),0,'nested categories must not be admitted');
+    await page.goto(base + '/admin/series/' + series + '/settings/categories/' + category.id + '/edit');
 
     const body = 'カテゴリの説明を更新し、再読込しても保持する。';
     await page.getByRole('textbox', { name: '本文・説明', exact: true }).fill(body);
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
 
     const nested = await author.request.post(base + '/api/admin/nodes', {
       headers: { Origin: base },
@@ -2252,7 +2458,7 @@ test('AC-47: category editing works but nested categories are blocked in UI and 
     assert.equal(nested.status(), 400);
     const after = await (await author.request.get(base + '/api/admin/nodes')).json();
     assert.ok(!after.some(node => node.draft.title === prefix + '-invalid-nested'));
-    await page.goto(base + '/studio?item=' + category.id);
+    await page.goto(await adminEditorUrl(page, base, category.id));
     await page.getByRole('heading', { name: 'カテゴリ：' + categoryTitle }).waitFor();
     assert.equal(await page.getByRole('textbox', { name: '本文・説明', exact: true }).inputValue(), body);
     await page.close();
@@ -2359,7 +2565,7 @@ test('AC-56: shared author navigation works while anonymous editor and API write
     const page = await author.newPage();
     for (const route of [
       '/', '/series/' + series + '/stories', '/series/' + series,
-      '/read/' + fixture.chapter + '?series=' + fixture.seriesA,
+      '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter + '?series=' + fixture.seriesA,
       '/series/' + fixture.seriesA + '/settings',
       '/series/' + fixture.seriesA + '/dictionaries',
       '/series/' + fixture.seriesA + '/timeline',
@@ -2371,7 +2577,7 @@ test('AC-56: shared author navigation works while anonymous editor and API write
     }
 
     // Item-specific author navigation must select the exact published chapter.
-    await page.goto(base + '/read/' + fixture.chapter);
+    await page.goto(base + '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter);
     const editLink = page.getByRole('link', { name: 'この項目を編集' });
     await editLink.waitFor();
     await editLink.click();
@@ -2382,18 +2588,18 @@ test('AC-56: shared author navigation works while anonymous editor and API write
     await page.goto(base + '/series/' + series);
     await page.getByRole('link', { name: 'この項目を編集' }).click();
     await page.waitForURL(url => url.pathname === '/admin/series/' + series + '/edit');
-    await page.locator('.studio-editor').getByRole('heading', { name: 'シリーズ：' + title, exact: true }).waitFor();
+    await page.locator('.page-title').getByRole('heading', { name: 'シリーズ：' + title, exact: true }).waitFor();
 
     const readerPage = await anonymous.newPage();
-    await readerPage.goto(base + '/read/' + fixture.chapter);
+    await readerPage.goto(base + '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter);
     await readerPage.locator('.author-edit-link').waitFor({ state: 'hidden' });
     assert.equal(await readerPage.getByRole('link', { name: 'この項目を編集' }).count(), 0);
     await readerPage.goto(base + '/series/' + series);
     assert.equal(await readerPage.getByRole('link', { name: 'この項目を編集' }).count(), 0,
       'anonymous series reader must not see an author edit control');
-    await readerPage.goto(base + '/studio');
+    await readerPage.goto(base + '/admin/series/create');
     await readerPage.getByText('編集するには、許可された作者のDiscordアカウントで認証してください。').waitFor();
-    assert.equal(await readerPage.getByRole('button', { name: '新規シリーズ' }).count(), 0);
+    assert.equal(await readerPage.locator('form.create-form').count(), 0);
     const unauthorized = await anonymous.request.post(base + '/api/admin/nodes', {
       headers: { Origin: base },
       data: { kind: 'series', parentId: null,
@@ -2507,12 +2713,12 @@ test('related Tip projection respects a hidden category ancestor and restores on
     for (const id of [series, sourceCategory, targetCategory, target]) await publish(id);
 
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + source);
+    await page.goto(await adminEditorUrl(page, base, source));
     const links = page.locator('.tip-links-editor');
     await links.locator('.related-add select').selectOption(target);
     await links.getByRole('button', { name: '関連に追加' }).click();
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await publishFromEditor(page);
 
     async function relatedIds() {
@@ -2584,9 +2790,7 @@ test('AC-02: part ordering and part/chapter renames preserve identity and ancest
     const second = await create('part', volume, 'part-B');
     const chapter = await create('chapter', first, 'chapter');
     const page = await author.newPage();
-    await page.goto(base + '/studio/order?series=' + series);
-    await page.getByRole('combobox', { name: '親となる項目' }).selectOption(volume);
-    await page.getByRole('combobox', { name: '項目の種類' }).selectOption('part');
+    await page.goto(base + '/admin/series/'+series+'/order/part/'+volume);
     const list = page.locator('.order-list li > span');
     await page.getByRole('button', { name: prefix + '-part-Aを下へ移動' }).waitFor();
     assert.deepEqual(await list.allInnerTexts(), [prefix + '-part-A', prefix + '-part-B']);
@@ -2595,23 +2799,21 @@ test('AC-02: part ordering and part/chapter renames preserve identity and ancest
     await respondToAppDialog(page, true);
     await page.getByRole('status').getByText('順序を反映しました。').waitFor();
     await page.reload();
-    await page.getByRole('combobox', { name: '親となる項目' }).selectOption(volume);
-    await page.getByRole('combobox', { name: '項目の種類' }).selectOption('part');
     await page.getByRole('button', { name: prefix + '-part-Bを下へ移動' }).waitFor();
     assert.deepEqual(await list.allInnerTexts(), [prefix + '-part-B', prefix + '-part-A']);
 
-    await page.goto(base + '/studio?item=' + first);
+    await page.goto(await adminEditorUrl(page, base, first));
     await page.getByRole('textbox', { name: '名称・見出し', exact: true }).fill(prefix + '-part-A-renamed');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     assert.equal(await page.getByRole('textbox', { name: '名称・見出し', exact: true }).inputValue(),
       prefix + '-part-A-renamed');
 
-    await page.goto(base + '/studio?item=' + chapter);
+    await page.goto(await adminEditorUrl(page, base, chapter));
     await page.getByRole('textbox', { name: '名称・見出し', exact: true }).fill(prefix + '-chapter-renamed');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     assert.equal(await page.getByRole('textbox', { name: '名称・見出し', exact: true }).inputValue(),
       prefix + '-chapter-renamed');
@@ -2672,13 +2874,13 @@ test('AC-06: related Tip reorder and removal affect readers only after explicit 
     for (const id of [series, category, targetA, targetB]) await publish(id);
 
     const page = await author.newPage();
-    await page.goto(base + '/studio?item=' + source);
+    await page.goto(await adminEditorUrl(page, base, source));
     const links = page.locator('.tip-links-editor');
     for (const target of [targetA, targetB]) {
       await links.locator('.related-add select').selectOption(target);
       await links.getByRole('button', { name: '関連に追加' }).click();
     }
-    const titles = links.locator('.related-list li > span');
+    const titles = links.locator('.related-list li .related-label > span');
     assert.deepEqual(await titles.allInnerTexts(), [prefix + '-target-A', prefix + '-target-B']);
     await links.getByRole('button', { name: prefix + '-target-Bを上へ' }).click();
     assert.deepEqual(await titles.allInnerTexts(), [prefix + '-target-B', prefix + '-target-A']);
@@ -2737,7 +2939,8 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
     const headers = { Origin: base };
     for (const type of ['tags', 'classifications']) {
       const isTag = type === 'tags';
-      const api = base + '/api/admin/masters/' + type;
+      const masterPath=(isTag?'/admin/series/'+fixture.seriesA+'/masters/':'/admin/masters/')+type;
+      const api = base + '/api'+masterPath;
       const field = isTag ? 'group' : 'kind';
       const initial = { [field]: scope, name: '初期名称', order: 2, ...(!isTag ? { value: 'initial' } : {}) };
       // The author-only endpoint deliberately returns 401 for both missing and
@@ -2746,7 +2949,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         assert.equal((await context.request.get(api)).status(), status);
         assert.equal((await context.request.post(api, { headers, data: initial })).status(), status);
         const denied = await context.newPage();
-        await denied.goto(base + '/admin/masters/' + type);
+        await denied.goto(base + masterPath);
         // Canonical /admin routes redirect unauthorized sessions to login
         // before the catalog can render. Direct API refusal is checked above.
         await denied.waitForURL(url => url.pathname === '/login');
@@ -2754,10 +2957,10 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         assert.equal(await denied.locator('.master-table').count(), 0);
         await denied.close();
       }
-      await page.goto(base + '/admin/masters/' + type);
+      await page.goto(base + masterPath);
       const table = page.locator('.master-table');
       await table.waitFor();
-      const newRow = table.locator('tbody tr').last();
+      const newRow = table.locator('tbody tr').filter({has:page.getByLabel('新規名称',{exact:true})});
       await newRow.getByLabel(isTag ? '新規タググループ' : '新規区分種別', { exact: true }).fill(scope);
       await newRow.getByLabel('新規名称', { exact: true }).fill(initial.name);
       await newRow.getByLabel('新規表示順', { exact: true }).fill('2');
@@ -2816,7 +3019,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       await page.reload();
       currentRow = await row();
       if (isTag) {
-        const memoResponse = await author.request.post(base + '/api/admin/memos', {
+        const memoResponse = await author.request.post(base + ('/api/admin/series/'+fixture.seriesA+'/memos'), {
           headers, data: { title: scope, body: 'private', tags: [created.id] },
         });
         assert.equal(memoResponse.status(), 201);
@@ -2834,7 +3037,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         assert.equal((await blocked).status(), 409);
         await page.locator('main [role="alert"]').first().waitFor();
         assert.deepEqual(await read(), saved);
-        const detach = await author.request.patch(base + '/api/admin/memos/' + memo.id, {
+        const detach = await author.request.patch(base + ('/api/admin/series/'+fixture.seriesA+'/memos/') + memo.id, {
           headers, data: { title: memo.title, body: memo.body, tags: [], expectedRevision: memo.revision },
         });
         assert.equal(detach.status(), 200);

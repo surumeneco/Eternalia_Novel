@@ -75,13 +75,14 @@ test('SEARCH-METADATA-01/02/03: tags and word definitions only expose explicitly
       const oldMeaning = 'released-lexicon-sense-v1';
       const draftMeaning = 'draft-lexicon-sense-v2';
       const meaningId = randomUUID();
+      const nounId = randomUUID();
       const meaningData = definition => JSON.stringify([{
-        id: meaningId, partOfSpeechId: '', definition, etymologies: [],
+        id: meaningId, partOfSpeechId: nounId, definition, etymologies: [],
       }]);
       seriesId = await create('series', null, title);
       const categoryId = await create('category', seriesId, fixture.prefix + '-metadata-category');
-      const languageId = await create('language', seriesId, fixture.prefix + '-metadata-language');
-      const createTag = async name => (await author('POST','/api/admin/masters/tags',{
+      const languageId = await create('language', seriesId, fixture.prefix + '-metadata-language', {wordClasses:JSON.stringify([{id:nounId,name:'名詞',description:''}])});
+      const createTag = async name => (await author('POST','/api/admin/series/'+seriesId+'/masters/tags',{
         group:fixture.prefix+'-metadata-tags',name,order:0,
       })).id;
       const oldTagId = await createTag(oldTag);
@@ -106,11 +107,8 @@ test('SEARCH-METADATA-01/02/03: tags and word definitions only expose explicitly
           try {
             await page.goto(base + '/search?series=' + seriesId);
             await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-            const seriesSelect = page.locator('.search-filters select').first();
-            await seriesSelect.locator('option[value="' + seriesId + '"]').waitFor({ state: 'attached' });
-            await seriesSelect.selectOption('');
-            await seriesSelect.selectOption(seriesId);
-            await page.locator('.search-filters select').nth(1).selectOption(domain);
+
+            await page.locator('#public-search-domain').selectOption(domain);
             await page.locator('.search-filters input[type="search"]').fill(term);
             await page.getByRole('status').filter({ hasText: title }).waitFor();
             await page.waitForFunction(

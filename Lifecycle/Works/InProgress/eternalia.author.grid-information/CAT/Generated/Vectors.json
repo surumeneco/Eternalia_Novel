@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.grid",
+      "input": {
+        "入力.条件": "管理一覧"
+      },
+      "state": {},
+      "trigger": "検証"
+    }
+  ],
+  "process": "eternalia.author.grid-information",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
