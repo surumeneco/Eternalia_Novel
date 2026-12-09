@@ -1,0 +1,173 @@
+{
+  "checks": [
+    {
+      "id": "red-dates",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Binding/driver.json",
+        "apps/web/browser-acceptance/selected-schedule-save-observer.mjs",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.selected-schedule-save CAT symbolic contract > case.dates"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-dates",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Binding/driver.json",
+        "apps/web/browser-acceptance/selected-schedule-save-observer.mjs",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.selected-schedule-save CAT symbolic contract > case.dates"
+      ],
+      "timeout_seconds": 240
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/6a6ae67b56ae088a35de88f6a4271ef959a7f06a"
+    }
+  ],
+  "id": "eternalia.author.selected-schedule-save",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/selected-schedule-save-observer.mjs",
+        "apps/web/browser-acceptance/selected-schedule-save.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/**",
+        ".github/workflows/cat-selected-schedule-save.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/selected-schedule-save-observer.mjs",
+        "apps/web/browser-acceptance/selected-schedule-save.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/**"
+      ],
+      "base_ref": "6a6ae67b56ae088a35de88f6a4271ef959a7f06a"
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.selected-schedule-save"
+    ],
+    "changed_ids": [
+      "PB-06",
+      "A-PB04"
+    ],
+    "preserved_ids": [
+      "PB-05",
+      "PB-18",
+      "A-PB05",
+      "A-PB07",
+      "AC-94"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json"
+  }
+}

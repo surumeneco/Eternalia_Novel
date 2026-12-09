@@ -226,6 +226,22 @@ onMounted(async () => {
 });
 const visibleSelected=computed(()=>filtered.value.filter(n=>batchSelection.value.includes(n.id)));
 const hiddenSelected=computed(()=>batchSelection.value.filter(id=>!filtered.value.some(n=>n.id===id)));
+const scheduleBatchDisabled=computed(()=>mutationDisabled.value||!!dateRange.value.error||!batchSelection.value.length);
+const batchDateLabel=computed(()=>wording('選択行の日時を保存','Save dates for selected rows'));
+function scheduleAdmissionReason(node:AdminManagementNode):string {
+  if(batchResults[node.id]==='unknown')return wording('結果を再読込して確認してください。','Reload and acknowledge the unverified result.');
+  if(!node.published)return wording('公開版がありません。','No published version.');
+  if(scheduleConflict(node))return wording('保存版が変更されました。日時を確認してください。','Saved version changed. Review the date.');
+  if(!scheduleDirty(node.id))return wording('日時の変更がありません。','No date change.');
+  const input=scheduled[node.id];
+  if(input&&parseJstLocalDateTime(input)===null)return t('pubDateRequired');
+  return '';
+}
+const scheduleProblems=computed(()=>batchSelection.value.flatMap(id=>{
+  const node=visibleSelected.value.find(item=>item.id===id);
+  const reason=node?scheduleAdmissionReason(node):wording('現在の表示対象外です。','Not currently visible.');
+  return reason?[{id,description:node?selectionDescription(node):selectionTitles[id]??id,reason}]:[];
+}));
 const allVisibleSelected=computed(()=>filtered.value.length>0&&visibleSelected.value.length===filtered.value.length);
 const batchDisabled=computed(()=>mutationDisabled.value||!!dateRange.value.error||!batchSelection.value.length||hiddenSelected.value.length>0||batchSelection.value.some(id=>batchResults[id]==='unknown'));
 function toggleVisible() {
@@ -255,23 +271,41 @@ function targetDescription(node:AdminManagementNode) {
   return selectionDescription(node)+' — '+
     t('pubDateLabel')+(node.publicSince===null?t('pubUnset'):formatJstDisplay(node.publicSince,language.value));
 }
-async function updateBatch(kind:'publish'|'show'|'hide') {
-  if(batchDisabled.value||!auth.value?.authenticated)return;
+async function updateBatch(kind:'publish'|'show'|'hide'|'schedule') {
+  const dates=kind==='schedule';
+  if((dates?scheduleBatchDisabled.value:batchDisabled.value)||!auth.value?.authenticated)return;
   // Capture the exact visible selection before confirmation. Changes to a
   // filter or an external revision can never silently add/remove a target.
   const chosen=visibleSelected.value.slice();
-  if(!chosen.length)return;
+  if(!chosen.length&&!dates)return;
   busyId.value='batch';
   try {
-    const verb=kind==='publish'?batchSnapshotLabel(chosen):kind==='show'?t('pubBatchShow'):t('pubBatchHide');
+    if(dates&&scheduleProblems.value.length){
+      await showConfirmation(wording('保存できない選択行があります。対象を見直してください。','Some selected rows cannot be saved. Review the selection.'),
+        scheduleProblems.value.map(({description,reason})=>description+' — '+reason),
+        {accept:wording('対象を見直す','Review selection'),cancel:t('dialogCancel')});
+      return;
+    }
+    const verb=dates?batchDateLabel.value:kind==='publish'?batchSnapshotLabel(chosen):kind==='show'?t('pubBatchShow'):t('pubBatchHide');
     const impact=wording('対象ごとの操作内容を確認してください。','Review the action for each selected item.');
-    const operations=chosen.map(node=>({node,messages:kind==='publish'?snapshotActionMessages(node):visibilityActionMessages(node,kind==='show')}));
-    const details=operations.map(({node,messages})=>targetDescription(node)+' — '+t(messages.label)+'：'+t(messages.confirmation));
+    const operations=chosen.map(node=>{
+      const submitted=dates?(scheduled[node.id]??''):undefined;
+      const time=dates?(submitted?parseJstLocalDateTime(submitted):null):node.publicSince;
+      const messages:ReturnType<typeof visibilityActionMessages>=dates
+        ?{label:'pubSaveDate',confirmation:'pubDateLabel',success:'pubDateSaved'}
+        :kind==='publish'?snapshotActionMessages(node):visibilityActionMessages(node,kind==='show');
+      return {node,messages,submitted,time};
+    });
+    const details=operations.map(({node,messages,submitted})=>dates
+      ?selectionDescription(node)+' — '+wording('変更前：','Before: ')+(savedSchedule(node)||t('pubUnset'))+
+        ' → '+wording('変更後：','After: ')+(submitted|| (node.isPublic?wording('サーバー現在時刻','Current server time'):t('pubUnset')))+
+        ' (JST) — '+wording('公開設定維持：','Keep visibility: ')+(node.isPublic?t('pubPublic'):t('pubPrivate'))
+      :targetDescription(node)+' — '+t(messages.label)+'：'+t(messages.confirmation));
     if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') — '+impact,details,
       {accept:verb,cancel:t('dialogCancel')}))return;
     errorText.value='';successText.value='';batchSummary.value=null;
     const completed:string[]=[];
-    for(const {node,messages} of operations){
+    for(const {node,messages,submitted,time} of operations){
       delete batchResults[node.id];
       delete batchReasons[node.id];
       batchOperations[node.id]=messages;
@@ -279,20 +313,28 @@ async function updateBatch(kind:'publish'|'show'|'hide') {
       try{
         const endpoint=kind==='publish'?'publish':'visibility';
         const body=kind==='publish'?{expectedRevision:node.revision}:{expectedRevision:node.revision,
-          isPublic:kind==='show',publicSince:node.publicSince};
+          isPublic:dates?node.isPublic:kind==='show',publicSince:time};
         await $fetch('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+endpoint,{method:'POST',body});
-        if (kind !== 'publish') acknowledge(node);
+        if (kind !== 'publish') acknowledge(node,submitted);
         completed.push(node.id);
       }catch(error:unknown){
         const code=(error as {statusCode?:number;status?:number})?.statusCode??(error as {status?:number})?.status;
         batchResults[node.id]=typeof code==='number'&&code>=400&&code<500?'failed':'unknown';
-        if(batchResults[node.id]==='failed')batchReasons[node.id]=localizeApiError(error, language.value, t, t('pubUpdateFailed'));
+        if(batchResults[node.id]==='failed')batchReasons[node.id]=localizeApiError(error, language.value, t, (dates?t('pubDateSaveFailed'):t('pubUpdateFailed')));
       }
     }
     const loaded=await load();
-    for(const id of completed)batchResults[id]=loaded?'success':'unknown';
-    if(loaded)batchSelection.value=batchSelection.value.filter(id=>!completed.includes(id));
-    successText.value=loaded&&completed.length?operationSuccessSummary(completed):'';
+    const verified=completed.filter(id=>{
+      if(!loaded)return false;
+      if(!dates)return true;
+      const op=operations.find(item=>item.node.id===id)!;
+      const actual=byId.value.get(id);
+      return !!actual&&actual.revision===op.node.revision+1&&actual.isPublic===op.node.isPublic&&
+        (op.time===null&&op.node.isPublic?actual.publicSince!==null:actual.publicSince===op.time);
+    });
+    for(const id of completed)batchResults[id]=verified.includes(id)?'success':'unknown';
+    batchSelection.value=batchSelection.value.filter(id=>!verified.includes(id));
+    successText.value=verified.length?operationSuccessSummary(verified):'';
     batchSummary.value={failed:chosen.filter(node=>batchResults[node.id]==='failed').length,
       unknown:chosen.filter(node=>batchResults[node.id]==='unknown').length};
     if(!loaded)errorText.value=t('pubLoadError');
@@ -432,6 +474,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility')
             <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('publish')">{{ batchSnapshotLabel(visibleSelected) }}</button>
             <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('show')">{{ t('pubBatchShow') }}</button>
             <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('hide')">{{ t('pubBatchHide') }}</button>
+            <button type="button" class="inline-action" :disabled="scheduleBatchDisabled" @click="updateBatch('schedule')">{{ batchDateLabel }}</button>
           </div>
           <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="load">{{ t('studioReload') }}</button>
         </div>
@@ -470,6 +513,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility')
               <th scope="row" class="publication-summary">
                 <h2>{{ node.draft.title }}</h2>
                 <p v-if="batchResults[node.id]" :data-batch-result="batchResults[node.id]" role="status">{{ resultLabel(node.id,batchResults[node.id]!) }}</p>
+                <p v-if="batchSelection.includes(node.id) && scheduleAdmissionReason(node)" role="status">{{ batchDateLabel }}：{{ scheduleAdmissionReason(node) }}</p>
                 <p v-if="batchReasons[node.id]" class="error-text" role="alert">{{ node.draft.title }}：{{ batchReasons[node.id] }}</p>
                 <button v-if="batchResults[node.id]==='unknown'" data-ack-unknown type="button" class="inline-action" :disabled="mutationDisabled" @click="acknowledgeUnknown(node.id)">{{ wording('確認済みとして選択解除','Acknowledge and clear selection') }}</button>
               </th>
