@@ -127,13 +127,43 @@ jobs:
           PY
           git cat-file commit HEAD > "$RUNNER_TEMP/dictionary-history-red-commit.txt"
           git rev-parse HEAD^{tree} > "$RUNNER_TEMP/dictionary-history-red-tree.txt"
+          printf '\n**/.cat-flow/\n**/CAT/Generated/\ncat-runtime/\n' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          git apply --check "${W%/work.json}/candidate.patch"
+          git apply "${W%/work.json}/candidate.patch"
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$api" "$web"
+          wait "$api" "$web" 2>/dev/null || true
+          npm run build
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api-green.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web-green.log" 2>&1 & web=$!
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          git diff --binary -- 'apps/web/app/components/ReaderDomainListing.vue' > "$RUNNER_TEMP/dictionary-history-verified-candidate.patch"
+          printf '%s %s\n' "$(git hash-object 'apps/web/app/components/ReaderDomainListing.vue')" 'apps/web/app/components/ReaderDomainListing.vue' > "$RUNNER_TEMP/dictionary-history-product-blobs.txt"
+          python "$C" run --work "$W" --id green-dictionary-filter-history --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-dictionary-filter-history.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/dictionary-history-regression.xml" \
+            apps/web/browser-acceptance/dictionary-filter-history.test.mjs \
+            apps/web/browser-acceptance/dictionary-compound-filters.test.mjs \
+            apps/web/browser-acceptance/language-class-manual-order.test.mjs \
+            apps/web/browser-acceptance/reader-contract-verification.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dictionary-filter-history-red
+          name: dictionary-filter-history-green
           include-hidden-files: true
           path: |
             Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/
             ${{ runner.temp }}/dictionary-history-red-commit.txt
             ${{ runner.temp }}/dictionary-history-red-tree.txt
+            ${{ runner.temp }}/dictionary-history-verified-candidate.patch
+            ${{ runner.temp }}/dictionary-history-product-blobs.txt
+            ${{ runner.temp }}/dictionary-history-regression.xml

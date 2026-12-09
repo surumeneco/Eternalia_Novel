@@ -1,0 +1,39 @@
+--- a/apps/web/app/components/ReaderDomainListing.vue
++++ b/apps/web/app/components/ReaderDomainListing.vue
+@@ -43,8 +43,34 @@
+   }
+   return children.sort((a,b)=>a.order-b.order||a.content.title.localeCompare(b.content.title,'ja'));
+ });
+-const query=ref('');const speech=ref('');const selectedTag=ref('');const tipOrder=ref('manual');
+-watch(()=>[props.seriesId,props.area,props.parentId],()=>{query.value='';speech.value='';selectedTag.value='';tipOrder.value='manual';});
++const router=useRouter();
++const dictionaryPath=computed(()=>props.area==='dictionaries'&&props.parentId
++  ? publicAreaRoute(props.seriesId,'dictionaries')+'/'+encodeURIComponent(props.parentId):null);
++function dictionaryFilters(values:typeof route.query){
++  return {query:typeof values.q==='string'?values.q:'',speech:typeof values.pos==='string'?values.pos:''};
++}
++const initialFilters=dictionaryPath.value===route.path?dictionaryFilters(route.query):{query:'',speech:''};
++const query=ref(initialFilters.query);const speech=ref(initialFilters.speech);
++const selectedTag=ref('');const tipOrder=ref('manual');
++watch(()=>[props.seriesId,props.area,props.parentId],()=>{
++  const currentRoute=router.currentRoute.value;
++  const filters=dictionaryPath.value===currentRoute.path?dictionaryFilters(currentRoute.query):{query:'',speech:''};
++  query.value=filters.query;speech.value=filters.speech;selectedTag.value='';tipOrder.value='manual';
++});
++// As on public search, update the current history entry, not one entry per keystroke.
++// A different language or a category never receives these dictionary conditions.
++watch(()=>router.currentRoute.value,next=>{
++  if(next.path!==dictionaryPath.value)return;
++  const filters=dictionaryFilters(next.query);
++  query.value=filters.query;speech.value=filters.speech;
++},{flush:'sync'});
++watch([query,speech],()=>{
++  const currentRoute=router.currentRoute.value;
++  if(currentRoute.path!==dictionaryPath.value)return;
++  const prior=dictionaryFilters(currentRoute.query);
++  if(prior.query===query.value&&prior.speech===speech.value)return;
++  void router.replace({path:currentRoute.path,query:{...currentRoute.query,q:query.value||undefined,pos:speech.value||undefined}});
++},{flush:'post'});
+ function tipTags(node:ReaderScreenNode):string[]{
+   try{return parseTipTags(node.content.details.tags??'[]');}catch{return [];}
+ }
