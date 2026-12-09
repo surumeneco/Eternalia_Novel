@@ -1,0 +1,91 @@
+name: W06 remaining accessibility evidence
+on:
+  push:
+    branches: ['infra/chat-w06-remaining-a11y-20261209']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare locked disposable product
+        run: |
+          npm ci
+          # Do not resolve test-tool dependencies into the product's locked tree.
+          npm install --prefix "$RUNNER_TEMP/cat-test-tools" --no-package-lock --no-audit --no-fund playwright@1.56.1 axe-core@4.10.3
+          for package in playwright; do
+            test ! -e "node_modules/$package"
+            ln -s "$RUNNER_TEMP/cat-test-tools/node_modules/$package" "node_modules/$package"
+          done
+          node "$RUNNER_TEMP/cat-test-tools/node_modules/playwright/cli.js" install --with-deps chromium
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const lock = require('./package-lock.json');
+          for(const name of ['vue','vue-tsc','typescript','@nestjs/core','pg']){
+            const actual = require('./node_modules/'+name+'/package.json').version;
+            assert.equal(actual,lock.packages['node_modules/'+name].version,name);
+            console.log(name,actual);
+          }
+          JS
+          git diff --exit-code -- package.json package-lock.json
+          npm run build
+          npm run db:migrate
+      - name: Observe remaining contrast and empty table evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/audit-fixture.json"
+          export AUDIT_OUTPUT="$RUNNER_TEMP/w06-remaining-a11y"
+          export AXE_JS="$RUNNER_TEMP/cat-test-tools/node_modules/axe-core/axe.min.js"
+          mkdir -p "$AUDIT_OUTPUT"
+          git rev-parse HEAD > "$AUDIT_OUTPUT/head.txt"
+          git rev-parse HEAD^{tree} > "$AUDIT_OUTPUT/tree.txt"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          node scripts/chat-w06-remaining-a11y.mjs
+          git diff --exit-code -- package.json package-lock.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w06-remaining-a11y
+          path: ${{ runner.temp }}/w06-remaining-a11y/
