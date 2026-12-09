@@ -157,7 +157,8 @@ jobs:
             ('下書きを保存しました。公開版は変更されていません。','下書きを保存しました。'),
             ('章の下書きを自動保存しました（公開版は変更されません）。','自動保存済み'),
             ('Draft saved. The published version has not changed.','Draft saved.'),
-            ('Chapter draft automatically saved. The published version is unchanged.','Autosaved')]
+            ('Chapter draft automatically saved. The published version is unchanged.','Autosaved'),
+            ('公開版を更新しても、祖先の非公開・予約公開条件を満たさない項目は読者から見えません。','下書きの保存では公開版は変わりません。祖先の非公開や予約公開の条件により読者から見えない場合があります。')]
           for path in files:
             p=Path(path); before=p.read_bytes(); after=before
             for old,new in replacements: after=after.replace(old.encode(),new.encode())
