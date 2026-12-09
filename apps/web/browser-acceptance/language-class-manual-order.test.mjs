@@ -85,7 +85,7 @@ test('LG-05: POS master starts in creation order, supports adjacent moves, and p
     assert.deepEqual(await publicClasses(languageId), entries, 'unsaved order must not affect public master');
 
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     const saved = await getNode(languageId);
     assert.deepEqual(JSON.parse(saved.draft.details.wordClasses), expected,
       'draft save must preserve manual order and exact IDs/descriptions');
@@ -137,7 +137,7 @@ test('LG-11: manual character, meaning and etymology order preserves IDs, payloa
   const comparableMeanings=raw=>parse(raw).map(({id,partOfSpeechId,definition,etymologies})=>({id,partOfSpeechId,definition,etymologies:etymologies.map(({id,languageId,wordId,note})=>({id,languageId,wordId,note}))}));
   async function save(page) {
     await page.getByRole('button',{name:'下書きを保存',exact:true}).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
   }
   try {
     const ids=[randomUUID(),randomUUID(),randomUUID()];

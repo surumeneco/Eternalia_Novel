@@ -279,7 +279,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/api/admin/nodes/'+id);
         await editor.getByRole('button',{name:'下書きを保存',exact:true}).click();
         assert.equal((await saved).status(),200);
-        await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+        await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
         assert.equal((await list()).find(n=>n.id===id).draft.details.usagePeriod,'近代');
         assert.equal(await readPeriod(),'古代〜中世');
         const reader=await browser.newContext();

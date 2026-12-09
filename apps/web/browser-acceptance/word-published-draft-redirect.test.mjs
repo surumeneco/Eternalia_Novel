@@ -111,7 +111,7 @@ test('AC-09: published X/draft Y conflict redirects to Y editor without saving o
       originalReader.content, 'draft-only rename and duplicate attempt must not alter public content');
 
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     const saved = await node(existingId);
     assert.equal(saved.draft.title, draftY);
     assert.equal(JSON.parse(saved.draft.details.meanings).length, 2);

@@ -36,7 +36,7 @@ test('AC-11 chapter autosave, offline recovery, conflict and unpublished snapsho
     await editor.waitFor();
     const first = '自動保存A-' + fixture.prefix;
     await editor.fill(first);
-    await page.getByText('章の下書きを自動保存しました（公開版は変更されません）。').waitFor({ timeout:15_000 });
+    await page.getByText('自動保存済み').waitFor({ timeout:15_000 });
     const saved = await chapterFrom(context.request);
     assert.equal(saved.draft.pages[0], first);
     assert.deepEqual((await (await reader.request.get(base + '/api/public/items/' + fixture.chapter)).json()).content, originalPublished);
@@ -55,7 +55,7 @@ test('AC-11 chapter autosave, offline recovery, conflict and unpublished snapsho
     await page.getByRole('button', { name: '未保存原稿を復元' }).waitFor({timeout:15_000});
     await page.getByRole('button', { name: '未保存原稿を復元' }).click();
     assert.equal(await editor.inputValue(), offline);
-    await page.getByText('章の下書きを自動保存しました（公開版は変更されません）。').waitFor({timeout:15_000});
+    await page.getByText('自動保存済み').waitFor({timeout:15_000});
     assert.equal((await chapterFrom(context.request)).draft.pages[0], offline);
 
     // A separate editor updates the revision first. Our stale PATCH must 409,
@@ -78,7 +78,7 @@ test('AC-11 chapter autosave, offline recovery, conflict and unpublished snapsho
     const confirmation = page.locator('dialog.eternalia-dialog[open]');
     await confirmation.waitFor();
     await confirmation.getByRole('button', { name: '実行' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor({timeout:15_000});
+    await page.getByText('下書きを保存しました。').waitFor({timeout:15_000});
     assert.equal((await chapterFrom(context.request)).draft.pages[0], local);
     assert.deepEqual((await (await reader.request.get(base + '/api/public/items/' + fixture.chapter)).json()).content, originalPublished);
   } finally { await browser.close(); }
