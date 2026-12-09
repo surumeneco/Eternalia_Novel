@@ -127,13 +127,65 @@ jobs:
           git cat-file commit HEAD > "$RUNNER_TEMP/chapter-feedback-red-commit.txt"
           git rev-parse HEAD^{tree} > "$RUNNER_TEMP/chapter-feedback-red-tree.txt"
           git grep -n -F -e '下書きを保存しました。公開版は変更されていません。' -e '章の下書きを自動保存しました（公開版は変更されません）。' -e 'Draft saved. The published version has not changed.' -e 'Chapter draft automatically saved. The published version is unchanged.' -- apps/web/browser-acceptance apps/web/tests scripts || true
+          printf '\n**/.cat-flow/\n**/CAT/Generated/\ncat-runtime/\n' >> .git/info/exclude
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          git apply --check "${W%/work.json}/candidate.patch"
+          git apply "${W%/work.json}/candidate.patch"
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff --check
+          kill "$api" "$web"
+          wait "$api" "$web" 2>/dev/null || true
+          npm run build
+          node apps/api/dist/main.js > "$RUNNER_TEMP/api-green.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web-green.log" 2>&1 & web=$!
+          for endpoint in "$HTTP_API_URL/api/health" "$HTTP_BASE_URL/"; do
+            for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
+            curl -fsS "$endpoint" >/dev/null
+          done
+          git diff --binary -- 'apps/web/app/components/AuthorNodeEditor.vue' 'apps/web/app/composables/useUiLocale.ts' 'apps/web/app/composables/ui-messages-en.ts' > "$RUNNER_TEMP/chapter-feedback-verified-candidate.patch"
+          for path in 'apps/web/app/components/AuthorNodeEditor.vue' 'apps/web/app/composables/useUiLocale.ts' 'apps/web/app/composables/ui-messages-en.ts'; do printf '%s %s\n' "$(git hash-object "$path")" "$path"; done > "$RUNNER_TEMP/chapter-feedback-product-blobs.txt"
+          python "$C" run --work "$W" --id green-chapter-save-feedback --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-chapter-save-feedback.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+          # Update literal selectors only, after Green; the real save/public/recovery assertions are unchanged.
+          python - <<'PY'
+          from pathlib import Path
+          files=["apps/web/browser-acceptance/author-chapter-autosave.test.mjs","apps/web/browser-acceptance/author-create-navigation.test.mjs","apps/web/browser-acceptance/author-timeline-integer-year.test.mjs","apps/web/browser-acceptance/browser-acceptance.test.mjs","apps/web/browser-acceptance/editor-route-transition-observer.mjs","apps/web/browser-acceptance/language-class-manual-order.test.mjs","apps/web/browser-acceptance/mobile-touch-editor.test.mjs","apps/web/browser-acceptance/success-feedback-observer.mjs","apps/web/browser-acceptance/word-class-guidance-observer.mjs","apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs","apps/web/browser-acceptance/word-published-draft-redirect.test.mjs","apps/web/tests/ui-locale.test.mjs"]
+          replacements=[
+            ('下書きを保存しました。公開版は変更されていません。','下書きを保存しました。'),
+            ('章の下書きを自動保存しました（公開版は変更されません）。','自動保存済み'),
+            ('Draft saved. The published version has not changed.','Draft saved.'),
+            ('Chapter draft automatically saved. The published version is unchanged.','Autosaved')]
+          for path in files:
+            p=Path(path); before=p.read_bytes(); after=before
+            for old,new in replacements: after=after.replace(old.encode(),new.encode())
+            assert before!=after,path
+            p.write_bytes(after)
+          PY
+          git diff --check
+          git diff --binary -- 'apps/web/browser-acceptance/author-chapter-autosave.test.mjs' 'apps/web/browser-acceptance/author-create-navigation.test.mjs' 'apps/web/browser-acceptance/author-timeline-integer-year.test.mjs' 'apps/web/browser-acceptance/browser-acceptance.test.mjs' 'apps/web/browser-acceptance/editor-route-transition-observer.mjs' 'apps/web/browser-acceptance/language-class-manual-order.test.mjs' 'apps/web/browser-acceptance/mobile-touch-editor.test.mjs' 'apps/web/browser-acceptance/success-feedback-observer.mjs' 'apps/web/browser-acceptance/word-class-guidance-observer.mjs' 'apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs' 'apps/web/browser-acceptance/word-published-draft-redirect.test.mjs' 'apps/web/tests/ui-locale.test.mjs' > "$RUNNER_TEMP/chapter-feedback-regression.patch"
+          for path in 'apps/web/browser-acceptance/author-chapter-autosave.test.mjs' 'apps/web/browser-acceptance/author-create-navigation.test.mjs' 'apps/web/browser-acceptance/author-timeline-integer-year.test.mjs' 'apps/web/browser-acceptance/browser-acceptance.test.mjs' 'apps/web/browser-acceptance/editor-route-transition-observer.mjs' 'apps/web/browser-acceptance/language-class-manual-order.test.mjs' 'apps/web/browser-acceptance/mobile-touch-editor.test.mjs' 'apps/web/browser-acceptance/success-feedback-observer.mjs' 'apps/web/browser-acceptance/word-class-guidance-observer.mjs' 'apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs' 'apps/web/browser-acceptance/word-published-draft-redirect.test.mjs' 'apps/web/tests/ui-locale.test.mjs'; do printf '%s %s\n' "$(git hash-object "$path")" "$path"; done > "$RUNNER_TEMP/chapter-feedback-regression-blobs.txt"
+          node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/chapter-feedback-regression.xml" \
+            apps/web/browser-acceptance/chapter-save-feedback.test.mjs \
+            apps/web/browser-acceptance/author-chapter-autosave.test.mjs \
+            apps/web/browser-acceptance/editor-publication-status.test.mjs \
+            apps/web/browser-acceptance/word-class-guidance.test.mjs \
+            apps/web/browser-acceptance/success-feedback.test.mjs \
+            apps/web/tests/ui-locale.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: chapter-save-feedback-red
+          name: chapter-save-feedback-green
           include-hidden-files: true
           path: |
             Lifecycle/Works/InProgress/eternalia.author.chapter-save-feedback/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.author.chapter-save-feedback/CAT/
             ${{ runner.temp }}/chapter-feedback-red-commit.txt
             ${{ runner.temp }}/chapter-feedback-red-tree.txt
+            ${{ runner.temp }}/chapter-feedback-verified-candidate.patch
+            ${{ runner.temp }}/chapter-feedback-product-blobs.txt
+            ${{ runner.temp }}/chapter-feedback-regression.patch
+            ${{ runner.temp }}/chapter-feedback-regression-blobs.txt
+            ${{ runner.temp }}/chapter-feedback-regression.xml
