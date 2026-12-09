@@ -321,7 +321,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     // Direct child routes of the author workspace must render their own pages.
     const adminViews = await author.newPage();
     for (const [path, heading] of [
-      ['/studio/memos', 'メモ'],
+      [('/admin/series/'+fixture.seriesA+'/memos'), 'メモ'],
       ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '並べ替え'],
       ['/admin/series/' + fixture.seriesA + '/publication', '公開管理'],
     ]) {
@@ -571,14 +571,14 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     }]);
     const memoTags = [];
     for (const name of ['人物', '調査']) {
-      const response = await author.request.post(base + '/api/admin/masters/tags', {
+      const response = await author.request.post(base + '/api/admin/series/'+fixture.seriesA+'/masters/tags', {
         headers:{ Origin:base }, data:{group:fixture.prefix + '-memo-catalog',name,order:memoTags.length},
       });
       assert.equal(response.status(),201,await response.text());
       memoTags.push(await response.json());
     }
     const page = await author.newPage();
-    await page.goto(base + '/studio/memos');
+    await page.goto(base + ('/admin/series/'+fixture.seriesA+'/memos'));
     await page.getByRole('button', { name: '新規メモ' }).click();
     const title = fixture.prefix + '-browser-memo';
     await page.locator('.memo-editor input').first().fill(title);
@@ -591,7 +591,7 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     await page.getByRole('button', { name: '保存', exact: true }).click();
     await page.getByText('メモを保存しました。').waitFor();
 
-    const listResponse = await author.request.get(base + '/api/admin/memos');
+    const listResponse = await author.request.get(base + ('/api/admin/series/'+fixture.seriesA+'/memos'));
     assert.equal(listResponse.status(), 200);
     const created = (await listResponse.json()).find(memo => memo.title === title);
     assert.ok(created?.id, 'memo must persist to PostgreSQL');
@@ -602,10 +602,10 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     await editor.fill('未保存のメモ変更');
     await page.getByLabel('パンくずリスト').getByRole('link', { name: '管理ホーム' }).click();
     await respondToAppDialog(page, false);
-    assert.equal(new URL(page.url()).pathname, '/studio/memos');
+    assert.equal(new URL(page.url()).pathname, ('/admin/series/'+fixture.seriesA+'/memos'));
     assert.equal(await editor.inputValue(), '未保存のメモ変更');
 
-    await page.route('**/api/admin/memos', async route => {
+    await page.route(('**/api/admin/series/'+fixture.seriesA+'/memos'), async route => {
       if (route.request().method() === 'GET') {
         await route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"test readback failure"}' });
       } else {
@@ -617,7 +617,7 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     await page.getByText('メモを保存しました。',{exact:true}).waitFor();
     assert.equal(await editor.inputValue(),'未保存のメモ変更');
     assert.equal(await page.getByRole('button',{name:new RegExp(title)}).count(),1);
-    const confirmedResponse=await author.request.get(base+'/api/admin/memos');
+    const confirmedResponse=await author.request.get(base+('/api/admin/series/'+fixture.seriesA+'/memos'));
     assert.equal(confirmedResponse.status(),200);
     const confirmed=(await confirmedResponse.json()).find(memo=>memo.id===created.id);
     assert.equal(confirmed.body,'未保存のメモ変更');
@@ -627,13 +627,13 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     assert.equal(await editor.inputValue(),'未保存のメモ変更','failed explicit readback must not discard the acknowledged edit');
     assert.equal(await page.locator('dialog[open]').count(),0,'acknowledged edits are not dirty');
 
-    await page.unroute('**/api/admin/memos');
+    await page.unroute(('**/api/admin/series/'+fixture.seriesA+'/memos'));
     await page.locator('.memo-sidebar').getByRole('button', { name: '再読込', exact: true }).click();
     await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor({state:'hidden'});
     await page.waitForFunction(()=>document.querySelector('.memo-editor button[type=submit]')?.disabled===false);
     assert.equal(await editor.inputValue(), '未保存のメモ変更',
       'reloading after a successful write must recover the persisted edit');
-    const finalResponse = await author.request.get(base + '/api/admin/memos');
+    const finalResponse = await author.request.get(base + ('/api/admin/series/'+fixture.seriesA+'/memos'));
     assert.equal(finalResponse.status(), 200);
     const finalMemo = (await finalResponse.json()).find(memo => memo.id === created.id);
     assert.equal(finalMemo.body, '未保存のメモ変更');
@@ -874,7 +874,7 @@ test('anonymous browser cannot access author workspace data or editing controls'
     const page = await anonymous.newPage();
     for (const [path, privateSelector] of [
       ['/admin/series/' + fixture.seriesA + '/edit', '.studio-editor textarea'],
-      ['/studio/memos', '.memo-editor'],
+      [('/admin/series/'+fixture.seriesA+'/memos'), '.memo-editor'],
       ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '.order-list'],
       ['/admin/series/' + fixture.seriesA + '/publication', '.publication-list'],
     ]) {
@@ -883,7 +883,7 @@ test('anonymous browser cannot access author workspace data or editing controls'
       assert.equal(await page.locator(privateSelector).count(), 0,
         path + ' must not render private author controls without a session');
     }
-    for (const path of ['/api/admin/nodes', '/api/admin/memos']) {
+    for (const path of ['/api/admin/nodes', ('/api/admin/series/'+fixture.seriesA+'/memos')]) {
       assert.equal((await anonymous.request.get(base + path)).status(), 401,
         path + ' must not expose private data');
     }
@@ -1056,8 +1056,7 @@ test('related setting links exclude hidden targets from public projection', { ti
     const legacyTagResponse = await author.request.post(base + '/api/admin/masters/tags', {
       headers:{ Origin:base },data:{group:prefix,name:'旧未所属',order:0},
     });
-    assert.equal(legacyTagResponse.status(),201,await legacyTagResponse.text());
-    const legacyTag = await legacyTagResponse.json();
+    assert.equal(legacyTagResponse.status(),404,'legacy creation must be unavailable');
     const catalogTags = [];
     for (const name of ['人物','地名']) {
       const response = await author.request.post(base + '/api/admin/series/' + series + '/masters/tags', {
@@ -1073,7 +1072,7 @@ test('related setting links exclude hidden targets from public projection', { ti
     await options.filter({hasText:'人物'}).waitFor({state:'attached'});
     const candidateIds = await options.evaluateAll(items => items.map(item => item.value).filter(Boolean));
     assert.deepEqual(candidateIds, catalogTags.map(tag => tag.id));
-    assert.ok(!candidateIds.includes(foreignTag.id) && !candidateIds.includes(legacyTag.id));
+    assert.ok(!candidateIds.includes(foreignTag.id));
     assert.equal(await links.getByRole('link',{name:'タグ管理',exact:true}).getAttribute('href'), '/admin/series/' + series + '/masters/tags');
     await links.locator('.tag-add select').selectOption(catalogTags[0].id);
     await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
@@ -1944,7 +1943,7 @@ test('published tags search across categories without changing ownership or priv
     const series = await create('series', null, 'series');
     const categoryA = await create('category', series, 'category-A');
     const categoryB = await create('category', series, 'category-B');
-    const tagResponse = await author.request.post(base + '/api/admin/masters/tags', {
+    const tagResponse = await author.request.post(base + '/api/admin/series/'+series+'/masters/tags', {
       headers: { Origin: base }, data:{group:prefix,name:tag,order:0},
     });
     assert.equal(tagResponse.status(),201,await tagResponse.text());
@@ -2940,7 +2939,8 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
     const headers = { Origin: base };
     for (const type of ['tags', 'classifications']) {
       const isTag = type === 'tags';
-      const api = base + '/api/admin/masters/' + type;
+      const masterPath=(isTag?'/admin/series/'+fixture.seriesA+'/masters/':'/admin/masters/')+type;
+      const api = base + '/api'+masterPath;
       const field = isTag ? 'group' : 'kind';
       const initial = { [field]: scope, name: '初期名称', order: 2, ...(!isTag ? { value: 'initial' } : {}) };
       // The author-only endpoint deliberately returns 401 for both missing and
@@ -2949,7 +2949,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         assert.equal((await context.request.get(api)).status(), status);
         assert.equal((await context.request.post(api, { headers, data: initial })).status(), status);
         const denied = await context.newPage();
-        await denied.goto(base + '/admin/masters/' + type);
+        await denied.goto(base + masterPath);
         // Canonical /admin routes redirect unauthorized sessions to login
         // before the catalog can render. Direct API refusal is checked above.
         await denied.waitForURL(url => url.pathname === '/login');
@@ -2957,7 +2957,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         assert.equal(await denied.locator('.master-table').count(), 0);
         await denied.close();
       }
-      await page.goto(base + '/admin/masters/' + type);
+      await page.goto(base + masterPath);
       const table = page.locator('.master-table');
       await table.waitFor();
       const newRow = table.locator('tbody tr').filter({has:page.getByLabel('新規名称',{exact:true})});
@@ -3019,7 +3019,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       await page.reload();
       currentRow = await row();
       if (isTag) {
-        const memoResponse = await author.request.post(base + '/api/admin/memos', {
+        const memoResponse = await author.request.post(base + ('/api/admin/series/'+fixture.seriesA+'/memos'), {
           headers, data: { title: scope, body: 'private', tags: [created.id] },
         });
         assert.equal(memoResponse.status(), 201);
@@ -3037,7 +3037,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         assert.equal((await blocked).status(), 409);
         await page.locator('main [role="alert"]').first().waitFor();
         assert.deepEqual(await read(), saved);
-        const detach = await author.request.patch(base + '/api/admin/memos/' + memo.id, {
+        const detach = await author.request.patch(base + ('/api/admin/series/'+fixture.seriesA+'/memos/') + memo.id, {
           headers, data: { title: memo.title, body: memo.body, tags: [], expectedRevision: memo.revision },
         });
         assert.equal(detach.status(), 200);

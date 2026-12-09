@@ -20,7 +20,7 @@ export async function observeManagementTableActions(){
   ];
   const tables=[...grid.map(([p,id])=>[p,id,'.admin-grid-scroller','.admin-node-grid']),
     [root+'/publication',null,'.publication-table-scroller','.publication-list'],
-    ...['/admin/masters/classifications','/admin/masters/tags',root+'/masters/tags'].map(p=>[p,null,'.master-table-wrap','.master-table'])];
+    ...['/admin/masters/classifications',root+'/masters/tags'].map(p=>[p,null,'.master-table-wrap','.master-table'])];
   const settle=async p=>{await p.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));await p.waitForLoadState('networkidle');await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));};
   const rgb=s=>s.match(/[\d.]+/g)?.slice(0,3).map(Number)??[];
   const light=s=>rgb(s).map(x=>{const n=x/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
