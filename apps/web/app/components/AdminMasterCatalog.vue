@@ -177,7 +177,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
 
 <template>
   <ReaderPanel>
-    <h1>{{ title }}</h1>
+    <PageTitle :title="title" />
     <p v-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</p>
     <template v-else>
       <p v-if="isTag && seriesId" class="note">{{ wording('このシリーズで設定とメモが共用するタグです。','Tags shared by settings and notes in this series.') }}</p>

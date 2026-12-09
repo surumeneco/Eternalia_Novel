@@ -19,7 +19,7 @@ const areas=computed(()=>[
 <template>
   <PageFrame :items="[{label:t('home'),to:'/'},{label:hasContent ? series!.content.title : t('readerKindSeries')}]">
       <ReadingSkeleton v-if="revalidating||pending" :label="t('readerLoadingSeries')" />
-      <div v-else-if="error||!series" role="alert"><h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
+      <div v-else-if="error||!series" role="alert"><PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
         <button v-if="!unavailable" class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button></div>
       <template v-else>
         <PageTitle :title="series.content.title">

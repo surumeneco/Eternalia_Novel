@@ -1,5 +1,6 @@
 <script setup lang="ts">
-defineProps<{ title: string }>();
+const props = defineProps<{ title: string }>();
+useHead({ title: computed(() => props.title.trim() && props.title !== 'Eternalia' ? props.title + ' — Eternalia' : 'Eternalia') });
 </script>
 
 <template>
