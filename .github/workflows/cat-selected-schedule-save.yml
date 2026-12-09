@@ -1,0 +1,93 @@
+name: CAT selected schedule save
+on:
+  push:
+    branches: ['feature/w04-selected-schedule-save-20261209']
+permissions:
+  contents: read
+jobs:
+  dates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_http
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_http" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: .cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build real services and install test runner
+        run: |
+          test "$(git -C .cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Canonical closure, model, vectors and expected Red
+        run: |
+          W=Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/work.json
+          C=.cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          python "$C" compile --work "$W" --kind tests
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/selected-schedule-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > "$RUNNER_TEMP/schedule-api.log" 2>&1 &
+          API_PID=$!
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/schedule-web.log" 2>&1 &
+          WEB_PID=$!
+          trap 'kill "$API_PID" "$WEB_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi; sleep 1; done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id red-dates --execute
+          python - <<'PY'
+          import json,pathlib
+          e=json.loads(pathlib.Path('Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/.cat-flow/evidence/red-dates.json').read_text())
+          assert e['verdict']=='inconclusive' and e['exit_code']!=0, e
+          assert e['reason']=='target Red failure observed; semantic cause review still required',e
+          PY
+          cat "${W%/work.json}/.cat-flow/reports/red-dates.xml"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selected-schedule-red
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/.cat-flow
+            Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Generated
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
