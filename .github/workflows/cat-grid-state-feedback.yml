@@ -85,13 +85,53 @@ jobs:
           python "$C" compile --work "$W" --kind queue
           python "$C" compile --work "$W" --kind tests
           python "$C" obligations --work "$W"
-          if [[ "$(git log -1 --format=%s)" == CAT-grid-state-feedback-red:* ]]; then
-            python "$C" run --work "$W" --id red-feedback --execute
-          else
-            python "$C" run --work "$W" --id green-feedback --execute
-            python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-feedback.json"
-            python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
-          fi
+          python "$C" run --work "$W" --id red-feedback --execute
+          python - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as E
+          w=pathlib.Path('Lifecycle/Works/InProgress/eternalia.author.grid-state-feedback/.cat-flow')
+          receipt=json.loads((w/'evidence/red-feedback.json').read_text())
+          assert receipt['verdict']=='inconclusive' and receipt['exit_code']==1
+          node=E.parse(w/'reports/red-feedback.xml').find('.//testcase')
+          line=next(l for l in node.findtext('system-out').splitlines() if l.startswith('grid state feedback observed '))
+          observed=json.loads(line.removeprefix('grid state feedback observed '))
+          assert len(observed)==9 and {k for k,v in observed.items() if v is False}=={'出力.タグ取得失敗と再試行','出力.タグ復旧時の所属入力保持'}
+          assert node.find('failure') is not None
+          print('Reviewed Red: existing seven observations pass; only missing scoped tag retry / retained search recovery fail.')
+          PY
+          python "$C" guard --work "$W" --stage red --phase start --conditional inconclusive
+          python "$C" guard --work "$W" --stage red --phase finish --conditional inconclusive
+          python "$C" guard --work "$W" --stage implementation --phase start
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('apps/web/app/components/AdminNodeGrid.vue')
+          s=p.read_text()
+          def replace(old,new):
+              global s
+              assert s.count(old)==1,old
+              s=s.replace(old,new)
+          replace("const tagStatus=ref<'idle'|'loading'|'loaded'|'error'>('idle');", "const tagStatus=ref<'idle'|'loading'|'loaded'|'error'>('idle');\nconst tagRetry=ref(0);\nconst tagSearchIncomplete=computed(()=>props.kind==='tip'&&Boolean(query.value.trim())&&tagStatus.value!=='loaded');")
+          replace("[()=>props.kind,()=>props.seriesId,()=>auth.value?.authenticated],async ([kind,id,authenticated]", "[()=>props.kind,()=>props.seriesId,()=>auth.value?.authenticated,tagRetry],async ([kind,id,authenticated]")
+          replace("  if(tagStatus.value==='loading')return t('loading');", "  if(tagStatus.value==='idle'||tagStatus.value==='loading')return t('loading');\n  if(tagStatus.value==='error')return t('gridCountUnavailable');")
+          replace('<p v-if="kind===\'tip\'&&tagStatus===\'error\'" role="alert" class="error-text">{{ t(\'gridTagLoadError\') }}</p>', '<div v-if="kind===\'tip\'&&tagStatus===\'error\'" role="alert" class="error-text"><p>{{ t(\'gridTagLoadError\') }}</p><button type="button" class="inline-action" @click="tagRetry++">{{ t(\'retry\') }}</button></div>\n        <p v-if="tagSearchIncomplete" role="status">{{ t(\'gridTagSearchIncomplete\') }}</p>')
+          replace('<p role="status">{{ t(hasFilters?\'gridNoMatches\':\'gridInitialEmpty\').replace(\'{target}\',parentHeading(kind)) }}</p>', '<p v-if="!tagSearchIncomplete" role="status">{{ t(hasFilters?\'gridNoMatches\':\'gridInitialEmpty\').replace(\'{target}\',parentHeading(kind)) }}</p>')
+          p.write_text(s)
+          p=Path('apps/web/app/composables/useUiLocale.ts');s=p.read_text()
+          replace('    gridTagLoadError: "タグマスタを取得できません。",','    gridTagLoadError: "タグマスタを取得できません。",\n    gridTagSearchIncomplete: "タグ名による検索結果は未確認です。",')
+          p.write_text(s)
+          p=Path('apps/web/app/composables/ui-messages-en.ts');s=p.read_text()
+          replace('  "gridTagLoadError": "Could not load tag catalog.",','  "gridTagLoadError": "Could not load tag catalog.",\n  "gridTagSearchIncomplete": "Tag-name search results are not yet confirmed.",')
+          p.write_text(s)
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          kill "$web"; wait "$web" || true
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          for i in $(seq 1 60); do curl -fsS "$HTTP_BASE_URL/" >/dev/null && break; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id green-feedback --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-feedback.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -100,3 +140,11 @@ jobs:
           path: |
             Lifecycle/Works/InProgress/eternalia.author.grid-state-feedback/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.author.grid-state-feedback/CAT/Generated/
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: grid-tag-guarded-product
+          path: |
+            apps/web/app/components/AdminNodeGrid.vue
+            apps/web/app/composables/useUiLocale.ts
+            apps/web/app/composables/ui-messages-en.ts
