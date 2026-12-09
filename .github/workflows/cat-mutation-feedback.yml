@@ -89,13 +89,48 @@ jobs:
           python "$C" compile --work "$W" --kind queue
           python "$C" compile --work "$W" --kind tests
           python "$C" obligations --work "$W"
-          if [[ "$(git log -1 --format=%s)" == CAT-mutation-feedback-red:* ]]; then
-            python "$C" run --work "$W" --id red-feedback --execute
-          else
-            python "$C" run --work "$W" --id green-feedback --execute
-            python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-feedback.json"
-            python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
-          fi
+          python "$C" run --work "$W" --id red-feedback --execute
+          python - <<'PY'
+          import json,pathlib,xml.etree.ElementTree as E
+          w=pathlib.Path('Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/.cat-flow')
+          receipt=json.loads((w/'evidence/red-feedback.json').read_text())
+          assert receipt['verdict']=='inconclusive' and receipt['exit_code']==1
+          node=E.parse(w/'reports/red-feedback.xml').find('.//testcase')
+          line=next(l for l in node.findtext('system-out').splitlines() if l.startswith('mutation feedback observed '))
+          observed=json.loads(line.removeprefix('mutation feedback observed '))
+          assert len(observed)==9 and {k for k,v in observed.items() if v is False}=={'出力.メモタグ検索失敗表示','出力.タグ再試行と編集入力保持'}
+          assert node.find('failure') is not None
+          print('Reviewed Red: existing seven observations pass; only absent memo tag search failure indication / isolated retry fail.')
+          PY
+          printf '\n/%s/.cat-flow/guards/\n' "${W%/work.json}" >> .git/info/exclude
+          git check-ignore "${W%/work.json}/.cat-flow/guards/red--inconclusive.json"
+          python "$C" guard --work "$W" --stage red --phase start --conditional inconclusive
+          python "$C" guard --work "$W" --stage red --phase finish --conditional inconclusive
+          python "$C" guard --work "$W" --stage implementation --phase start
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('apps/web/app/components/AuthorMemoEditor.vue')
+          s=p.read_text()
+          def replace(old,new):
+              global s
+              assert s.count(old)==1,old
+              s=s.replace(old,new)
+          replace('const tagLoadError = ref(false);','const tagLoadError = ref(false);\nconst tagLoading = ref(false);\nconst tagLoaded = ref(false);\nlet tagRequestGeneration = 0;\nconst tagSearchIncomplete = computed(() => Boolean(search.value.trim()) && (!tagLoaded.value || tagLoadError.value || tagLoading.value));')
+          replace('  const id = props.seriesId;\n  try {\n    const catalog = await $fetch<TagEntry[]>(api);\n    if (api !== tagApi.value) return;', '  const id = props.seriesId;\n  const generation = ++tagRequestGeneration;\n  tagLoading.value = true;\n  try {\n    const catalog = await $fetch<TagEntry[]>(api);\n    if (api !== tagApi.value || generation !== tagRequestGeneration) return;')
+          replace('    tagCatalog.value = catalog;\n    tagLoadError.value = false;\n  } catch { if (api === tagApi.value) tagLoadError.value = true; }','    tagCatalog.value = catalog;\n    tagLoaded.value = true;\n    tagLoadError.value = false;\n  } catch { if (api === tagApi.value && generation === tagRequestGeneration) tagLoadError.value = true; }\n  finally { if (api === tagApi.value && generation === tagRequestGeneration) tagLoading.value = false; }')
+          replace('<p v-if="loadedOnce && !loading && !visibleMemos.length" class="note">{{ t(\'memoEmpty\') }}</p>', '<div v-if="tagLoadError" role="alert" class="error-text"><p>{{ t(\'gridTagLoadError\') }}</p><button type="button" class="inline-action" :disabled="tagLoading" @click="refreshTagCatalog">{{ t(\'retry\') }}</button></div>\n            <p v-if="tagSearchIncomplete" role="status" class="note">{{ localized(\'タグ名による検索結果は未確認です。\',\'Tag-name search results are not yet confirmed.\') }}</p>\n            <p v-if="loadedOnce && !loading && !visibleMemos.length && !tagSearchIncomplete" class="note">{{ t(\'memoEmpty\') }}</p>')
+          p.write_text(s)
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          kill "$web"; wait "$web" || true
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/preview-web.log" 2>&1 & web=$!
+          for i in $(seq 1 60); do curl -fsS "$HTTP_BASE_URL/" >/dev/null && break; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id green-feedback --execute
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-feedback.json"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -104,3 +139,8 @@ jobs:
           path: |
             Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/CAT/Generated/
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: memo-tag-guarded-product
+          path: apps/web/app/components/AuthorMemoEditor.vue
