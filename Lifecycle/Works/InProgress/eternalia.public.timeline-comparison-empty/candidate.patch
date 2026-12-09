@@ -1,0 +1,53 @@
+--- a/apps/web/app/pages/series/[id]/timeline/index.vue
++++ b/apps/web/app/pages/series/[id]/timeline/index.vue
+@@ -109,8 +109,8 @@
+           <p v-if="!visiblePeriods.length" role="status">{{ t('readerChoosePeriods') }}</p>
+           <template v-else>
+             <h2 class="section-heading">{{ t('readerTimelineComparison') }}</h2>
+-            <p class="note">{{ t('readerTimelineComparisonNote') }}</p>
++            <p v-if="comparison.rows.length" class="note">{{ t('readerTimelineComparisonNote') }}</p>
+-            <div class="timeline-scroll" tabindex="0" role="region" :aria-label="t('readerTimelineComparison')">
++            <div v-if="comparison.rows.length" class="timeline-scroll" tabindex="0" role="region" :aria-label="t('readerTimelineComparison')">
+               <table class="timeline-comparison" :style="{minWidth: (6+visiblePeriods.length*11)+'rem'}">
+                 <colgroup><col class="common-year-column" /><col v-for="period in visiblePeriods" :key="period.id" /></colgroup>
+                 <thead><tr>
+@@ -133,7 +133,14 @@
+                 </tr></tbody>
+               </table>
+             </div>
+-            <p v-if="!comparison.rows.length&&!comparison.unplaced.length" role="status">{{ t('readerNoTimelineEvents') }}</p>
++            <template v-else>
++              <p role="status">{{ t(comparison.unplaced.length?'readerNoComparableTimelineEvents':'readerNoTimelineEvents') }}</p>
++              <ul class="event-list">
++                <li v-for="period in visiblePeriods" :key="period.id">
++                  <NuxtLink :to="publicNodeRoute(tree??[],period.id)??'#'">{{ period.content.title }}</NuxtLink>
++                </li>
++              </ul>
++            </template>
+             <section v-if="comparison.unplaced.length" class="timeline-unplaced">
+               <h2 class="section-heading">{{ t('readerUnplacedTimeline') }}</h2>
+               <section v-for="group in comparison.unplaced" :key="group.period.id" class="period-group">
+--- a/apps/web/app/composables/useUiLocale.ts
++++ b/apps/web/app/composables/useUiLocale.ts
+@@ -410,7 +410,8 @@
+     readerChoosePeriods: "比較する年代区分を選択してください。",
+     readerTimelineComparison: "年代区分の比較",
+     readerTimelineComparisonNote: "同じ行の出来事は共通年が同じです。各列の小さな年数は区分内年を示します。",
+-    readerNoTimelineEvents: "選択した年代区分に公開中の出来事はありません。",
++    readerNoTimelineEvents: "選択した年代区分に公開中の出来事はありません。",
++    readerNoComparableTimelineEvents: "共通年に換算できる出来事はありません。",
+     readerUnifiedTimeline: "全区分の共通年表",
+     readerCommonYear: "共通年",
+     readerUnplacedTimeline: "共通年に換算できない出来事",
+--- a/apps/web/app/composables/ui-messages-en.ts
++++ b/apps/web/app/composables/ui-messages-en.ts
+@@ -458,7 +458,8 @@
+   "readerChoosePeriods": "Choose periods to compare.",
+   "readerTimelineComparison": "Compare periods",
+   "readerTimelineComparisonNote": "Events on the same row share a common year. Each column shows the local year.",
+-  "readerNoTimelineEvents": "There are no published events in the selected periods.",
++  "readerNoTimelineEvents": "There are no published events in the selected periods.",
++  "readerNoComparableTimelineEvents": "There are no events that can be converted to a common year.",
+   "readerUnifiedTimeline": "Unified chronology",
+   "readerCommonYear": "Common year",
+   "readerUnplacedTimeline": "Events without a common year",
