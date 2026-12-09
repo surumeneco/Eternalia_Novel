@@ -34,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 5a3553f314b0c4145940c7fc0dd3998fe81f6e90
           fetch-depth: 0
       - uses: actions/checkout@v4
         with:
@@ -48,12 +49,16 @@ jobs:
       - name: Build real services and install test runner
         run: |
           test "$(git -C .cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          git switch -c feature/selected-schedule-verification
+          printf '\n/Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/.cat-flow/guards/\n' >> .git/info/exclude
+          git diff 5a3553f314b0c4145940c7fc0dd3998fe81f6e90 "$GITHUB_SHA" -- apps/web/app/components/AdminPublicationPage.vue > /tmp/selected-schedule.patch
+          test -s /tmp/selected-schedule.patch
           npm ci
           npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
           npx playwright install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Canonical closure, model, vectors and expected Red
+      - name: Canonical Red, guarded implementation, Green and conformance
         run: |
           W=Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/work.json
           C=.cat-runtime/.cat-system/scripts/cat_flow.py
@@ -81,10 +86,31 @@ jobs:
           assert e['reason']=='target Red failure observed; semantic cause review still required',e
           PY
           cat "${W%/work.json}/.cat-flow/reports/red-dates.xml"
+          kill "$WEB_PID"
+          wait "$WEB_PID" || true
+          python "$C" guard --work "$W" --stage implementation --phase start
+          git apply /tmp/selected-schedule.patch
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/schedule-web-green.log" 2>&1 &
+          WEB_PID=$!
+          for i in $(seq 1 60); do if curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id green-dates --execute
+          cat "${W%/work.json}/.cat-flow/reports/green-dates.xml"
+          python - <<'PY'
+          import json,pathlib
+          e=json.loads(pathlib.Path('Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/.cat-flow/evidence/green-dates.json').read_text())
+          assert e['verdict']=='passed' and e['exit_code']==0,e
+          PY
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-dates.json"
+          python "$C" obligations --work "$W"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: selected-schedule-red
+          name: selected-schedule-green
           path: |
             Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/.cat-flow
             Lifecycle/Works/InProgress/eternalia.author.selected-schedule-save/CAT/Generated
