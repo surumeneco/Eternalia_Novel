@@ -60,13 +60,22 @@ export async function observeGridStateFeedback() {
     await parent.selectOption(a);await query.fill(tagName);
     await page.waitForFunction(()=>document.querySelectorAll('main .admin-node-grid tbody tr').length===0);
     const tagRetry=tagAlert.getByRole('button',{name:'再試行',exact:true});
-    let tagRecovery=await tagRetry.count()===1&&await exact('条件に一致する設定はありません。').count()===0;
+    const count=main.locator('.grid-filter-summary p');
+    const incomplete=exact('タグ名による検索結果は未確認です。');
+    let tagRecovery=await tagRetry.count()===1&&await exact('条件に一致する設定はありません。').count()===0&&await incomplete.count()===1&&await count.count()===0;
+    // A partial nonzero title match is equally not the complete tag-name result.
+    await query.fill(prefix+'-tip');await row.waitFor();
+    tagRecovery&&=await incomplete.count()===1&&await count.count()===0;
+    await query.fill('');await row.waitFor();
+    tagRecovery&&=await incomplete.count()===0&&await count.count()===1&&/表示\s+1\s*件/.test(await count.innerText());
+    await query.fill(tagName);
+    await page.waitForFunction(()=>document.querySelectorAll('main .admin-node-grid tbody tr').length===0);
     let tagBoundary=false;
     if(await tagRetry.count()===1){
       const failedCalls=tagCalls;readFail=false;
       const [response]=await Promise.all([page.waitForResponse(r=>r.url()===tagUrl&&r.status()===200),tagRetry.click()]);
       await response.finished();await row.waitFor();
-      tagRecovery&&=await tagAlert.count()===0&&(await row.innerText()).includes(tagName);
+      tagRecovery&&=await tagAlert.count()===0&&(await row.innerText()).includes(tagName)&&await incomplete.count()===0&&await count.count()===1&&/表示\s+1\s*件/.test(await count.innerText());
       tagBoundary=await query.inputValue()===tagName&&await parent.inputValue()===a&&tagCalls>failedCalls&&writeCalls===0&&new URL(page.url()).pathname===root+'/settings/tips';
     }
     await page.unroute(tagUrl,tagHandler);page.off('request',capture);

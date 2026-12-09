@@ -66,6 +66,9 @@
     },
     {
       "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/cd8a34c0ec1a4d3a779f265b2cf945701f867442"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/7fe355eda0a3f4151993c73748b32a1b0772fdad"
     }
   ],
   "id": "eternalia.author.grid-state-feedback",
@@ -111,7 +114,7 @@
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.grid-state-feedback/**"
       ],
-      "base_ref": "cd8a34c0ec1a4d3a779f265b2cf945701f867442"
+      "base_ref": "7fe355eda0a3f4151993c73748b32a1b0772fdad"
     }
   ],
   "schema": "cat-work/v1",
