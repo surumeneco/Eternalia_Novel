@@ -34,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 2ec5b638481df6ba4e0d0eee6cb5019ec0b92e5d
           fetch-depth: 0
       - uses: actions/checkout@v4
         with:
@@ -48,13 +49,17 @@ jobs:
       - name: Build real services and install test runner
         run: |
           test "$(git -C .cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          git switch -c feature/catalog-ui-cutover-verification
+          printf '\n/Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/.cat-flow/guards/\n' >> .git/info/exclude
+          git diff 2ec5b638481df6ba4e0d0eee6cb5019ec0b92e5d "$GITHUB_SHA" -- apps/web/app/pages/admin/index.vue apps/web/app/pages/admin/masters/index.vue apps/web/app/components/AuthorMemoEditor.vue apps/web/app/components/TagPicker.vue apps/web/app/components/AdminMasterCatalog.vue apps/web/app/pages/admin/masters/tags.vue apps/web/app/pages/studio/memos.vue > /tmp/catalog-ui-cutover.patch
+          test -s /tmp/catalog-ui-cutover.patch
           npm ci
           npm install --prefix "$RUNNER_TEMP/cat-browser-tools" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
           for name in playwright playwright-core vitest; do test ! -e "node_modules/$name"; ln -s "$RUNNER_TEMP/cat-browser-tools/node_modules/$name" "node_modules/$name"; done
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Canonical closure, model, vectors and expected Red
+      - name: Canonical Red, guarded implementation, Green and conformance
         run: |
           W=Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/work.json
           C=.cat-runtime/.cat-system/scripts/cat_flow.py
@@ -82,10 +87,31 @@ jobs:
           assert e['reason']=='target Red failure observed; semantic cause review still required',e
           PY
           cat "${W%/work.json}/.cat-flow/reports/red-cutover.xml"
+          kill "$WEB_PID"
+          wait "$WEB_PID" || true
+          python "$C" guard --work "$W" --stage implementation --phase start
+          git apply /tmp/catalog-ui-cutover.patch
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          npm run build -w @eternalia/web
+          npm run typecheck -w @eternalia/web
+          node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/catalog-ui-green.log" 2>&1 &
+          WEB_PID=$!
+          for i in $(seq 1 60); do if curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python "$C" run --work "$W" --id green-cutover --execute
+          cat "${W%/work.json}/.cat-flow/reports/green-cutover.xml"
+          python - <<'PY'
+          import json,pathlib
+          e=json.loads(pathlib.Path('Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/.cat-flow/evidence/green-cutover.json').read_text())
+          assert e['verdict']=='passed' and e['exit_code']==0,e
+          PY
+          python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-cutover.json"
+          python "$C" obligations --work "$W"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: catalog-ui-cutover-red
+          name: catalog-ui-cutover-green
           path: |
             Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/.cat-flow
             Lifecycle/Works/InProgress/eternalia.author.catalog-ui-cutover/CAT/Generated

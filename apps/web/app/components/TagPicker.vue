@@ -3,7 +3,7 @@ import AdminMasterCatalog from '~/components/AdminMasterCatalog.vue';
 interface TagEntry { id: string; group: string; name: string; order: number; seriesId?: string; }
 const props = defineProps<{
   modelValue: string[]; catalog: TagEntry[]; seriesId?: string;
-  resetKey: string | number; loadError?: boolean; legacyManagement?: boolean;
+  resetKey: string | number; loadError?: boolean;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string[]]; refresh: [] }>();
 const { t, language } = useUiLocale();
@@ -68,14 +68,13 @@ async function requestClose() {
         </select>
       </label>
       <button type="button" class="inline-action" :disabled="!canAdd" @click="addTag">{{ text('タグを追加','Add tag') }}</button>
-      <button type="button" class="inline-action" :disabled="!seriesId && !legacyManagement" @click="emit('refresh')">{{ t('studioReload') }}</button>
+      <button type="button" class="inline-action" :disabled="!seriesId" @click="emit('refresh')">{{ t('studioReload') }}</button>
     </div>
     <p v-if="loadError" role="alert" class="error-text">{{ text('タグマスタを取得できません。','Could not load tag catalog.') }}</p>
     <p v-else-if="!catalog.length" class="note">{{ text('選択できるタグがありません。','No tags are available.') }}</p>
     <p v-if="modelValue.length >= 30" class="note">{{ text('タグは30件まで選択できます。','Up to 30 tags can be selected.') }}</p>
-    <p v-if="seriesId || legacyManagement" class="note">
-      <a v-if="seriesId" :href="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`" aria-haspopup="dialog" @click.prevent="openManager">{{ t('tagMaster') }}</a>
-      <NuxtLink v-else to="/admin/masters/tags">{{ t('tagMaster') }}</NuxtLink>
+    <p v-if="seriesId" class="note">
+      <a :href="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`" aria-haspopup="dialog" @click.prevent="openManager">{{ t('tagMaster') }}</a>
     </p>
     <ul v-if="modelValue.length" class="tag-list">
       <li v-for="id in modelValue" :key="id">

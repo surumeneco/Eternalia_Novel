@@ -66,7 +66,9 @@ const statusText = ref('');
 const isTag = computed(() => props.type === 'tags');
 const title = computed(() => t(isTag.value ? 'tagMaster' : 'classificationMaster'));
 const wording = (ja: string, en: string) => language.value === 'en' ? en : ja;
-const api = computed(() => '/api/admin' + (isTag.value && props.seriesId ? '/series/' + encodeURIComponent(props.seriesId) : '') + '/masters/' + props.type);
+const api = computed(()=>isTag.value
+  ?(props.seriesId?'/api/admin/series/'+encodeURIComponent(props.seriesId)+'/masters/tags':null)
+  :'/api/admin/masters/classifications');
 async function confirmLeaving(): Promise<boolean> {
   if (pending.value) return false;
   if (!hasUnsavedChanges.value) return true;
@@ -91,7 +93,7 @@ function beforeUnload(event: BeforeUnloadEvent) {
 onMounted(() => window.addEventListener('beforeunload', beforeUnload));
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
 async function load(): Promise<boolean> {
-  if (!auth.value?.authenticated) return false;
+  if (!auth.value?.authenticated || !api.value) return false;
   pending.value = true;
   errorText.value = '';
   try {
@@ -103,7 +105,7 @@ async function load(): Promise<boolean> {
   } finally { pending.value = false; }
 }
 async function create() {
-  if (pending.value) return;
+  if (pending.value || !api.value) return;
   pending.value = true;
   errorText.value = ''; statusText.value = '';
   const sent = {...newRow};
@@ -120,7 +122,7 @@ async function create() {
   } finally { pending.value = false; }
 }
 async function save(row: MasterRow) {
-  if (pending.value || conflicted(row)) return;
+  if (pending.value || !api.value || conflicted(row)) return;
   pending.value = true;
   errorText.value = ''; statusText.value = '';
   const sent = {...row};
@@ -145,7 +147,7 @@ async function save(row: MasterRow) {
   } finally { pending.value = false; }
 }
 async function remove(row: MasterRow) {
-  if (pending.value || conflicted(row)) return;
+  if (pending.value || !api.value || conflicted(row)) return;
   const saved = latest[row.id];
   if (!saved) return;
   const details = [isTag.value
@@ -157,7 +159,7 @@ async function remove(row: MasterRow) {
     ? wording('タグ「' + saved.name + '」を削除しますか？使用中のタグは削除できません。', 'Delete tag "' + saved.name + '"? Tags in use cannot be deleted.')
     : wording('区分「' + saved.name + '」を削除しますか？', 'Delete division "' + saved.name + '"?');
   if (!await showConfirmation(message, details)) return;
-  if (pending.value || conflicted(row) || latest[row.id]?.revision !== saved.revision) return;
+  if (pending.value || !api.value || conflicted(row) || latest[row.id]?.revision !== saved.revision) return;
   pending.value = true;
   removingId.value = row.id;
   errorText.value = ''; statusText.value = '';
@@ -179,8 +181,9 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
   <ReaderPanel>
     <PageTitle :title="title" />
     <p v-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</p>
+    <p v-else-if="!api" role="alert">{{ t('apiErrorNotFound') }}</p>
     <template v-else>
-      <p v-if="isTag && seriesId" class="note">{{ wording('このシリーズで設定とメモが共用するタグです。','Tags shared by settings and notes in this series.') }}</p>
+      <p v-if="isTag" class="note">{{ wording('このシリーズで設定とメモが共用するタグです。','Tags shared by settings and notes in this series.') }}</p>
       <p v-else class="note">{{ wording('共通マスタはシリーズを横断する選択肢です。作品・資料の所属や公開状態は変更しません。',
         'This catalog supplies options across series; it does not change content ownership or publication.') }}</p>
       <p v-if="errorText" role="alert" class="error-text">{{ errorText }}</p>
