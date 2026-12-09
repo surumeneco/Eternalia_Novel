@@ -188,6 +188,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
           jsonb_build_object('title',p.snapshot->'title','body',p.snapshot->'body','details',
             CASE n.kind WHEN 'tip' THEN jsonb_strip_nulls(jsonb_build_object('tags',p.snapshot->'details'->'tags'))
               WHEN 'word' THEN jsonb_strip_nulls(jsonb_build_object('meanings',p.snapshot->'details'->'meanings'))
+              WHEN 'event' THEN jsonb_strip_nulls(jsonb_build_object('year',p.snapshot->'details'->'year'))
               WHEN 'language' THEN jsonb_strip_nulls(jsonb_build_object('usagePeriod',p.snapshot->'details'->'usagePeriod',
                 'characters',CASE WHEN n.id=$4::uuid THEN p.snapshot->'details'->'characters' END,
                 'wordClasses',p.snapshot->'details'->'wordClasses'))

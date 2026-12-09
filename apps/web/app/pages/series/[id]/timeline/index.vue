@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { publicNodeRoute } from '~/utils/public-node-route';
 import type { ReaderScreenNode } from '~/types/reader';
+import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 const { t } = useUiLocale();
 import { compareEventsWithinPeriod, commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';
 
@@ -25,6 +26,7 @@ const visiblePeriods = computed(() => {
   return ids === null ? periods.value : periods.value.filter(period => ids.includes(period.id));
 });
 const visibleIds = computed(() => new Set(visiblePeriods.value.map(period => period.id)));
+const eventOverviews = computed(() => new Map((tree.value??[]).filter(n=>n.kind==='event').map(n=>[n.id,richContentExcerpt(n.content.body??'')])));
 function selectPeriod(id:string, checked:boolean) {
   const next = new Set(visibleIds.value);
   if (checked) next.add(id); else next.delete(id);
@@ -124,6 +126,7 @@ function localYear(commonYear:number,period:ReaderScreenNode):string {
                     <ul v-if="row.cells.get(period.id)?.length" class="event-list">
                       <li v-for="event in row.cells.get(period.id)" :key="event.id">
                         <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
+                        <p v-if="eventOverviews.get(event.id)" class="event-overview">{{ eventOverviews.get(event.id) }}</p>
                       </li>
                     </ul>
                   </td>
@@ -141,6 +144,7 @@ function localYear(commonYear:number,period:ReaderScreenNode):string {
                       {{ t('readerRelativeYear') }} {{ event.content.details.year }}
                     </span>
                     <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
+                    <p v-if="eventOverviews.get(event.id)" class="event-overview">{{ eventOverviews.get(event.id) }}</p>
                   </li>
                 </ol>
               </section>
@@ -176,4 +180,5 @@ function localYear(commonYear:number,period:ReaderScreenNode):string {
 .event-list li+li { border-top:1px solid var(--color-border-base); }
 .event-list a,.timeline-comparison th a { display:block; padding:.6rem 0; overflow-wrap:anywhere; }
 .event-year { display:block; margin-bottom:.25rem; }
+.event-overview { margin:0 0 .6rem; font-size:var(--font-size-s); color:var(--color-text-note); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
 </style>

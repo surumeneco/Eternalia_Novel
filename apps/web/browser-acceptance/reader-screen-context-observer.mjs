@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import 'reflect-metadata';
 import pg from 'pg';
 import { chromium } from 'playwright';
+import { openFixture } from '../tests/generated/reader-contract-driver.mjs';
 import { createNode, editNode, publishNode, setVisibility } from '@eternalia/contracts';
 const require=createRequire(import.meta.url);
 const {NestFactory}=require('@nestjs/core');
@@ -59,7 +60,7 @@ export async function observeReaderScreenContext(){
     ['category',api('settings','category'),route+'/settings/'+ids.category,['world','category','tip','section'],['category','tip','section'],'tip'],
     ['dictionaries',api('dictionaries','world'),route+'/dictionaries',['world','language','word'],['language'],'language'],
     ['language',api('dictionaries','language'),route+'/dictionaries/'+ids.language,['world','language','word','grammar'],['language','word'],'word'],
-    ['timeline',api('timeline','world'),route+'/timeline',['world','period','event'],[],'event'],
+    ['timeline',api('timeline','world'),route+'/timeline',['world','period','event'],['event'],'event'],
     ['chapter',api('detail','chapter'),route+'/stories/'+ids.volume+'/parts/'+ids.part+'/chapters/'+ids.chapter,story,['chapter'],'chapter'],
     ['tip',api('detail','tip'),route+'/settings/'+ids.category+'/'+ids.tip,['world','category','tip','section'],['tip','section'],'tip',['category2','related']],
     ['section',api('detail','section'),route+'/settings/'+ids.category+'/'+ids.tip+'/sections/'+ids.section,['world','category','tip','section'],['section'],'section'],
@@ -130,6 +131,64 @@ export async function observeReaderScreenContext(){
       }finally{await page.close();}
     }}finally{await context.close();}
   }finally{await browser.close();}
-  const result={'出力.画面取得件数':count,'出力.対象文書とメタデータ':docs,'出力.実SQL取得範囲':scope,'出力.公開境界':boundary,'出力.画面内容維持':contents,'出力.全件取得除去':noTree};
+  const result={'出力.画面取得件数':count,'出力.対象文書とメタデータ':docs,'出力.実SQL取得範囲':scope,'出力.公開境界':boundary,'出力.画面内容維持':contents,'出力.全件取得除去':noTree,...await observeTimelineOverview()};
   console.log('reader screen observed '+JSON.stringify(result));console.log('reader screen evidence '+JSON.stringify({fullBytes,records}));return result;
+}
+
+async function observeTimelineOverview(){
+  const {base,browser,anon,create,get,publish,request,ready}=await openFixture();
+  const prefix='timeline-overview-'+randomUUID().slice(0,8);
+  const full=prefix+' ｜古王国《こおうこく》 '+ '🍀'.repeat(200)+' LONG-TAIL',short=prefix+'-short',undated=prefix+'-undated';
+  try{
+    const s=await create('series',null,prefix,prefix+'-not-needed-series-body');
+    const a=await create('periodization',s,prefix+'-era-a',prefix+'-not-needed-period-body',{relativeYears:'0'});
+    const b=await create('periodization',s,prefix+'-era-b','',{relativeYears:'10'});
+    const u=await create('periodization',s,prefix+'-unknown-era','',{});
+    const h=await create('periodization',s,prefix+'-hidden-era','',{relativeYears:'0'});
+    const x=await create('event',a,prefix+'-event-a',full,{year:'0'});
+    const empty=await create('event',a,prefix+'-empty','',{year:'0'});
+    const y=await create('event',b,prefix+'-event-b',short,{year:'-10'});
+    const z=await create('event',u,prefix+'-event-u',undated,{year:'3'});
+    const hidden=await create('event',h,prefix+'-hidden',prefix+'-HIDDEN-OVERVIEW',{year:'0'});
+    const draftOnly=await create('event',a,prefix+'-draft-only',prefix+'-DRAFT-ONLY',{year:'0'});
+    for(const id of [s,a,b,u,h,x,empty,y,z,hidden])await publish(id);
+    await request('POST','/api/admin/nodes/'+h+'/visibility',{expectedRevision:(await get(h)).revision,isPublic:false,publicSince:null});
+    await request('PATCH','/api/admin/nodes/'+x,{expectedRevision:(await get(x)).revision,content:{title:prefix+'-DRAFT-RENAMED',body:prefix+'-DRAFT-OVERVIEW',details:{year:'100'}}});
+    const response=await anon.request.get(base+'/api/public/series/'+s+'/screen/timeline/'+s);assert.equal(response.status(),200);
+    const nodes=await response.json(),byId=new Map(nodes.map(n=>[n.id,n]));
+    const eventIds=[x,empty,y,z],expectIds=[s,a,b,u,...eventIds];
+    const projection=same(sorted(nodes.map(n=>n.id)),sorted(expectIds))&&same(sorted(nodes.filter(n=>typeof n.content.body==='string').map(n=>n.id)),sorted(eventIds))&&
+      [[x,full,'0'],[empty,'','0'],[y,short,'-10'],[z,undated,'3']].every(([id,body,year])=>byId.get(id)?.content.body===body&&byId.get(id)?.content.details.year===year);
+    const detail=await anon.request.get(base+'/api/public/items/'+x);assert.equal(detail.status(),200);
+    const fullDetail=(await detail.json()).content;
+    const page=await anon.newPage(),url=base+'/series/'+s+'/timeline';
+    await page.goto(url);await ready(page);
+    const main=page.locator('main'),table=main.locator('.timeline-comparison'),unplaced=main.locator('.timeline-unplaced');
+    const link=id=>main.locator('a[href$="/events/'+id+'"]');
+    await link(x).waitFor();await link(z).waitFor();
+    const summary=id=>main.locator('.event-list li').filter({has:page.locator('a[href$="/events/'+id+'"]')}).locator('.event-overview');
+    const text=async id=>await summary(id).count()===1?await summary(id).textContent():null;
+    const checks=[];
+    for(const width of [320,1280]){
+      await page.setViewportSize({width,height:844});
+      const long=await text(x),shortText=await text(y),unknownText=await text(z);
+      const dimensions=await main.locator('.timeline-scroll').evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,page:document.documentElement.scrollWidth,viewport:innerWidth}));
+      const brief=typeof long==='string'&&long.startsWith(prefix+' 古王国 ')&&long.endsWith('…')&&!long.includes('《')&&!long.includes('LONG-TAIL')&&[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(long)].length<=151&&shortText===short&&unknownText===undated&&await summary(empty).count()===0;
+      const lineLimit=await summary(x).count()===1&&await summary(x).evaluate(el=>getComputedStyle(el).webkitLineClamp==='3');
+      const row=table.getByRole('row').filter({has:page.getByRole('rowheader',{name:'0',exact:true})});
+      const yearOk=await row.count()===1&&same(await row.locator('td .event-year').allTextContents(),['0','-10','—'])&&
+        await row.locator('a[href$="/events/'+x+'"]').count()===1&&await row.locator('a[href$="/events/'+empty+'"]').count()===1&&await row.locator('a[href$="/events/'+y+'"]').count()===1&&
+        await unplaced.locator('a[href$="/events/'+z+'"]').count()===1;
+      checks.push({width,brief,lineLimit,yearOk,layout:dimensions.page<=dimensions.viewport+1&&(width!==320||dimensions.scroll>dimensions.client),long,shortText,unknownText});
+    }
+    const choice=main.locator('.period-filter input[value="'+b+'"]');
+    await choice.uncheck();await link(y).waitFor({state:'detached'});
+    const selected=await link(x).count()===1&&await link(z).count()===1;
+    await choice.check();await link(y).waitFor();
+    const screen=await main.innerText(),raw=JSON.stringify(nodes);
+    const privacy=[prefix+'-DRAFT-RENAMED',prefix+'-DRAFT-OVERVIEW',prefix+'-DRAFT-ONLY',prefix+'-HIDDEN-OVERVIEW',prefix+'-hidden-era',prefix+'-not-needed-series-body',prefix+'-not-needed-period-body'].every(v=>!raw.includes(v)&&!screen.includes(v))&&
+      !byId.has(hidden)&&!byId.has(draftOnly)&&!byId.has(h)&&fullDetail.title===prefix+'-event-a'&&fullDetail.body===full&&fullDetail.details.year==='0';
+    console.log('timeline overview evidence '+JSON.stringify({projection,checks,selected,privacy,apiIds:nodes.length,bodyIds:nodes.filter(n=>typeof n.content.body==='string').length}));
+    return {'出力.年表公開概要':projection,'出力.年表短文表示':checks.every(v=>v.brief&&v.lineLimit),'出力.年表比較維持':selected&&checks.every(v=>v.yearOk&&v.layout),'出力.年表公開境界':privacy};
+  }finally{await browser.close();}
 }
