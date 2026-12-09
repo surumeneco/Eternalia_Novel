@@ -1,0 +1,162 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.public.language-following",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/a56aac62ea143cb489cb758a0e56848e910fca69"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "a56aac62ea143cb489cb758a0e56848e910fca69",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/LanguageStructureReader.vue",
+        "apps/web/browser-acceptance/reader-language-following-observer.mjs",
+        "apps/web/browser-acceptance/reader-language-following.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/**",
+        ".github/workflows/chat-reader-language-following.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/components/LanguageStructureReader.vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/reader-language-following-observer.mjs",
+        "apps/web/browser-acceptance/reader-language-following.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/**"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.public.language-following"
+    ],
+    "changed_ids": [
+      "R16"
+    ],
+    "preserved_ids": [
+      "LG-01",
+      "LG-02",
+      "LG-03",
+      "LG-04",
+      "LG-05",
+      "LG-11",
+      "PB-02",
+      "PB-03",
+      "PB-15"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-reader-language-following",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/LanguageStructureReader.vue",
+        "apps/web/browser-acceptance/reader-language-following-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.language-following CAT symbolic contract > case.language.following"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-reader-language-following",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/LanguageStructureReader.vue",
+        "apps/web/browser-acceptance/reader-language-following-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.language-following CAT symbolic contract > case.language.following"
+      ],
+      "timeout_seconds": 420
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json"
+  }
+}
