@@ -1,6 +1,6 @@
 --- a/apps/web/app/components/ReaderDomainListing.vue
 +++ b/apps/web/app/components/ReaderDomainListing.vue
-@@ -43,8 +43,34 @@
+@@ -43,8 +43,47 @@
    }
    return children.sort((a,b)=>a.order-b.order||a.content.title.localeCompare(b.content.title,'ja'));
  });
@@ -15,25 +15,38 @@
 +const initialFilters=dictionaryPath.value===route.path?dictionaryFilters(route.query):{query:'',speech:''};
 +const query=ref(initialFilters.query);const speech=ref(initialFilters.speech);
 +const selectedTag=ref('');const tipOrder=ref('manual');
++let pendingReplace:object|null=null;
++let restoringFilters=false;
++function restoreDictionaryFilters(filters:{query:string;speech:string}){
++  restoringFilters=true;
++  try{query.value=filters.query;speech.value=filters.speech;}finally{restoringFilters=false;}
++}
 +watch(()=>[props.seriesId,props.area,props.parentId],()=>{
-+  const currentRoute=router.currentRoute.value;
-+  const filters=dictionaryPath.value===currentRoute.path?dictionaryFilters(currentRoute.query):{query:'',speech:''};
-+  query.value=filters.query;speech.value=filters.speech;selectedTag.value='';tipOrder.value='manual';
++  pendingReplace=null;
++  const current=router.currentRoute.value;
++  restoreDictionaryFilters(dictionaryPath.value===current.path?dictionaryFilters(current.query):{query:'',speech:''});
++  selectedTag.value='';tipOrder.value='manual';
 +});
-+// As on public search, update the current history entry, not one entry per keystroke.
-+// A different language or a category never receives these dictionary conditions.
-+watch(()=>router.currentRoute.value,next=>{
++// Replace the current history entry; a superseded navigation must not undo newer input.
++watch(()=>router.currentRoute.value,(next,previous)=>{
 +  if(next.path!==dictionaryPath.value)return;
-+  const filters=dictionaryFilters(next.query);
-+  query.value=filters.query;speech.value=filters.speech;
++  if(pendingReplace&&next.path===previous.path)return;
++  restoreDictionaryFilters(dictionaryFilters(next.query));
 +},{flush:'sync'});
 +watch([query,speech],()=>{
-+  const currentRoute=router.currentRoute.value;
-+  if(currentRoute.path!==dictionaryPath.value)return;
-+  const prior=dictionaryFilters(currentRoute.query);
-+  if(prior.query===query.value&&prior.speech===speech.value)return;
-+  void router.replace({path:currentRoute.path,query:{...currentRoute.query,q:query.value||undefined,pos:speech.value||undefined}});
-+},{flush:'post'});
++  if(restoringFilters)return;
++  const current=router.currentRoute.value;
++  if(current.path!==dictionaryPath.value)return;
++  const prior=dictionaryFilters(current.query);
++  if(!pendingReplace&&prior.query===query.value&&prior.speech===speech.value)return;
++  const request={};pendingReplace=request;
++  void router.replace({path:current.path,query:{...current.query,q:query.value||undefined,pos:speech.value||undefined}}).then(()=>{
++    if(pendingReplace!==request)return;
++    pendingReplace=null;
++    const actual=router.currentRoute.value;
++    if(actual.path===dictionaryPath.value)restoreDictionaryFilters(dictionaryFilters(actual.query));
++  });
++},{flush:'sync'});
  function tipTags(node:ReaderScreenNode):string[]{
    try{return parseTipTags(node.content.details.tags??'[]');}catch{return [];}
  }

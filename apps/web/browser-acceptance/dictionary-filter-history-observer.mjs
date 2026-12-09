@@ -36,8 +36,9 @@ export async function observeDictionaryFilterHistory(){
    const summaryCorrect=summary==='名詞：sea blue';
    await pos.selectOption('動詞');const sameSense=await waitTitles(['beta']);
    await q.fill('alpha');const spelling=await waitTitles(['alpha']);
-   await q.fill('sea');await pos.selectOption('名詞');await waitTitles(['alpha']);
+   await q.fill('sea');await pos.selectOption('名詞');const settled=await waitTitles(['alpha']);
    const url=await waitUrl('sea','名詞');
+   assert.ok(settled&&await link().count()===1,JSON.stringify({stage:'before detail',url:page.url(),query:await q.inputValue(),pos:await pos.inputValue(),titles:await titles()}));
    await link().click();await page.waitForURL(base+detail);
    const defs=page.locator('.meaning-list .meaning-definition');await defs.first().waitFor();
    const detailOrder=equal(await defs.allTextContents(),['sea blue','run','sky'])&&equal(await page.locator('.meaning-list .meaning-class').allTextContents(),['名詞','動詞','名詞']);
@@ -48,12 +49,12 @@ export async function observeDictionaryFilterHistory(){
    await page.goto(base+directPath);await q.waitFor();await ready(page);const direct=await checkFilters();
    const confidential=!(await page.locator('main').innerText()).includes('sea hidden')&&!(await titles()).includes('hidden')&&!(await titles()).includes('gamma')&&(await anon.request.get(base+'/api/public/items/'+hidden)).status()===404;
    await q.fill('sea');await pos.selectOption('名詞');await waitTitles(['alpha']);
-   await clear.click();const cleared=await q.inputValue()===''&&await pos.inputValue()===''&&await waitTitles(expected);
+   await clear.click();const cleared=await q.inputValue()===''&&await pos.inputValue()===''&&await waitTitles(expected);const urlCleared=await waitUrl('','');
    await page.goto(base+otherPath);await q.waitFor();await ready(page);const isolated=await q.inputValue()===''&&await pos.inputValue()===''&&await waitTitles(['gamma']);
-   rows.push({width,initial,composite,summaryCorrect,sameSense,spelling,url,detailOrder,back,reload,direct,confidential,cleared,isolated});
+   rows.push({width,initial,composite,summaryCorrect,sameSense,spelling,url,detailOrder,back,reload,direct,confidential,cleared,urlCleared,isolated});
    await page.close();
   }
-  const result={'出力.条件URL保持':rows.every(r=>r.url),'出力.戻る条件復帰':rows.every(r=>r.back),'出力.直接再読込復帰':rows.every(r=>r.reload&&r.direct),'出力.意味検索維持':rows.every(r=>r.initial&&r.composite&&r.summaryCorrect&&r.sameSense&&r.spelling),'出力.詳細意味順維持':rows.every(r=>r.detailOrder),'出力.公開所属維持':rows.every(r=>r.confidential&&r.isolated),'出力.解除維持':rows.every(r=>r.cleared)};
+  const result={'出力.条件URL保持':rows.every(r=>r.url&&r.urlCleared),'出力.戻る条件復帰':rows.every(r=>r.back),'出力.直接再読込復帰':rows.every(r=>r.reload&&r.direct),'出力.意味検索維持':rows.every(r=>r.initial&&r.composite&&r.summaryCorrect&&r.sameSense&&r.spelling),'出力.詳細意味順維持':rows.every(r=>r.detailOrder),'出力.公開所属維持':rows.every(r=>r.confidential&&r.isolated),'出力.解除維持':rows.every(r=>r.cleared)};
   console.log('dictionary filter history evidence '+JSON.stringify(rows));console.log('dictionary filter history observed '+JSON.stringify(result));return result;
  }finally{await browser.close();}
 }
