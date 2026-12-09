@@ -63,6 +63,9 @@
   "evidence": [
     {
       "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/0392ee419a60da20e00cd10cc619e71136577aed"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/cd8a34c0ec1a4d3a779f265b2cf945701f867442"
     }
   ],
   "id": "eternalia.author.grid-state-feedback",
@@ -108,7 +111,7 @@
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.grid-state-feedback/**"
       ],
-      "base_ref": "0392ee419a60da20e00cd10cc619e71136577aed"
+      "base_ref": "cd8a34c0ec1a4d3a779f265b2cf945701f867442"
     }
   ],
   "schema": "cat-work/v1",
@@ -124,7 +127,9 @@
       "U09",
       "CM-14",
       "PB-10",
-      "LG-07"
+      "LG-07",
+      "CM-12",
+      "ST-04"
     ]
   },
   "specification": {

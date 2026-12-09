@@ -87,8 +87,10 @@ async function refresh(){
 interface GridTag { id:string; seriesId?:string; group:string; name:string; }
 const tagCatalog=ref<GridTag[]>([]);
 const tagStatus=ref<'idle'|'loading'|'loaded'|'error'>('idle');
+const tagRetry=ref(0);
+const tagSearchIncomplete=computed(()=>props.kind==='tip'&&Boolean(query.value.trim())&&tagStatus.value!=='loaded');
 // The catalog is author-only and scoped to the same series as this grid.
-onMounted(()=>watch([()=>props.kind,()=>props.seriesId,()=>auth.value?.authenticated],async ([kind,id,authenticated],_,onCleanup)=>{
+onMounted(()=>watch([()=>props.kind,()=>props.seriesId,()=>auth.value?.authenticated,tagRetry],async ([kind,id,authenticated],_,onCleanup)=>{
   tagCatalog.value=[];tagStatus.value='idle';
   if(kind!=='tip'||!id||!authenticated)return;
   let active=true;onCleanup(()=>{active=false;});
@@ -193,7 +195,8 @@ function tagSummary(node:AdminGridNode):string{
   const ids=tagIds(node);
   if(ids===null||(!node.draft.details.tagIds&&node.draft.details.tags))return t('gridUnavailableTag');
   if(!ids.length)return t('pubUnset');
-  if(tagStatus.value==='loading')return t('loading');
+  if(tagStatus.value==='idle'||tagStatus.value==='loading')return t('loading');
+  if(tagStatus.value==='error')return t('gridCountUnavailable');
   return ids.map(id=>{
     const tag=tagsById.value.get(id);
     return tag?tag.group+' / '+tag.name:id+' ('+t('gridUnavailableTag')+')';
@@ -355,7 +358,8 @@ function editorPath(node:AdminGridNode):string{
           <p>{{ t('pubResultsLabel') }} {{ records.length }} {{ t('pubResultsUnit') }}</p>
           <button v-if="records.length&&hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
         </div>
-        <p v-if="kind==='tip'&&tagStatus==='error'" role="alert" class="error-text">{{ t('gridTagLoadError') }}</p>
+        <div v-if="kind==='tip'&&tagStatus==='error'" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><button type="button" class="inline-action" @click="tagRetry++">{{ t('retry') }}</button></div>
+        <p v-if="tagSearchIncomplete" role="status">{{ t('gridTagSearchIncomplete') }}</p>
         <div class="grid-create">
           <NuxtLink v-if="kind==='series'" :to="adminCreatePath(null,'series',null)" class="inline-action action-primary">{{ t('studioNewSeries') }}</NuxtLink>
           <NuxtLink v-else-if="selectedParent&&seriesId" :to="adminCreatePath(seriesId,kind,selectedParent.id)" class="inline-action action-primary">
@@ -383,7 +387,7 @@ function editorPath(node:AdminGridNode):string{
       </div>
       <p v-else-if="pending" role="status">{{ t('loading') }}</p>
       <div v-else-if="!records.length && !missingParent" class="note">
-        <p role="status">{{ t(hasFilters?'gridNoMatches':'gridInitialEmpty').replace('{target}',parentHeading(kind)) }}</p>
+        <p v-if="!tagSearchIncomplete" role="status">{{ t(hasFilters?'gridNoMatches':'gridInitialEmpty').replace('{target}',parentHeading(kind)) }}</p>
         <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
       </div>
       <div v-else-if="records.length" class="admin-grid-scroller management-table-scroll" tabindex="0" role="region" :aria-label="title">

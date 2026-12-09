@@ -527,6 +527,7 @@ export const enUiMessages = {
   "gridManageParent": "Manage {target}",
   "gridLoadError": "Could not load the {target} list.",
   "gridTagLoadError": "Could not load tag catalog.",
+  "gridTagSearchIncomplete": "Tag-name search results are not yet confirmed.",
   "gridUnavailableWordClass": "Unregistered part of speech",
   "gridTipSearchPlaceholder": "Name, category or tag",
   "readerRelatedTips": "Related settings",
