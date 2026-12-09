@@ -107,6 +107,7 @@ const bodyTextarea = ref<HTMLTextAreaElement | null>(null);
 const composingBody = ref(false);
 const autosavingChapter = ref(false);
 const autosaveStatus = ref<'idle'|'pending'|'saved'|'failed'|'conflict'>('idle');
+const autosaveConfirmedAt = ref<number|null>(null);
 const chapterRecovery = ref<ChapterRecovery | null>(null);
 const chapterPreviewHandoff = useState<ChapterPreviewHandoff | null>(chapterPreviewHandoffKey, () => null);
 const chapterPreviewPath = computed(() => props.canonicalTarget?.kind === 'chapter' && selected.value?.id === props.canonicalTarget.nodeId
@@ -192,6 +193,7 @@ async function autosaveChapter() {
   };
   persistChapterRecovery();
   autosavingChapter.value = true;
+  statusText.value = '';
   autosaveStatus.value = 'pending';
   let success = false;
   try {
@@ -203,13 +205,13 @@ async function autosaveChapter() {
     success = true;
     if (selected.value?.id === nodeId && !editorDirty.value) {
       clearChapterRecovery(nodeId);
+      autosaveConfirmedAt.value = authorityNow.value;
       autosaveStatus.value = 'saved';
     }
   } catch (error: unknown) {
     autosaveStatus.value = isAutosaveRevisionConflict(error) ? 'conflict' : 'failed';
     if (autosaveStatus.value === 'conflict') autosaveConflict = true;
-    errorText.value = autosaveStatus.value === 'conflict'
-      ? t('studioAutosaveConflict') : t('studioAutosaveFailure');
+    // Autosave failure is presented once, in the chapter's recovery status.
   } finally {
     autosavingChapter.value = false;
     if (success && selected.value?.id === nodeId && editorDirty.value) scheduleChapterAutosave();
@@ -888,7 +890,7 @@ async function runChange(work: () => Promise<void | false>, okText:string, reloa
       if (selected.value?.kind === 'chapter' && !editorDirty.value) {
         clearChapterRecovery(selected.value.id);
         autosaveConflict = false;
-        autosaveStatus.value = 'saved';
+        autosaveStatus.value = 'idle';
       }
     } else {
       errorText.value = t('studioPostUpdateRefreshError');
@@ -1164,8 +1166,8 @@ async function softDeleteSelected() {
                   <button type="button" class="inline-action" @click="restoreChapterRecovery">{{ t('studioRecoverDraft') }}</button>
                 </p>
                 <p v-if="autosaveStatus === 'pending'">{{ t('studioAutosavePending') }}</p>
-                <p v-else-if="autosaveStatus === 'saved'">{{ t('studioAutosaveSaved') }}</p>
-                <p v-else-if="autosaveStatus === 'failed'" class="error-text">{{ t('studioAutosaveFailure') }}
+                <p v-else-if="autosaveStatus === 'saved'">{{ t('studioAutosaveSaved') }} <time v-if="autosaveConfirmedAt!==null" :datetime="new Date(autosaveConfirmedAt).toISOString()">{{ formatJstDisplay(autosaveConfirmedAt,language) }} JST</time></p>
+                <p v-else-if="autosaveStatus === 'failed'" class="error-text" role="alert">{{ t('studioAutosaveFailure') }}
                   <button type="button" class="inline-action" @click="retryChapterAutosave">{{ t('studioAutosaveRetry') }}</button>
                 </p>
                 <p v-else-if="autosaveStatus === 'conflict'" class="error-text" role="alert">{{ t('studioAutosaveConflict') }}</p>

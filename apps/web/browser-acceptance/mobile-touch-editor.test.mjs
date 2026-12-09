@@ -82,7 +82,7 @@ test('touch toolbar preserves selected Japanese text and separates draft from pu
         assert.equal(await editor.inputValue(), '二頁');
 
         await page.getByRole('button', { name: '下書きを保存' }).tap();
-        await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+        await page.getByText('下書きを保存しました。').waitFor();
         let publicResponse = await author.request.get(base + '/api/public/items/' + chapter);
         assert.equal(publicResponse.status(), 404, 'a saved mobile draft is not public');
         // Every editor now owns its publication state; the batch grid is an optional bulk entrypoint.

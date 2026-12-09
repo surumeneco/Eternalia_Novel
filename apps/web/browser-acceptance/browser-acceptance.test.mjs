@@ -137,7 +137,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     const textarea = studio.locator('.studio-editor textarea');
     await textarea.fill('ブラウザから保存した公開用の説明');
     await studio.getByRole('button', { name: '下書きを保存' }).click();
-    await studio.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await studio.getByText('下書きを保存しました。').waitFor();
 
     const nodesResponse = await author.request.get(base + '/api/admin/nodes');
     assert.equal(nodesResponse.status(), 200);
@@ -463,7 +463,7 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
         await page.locator('.word-origin textarea').first().fill('語源は意味単位で保存');
       }
       await page.getByRole('button', { name: '下書きを保存' }).click();
-      await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+      await page.getByText('下書きを保存しました。').waitFor();
       assert.equal((await publicItem(id)).status, 404, kind + ' saved draft must remain private');
       await page.reload();
       await editor.waitFor();
@@ -491,7 +491,7 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
 
       await editor.fill(second);
       await page.getByRole('button', { name: '下書きを保存' }).click();
-      await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+      await page.getByText('下書きを保存しました。').waitFor();
       assert.equal((await publicItem(id)).value?.content.body, first,
         kind + ' second draft must not change public snapshot');
       await page.reload();
@@ -545,7 +545,7 @@ test('long multilingual manuscript survives browser reload and explicit publicat
     await editor.waitFor();
     await editor.fill(manuscript);
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     await editor.waitFor();
     assert.equal(await editor.inputValue(), manuscript, 'long multilingual draft must round-trip exactly');
@@ -807,11 +807,11 @@ test('stale author editor reports revision conflict without overwriting the save
     await staleEditor.waitFor();
     await firstEditor.fill('先に保存された本文');
     await firstPage.getByRole('button', { name: '下書きを保存' }).click();
-    await firstPage.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await firstPage.getByText('下書きを保存しました。').waitFor();
     await staleEditor.fill('競合して保存できない本文');
     await stalePage.getByRole('button', { name: '下書きを保存' }).click();
     await stalePage.getByRole('alert').waitFor();
-    assert.equal(await stalePage.getByText('下書きを保存しました。公開版は変更されていません。').count(), 0,
+    assert.equal(await stalePage.getByText('下書きを保存しました。').count(), 0,
       'stale editor must not claim a successful save');
     assert.equal(await staleEditor.inputValue(), '競合して保存できない本文',
       'failed save must retain the local text for conflict resolution');
@@ -991,7 +991,7 @@ test('category preset editor copies only into newly created setting children', {
     await list.getByRole('link',{name:'最初の項目',exact:true}).click();await page.waitForURL(edit('sections',firstSection.id));
     const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[maxlength="100000"]').fill('独立して編集した本文');
     await sectionForm.getByRole('button',{name:'下書きを保存',exact:true}).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
     await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
     list=page.locator('.tip-section-list');await list.getByRole('link',{name:'設定項目を追加',exact:true}).click();
     await page.waitForURL(admin+'/create/tipSection/'+firstTip);form=page.locator('form.create-form');
@@ -1006,7 +1006,7 @@ test('category preset editor copies only into newly created setting children', {
     // A later template edit must not change already-created, independently edited children.
     await page.goto(edit('categories',category));presets=page.locator('.presets-editor');await presets.locator('input').first().fill('更新後の項目');
     await page.getByRole('button',{name:'下書きを保存',exact:true}).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
     const oldSection=(await nodes()).find(n=>n.id===firstSection.id);assert.equal(oldSection.draft.title,'最初の項目');assert.equal(oldSection.draft.body,'独立して編集した本文');assert.equal(oldSection.published,null);
     const secondTip=await create('tip',category,'second-tip');
     const secondSections=(await nodes()).filter(n=>n.kind==='tipSection'&&n.parentId===secondTip).sort((a,b)=>a.order-b.order);
@@ -1107,7 +1107,7 @@ test('related setting links exclude hidden targets from public projection', { ti
     await links.locator('.related-add select').selectOption(target);
     await links.getByRole('button', { name: '関連に追加' }).click();
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     assert.equal((await anonymous.request.get(base + '/api/public/items/' + source)).status(), 404);
     await publishFromEditor(page);
 
@@ -1175,7 +1175,7 @@ test('language editor persists character adjacency and word classes before publi
     await wordClass.locator('input').fill('名詞');
     await wordClass.locator('textarea').fill('物事の名称');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
 
     const adminResponse = await author.request.get(base + '/api/admin/nodes');
     assert.equal(adminResponse.status(), 200);
@@ -1599,7 +1599,7 @@ test('AC-09: duplicate registration rejects with existing word, then redirects u
     assert.deepEqual((await (await anon.request.get(base + '/api/public/items/' + word)).json()).content,
       originalPublic.content, 'duplicate attempt must leave the existing public snapshot intact');
     await page.getByRole('button', {name:'下書きを保存'}).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     const afterSave = (await (await author.request.get(base + '/api/admin/nodes')).json())
       .find(node => node.id === word);
     assert.equal(JSON.parse(afterSave.draft.details.meanings).length,2);
@@ -1767,7 +1767,7 @@ test('two same-class word meanings retain independent etymologies through draft 
       await meaning.getByRole('textbox', { name: '語源の説明' }).fill(origin);
     }
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     assert.equal((await anonymous.request.get(base + '/api/public/items/' + word)).status(), 404);
     await page.reload();
     await meanings.nth(1).waitFor();
@@ -1784,7 +1784,7 @@ test('two same-class word meanings retain independent etymologies through draft 
 
     await meanings.nth(0).getByRole('textbox', { name: '意味・説明' }).fill('更新後の第一義');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     assert.deepEqual(await publicMeanings(word), first, 'unpublished edit must not affect public meanings');
     await publishFromEditor(page);
     const second = await publicMeanings(word);
@@ -1902,7 +1902,7 @@ test('author references unpublished settings and words without losing unsaved ma
         'author reference must not expose unpublished data to anonymous readers');
     }
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     await manuscript.waitFor();
     assert.equal(await manuscript.inputValue(), unsaved, 'saved manuscript must survive reload after reference lookup');
@@ -2126,7 +2126,7 @@ test('AC-01: author creates series, volume, part and chapter through canonical r
     const chapterBody = '階層UIから保存した章本文。\n改行を含む日本語の原稿。';
     await page.getByRole('textbox', { name: '本文・説明', exact: true }).fill(chapterBody);
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
 
     const response = await author.request.get(base + '/api/admin/nodes');
     assert.equal(response.status(), 200);
@@ -2200,7 +2200,7 @@ test('AC-02: author reorders sibling volumes and renames one without changing id
     await page.goto(await adminEditorUrl(page, base, first));
     await page.getByRole('textbox', { name: '名称・見出し', exact: true }).fill(prefix + '-volume-A-renamed');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     assert.equal(await page.getByRole('textbox', { name: '名称・見出し', exact: true }).inputValue(),
       prefix + '-volume-A-renamed');
@@ -2261,7 +2261,7 @@ test('AC-11: interrupted draft save retains unsaved input and succeeds after ret
 
     await page.unroute(path);
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     nodes = await (await author.request.get(base + '/api/admin/nodes')).json();
     assert.equal(nodes.find(node => node.id === id).draft.body, unsaved);
     assert.equal(nodes.find(node => node.id === id).published, null);
@@ -2449,7 +2449,7 @@ test('AC-47: category editing works but nested categories are blocked in UI and 
     const body = 'カテゴリの説明を更新し、再読込しても保持する。';
     await page.getByRole('textbox', { name: '本文・説明', exact: true }).fill(body);
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
 
     const nested = await author.request.post(base + '/api/admin/nodes', {
       headers: { Origin: base },
@@ -2719,7 +2719,7 @@ test('related Tip projection respects a hidden category ancestor and restores on
     await links.locator('.related-add select').selectOption(target);
     await links.getByRole('button', { name: '関連に追加' }).click();
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await publishFromEditor(page);
 
     async function relatedIds() {
@@ -2806,7 +2806,7 @@ test('AC-02: part ordering and part/chapter renames preserve identity and ancest
     await page.goto(await adminEditorUrl(page, base, first));
     await page.getByRole('textbox', { name: '名称・見出し', exact: true }).fill(prefix + '-part-A-renamed');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     assert.equal(await page.getByRole('textbox', { name: '名称・見出し', exact: true }).inputValue(),
       prefix + '-part-A-renamed');
@@ -2814,7 +2814,7 @@ test('AC-02: part ordering and part/chapter renames preserve identity and ancest
     await page.goto(await adminEditorUrl(page, base, chapter));
     await page.getByRole('textbox', { name: '名称・見出し', exact: true }).fill(prefix + '-chapter-renamed');
     await page.getByRole('button', { name: '下書きを保存' }).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     await page.reload();
     assert.equal(await page.getByRole('textbox', { name: '名称・見出し', exact: true }).inputValue(),
       prefix + '-chapter-renamed');

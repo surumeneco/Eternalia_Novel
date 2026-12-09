@@ -37,7 +37,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   await offset.fill('-200');
   assert.equal(await page.locator('.timeline-year-editor output').innerText(),'-200');
   await page.getByRole('button',{name:'下書きを保存'}).click();
-  await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+  await page.getByText('下書きを保存しました。').waitFor();
   assert.equal((await get(period)).draft.details.relativeYears,'-200');
   assert.equal((await get(period)).published.value.details.relativeYears,'0');
   await page.reload();
@@ -52,7 +52,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   await page.getByRole('textbox',{name:'区分内年',exact:true}).fill('-1');
   assert.equal(await page.locator('.timeline-year-editor output').innerText(),'-201');
   await page.getByRole('button',{name:'下書きを保存'}).click();
-  await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+  await page.getByText('下書きを保存しました。').waitFor();
   assert.equal((await get(event)).draft.details.year,'-1');
   assert.equal((await get(event)).published.value.details.year,'0');
   const gridRoot=base+'/admin/series/'+fixture.seriesA+'/timeline';

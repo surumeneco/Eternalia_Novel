@@ -36,7 +36,7 @@ export async function observeSuccessFeedback() {
       const editor=page.locator('.studio-editor'),title=editor.locator('input[maxlength="150"]').first();
       await open(root+'/stories/volumes/'+v+'/edit',title);
       const changedTitle=prefix+'-renamed';await title.fill(changedTitle);await editor.getByRole('button',{name:'下書きを保存',exact:true}).click();
-      await record('editor','下書きを保存しました。公開版は変更されていません。',async()=>{const n=await get(v);return n.draft.title===changedTitle&&!n.published;});
+      await record('editor','下書きを保存しました。',async()=>{const n=await get(v);return n.draft.title===changedTitle&&!n.published;});
       const memoPath=root+'/memos',memoApi='/api'+memoPath,memo=page.locator('.memo-editor');
       await open(memoPath,page.getByRole('button',{name:'新規メモ',exact:true}));await page.getByRole('button',{name:'新規メモ',exact:true}).click();
       await memo.locator('input[maxlength="150"]').fill(prefix+'-memo');await memo.locator('textarea').fill('saved body');await memo.getByRole('button',{name:'保存',exact:true}).click();

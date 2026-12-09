@@ -63,7 +63,7 @@ export async function observeEditorRouteTransition() {
     const responsePromise=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.startsWith('/api/admin/nodes/'));
     await form.getByRole('button',{name:'下書きを保存',exact:true}).click();
     const response=await responsePromise;
-    await page.getByText('下書きを保存しました。公開版は変更されていません。',{exact:true}).waitFor();
+    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
     const after=await snapshot();
     const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     const output={

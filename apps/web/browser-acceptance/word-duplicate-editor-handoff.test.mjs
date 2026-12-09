@@ -76,7 +76,7 @@ test('LG-08: rename collision transfers all meanings without saving either word;
     assert.deepEqual(await node(target),targetBefore);assert.deepEqual(await node(source),sourceBefore);
     assert.deepEqual(await publicContent(target),targetPublic);assert.deepEqual(await publicContent(source),sourcePublic);
     await page.getByRole('button',{name:'下書きを保存'}).click();
-    await page.getByText('下書きを保存しました。公開版は変更されていません。').waitFor();
+    await page.getByText('下書きを保存しました。').waitFor();
     const saved=JSON.parse((await node(target)).draft.details.meanings);
     assert.deepEqual(saved.filter(m=>targetMeanings.some(old=>old.id===m.id)),targetMeanings);
     assert.equal(saved.length,6);assert.equal(new Set(saved.map(m=>m.id)).size,6);

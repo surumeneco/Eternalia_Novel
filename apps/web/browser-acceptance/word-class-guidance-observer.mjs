@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { openFixture } from '../tests/generated/reader-contract-driver.mjs';
 const eq=(a,b)=>{try{assert.deepEqual(a,b);return true;}catch{return false;}};
 const messages={
- ja:{old:"品詞は所属言語の品詞マスタから設定してください。マスタ未登録の品詞は入力できません。",note:"この言語に品詞が登録されていません。",manage:"品詞を管理",add:"意味を追加",cancel:"キャンセル",save:"下書きを保存",create:"作成",saved:"下書きを保存しました。公開版は変更されていません。"},
- en:{old:"Define a part of speech in this language's master list before selecting it. Unregistered classes cannot be entered.",note:"No parts of speech are registered for this language.",manage:"Manage parts of speech",add:"Add meaning",cancel:"Cancel",save:"Save draft",create:"Create",saved:"Draft saved. The published version has not changed."}
+ ja:{old:"品詞は所属言語の品詞マスタから設定してください。マスタ未登録の品詞は入力できません。",note:"この言語に品詞が登録されていません。",manage:"品詞を管理",add:"意味を追加",cancel:"キャンセル",save:"下書きを保存",create:"作成",saved:"下書きを保存しました。"},
+ en:{old:"Define a part of speech in this language's master list before selecting it. Unregistered classes cannot be entered.",note:"No parts of speech are registered for this language.",manage:"Manage parts of speech",add:"Add meaning",cancel:"Cancel",save:"Save draft",create:"Create",saved:"Draft saved."}
 };
 export async function observeWordClassGuidance(){
  const {base,browser,author,create,get,publish,ready}=await openFixture();
