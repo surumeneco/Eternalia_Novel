@@ -38,7 +38,7 @@ const writes = [
     parentId: fixture.seriesA, kind: 'volume', orderedIds: [fixture.volume],
     expectedRevisions: { [fixture.volume]: 1 },
   }],
-  ['create memo', 'POST', '/api/admin/memos', {
+  ['create memo', 'POST', ('/api/admin/series/'+fixture.seriesA+'/memos'), {
     title: 'denied-header-memo', body: 'not-persisted', tags: [],
   }],
 ];
@@ -54,7 +54,7 @@ test('registered author can still read private management data through both HTTP
   assert.ok(fixture.authorToken, 'synthetic author token is required');
   for (const root of roots) {
     const nodes = await authorRead(root, '/api/admin/nodes');
-    const memos = await authorRead(root, '/api/admin/memos');
+    const memos = await authorRead(root, ('/api/admin/series/'+fixture.seriesA+'/memos'));
     assert.ok(nodes.some(node => node.id === fixture.chapter), 'missing seeded chapter');
     assert.ok(Array.isArray(memos));
   }
@@ -62,7 +62,7 @@ test('registered author can still read private management data through both HTTP
 
 test('invalid Origin/media type never mutates author state through Nest or Nuxt', async () => {
   const nodesBefore = await authorRead(api, '/api/admin/nodes');
-  const memosBefore = await authorRead(api, '/api/admin/memos');
+  const memosBefore = await authorRead(api, ('/api/admin/series/'+fixture.seriesA+'/memos'));
   const publicBefore = await fetch(api + '/api/public/items/' + fixture.chapter);
   assert.equal(publicBefore.status, 200);
   const publicBodyBefore = await publicBefore.text();
@@ -85,7 +85,7 @@ test('invalid Origin/media type never mutates author state through Nest or Nuxt'
 
   assert.deepEqual(await authorRead(api, '/api/admin/nodes'), nodesBefore,
     'denied writes must not change any draft or revision');
-  assert.deepEqual(await authorRead(api, '/api/admin/memos'), memosBefore,
+  assert.deepEqual(await authorRead(api, ('/api/admin/series/'+fixture.seriesA+'/memos')), memosBefore,
     'denied writes must not create a memo');
   const publicAfter = await fetch(api + '/api/public/items/' + fixture.chapter);
   assert.equal(publicAfter.status, 200);
@@ -125,8 +125,8 @@ test('series-scoped memo and tag CRUD rejects cross-series access and preserves 
     assert.equal((await request(root,'PATCH',aMemos+'/'+id,{...data,tags:[tb.value.id],expectedRevision:1})).status,400);
     assert.equal((await request(root,'PATCH',bTags+'/'+ta.value.id,{...createTag,expectedRevision:1})).status,404);
     assert.equal((await request(root,'DELETE',aTags+'/'+ta.value.id,{expectedRevision:1})).status,409);
-    assert.ok(!(await authorRead(root,'/api/admin/memos')).some(m=>m.id===id),'legacy scope excludes scoped memo');
-    assert.ok(!(await authorRead(root,'/api/admin/masters/tags')).some(t=>t.id===ta.value.id),'legacy scope excludes scoped tag');
+    assert.equal((await request(root,'GET','/api/admin/memos')).status,404,'legacy memo endpoint removed');
+    assert.equal((await request(root,'GET','/api/admin/masters/tags')).status,404,'legacy tag endpoint removed');
     const publicMemo=await request(root,'GET','/api/public/items/'+id,undefined,false);
     assert.equal(publicMemo.status,404);assert.ok(!JSON.stringify(publicMemo.value).includes(prefix));
     assert.equal((await request(root,'DELETE',aMemos+'/'+id,{expectedRevision:2})).status,409);
