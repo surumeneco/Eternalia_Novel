@@ -37,6 +37,12 @@
     },
     "eternalia.author.mutation-feedback.tce#feedback:1:7:出力.保存境界保持": {
       "result": "proved"
+    },
+    "eternalia.author.mutation-feedback.tce#feedback:1:8:出力.メモタグ検索失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.author.mutation-feedback.tce#feedback:1:9:出力.タグ再試行と編集入力保持": {
+      "result": "proved"
     }
   },
   "fields": [
@@ -119,6 +125,26 @@
         "type": "boolean"
       },
       "id": "出力.保存境界保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.メモタグ検索失敗表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.mutation-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.タグ再試行と編集入力保持",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.mutation-feedback.pi"
@@ -217,6 +243,18 @@
                 "literal": true
               },
               "target": "出力.保存境界保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.メモタグ検索失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.タグ再試行と編集入力保持"
             }
           ]
         }
@@ -248,17 +286,17 @@
     {
       "id": "eternalia.author.mutation-feedback",
       "kind": "process",
-      "sha256": "1ccbcc8a95e2d107bb723c6af98e6ef2360a78a6603cb03712a43925b8f9febb"
+      "sha256": "ae65510a12c13b6a12503e937b9d94824a74d42ce4d64addca5bcff784f22737"
     },
     {
       "id": "eternalia.author.mutation-feedback.pi",
       "kind": "pi",
-      "sha256": "ba99c24231245a31df9c05a8e55f0cf2d18ce6c475d6f94e405dad1f7d8c2126"
+      "sha256": "09a7d95a06e3c76fbe0af278fdf0b395d556b62a2839de3065e618203774d7ab"
     },
     {
       "id": "eternalia.author.mutation-feedback.tce",
       "kind": "tce",
-      "sha256": "e1624879a7259913c1b09c7ccdeae5e39d52a02d3b8f81b2b7a7279319064a7c"
+      "sha256": "526a86e3200e2019bef94cb3c73efe4b59277a859f571bf0f5b187e466a034c4"
     }
   ],
   "source_semantic_map": {
@@ -282,7 +320,9 @@
         "出力.再取得失敗保持",
         "出力.結果未確認分離",
         "出力.競合入力保持",
-        "出力.保存境界保持"
+        "出力.保存境界保持",
+        "出力.メモタグ検索失敗表示",
+        "出力.タグ再試行と編集入力保持"
       ],
       "operations": [
         "inspect"
@@ -313,9 +353,9 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "ba99c24231245a31df9c05a8e55f0cf2d18ce6c475d6f94e405dad1f7d8c2126",
-    "process": "1ccbcc8a95e2d107bb723c6af98e6ef2360a78a6603cb03712a43925b8f9febb",
-    "tce": "e1624879a7259913c1b09c7ccdeae5e39d52a02d3b8f81b2b7a7279319064a7c"
+    "pi": "09a7d95a06e3c76fbe0af278fdf0b395d556b62a2839de3065e618203774d7ab",
+    "process": "ae65510a12c13b6a12503e937b9d94824a74d42ce4d64addca5bcff784f22737",
+    "tce": "526a86e3200e2019bef94cb3c73efe4b59277a859f571bf0f5b187e466a034c4"
   },
   "status": "confirmed",
   "triggers": [
