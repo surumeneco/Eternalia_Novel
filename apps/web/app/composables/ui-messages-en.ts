@@ -459,6 +459,7 @@ export const enUiMessages = {
   "readerTimelineComparison": "Compare periods",
   "readerTimelineComparisonNote": "Events on the same row share a common year. Each column shows the local year.",
   "readerNoTimelineEvents": "There are no published events in the selected periods.",
+  "readerNoComparableTimelineEvents": "There are no events that can be converted to a common year.",
   "readerUnifiedTimeline": "Unified chronology",
   "readerCommonYear": "Common year",
   "readerUnplacedTimeline": "Events without a common year",

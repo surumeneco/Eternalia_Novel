@@ -109,8 +109,8 @@ function localYear(commonYear:number,period:ReaderScreenNode):string {
           <p v-if="!visiblePeriods.length" role="status">{{ t('readerChoosePeriods') }}</p>
           <template v-else>
             <h2 class="section-heading">{{ t('readerTimelineComparison') }}</h2>
-            <p class="note">{{ t('readerTimelineComparisonNote') }}</p>
-            <div class="timeline-scroll" tabindex="0" role="region" :aria-label="t('readerTimelineComparison')">
+            <p v-if="comparison.rows.length" class="note">{{ t('readerTimelineComparisonNote') }}</p>
+            <div v-if="comparison.rows.length" class="timeline-scroll" tabindex="0" role="region" :aria-label="t('readerTimelineComparison')">
               <table class="timeline-comparison" :style="{minWidth: (6+visiblePeriods.length*11)+'rem'}">
                 <colgroup><col class="common-year-column" /><col v-for="period in visiblePeriods" :key="period.id" /></colgroup>
                 <thead><tr>
@@ -133,7 +133,14 @@ function localYear(commonYear:number,period:ReaderScreenNode):string {
                 </tr></tbody>
               </table>
             </div>
-            <p v-if="!comparison.rows.length&&!comparison.unplaced.length" role="status">{{ t('readerNoTimelineEvents') }}</p>
+            <template v-else>
+              <p role="status">{{ t(comparison.unplaced.length?'readerNoComparableTimelineEvents':'readerNoTimelineEvents') }}</p>
+              <ul class="event-list">
+                <li v-for="period in visiblePeriods" :key="period.id">
+                  <NuxtLink :to="publicNodeRoute(tree??[],period.id)??'#'">{{ period.content.title }}</NuxtLink>
+                </li>
+              </ul>
+            </template>
             <section v-if="comparison.unplaced.length" class="timeline-unplaced">
               <h2 class="section-heading">{{ t('readerUnplacedTimeline') }}</h2>
               <section v-for="group in comparison.unplaced" :key="group.period.id" class="period-group">

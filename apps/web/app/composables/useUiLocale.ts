@@ -411,6 +411,7 @@ export const uiMessages = {
     readerTimelineComparison: "年代区分の比較",
     readerTimelineComparisonNote: "同じ行の出来事は共通年が同じです。各列の小さな年数は区分内年を示します。",
     readerNoTimelineEvents: "選択した年代区分に公開中の出来事はありません。",
+    readerNoComparableTimelineEvents: "共通年に換算できる出来事はありません。",
     readerUnifiedTimeline: "全区分の共通年表",
     readerCommonYear: "共通年",
     readerUnplacedTimeline: "共通年に換算できない出来事",
