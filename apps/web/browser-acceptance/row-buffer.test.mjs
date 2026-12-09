@@ -38,12 +38,12 @@ async function authorScenario(fn) {
 }
 
 test('master: create, delete, reload, concurrent revision and typing during save retain unsaved data', {timeout:90000}, async()=>{
-  await authorScenario(async ({base,page,request,reload,confirm})=>{
-    const path='/api/admin/masters/tags', scope='buffer-'+randomUUID();
+  await authorScenario(async ({fixture,base,page,request,reload,confirm})=>{
+    const path='/api/admin/series/'+fixture.seriesA+'/masters/tags', scope='buffer-'+randomUUID();
     const a=await request('POST',path,{group:scope+'-A',name:'A',order:0});
     const b=await request('POST',path,{group:scope+'-B',name:'B',order:1});
     const read=async id=>(await request('GET',path)).find(x=>x.id===id);
-    await page.goto(base+'/admin/masters/tags');
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/masters/tags');
     async function row(group) {
       const inputs=page.getByLabel('タググループ',{exact:true}); await inputs.first().waitFor();
       const index=await inputs.evaluateAll((nodes,group)=>nodes.findIndex(n=>n.value===group),group);

@@ -41,14 +41,15 @@ async function masterRow(page, group, label) {
   throw Error('Missing master row: '+group);
 }
 export async function observeMaster() {
-  return withAuthor(async ({base,page,request,clickAndReload})=>{
+  return withAuthor(async ({fixture,base,page,request,clickAndReload})=>{
     const observed={};let persisted=true;
     for(const type of ['tags','classifications']) {
-      const path='/api/admin/masters/'+type, key=type==='tags'?'group':'kind', label=type==='tags'?'タググループ':'区分種別';
+      const root=type==='tags'?'/admin/series/'+fixture.seriesA+'/masters/':'/admin/masters/';
+      const path='/api'+root+type, key=type==='tags'?'group':'kind', label=type==='tags'?'タググループ':'区分種別';
       const unique='row-'+randomUUID();
       const a=await request('POST',path,{[key]:unique+'-A',name:'元A',value:'値A',order:0});
       const b=await request('POST',path,{[key]:unique+'-B',name:'元B',value:'値B',order:1});
-      await page.goto(base+'/admin/masters/'+type);
+      await page.goto(base+root+type);
       await page.getByRole('button',{name:'再読込',exact:true}).waitFor();
       const rowA=await masterRow(page,a[key],label),rowB=await masterRow(page,b[key],label);
       await rowA.getByLabel('名称',{exact:true}).fill('保存A');
