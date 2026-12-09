@@ -36,6 +36,8 @@ jobs:
       - name: Prepare disposable database
         run: |
           git switch -c feature/catalog-cutover-verification
+          # CAT runtime receipts are not application source; retain them in the uploaded artifact.
+          printf '\n/Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/.cat-flow/\n' >> .git/info/exclude
           git diff f8f11a2129aeee053774e855902cf866c3a31664 "$GITHUB_SHA" -- apps/api/src/series-catalog-scope.ts apps/api/src/author-memos.controller.ts apps/api/src/app.module.ts apps/api/src/author-memos.service.ts apps/api/src/common-masters.controller.ts apps/api/src/common-masters.service.ts apps/api/src/postgres-library.service.ts db/migrations/011_catalog_required_series.sql > /tmp/catalog-cutover.patch
           test -s /tmp/catalog-cutover.patch
           git diff --stat f8f11a2129aeee053774e855902cf866c3a31664 "$GITHUB_SHA" -- apps/api/src/series-catalog-scope.ts apps/api/src/author-memos.controller.ts apps/api/src/app.module.ts apps/api/src/author-memos.service.ts apps/api/src/common-masters.controller.ts apps/api/src/common-masters.service.ts apps/api/src/postgres-library.service.ts db/migrations/011_catalog_required_series.sql
