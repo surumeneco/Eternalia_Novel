@@ -43,8 +43,47 @@ const entries=computed(()=>{
   }
   return children.sort((a,b)=>a.order-b.order||a.content.title.localeCompare(b.content.title,'ja'));
 });
-const query=ref('');const speech=ref('');const selectedTag=ref('');const tipOrder=ref('manual');
-watch(()=>[props.seriesId,props.area,props.parentId],()=>{query.value='';speech.value='';selectedTag.value='';tipOrder.value='manual';});
+const router=useRouter();
+const dictionaryPath=computed(()=>props.area==='dictionaries'&&props.parentId
+  ? publicAreaRoute(props.seriesId,'dictionaries')+'/'+encodeURIComponent(props.parentId):null);
+function dictionaryFilters(values:typeof route.query){
+  return {query:typeof values.q==='string'?values.q:'',speech:typeof values.pos==='string'?values.pos:''};
+}
+const initialFilters=dictionaryPath.value===route.path?dictionaryFilters(route.query):{query:'',speech:''};
+const query=ref(initialFilters.query);const speech=ref(initialFilters.speech);
+const selectedTag=ref('');const tipOrder=ref('manual');
+let pendingReplace:object|null=null;
+let restoringFilters=false;
+function restoreDictionaryFilters(filters:{query:string;speech:string}){
+  restoringFilters=true;
+  try{query.value=filters.query;speech.value=filters.speech;}finally{restoringFilters=false;}
+}
+watch(()=>[props.seriesId,props.area,props.parentId],()=>{
+  pendingReplace=null;
+  const current=router.currentRoute.value;
+  restoreDictionaryFilters(dictionaryPath.value===current.path?dictionaryFilters(current.query):{query:'',speech:''});
+  selectedTag.value='';tipOrder.value='manual';
+});
+// Replace the current history entry; a superseded navigation must not undo newer input.
+watch(()=>router.currentRoute.value,(next,previous)=>{
+  if(next.path!==dictionaryPath.value)return;
+  if(pendingReplace&&next.path===previous.path)return;
+  restoreDictionaryFilters(dictionaryFilters(next.query));
+},{flush:'sync'});
+watch([query,speech],()=>{
+  if(restoringFilters)return;
+  const current=router.currentRoute.value;
+  if(current.path!==dictionaryPath.value)return;
+  const prior=dictionaryFilters(current.query);
+  if(!pendingReplace&&prior.query===query.value&&prior.speech===speech.value)return;
+  const request={};pendingReplace=request;
+  void router.replace({path:current.path,query:{...current.query,q:query.value||undefined,pos:speech.value||undefined}}).then(()=>{
+    if(pendingReplace!==request)return;
+    pendingReplace=null;
+    const actual=router.currentRoute.value;
+    if(actual.path===dictionaryPath.value)restoreDictionaryFilters(dictionaryFilters(actual.query));
+  });
+},{flush:'sync'});
 function tipTags(node:ReaderScreenNode):string[]{
   try{return parseTipTags(node.content.details.tags??'[]');}catch{return [];}
 }

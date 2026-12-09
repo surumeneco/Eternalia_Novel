@@ -394,6 +394,8 @@ export const uiMessages = {
     readerPreviousChapter: "前の章：",
     readerNextChapter: "次の章：",
     readerBackToToc: "目次へ戻る",
+    readerBackToWords: "単語一覧へ戻る",
+    readerBackToLanguageDetails: "言語詳細へ戻る",
     readerLoadingToc: "目次を読み込んでいます。",
     readerErrorStories: "ストーリーを表示できません",
     readerSeriesUnavailable: "シリーズが存在しないか、公開されていません。",
