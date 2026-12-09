@@ -442,6 +442,8 @@ export const enUiMessages = {
   "readerPreviousChapter": "Previous chapter: ",
   "readerNextChapter": "Next chapter: ",
   "readerBackToToc": "Back to contents",
+  "readerBackToWords": "Back to word list",
+  "readerBackToLanguageDetails": "Back to language details",
   "readerLoadingToc": "Loading contents…",
   "readerErrorStories": "Unable to display stories",
   "readerSeriesUnavailable": "This series does not exist or is not published.",

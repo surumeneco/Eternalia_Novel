@@ -156,7 +156,8 @@ const languageHome=computed(()=>{
           <NuxtLink v-if="item.parentId" class="chapter-contents" :to="publicNodeRoute(tree??[],item.parentId)??'#'">{{ t('readerBackToToc') }}</NuxtLink>
           <NuxtLink v-if="next" class="chapter-next" :to="publicNodeRoute(tree??[],next.id)??'#'">{{ t('readerNextChapter') }} {{ next.content.title }}</NuxtLink>
         </nav>
-        <NuxtLink v-else-if="languageDetails&&languageHome" :to="languageHome">{{ t('readerBackToToc') }}</NuxtLink>
+        <NuxtLink v-else-if="languageDetails&&languageHome" :to="languageHome">{{ t('readerBackToWords') }}</NuxtLink>
+        <NuxtLink v-else-if="kind==='grammar'&&languageHome" :to="languageHome+'/details'">{{ t('readerBackToLanguageDetails') }}</NuxtLink>
       </article>
     </ReaderPanel>
   </div>
