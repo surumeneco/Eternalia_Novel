@@ -4,6 +4,7 @@ on:
     branches: ['infra/chat-reader-language-following-20261209']
     paths:
       - '.github/workflows/chat-reader-language-following.yml'
+      - 'apps/web/browser-acceptance/language-class-manual-order.test.mjs'
       - 'Lifecycle/Works/InProgress/eternalia.public.language-following/candidate.patch'
 permissions:
   contents: read

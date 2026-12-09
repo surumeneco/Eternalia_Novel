@@ -35,7 +35,8 @@
         "apps/web/browser-acceptance/reader-language-following.test.mjs",
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.public.language-following/**",
-        ".github/workflows/chat-reader-language-following.yml"
+        ".github/workflows/chat-reader-language-following.yml",
+        "apps/web/browser-acceptance/language-class-manual-order.test.mjs"
       ],
       "production_paths": [
         "apps/web/app/components/LanguageStructureReader.vue"
@@ -44,7 +45,8 @@
         "apps/web/browser-acceptance/reader-language-following-observer.mjs",
         "apps/web/browser-acceptance/reader-language-following.test.mjs",
         "scripts/check-http-acceptance.mjs",
-        "Lifecycle/Works/InProgress/eternalia.public.language-following/**"
+        "Lifecycle/Works/InProgress/eternalia.public.language-following/**",
+        "apps/web/browser-acceptance/language-class-manual-order.test.mjs"
       ]
     }
   ],

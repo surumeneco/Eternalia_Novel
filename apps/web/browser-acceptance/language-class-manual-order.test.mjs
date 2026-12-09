@@ -184,7 +184,7 @@ test('LG-11: manual character, meaning and etymology order preserves IDs, payloa
     await readerPage.goto(publicRoot+'/details');
     const publicGlyphs=readerPage.locator('.language-table tbody th[scope="row"]');
     await publicGlyphs.first().waitFor();
-    assert.deepEqual(await publicGlyphs.allTextContents(),['a','z','b']);
+    assert.deepEqual(await publicGlyphs.allTextContents(),['1 a','2 z','3 b']);
     assert.deepEqual(parse((await publicDetails(language)).characters),expectedCharacters);
     // Word editor: move one whole meaning, then one of its nested origins.
     await page.goto(editRoot+'/words/'+word+'/edit');
