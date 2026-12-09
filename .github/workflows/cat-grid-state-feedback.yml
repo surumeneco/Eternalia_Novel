@@ -98,6 +98,11 @@ jobs:
           assert node.find('failure') is not None
           print('Reviewed Red: existing seven observations pass; only missing scoped tag retry / retained search recovery fail.')
           PY
+          # The upstream workspace snapshot already excludes generated guard receipts;
+          # exclude the exact same untracked receipt directory from the Git snapshot.
+          # No source, test, contract or evidence path is excluded.
+          printf '\n/%s/.cat-flow/guards/\n' "${W%/work.json}" >> .git/info/exclude
+          git check-ignore "${W%/work.json}/.cat-flow/guards/red--inconclusive.json"
           python "$C" guard --work "$W" --stage red --phase start --conditional inconclusive
           python "$C" guard --work "$W" --stage red --phase finish --conditional inconclusive
           python "$C" guard --work "$W" --stage implementation --phase start
