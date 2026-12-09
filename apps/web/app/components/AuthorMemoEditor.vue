@@ -42,18 +42,26 @@ const tagCatalog = ref<TagEntry[]>([]);
 const tagIds = ref<string[]>([]);
 const tagPickerGeneration = ref(0);
 const tagLoadError = ref(false);
+const tagLoading = ref(false);
+const tagLoaded = ref(false);
+let tagRequestGeneration = 0;
+const tagSearchIncomplete = computed(() => Boolean(search.value.trim()) && (!tagLoaded.value || tagLoadError.value || tagLoading.value));
 const catalogNames = computed(() => new Map(tagCatalog.value.map(tag => [tag.id,tag.name])));
 const localized = (ja: string, en: string) => language.value === 'en' ? en : ja;
 async function refreshTagCatalog() {
   const api = tagApi.value;
   const id = props.seriesId;
+  const generation = ++tagRequestGeneration;
+  tagLoading.value = true;
   try {
     const catalog = await $fetch<TagEntry[]>(api);
-    if (api !== tagApi.value) return;
+    if (api !== tagApi.value || generation !== tagRequestGeneration) return;
     if (id && catalog.some(tag => tag.seriesId !== id)) { tagLoadError.value = true; return; }
     tagCatalog.value = catalog;
+    tagLoaded.value = true;
     tagLoadError.value = false;
-  } catch { if (api === tagApi.value) tagLoadError.value = true; }
+  } catch { if (api === tagApi.value && generation === tagRequestGeneration) tagLoadError.value = true; }
+  finally { if (api === tagApi.value && generation === tagRequestGeneration) tagLoading.value = false; }
 }
 const errorText = ref('');
 const statusText = ref('');
@@ -217,7 +225,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
                 </button>
               </li>
             </ul>
-            <p v-if="loadedOnce && !loading && !visibleMemos.length" class="note">{{ t('memoEmpty') }}</p>
+            <div v-if="tagLoadError" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><button type="button" class="inline-action" :disabled="tagLoading" @click="refreshTagCatalog">{{ t('retry') }}</button></div>
+            <p v-if="tagSearchIncomplete" role="status" class="note">{{ localized('タグ名による検索結果は未確認です。','Tag-name search results are not yet confirmed.') }}</p>
+            <p v-if="loadedOnce && !loading && !visibleMemos.length && !tagSearchIncomplete" class="note">{{ t('memoEmpty') }}</p>
           </aside>
           <section class="memo-editor">
             <form v-if="newMemo || selected" @submit.prevent="save">

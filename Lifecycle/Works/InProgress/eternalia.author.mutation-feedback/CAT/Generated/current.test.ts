@@ -35,7 +35,7 @@ describe("eternalia.author.mutation-feedback CAT symbolic contract", () => {
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("メモ保存状態確認", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.保存境界保持":true,"出力.再取得失敗保持":true,"出力.新規保存反映":true,"出力.更新保存反映":true,"出力.次回保存改訂":true,"出力.競合入力保持":true,"出力.結果未確認分離":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.タグ再試行と編集入力保持":true,"出力.メモタグ検索失敗表示":true,"出力.保存境界保持":true,"出力.再取得失敗保持":true,"出力.新規保存反映":true,"出力.更新保存反映":true,"出力.次回保存改訂":true,"出力.競合入力保持":true,"出力.結果未確認分離":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

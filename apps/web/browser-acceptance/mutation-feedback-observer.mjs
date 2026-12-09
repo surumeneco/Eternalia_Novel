@@ -68,7 +68,41 @@ export async function observeMutationFeedback() {
     await editor(p).getByRole('button',{name:'Save',exact:true}).click();await done(p);
     const conflict=(await alert(p).allTextContents()).join(' ').includes('Another edit has changed this item')&&await body(p).inputValue()==='unsaved after fault';
     const after=(await list()).find(m=>m.id===original.id);const isolation=after.body==='concurrent change'&&after.revision===beforeConflict.revision+1&&(await list()).filter(m=>m.title===createdTitle).length===1;
-    const result={'出力.新規保存反映':newAcknowledged,'出力.更新保存反映':editAcknowledged,'出力.次回保存改訂':secondSave,'出力.再取得失敗保持':stale&&recovered,'出力.結果未確認分離':jaUnknown&&enUnknown,'出力.競合入力保持':conflict,'出力.保存境界保持':isolation};
+    await p.close();
+    const tagUrl=base+'/api/admin/series/'+fixture.seriesA+'/masters/tags';
+    const tagName='catalog-'+randomUUID();
+    const tagResponse=await context.request.post(tagUrl,{headers,data:{group:prefix,name:tagName,order:0}});
+    assert.equal(tagResponse.status(),201,await tagResponse.text());const tag=await tagResponse.json();
+    const taggedResponse=await context.request.post(api,{headers,data:{title:prefix+'-tagged',body:'tagged note',tags:[tag.id]}});
+    assert.equal(taggedResponse.status(),201,await taggedResponse.text());const tagged=await taggedResponse.json();
+    p=await context.newPage();p.setDefaultTimeout(15000);
+    let readFail=true,tagCalls=0,otherReads=0,writeCalls=0;
+    const tagHandler=async r=>{tagCalls++;if(readFail)await r.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503,"message":"test tag read failure"}'});else await r.continue();};
+    await p.route(tagUrl,tagHandler);
+    await p.goto(base+path);await p.locator('.memo-list button').filter({hasText:tagged.title}).waitFor();
+    await selectUiLanguage(p,'ja');
+    const memoSearch=p.locator('.memo-sidebar input[type=search]');
+    const memoRow=p.locator('.memo-list button').filter({hasText:original.title});
+    const taggedRow=p.locator('.memo-list button').filter({hasText:tagged.title});
+    const sidebar=p.locator('.memo-sidebar');
+    await memoSearch.fill(tagName);await p.waitForFunction(()=>document.querySelectorAll('.memo-list li').length===0);
+    const tagAlert=sidebar.locator('[role="alert"]').filter({hasText:'タグマスタを取得できません'});
+    const retry=tagAlert.getByRole('button',{name:'再試行',exact:true});
+    const initialTagFailure=await retry.count()===1&&await sidebar.getByText('タグ名による検索結果は未確認です。',{exact:true}).count()===1&&await sidebar.getByText('該当するメモはありません。',{exact:true}).count()===0;
+    await memoSearch.fill('');await memoRow.click();
+    await body(p).fill('unsaved tag recovery');await memoSearch.fill(tagName);
+    const beforeTagRetry=await list();
+    const capture=r=>{if(r.url()===api&&r.method()==='GET')otherReads++;if(r.url().startsWith(base+'/api/admin/')&&['POST','PATCH','PUT','DELETE'].includes(r.method()))writeCalls++;};
+    p.on('request',capture);
+    let tagRecovered=false;
+    if(await retry.count()===1){
+      const oldCalls=tagCalls;readFail=false;
+      const [response]=await Promise.all([p.waitForResponse(r=>r.url()===tagUrl&&r.status()===200),retry.click()]);
+      await response.finished();await taggedRow.waitFor();
+      tagRecovered=await tagAlert.count()===0&&await memoSearch.inputValue()===tagName&&await formMatches(p,original.title,'unsaved tag recovery')&&tagCalls>oldCalls&&otherReads===0&&writeCalls===0&&JSON.stringify(await list())===JSON.stringify(beforeTagRetry);
+    }
+    p.off('request',capture);
+    const result={'出力.新規保存反映':newAcknowledged,'出力.更新保存反映':editAcknowledged,'出力.次回保存改訂':secondSave,'出力.再取得失敗保持':stale&&recovered,'出力.結果未確認分離':jaUnknown&&enUnknown,'出力.競合入力保持':conflict,'出力.保存境界保持':isolation,'出力.メモタグ検索失敗表示':initialTagFailure,'出力.タグ再試行と編集入力保持':tagRecovered};
     console.log('mutation feedback observed',JSON.stringify(result));return result;
   }finally{await browser.close();}
 }

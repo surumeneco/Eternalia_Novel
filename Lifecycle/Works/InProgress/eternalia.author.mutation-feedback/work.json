@@ -71,6 +71,9 @@
   "evidence": [
     {
       "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/5b62c2090cc0ba92d135ba379146ce3330eb8023"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/cd8a34c0ec1a4d3a779f265b2cf945701f867442"
     }
   ],
   "id": "eternalia.author.mutation-feedback",
@@ -125,7 +128,7 @@
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.mutation-feedback/**"
       ],
-      "base_ref": "5b62c2090cc0ba92d135ba379146ce3330eb8023"
+      "base_ref": "cd8a34c0ec1a4d3a779f265b2cf945701f867442"
     }
   ],
   "schema": "cat-work/v1",
@@ -141,7 +144,8 @@
       "CM-02",
       "CM-13",
       "PB-06",
-      "AU-05"
+      "AU-05",
+      "CM-12"
     ]
   },
   "specification": {
