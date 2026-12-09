@@ -30,3 +30,14 @@
          <button v-if="!unavailable" class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button></div>
        <template v-else>
          <PageTitle :title="series.content.title">
+--- a/apps/web/app/components/AdminMasterCatalog.vue
++++ b/apps/web/app/components/AdminMasterCatalog.vue
+@@ -177,7 +177,7 @@
+ 
+ <template>
+   <ReaderPanel>
+-    <h1>{{ title }}</h1>
++    <PageTitle :title="title" />
+     <p v-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</p>
+     <template v-else>
+       <p v-if="isTag && seriesId" class="note">{{ wording('このシリーズで設定とメモが共用するタグです。','Tags shared by settings and notes in this series.') }}</p>

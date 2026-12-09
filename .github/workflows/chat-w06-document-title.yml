@@ -144,8 +144,8 @@ jobs:
             for i in $(seq 1 60); do curl -fsS "$endpoint" >/dev/null && break; sleep 1; done
             curl -fsS "$endpoint" >/dev/null
           done
-          git diff --binary -- 'apps/web/app/components/PageTitle.vue' 'apps/web/nuxt.config.ts' 'apps/web/app/pages/series/[id]/index.vue' > "$RUNNER_TEMP/document-title-verified-candidate.patch"
-          for path in 'apps/web/app/components/PageTitle.vue' 'apps/web/nuxt.config.ts' 'apps/web/app/pages/series/[id]/index.vue'; do printf '%s %s\n' "$(git hash-object "$path")" "$path"; done > "$RUNNER_TEMP/document-title-product-blobs.txt"
+          git diff --binary -- 'apps/web/app/components/PageTitle.vue' 'apps/web/nuxt.config.ts' 'apps/web/app/pages/series/[id]/index.vue' 'apps/web/app/components/AdminMasterCatalog.vue' > "$RUNNER_TEMP/document-title-verified-candidate.patch"
+          for path in 'apps/web/app/components/PageTitle.vue' 'apps/web/nuxt.config.ts' 'apps/web/app/pages/series/[id]/index.vue' 'apps/web/app/components/AdminMasterCatalog.vue'; do printf '%s %s\n' "$(git hash-object "$path")" "$path"; done > "$RUNNER_TEMP/document-title-product-blobs.txt"
           python "$C" run --work "$W" --id green-document-title --execute
           python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-document-title.json"
           python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2

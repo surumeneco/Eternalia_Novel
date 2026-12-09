@@ -25,7 +25,7 @@ export async function observeDocumentTitle(){
    const visit=async(p,path)=>{await p.goto(base+path);await ready(p);return await read(p);};
    const publicRows=[];
    for(const path of ['/',s,story,chapter,setting,language+'/words/'+f.word,period+'/events/'+f.event])publicRows.push({path,...await visit(page,path)});
-   const authorRows=[];for(const path of ['/admin',admin+'/stories/chapters',editor,admin+'/create/chapter/'+f.part,admin+'/publication'])authorRows.push({path,...await visit(ap,path)});
+   const authorRows=[];for(const path of ['/admin',admin+'/stories/chapters',editor,admin+'/create/chapter/'+f.part,admin+'/publication',admin+'/masters/tags'])authorRows.push({path,...await visit(ap,path)});
    const denied=[];for(const path of [missing,secret,editor])denied.push({path,...await visit(page,path)});
    const ssr=[];
    for(const [path,authorized] of [['/',false],[chapter,false],[secret,false],[missing,false],[editor,true],[editor,false]]){

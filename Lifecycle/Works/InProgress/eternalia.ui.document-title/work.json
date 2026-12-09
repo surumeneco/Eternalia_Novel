@@ -38,12 +38,14 @@
         "scripts/chat-w06-screen-audit.mjs",
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.ui.document-title/**",
-        ".github/workflows/chat-w06-document-title.yml"
+        ".github/workflows/chat-w06-document-title.yml",
+        "apps/web/app/components/AdminMasterCatalog.vue"
       ],
       "production_paths": [
         "apps/web/app/components/PageTitle.vue",
         "apps/web/nuxt.config.ts",
-        "apps/web/app/pages/series/[[]id]/index.vue"
+        "apps/web/app/pages/series/[[]id]/index.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue"
       ],
       "test_paths": [
         "apps/web/browser-acceptance/document-title-observer.mjs",
@@ -110,7 +112,8 @@
         "apps/web/browser-acceptance/document-title-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.ui.document-title/CAT/Generated/state-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.ui.document-title/CAT/Binding/driver.json",
-        "Lifecycle/Works/InProgress/eternalia.ui.document-title/CAT/Generated/current.test.ts"
+        "Lifecycle/Works/InProgress/eternalia.ui.document-title/CAT/Generated/current.test.ts",
+        "apps/web/app/components/AdminMasterCatalog.vue"
       ],
       "test_ids": [
         "eternalia.ui.document-title CAT symbolic contract > case.title"
@@ -139,7 +142,8 @@
         "apps/web/browser-acceptance/document-title-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.ui.document-title/CAT/Generated/state-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.ui.document-title/CAT/Binding/driver.json",
-        "Lifecycle/Works/InProgress/eternalia.ui.document-title/CAT/Generated/current.test.ts"
+        "Lifecycle/Works/InProgress/eternalia.ui.document-title/CAT/Generated/current.test.ts",
+        "apps/web/app/components/AdminMasterCatalog.vue"
       ],
       "test_ids": [
         "eternalia.ui.document-title CAT symbolic contract > case.title"
