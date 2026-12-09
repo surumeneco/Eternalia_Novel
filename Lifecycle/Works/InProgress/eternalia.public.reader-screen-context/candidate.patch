@@ -1,0 +1,76 @@
+--- a/packages/contracts/src/novel.ts
++++ b/packages/contracts/src/novel.ts
+@@ -919,7 +919,7 @@
+       if(target.kind==='language')return plan(['word','grammar'],['word']);
+       break;
+     case 'timeline':
+-      if(target.kind==='series')return plan(['periodization','event'],[],false);
++      if(target.kind==='series')return plan(['periodization','event'],['event'],false);
+       break;
+     case 'detail':
+       if(target.kind==='chapter')return plan(['volume','part','chapter'],[],true,read.id);
+--- a/apps/api/src/postgres-library.service.ts
++++ b/apps/api/src/postgres-library.service.ts
+@@ -187,7 +187,8 @@
+         const screenContent=`CASE WHEN $7='detail' AND n.id=$4::uuid THEN p.snapshot ELSE
+           jsonb_build_object('title',p.snapshot->'title','body',p.snapshot->'body','details',
+             CASE n.kind WHEN 'tip' THEN jsonb_strip_nulls(jsonb_build_object('tags',p.snapshot->'details'->'tags'))
+-              WHEN 'word' THEN jsonb_strip_nulls(jsonb_build_object('meanings',p.snapshot->'details'->'meanings'))
++              WHEN 'word' THEN jsonb_strip_nulls(jsonb_build_object('meanings',p.snapshot->'details'->'meanings'))
++              WHEN 'event' THEN jsonb_strip_nulls(jsonb_build_object('year',p.snapshot->'details'->'year'))
+               WHEN 'language' THEN jsonb_strip_nulls(jsonb_build_object('usagePeriod',p.snapshot->'details'->'usagePeriod',
+                 'characters',CASE WHEN n.id=$4::uuid THEN p.snapshot->'details'->'characters' END,
+                 'wordClasses',p.snapshot->'details'->'wordClasses'))
+--- a/apps/web/app/pages/series/[id]/timeline/index.vue
++++ b/apps/web/app/pages/series/[id]/timeline/index.vue
+@@ -1,6 +1,7 @@
+ <script setup lang="ts">
+ import { publicNodeRoute } from '~/utils/public-node-route';
+-import type { ReaderScreenNode } from '~/types/reader';
++import type { ReaderScreenNode } from '~/types/reader';
++import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
+ const { t } = useUiLocale();
+ import { compareEventsWithinPeriod, commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';
+ 
+@@ -24,7 +25,8 @@
+   const ids = selectedPeriodIds.value;
+   return ids === null ? periods.value : periods.value.filter(period => ids.includes(period.id));
+ });
+-const visibleIds = computed(() => new Set(visiblePeriods.value.map(period => period.id)));
++const visibleIds = computed(() => new Set(visiblePeriods.value.map(period => period.id)));
++const eventOverviews = computed(() => new Map((tree.value??[]).filter(n=>n.kind==='event').map(n=>[n.id,richContentExcerpt(n.content.body??'')])));
+ function selectPeriod(id:string, checked:boolean) {
+   const next = new Set(visibleIds.value);
+   if (checked) next.add(id); else next.delete(id);
+@@ -123,8 +125,9 @@
+                     <span class="note event-year" :aria-label="t('readerRelativeYear')+' '+localYear(row.year,period)">{{ localYear(row.year,period) }}</span>
+                     <ul v-if="row.cells.get(period.id)?.length" class="event-list">
+                       <li v-for="event in row.cells.get(period.id)" :key="event.id">
+-                        <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
+-                      </li>
++                        <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
++                        <p v-if="eventOverviews.get(event.id)" class="event-overview">{{ eventOverviews.get(event.id) }}</p>
++                      </li>
+                     </ul>
+                   </td>
+                 </tr></tbody>
+@@ -140,8 +143,9 @@
+                     <span v-if="event.content.details.year?.trim()" class="note event-year">
+                       {{ t('readerRelativeYear') }} {{ event.content.details.year }}
+                     </span>
+-                    <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
+-                  </li>
++                    <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
++                    <p v-if="eventOverviews.get(event.id)" class="event-overview">{{ eventOverviews.get(event.id) }}</p>
++                  </li>
+                 </ol>
+               </section>
+             </section>
+@@ -175,5 +179,6 @@
+ .event-list { list-style:none; padding:0; margin:0; }
+ .event-list li+li { border-top:1px solid var(--color-border-base); }
+ .event-list a,.timeline-comparison th a { display:block; padding:.6rem 0; overflow-wrap:anywhere; }
+-.event-year { display:block; margin-bottom:.25rem; }
++.event-year { display:block; margin-bottom:.25rem; }
++.event-overview { margin:0 0 .6rem; font-size:var(--font-size-s); color:var(--color-text-note); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+ </style>

@@ -2,18 +2,17 @@
 kind: pi
 id: eternalia.public.reader-screen-context.pi
 cat_version: '0.3'
-status: confirmed
+status: draft
 process: eternalia.public.reader-screen-context
 source_refs:
   - https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
   - https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
-base_revision: 5c33cfc0256986f4e86805d92cadbf9d98caa250
+base_revision: 5bf820001df22824a243f5d9e645f9df8ca09a42
 semantic_contract: markdown-v2
 language: ja
 refs: []
-decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
 ---
 # PI: 読者画面取得の検証断面
 
@@ -32,6 +31,10 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 | 出力.公開境界 | 送信 | 真偽 | 必須 |
 | 出力.画面内容維持 | 送信 | 真偽 | 必須 |
 | 出力.全件取得除去 | 送信 | 真偽 | 必須 |
+| 出力.年表公開概要 | 送信 | 真偽 | 必須 |
+| 出力.年表短文表示 | 送信 | 真偽 | 必須 |
+| 出力.年表比較維持 | 送信 | 真偽 | 必須 |
+| 出力.年表公開境界 | 送信 | 真偽 | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
