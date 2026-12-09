@@ -8,7 +8,7 @@ source_refs:
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
   - https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view
-base_revision: 0392ee419a60da20e00cd10cc619e71136577aed
+base_revision: cd8a34c0ec1a4d3a779f265b2cf945701f867442
 semantic_contract: markdown-v2
 language: ja
 refs: []
@@ -32,6 +32,8 @@ decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/
 | 出力.取得失敗再試行 | 送信 | 真偽 | 必須 |
 | 出力.認証認可失敗分離 | 送信 | 真偽 | 必須 |
 | 出力.所属保存境界 | 送信 | 真偽 | 必須 |
+| 出力.タグ取得失敗と再試行 | 送信 | 真偽 | 必須 |
+| 出力.タグ復旧時の所属入力保持 | 送信 | 真偽 | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
