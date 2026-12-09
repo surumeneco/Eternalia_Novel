@@ -2,7 +2,7 @@
 kind: pi
 id: eternalia.public.language-following.pi
 cat_version: '0.3'
-status: draft
+status: confirmed
 process: eternalia.public.language-following
 source_refs:
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
@@ -12,6 +12,7 @@ base_revision: a56aac62ea143cb489cb758a0e56848e910fca69
 semantic_contract: markdown-v2
 language: ja
 refs: []
+decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
 # PI: 読者の文字・後続関係閲覧の検証断面
 

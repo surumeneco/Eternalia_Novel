@@ -2,7 +2,7 @@
 kind: tce
 id: eternalia.public.language-following.tce
 cat_version: '0.3'
-status: draft
+status: confirmed
 process: eternalia.public.language-following
 source_refs:
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
@@ -12,6 +12,7 @@ base_revision: a56aac62ea143cb489cb758a0e56848e910fca69
 semantic_contract: markdown-v2
 language: ja
 refs: ["eternalia.public.language-following.pi"]
+decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
 # TCE: 文字比較と選択後続情報
 

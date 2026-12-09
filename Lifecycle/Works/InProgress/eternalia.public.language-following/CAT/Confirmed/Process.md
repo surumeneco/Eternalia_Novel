@@ -2,7 +2,7 @@
 kind: process
 id: eternalia.public.language-following
 cat_version: '0.3'
-status: draft
+status: confirmed
 process: eternalia.public.language-following
 source_refs:
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
@@ -12,6 +12,7 @@ base_revision: a56aac62ea143cb489cb758a0e56848e910fca69
 semantic_contract: markdown-v2
 language: ja
 refs: ["eternalia.public.language-following.pi","eternalia.public.language-following.tce"]
+decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
 # Process: 読者言語詳細の文字・後続関係
 

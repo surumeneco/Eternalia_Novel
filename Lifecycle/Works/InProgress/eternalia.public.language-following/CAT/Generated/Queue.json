@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.public.language-following/.cat-flow/evidence/green-reader-language-following.json",
+      "id": "case.language.following",
+      "model_ref": "language.following",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.language.following"
+    }
+  ],
+  "model_sha256": "5e88d3772bfc9ea13dafd6e9128d1271e4bb50c2d99833a18ec5b870ac72412d",
+  "process": "eternalia.public.language-following",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "e2fdf4a0a3814ee31ec31648ffdd1a05137c23ba072cd6d3d568633b398d7247"
+}
