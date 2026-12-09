@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReaderNode,ReaderKind } from '~/types/reader';
+import type { ReaderScreenNode,ReaderKind } from '~/types/reader';
 import { publicAreaRoute,publicNodeRoute } from '~/utils/public-node-route';
 import { publishedChapterSequence } from '~/utils/chapter-navigation';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
@@ -7,22 +7,21 @@ import { compareEventsWithinPeriod, commonTimelineYear, parseRelativeYear } from
 const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind; languageDetails?:boolean }>();
 const {t,language}=useUiLocale();
 const route=useRoute();
-const {data:tree,pending:treePending,error:treeError,refresh:refreshTree,clear:clearTree}=await useFetch<ReaderNode[]>(
-  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/tree');
-const {data:item,pending,error,refresh,clear}=await useFetch<ReaderNode>(
-  ()=>'/api/public/items/'+encodeURIComponent(props.nodeId));
-const {revalidating}=usePublicReaderRevalidation([{clear,refresh},{clear:clearTree,refresh:refreshTree}]);
+const {data:tree,pending,error,refresh,clear}=await useFetch<ReaderScreenNode[]>(
+  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/screen/detail/'+encodeURIComponent(props.nodeId));
+const item=computed(()=>tree.value?.find(n=>n.id===props.nodeId));
+const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const valid=computed(()=>{
   const base=publicNodeRoute(tree.value??[],props.nodeId);
   const path=props.languageDetails&&base?base+'/details':base;
-  return item.value?.kind===props.kind&&!!tree.value?.some(n=>n.id===props.nodeId&&n.kind===props.kind)&&path===route.path;
+  return item.value?.kind===props.kind&&typeof item.value.content.body==='string'&&path===route.path;
 });
-const unavailable=computed(()=>isPublicUnavailable(error.value)||isPublicUnavailable(treeError.value)||(!error.value&&!treeError.value&&!valid.value));
-const hasContent=computed(()=>!error.value&&!treeError.value&&!pending.value&&!treePending.value&&!revalidating.value&&valid.value);
+const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!valid.value));
+const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&valid.value);
 const byId=computed(()=>new Map((tree.value??[]).map(n=>[n.id,n])));
 const crumbs=computed(()=>{
   const path:{label:string;to?:string}[]=[{label:t('home'),to:'/'}];
-  const chain:ReaderNode[]=[];
+  const chain:ReaderScreenNode[]=[];
   let node=byId.value.get(props.nodeId);
   while(node&&chain.length<7){chain.unshift(node);node=node.parentId?byId.value.get(node.parentId):undefined;}
   const area=props.kind==='chapter'?'stories':(['tip','tipSection','category'].includes(props.kind)?'settings':
@@ -59,7 +58,7 @@ const timelinePeriod=computed(()=>{
 });
 const periodOffset=computed(()=>parseRelativeYear(timelinePeriod.value?.content.details.relativeYears));
 const localEventYear=computed(()=>parseRelativeYear(item.value?.content.details.year));
-function eventCommonYear(event:ReaderNode){return commonTimelineYear(timelinePeriod.value?.content.details.relativeYears,event.content.details.year);}
+function eventCommonYear(event:ReaderScreenNode){return commonTimelineYear(timelinePeriod.value?.content.details.relativeYears,event.content.details.year);}
 const periodEvents=computed(()=>props.kind==='periodization'&&timelinePeriod.value
   ? (tree.value??[]).filter(n=>n.kind==='event'&&n.parentId===props.nodeId).sort(compareEventsWithinPeriod):[]);
 const displayDetails=computed(()=>Object.fromEntries(Object.entries(item.value?.content.details??{}).filter(([key])=>
@@ -81,9 +80,9 @@ const languageHome=computed(()=>{
 <template>
   <div><TopicPath :items="hasContent?crumbs:[{label:t('home'),to:'/'}]" />
     <ReaderPanel>
-      <ReadingSkeleton v-if="revalidating||pending||treePending" :label="t('loading')" />
-      <div v-else-if="error||treeError||!valid" role="alert"><PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
-        <button v-if="!unavailable" type="button" class="inline-action" @click="refresh();refreshTree()">{{ t('retry') }}</button></div>
+      <ReadingSkeleton v-if="revalidating||pending" :label="t('loading')" />
+      <div v-else-if="error||!valid" role="alert"><PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
+        <button v-if="!unavailable" type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button></div>
       <article v-else-if="item">
         <PageTitle :title="item.content.title">
           <template #actions>
@@ -111,7 +110,7 @@ const languageHome=computed(()=>{
         <dl v-if="kind==='language'&&item.content.details.usagePeriod" class="reader-details">
           <dt>{{ t('languageUsagePeriod') }}</dt><dd>{{ item.content.details.usagePeriod }}</dd>
         </dl>
-        <RichContent :source="item.content.body" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
+        <RichContent :source="item.content.body??''" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
         <TipLinksReader v-if="kind==='tip'" :tags="item.content.details.tags" :related-tips="item.content.details.relatedTips" />
         <WordMeaningsReader v-if="kind==='word'" :serialized="item.content.details.meanings" />
         <LanguageStructureReader v-if="kind==='language'" :characters="item.content.details.characters" :word-classes="item.content.details.wordClasses" />
@@ -125,7 +124,7 @@ const languageHome=computed(()=>{
           </nav>
           <details v-for="child in detailChildren" :key="child.id" :id="sectionAnchor(child.id)" class="setting-section" open>
             <summary>{{ child.content.title }}</summary>
-            <RichContent :source="child.content.body" />
+            <RichContent :source="child.content.body??''" />
             <NuxtLink :to="publicNodeRoute(tree??[],child.id)??'#'">{{ t('readerDetails') }}：{{ child.content.title }}</NuxtLink>
           </details>
         </section>

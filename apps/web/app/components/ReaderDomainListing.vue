@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReaderNode, ReaderKind } from '~/types/reader';
+import type { ReaderScreenNode, ReaderKind } from '~/types/reader';
 import { parseTipTags, publicChildSummaries } from '@eternalia/contracts';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
@@ -8,8 +8,8 @@ import { publicAreaRoute, publicNodeRoute, belongsToPublicSeries } from '~/utils
 const props=defineProps<{ seriesId:string; area:'stories'|'settings'|'dictionaries'; parentId?:string }>();
 const { t, language }=useUiLocale();
 const route=useRoute();
-const { data:tree,pending,error,refresh,clear }=await useFetch<ReaderNode[]>(
-  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/tree');
+const { data:tree,pending,error,refresh,clear }=await useFetch<ReaderScreenNode[]>(
+  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/screen/'+props.area+'/'+encodeURIComponent(props.parentId??props.seriesId));
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>tree.value?.find(n=>n.kind==='series'&&n.id===props.seriesId));
 const summaries=computed(()=>publicChildSummaries(tree.value??[]));
@@ -45,12 +45,12 @@ const entries=computed(()=>{
 });
 const query=ref('');const speech=ref('');const selectedTag=ref('');const tipOrder=ref('manual');
 watch(()=>[props.seriesId,props.area,props.parentId],()=>{query.value='';speech.value='';selectedTag.value='';tipOrder.value='manual';});
-function tipTags(node:ReaderNode):string[]{
+function tipTags(node:ReaderScreenNode):string[]{
   try{return parseTipTags(node.content.details.tags??'[]');}catch{return [];}
 }
 const tags=computed(()=>[...new Set(entries.value.flatMap(tipTags))].sort((a,b)=>a.localeCompare(b,'ja')));
 type PublicWordMeaning = { partOfSpeech?: string; definition?: string };
-function wordMeanings(node: ReaderNode): PublicWordMeaning[] {
+function wordMeanings(node: ReaderScreenNode): PublicWordMeaning[] {
   if (node.kind !== 'word') return [];
   try {
     const value: unknown = JSON.parse(node.content.details.meanings ?? '[]');
@@ -59,28 +59,28 @@ function wordMeanings(node: ReaderNode): PublicWordMeaning[] {
       (typeof (entry as PublicWordMeaning).definition === 'string' || typeof (entry as PublicWordMeaning).partOfSpeech === 'string')) : [];
   } catch { return []; }
 }
-function speechClasses(node: ReaderNode): string[] {
+function speechClasses(node: ReaderScreenNode): string[] {
   return [...new Set(wordMeanings(node).map(meaning => meaning.partOfSpeech).filter(
     (value): value is string => typeof value === 'string' && value.length > 0,
   ))];
 }
 const classes=computed(()=>[...new Set(entries.value.flatMap(speechClasses))].sort((a,b)=>a.localeCompare(b,'ja')));
 function includesText(value:string,needle:string){ return value.toLocaleLowerCase().includes(needle); }
-function matchingMeanings(node:ReaderNode,needle:string){
+function matchingMeanings(node:ReaderScreenNode,needle:string){
   const eligible=wordMeanings(node).filter(m=>!speech.value||m.partOfSpeech===speech.value);
   return !needle||includesText(node.content.title,needle)?eligible:eligible.filter(m=>includesText(m.definition??'',needle));
 }
-function itemSummary(node:ReaderNode){
+function itemSummary(node:ReaderScreenNode){
   if(node.kind==='word'){
     const all=matchingMeanings(node,query.value.trim().toLocaleLowerCase());
     // Preserve published legacy descriptions when no structured sense exists.
     // A description is not a POS-bearing sense and cannot satisfy a POS filter.
-    if(!all.length)return !wordMeanings(node).length?richContentExcerpt(node.content.body)||t('readerMeaningUnregistered'):t('readerMeaningUnregistered');
+    if(!all.length)return !wordMeanings(node).length?richContentExcerpt(node.content.body??'')||t('readerMeaningUnregistered'):t('readerMeaningUnregistered');
     const summaries=all.slice(0,3).map(m=>[m.partOfSpeech,richContentExcerpt(m.definition??'',65)].filter(Boolean).join('：'));
     if(all.length>3)summaries.push(t('readerMoreMeanings')+' '+(all.length-3));
     return summaries.join('\n');
   }
-  const description=richContentExcerpt(node.content.body);
+  const description=richContentExcerpt(node.content.body??'');
   const itemTags=node.kind==='tip'?tipTags(node):[];
   const usagePeriod=node.kind==='language'?node.content.details.usagePeriod:'';
   return [usagePeriod?t('languageUsagePeriod')+'：'+usagePeriod:'',description,itemTags.length?t('readerTags')+'：'+itemTags.join('、'):''].filter(Boolean).join('\n');
@@ -94,16 +94,16 @@ const filtered=computed(()=>{
     if(node.kind==='word'){
       if(!q&&!speech.value)return true;
       if(!speech.value&&includesText(node.content.title,q))return true;
-      if(!speech.value&&!wordMeanings(node).length)return includesText(node.content.body,q);
+      if(!speech.value&&!wordMeanings(node).length)return includesText(node.content.body??'',q);
       return matchingMeanings(node,q).length>0;
     }
     if(node.kind==='tip'){
       if(selectedTag.value&&!tipTags(node).includes(selectedTag.value))return false;
       const sections=(tree.value??[]).filter(n=>n.kind==='tipSection'&&n.parentId===node.id);
-      return !q||[current.value?.content.title??'',node.content.title,node.content.body,...tipTags(node),
-        ...sections.flatMap(n=>[n.content.title,n.content.body])].some(s=>s.toLocaleLowerCase().includes(q));
+      return !q||[current.value?.content.title??'',node.content.title,node.content.body??'',...tipTags(node),
+        ...sections.flatMap(n=>[n.content.title,n.content.body??''])].some(s=>s.toLocaleLowerCase().includes(q));
     }
-    return !q||[node.content.title,node.content.body,...wordMeanings(node).map(m=>m.definition??'')]
+    return !q||[node.content.title,node.content.body??'',...wordMeanings(node).map(m=>m.definition??'')]
       .some(s=>s.toLocaleLowerCase().includes(q));
   });
   if(childKind.value==='tip'){

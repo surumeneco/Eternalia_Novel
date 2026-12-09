@@ -20,6 +20,8 @@ export interface ReaderNode {
   seriesId?: string;
 }
 
+export type ReaderScreenNode = Omit<ReaderNode,'content'> & { content: Pick<ReaderNode['content'],'title'|'details'> & Partial<Pick<ReaderNode['content'],'body'|'pages'>> };
+
 /** Public recent-feed metadata, never derived from a draft or its edit time. */
 export interface RecentReaderNode extends ReaderNode {
   seriesId: string;

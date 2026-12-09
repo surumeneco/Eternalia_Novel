@@ -5,7 +5,7 @@
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { adminEditorAnchorKinds, adminEditorContextDetailKeys, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode, type PublicRead, type PublicReadLibrary, type PublicReadNode, parseTipRelationIds, parseWordMeanings } from '@eternalia/contracts';
+import { adminEditorAnchorKinds, adminEditorContextDetailKeys, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode, publicScreenPlan, type PublicRead, type PublicReadLibrary, type PublicReadNode, parseTipRelationIds, parseWordMeanings } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -92,20 +92,23 @@ const publicAncestorsScope = `
     SELECT c.id,bool_or($3='path' OR ($3='item' AND c.id=c.origin))
     FROM chain c JOIN admitted a ON a.origin=c.origin GROUP BY c.id
   )`;
-const publicSelection = `
+const publicSelection = (fullContent = 'p.snapshot') => `
   SELECT n.id,n.kind,n.parent_id,n.sort_order,n.public_since,
     p.parent_id AS published_parent_id,p.sort_order AS published_sort_order,p.published_at,
-    CASE WHEN s.full_content THEN p.snapshot ELSE
+    CASE WHEN s.full_content THEN ${fullContent} ELSE
       jsonb_build_object('title',p.snapshot->>'title') ||
       CASE WHEN n.kind='language' THEN jsonb_build_object('details',
         CASE WHEN p.snapshot->'details' ? 'wordClasses' THEN jsonb_build_object('wordClasses',p.snapshot->'details'->'wordClasses')
-        ELSE '{}'::jsonb END) ELSE '{}'::jsonb END END AS snapshot
+        ELSE '{}'::jsonb END)
+      WHEN n.kind='periodization' THEN jsonb_build_object('details',jsonb_strip_nulls(jsonb_build_object('relativeYears',p.snapshot->'details'->'relativeYears')))
+      WHEN n.kind='event' THEN jsonb_build_object('details',jsonb_strip_nulls(jsonb_build_object('year',p.snapshot->'details'->'year')))
+      ELSE '{}'::jsonb END END AS snapshot
   FROM scope s JOIN content_nodes n ON n.id=s.id
   JOIN published_snapshots p ON p.node_id=n.id
   ORDER BY n.sort_order,n.id`;
 
-async function readPublicRows(client:Pool|PoolClient,scope:string,values:unknown[]):Promise<PublicReadNode[]> {
-  const result=await client.query<PublicStorageRow>(scope+publicSelection,values);
+async function readPublicRows(client:Pool|PoolClient,scope:string,values:unknown[],fullContent?:string):Promise<PublicReadNode[]> {
+  const result=await client.query<PublicStorageRow>(scope+publicSelection(fullContent),values);
   return result.rows.map(row=>({id:row.id,kind:row.kind,parentId:row.parent_id,order:Number(row.sort_order),
     isPublic:true,publicSince:row.public_since.getTime(),published:{value:row.snapshot,
       parentId:row.published_parent_id,order:Number(row.published_sort_order),publishedAt:row.published_at.getTime()}}));
@@ -161,6 +164,36 @@ export class PostgresLibraryService implements OnModuleDestroy {
       let nodes:PublicReadNode[];
       if(read.mode==='item'||read.mode==='path'){
         nodes=await readPublicRows(client,publicAncestorsScope,[[read.id],instant,read.mode]);
+      }else if(read.mode==='screen'){
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(read.targetId)){
+          await client.query('COMMIT');return {nodes:[]};
+        }
+        const anchor=await readPublicRows(client,publicAncestorsScope,[[read.targetId],instant,'screen-anchor']);
+        const plan=publicScreenPlan({nodes:anchor},read,now);
+        if(!plan){await client.query('COMMIT');return {nodes:[]};}
+        const scope=`
+          WITH RECURSIVE visible(id,kind,path) AS (
+            SELECT n.id,n.kind,ARRAY[n.id] FROM content_nodes n JOIN published_snapshots p ON p.node_id=n.id
+              WHERE n.id=$1::uuid AND ${publicGate}
+            UNION ALL
+            SELECT n.id,n.kind,v.path||n.id FROM visible v JOIN published_snapshots p ON p.parent_id=v.id
+              JOIN content_nodes n ON n.id=p.node_id
+              WHERE n.kind=ANY($3::text[]) AND ${publicGate} AND NOT n.id=ANY(v.path) AND cardinality(v.path)<33
+          ), scope(id,full_content) AS (
+            SELECT id,kind=ANY($5::text[]) OR (id=$4::uuid AND $6::boolean) FROM visible
+          )`;
+        // Full snapshot only for the actual detail target. List descriptions
+        // carry no chapter pages, related IDs or author-only category presets.
+        const screenContent=`CASE WHEN $7='detail' AND n.id=$4::uuid THEN p.snapshot ELSE
+          jsonb_build_object('title',p.snapshot->'title','body',p.snapshot->'body','details',
+            CASE n.kind WHEN 'tip' THEN jsonb_strip_nulls(jsonb_build_object('tags',p.snapshot->'details'->'tags'))
+              WHEN 'word' THEN jsonb_strip_nulls(jsonb_build_object('meanings',p.snapshot->'details'->'meanings'))
+              WHEN 'language' THEN jsonb_strip_nulls(jsonb_build_object('usagePeriod',p.snapshot->'details'->'usagePeriod',
+                'characters',CASE WHEN n.id=$4::uuid THEN p.snapshot->'details'->'characters' END,
+                'wordClasses',p.snapshot->'details'->'wordClasses'))
+              ELSE '{}'::jsonb END) END`;
+        const scoped=await readPublicRows(client,scope,[plan.rootId,instant,plan.descendants,read.targetId,plan.documents,plan.targetDocument,read.view],screenContent);
+        nodes=[...new Map([...anchor,...scoped].map(node=>[node.id,node])).values()];
       }else{
         // Descend only through visible published parents. For recent, rank IDs
         // and timestamps before fetching any snapshot document or label.
@@ -183,7 +216,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
           )`;
         nodes=await readPublicRows(client,scope,[read.mode==='tree'?read.id:null,instant,read.mode]);
       }
-      const refs=publishedReferenceIds(nodes);
+      const refs=publishedReferenceIds(read.mode==='screen'?(read.view==='detail'?nodes.filter(node=>node.id===read.targetId):[]):nodes);
       if(refs.length){
         const present=new Set(nodes.map(n=>n.id));
         for(const ref of await readPublicRows(client,publicAncestorsScope,[refs,instant,'references'])){

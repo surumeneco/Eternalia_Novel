@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { publicNodeRoute } from '~/utils/public-node-route';
-import type { ReaderNode } from '~/types/reader';
+import type { ReaderScreenNode } from '~/types/reader';
 const { t } = useUiLocale();
 import { compareEventsWithinPeriod, commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';
 
 const route = useRoute();
 const seriesId = computed(() => String(route.params.id));
-const { data: tree, pending, error, refresh, clear } = await useFetch<ReaderNode[]>(
-  () => '/api/public/series/' + encodeURIComponent(seriesId.value) + '/tree',
+const { data: tree, pending, error, refresh, clear } = await useFetch<ReaderScreenNode[]>(
+  () => '/api/public/series/' + encodeURIComponent(seriesId.value) + '/screen/timeline/' + encodeURIComponent(seriesId.value),
 );
 const { revalidating } = usePublicReaderRevalidation([{ clear, refresh }]);
 const series = computed(() => tree.value?.find(node =>
@@ -34,21 +34,21 @@ function selectPeriod(id:string, checked:boolean) {
 /** Only the already-filtered public tree is used. Rows exist only for years
  * with a convertible event in the selected periods. */
 const comparison = computed(() => {
-  const events = new Map<string,ReaderNode[]>();
+  const events = new Map<string,ReaderScreenNode[]>();
   for (const node of tree.value ?? []) {
     if (node.kind !== 'event' || !node.parentId || !visibleIds.value.has(node.parentId)) continue;
     const group = events.get(node.parentId) ?? [];
     group.push(node);
     events.set(node.parentId,group);
   }
-  const dated = new Map<number,Map<string,ReaderNode[]>>();
-  const unplaced: {period:ReaderNode;events:ReaderNode[]}[] = [];
+  const dated = new Map<number,Map<string,ReaderScreenNode[]>>();
+  const unplaced: {period:ReaderScreenNode;events:ReaderScreenNode[]}[] = [];
   for (const period of visiblePeriods.value) {
-    const other:ReaderNode[] = [];
+    const other:ReaderScreenNode[] = [];
     for (const event of (events.get(period.id) ?? []).sort(compareEventsWithinPeriod)) {
       const year = commonTimelineYear(period.content.details.relativeYears,event.content.details.year);
       if (year === null) { other.push(event); continue; }
-      const cells = dated.get(year) ?? new Map<string,ReaderNode[]>();
+      const cells = dated.get(year) ?? new Map<string,ReaderScreenNode[]>();
       const cell = cells.get(period.id) ?? [];
       cell.push(event);
       cells.set(period.id,cell);
@@ -60,7 +60,7 @@ const comparison = computed(() => {
     .map(([year,cells]) => ({year,cells}));
   return {rows,unplaced};
 });
-function localYear(commonYear:number,period:ReaderNode):string {
+function localYear(commonYear:number,period:ReaderScreenNode):string {
   const offset = parseRelativeYear(period.content.details.relativeYears);
   // C and R are safe integers separately. Their difference can exceed that
   // range, so render its exact integer without binary64 rounding.

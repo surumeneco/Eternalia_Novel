@@ -3,10 +3,10 @@ import type { ReaderNode } from '~/types/reader';
 const {t}=useUiLocale();
 const route=useRoute();
 const id=computed(()=>String(route.params.id));
-const {data:tree,pending,error,refresh,clear}=await useFetch<ReaderNode[]>(
-  ()=>'/api/public/series/'+encodeURIComponent(id.value)+'/tree');
+const {data:item,pending,error,refresh,clear}=await useFetch<ReaderNode>(
+  ()=>'/api/public/items/'+encodeURIComponent(id.value));
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
-const series=computed(()=>tree.value?.find(n=>n.kind==='series'&&n.id===id.value));
+const series=computed(()=>item.value?.kind==='series'&&item.value.id===id.value?item.value:undefined);
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!series.value));
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&!!series.value);
 const areas=computed(()=>[

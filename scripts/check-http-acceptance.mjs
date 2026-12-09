@@ -98,6 +98,7 @@ try {
     // Observe the seed fixture before later suites publish additional recent items.
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-route', 'apps/web/browser-acceptance/reader-route.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-route', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-hierarchy', 'apps/web/browser-acceptance/reader-hierarchy.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-hierarchy', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-reader-screen-context', 'apps/web/browser-acceptance/reader-screen-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-screen-context', error: String(error) }); console.error(String(error)); }
     // Inspect every independent suite in one CI run; report failures together.
     try { await command(['scripts/run-test-junit.mjs', 'browser-auth-boundary', 'apps/web/browser-acceptance/author-csrf-oauth.test.mjs']); } catch (error) { failures.push({ suite: 'browser-auth-boundary', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-admin-grid-shell', 'apps/web/browser-acceptance/admin-grid-shell.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-grid-shell', error: String(error) }); console.error(String(error)); }

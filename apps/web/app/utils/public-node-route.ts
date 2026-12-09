@@ -1,12 +1,12 @@
-import type { ReaderNode, ReaderKind } from '../types/reader';
+import type { ReaderScreenNode, ReaderKind } from '../types/reader';
 
 /** Resolve one canonical reader URL strictly from the published ancestor chain.
  * A mismatched parent or cross-series node must not be linked as if it belonged
  * to the selected series. The API remains responsible for public projection.
  */
-export function publicNodeRoute(tree: readonly ReaderNode[], nodeId: string): string | null {
+export function publicNodeRoute(tree: readonly ReaderScreenNode[], nodeId: string): string | null {
   const index = new Map(tree.map(node => [node.id, node]));
-  const path: ReaderNode[] = [];
+  const path: ReaderScreenNode[] = [];
   const seen = new Set<string>();
   let node = index.get(nodeId);
   while (node && !seen.has(node.id) && path.length < 8) {
@@ -39,7 +39,7 @@ export function publicAreaRoute(seriesId: string, area: 'stories' | 'settings' |
   return `/series/${encodeURIComponent(seriesId)}/${area}`;
 }
 
-export function belongsToPublicSeries(tree: readonly ReaderNode[], id: string, seriesId: string, kind?: ReaderKind): boolean {
+export function belongsToPublicSeries(tree: readonly ReaderScreenNode[], id: string, seriesId: string, kind?: ReaderKind): boolean {
   const node = tree.find(item => item.id === id);
   if (!node || (kind && node.kind !== kind)) return false;
   return publicNodeRoute(tree, id)?.startsWith(`/series/${encodeURIComponent(seriesId)}/`) ?? false;

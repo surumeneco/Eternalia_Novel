@@ -62,7 +62,7 @@ test('SERIES-RESUME-01/02/03/04: a selected series settings list is revoked, res
           'hidden tab still displays cached child title');
         await visibility(seriesId,Date.parse('2099-12-10T07:00:00Z'));
         assert.equal((await context.request.get(base+'/api/public/series/'+seriesId+'/tree')).status(),404);
-        const revoked=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===404);
+        const revoked=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/screen/settings/'+category)&&r.status()===404);
         await visible(page,'visible');
         await revoked;
         await page.locator('main [role="alert"]').waitFor();
@@ -71,14 +71,14 @@ test('SERIES-RESUME-01/02/03/04: a selected series settings list is revoked, res
         assert.ok(!(await page.locator('.topic-path').innerText()).includes(seriesTitle));
         await visible(page,'hidden');
         await visibility(seriesId,null);
-        const restored=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===200);
+        const restored=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/screen/settings/'+category)&&r.status()===200);
         await visible(page,'visible');
         await restored;
         await page.getByRole('heading',{name:new RegExp(fixture.prefix+'-resume-category')}).waitFor();
         await page.getByRole('link',{name:new RegExp(childTitle)}).waitFor();
-        await page.route('**/api/public/series/'+seriesId+'/tree',
+        await page.route('**/api/public/series/'+seriesId+'/screen/settings/'+category,
           route=>route.fulfill({status:503,contentType:'application/json',body:'{"message":"temporarily unavailable"}'}));
-        const failed=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===503);
+        const failed=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/screen/settings/'+category)&&r.status()===503);
         await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
         await failed;
         await page.locator('main [role="alert"]').waitFor();
