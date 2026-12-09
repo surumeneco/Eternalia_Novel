@@ -1,0 +1,70 @@
+name: W06 integration graph
+on:
+  push:
+    branches: ['infra/chat-w06-integration-graph-20261209']
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  graph:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Inspect actual candidate and all open PR heads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: 61b62f16efcc9807d6447a031668383380721ff9
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/w06-integration-graph"
+          mkdir -p "$out"
+          export AUDIT_OUT="$out"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" > "$out/pr-pages.json"
+          python - <<'PY'
+          import json, os, pathlib, subprocess
+          out=pathlib.Path(os.environ['AUDIT_OUT'])
+          candidate=os.environ['CANDIDATE']
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          def ancestor(a,b):
+              r=subprocess.run(['git','merge-base','--is-ancestor',a,b],capture_output=True,text=True)
+              if r.returncode not in (0,1): raise RuntimeError(r.stderr)
+              return r.returncode==0
+          pulls=[p for page in json.loads((out/'pr-pages.json').read_text()) for p in page]
+          rows=[]
+          for p in pulls:
+              head=p['head']['sha']
+              repo=p['head']['repo']['full_name'] if p['head']['repo'] else None
+              row={'number':p['number'],'title':p['title'],'draft':p['draft'],'head_ref':p['head']['ref'],'head':head,'base':p['base']['ref'],'base_sha':p['base']['sha']}
+              try:
+                  row['ancestor_of_candidate']=ancestor(head,candidate)
+                  row['ancestor_of_develop']=ancestor(head,'origin/develop')
+                  row['candidate_ancestor_of_head']=ancestor(candidate,head)
+              except Exception as exc:
+                  row['error']=str(exc)
+              rows.append(row)
+          rows.sort(key=lambda x:x['number'])
+          result={'candidate':candidate,'candidate_tree':git('rev-parse',candidate+'^{tree}'),'develop':git('rev-parse','origin/develop'),'main':git('rev-parse','origin/main'),'develop_ancestor_of_candidate':ancestor('origin/develop',candidate),'ahead':int(git('rev-list','--count','origin/develop..'+candidate)),'open':len(rows),'contained':sum(r.get('ancestor_of_candidate') is True for r in rows),'excluded':[r for r in rows if r.get('ancestor_of_candidate') is not True],'rows':rows}
+          # Inventory of actual candidate's Work manifests; distinguish kinds and current queue state.
+          manifests=[]
+          for path in git('ls-tree','-r','--name-only',candidate).splitlines():
+              if not path.startswith('Lifecycle/Works/') or not path.endswith('/work.json'):continue
+              w=json.loads(git('show',candidate+':'+path))
+              manifests.append({'path':path,'id':w.get('id'),'kind':w.get('kind'),'status':w.get('status'),'production_paths':sum(len(r.get('production_paths',[])) for r in w.get('repositories',[]))})
+          result['work_manifests']=manifests
+          (out/'graph.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+          print(json.dumps({k:v for k,v in result.items() if k not in ('rows','work_manifests')},ensure_ascii=False,indent=2))
+          print('work manifests:',len(manifests))
+          assert not any('error' in r for r in rows), 'incomplete ancestry lookup'
+          PY
+          rm "$out/pr-pages.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w06-integration-graph
+          path: ${{ runner.temp }}/w06-integration-graph/graph.json
