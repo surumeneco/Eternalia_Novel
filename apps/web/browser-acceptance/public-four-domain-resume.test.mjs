@@ -73,6 +73,8 @@ test('FOUR-DOMAIN-RESUME-01/02/03: all four per-series readers revoke cached chi
           const page=await context.newPage();
           try{
             const target=base+url;
+            const targetId=area==='settings'?category:area==='dictionaries'?language:seriesId;
+            const screen='/api/public/series/'+seriesId+'/screen/'+area+'/'+targetId;
             assert.equal((await page.goto(target))?.status(),200,area);
             await hydrated(page);
             await page.getByRole('link',{name:expectedTitle,exact:true}).waitFor();
@@ -83,7 +85,7 @@ test('FOUR-DOMAIN-RESUME-01/02/03: all four per-series readers revoke cached chi
             await visibility(seriesId,future);
             const publicTree=await context.request.get(base+'/api/public/series/'+seriesId+'/tree');
             assert.equal(publicTree.status(),404,'author series scheduling must revoke server projection');
-            const revoked=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===404);
+            const revoked=page.waitForResponse(r=>r.url().endsWith(screen)&&r.status()===404);
             await lifecycle(page,'visible');
             await revoked;
             await page.locator('main [role="alert"]').waitFor();
@@ -94,7 +96,7 @@ test('FOUR-DOMAIN-RESUME-01/02/03: all four per-series readers revoke cached chi
 
             await lifecycle(page,'hidden');
             await visibility(seriesId,null);
-            const restored=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===200);
+            const restored=page.waitForResponse(r=>r.url().endsWith(screen)&&r.status()===200);
             await lifecycle(page,'visible');
             await restored;
             await page.getByRole('link',{name:expectedTitle,exact:true}).waitFor();
@@ -125,9 +127,9 @@ test('FOUR-DOMAIN-RESUME-04: a per-series dictionary fails closed when BFCache-s
         await hydrated(page);
         await page.locator('main').getByRole('link',{name:marker+'SECRET-word',exact:true}).waitFor();
         await visibility(seriesId,future);
-        await page.route('**/api/public/series/'+seriesId+'/tree',route=>
+        await page.route('**/api/public/series/'+seriesId+'/screen/dictionaries/'+language,route=>
           route.fulfill({status:503,contentType:'application/json',body:'{"message":"unavailable"}'}));
-        const failed=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/tree')&&r.status()===503);
+        const failed=page.waitForResponse(r=>r.url().endsWith('/api/public/series/'+seriesId+'/screen/dictionaries/'+language)&&r.status()===503);
         await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
         await failed;
         await page.locator('main [role="alert"]').waitFor();

@@ -1,5 +1,5 @@
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
-import { publicRecent, publicSeries, publicTree, toReader } from '@eternalia/contracts';
+import { publicRecent, publicSeries, publicTree, publicScreen, publicScreenViews, type PublicScreenRead, type PublicScreenView, toReader } from '@eternalia/contracts';
 import { LibraryStorageService } from './library-storage.service';
 import { PublicClock } from './public-clock.service';
 
@@ -27,6 +27,15 @@ export class PublicSeriesController {
     const now = this.clock.now();
     const nodes = publicTree(await this.library.readPublic({mode:'tree',id},now), id, now);
     if (!nodes.length) throw new NotFoundException('公開項目が見つかりません。');
+    return nodes;
+  }
+
+  @Get('series/:id/screen/:view/:targetId')
+  async screen(@Param('id') id:string,@Param('view') view:string,@Param('targetId') targetId:string) {
+    if(!publicScreenViews.includes(view as PublicScreenView))throw new NotFoundException('公開項目が見つかりません。');
+    const now=this.clock.now(),read:PublicScreenRead={mode:'screen',id,view:view as PublicScreenView,targetId};
+    const nodes=publicScreen(await this.library.readPublic(read,now),read,now);
+    if(!nodes.length)throw new NotFoundException('公開項目が見つかりません。');
     return nodes;
   }
 

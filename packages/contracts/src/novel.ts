@@ -47,9 +47,13 @@ export interface PublicReadNode extends Pick<NovelNode,'id'|'kind'|'parentId'|'o
   }) | null;
 }
 export interface PublicReadLibrary<T extends PublicReadNode = PublicReadNode> { nodes: T[]; }
-export type PublicRead = { mode:'series'|'recent' } | { mode:'item'|'path'|'tree'; id:string };
+export const publicScreenViews = ['stories','settings','dictionaries','timeline','detail'] as const;
+export type PublicScreenView = typeof publicScreenViews[number];
+export type PublicScreenRead = { mode:'screen'; id:string; view:PublicScreenView; targetId:string };
+export type PublicRead = { mode:'series'|'recent' } | { mode:'item'|'path'|'tree'; id:string } | PublicScreenRead;
 
 export interface ReaderNode { id: string; kind: Kind; parentId: string | null; order: number; content: Content; /** Configured own publication start, not historical first publication. */ publicSince: number; publishedAt: number; seriesId?: string; }
+export type ReaderScreenNode = Omit<ReaderNode,'content'> & { content: Pick<Content,'title'|'details'> & Partial<Pick<Content,'body'|'pages'>> };
 /** Recent-feed metadata comes only from the effective public path and snapshot. */
 export interface RecentReaderNode extends ReaderNode {
   seriesId: string;
@@ -888,21 +892,109 @@ export function publicTree(library: PublicReadLibrary, seriesId: string, now: nu
   }
   return result.sort((a,b) => a.order - b.order || a.content.title.localeCompare(b.content.title));
 }
-export interface PublicChildSummary {
+/** Scope follows the public ancestry, not the author's mutable hierarchy.
+ * A document is required only for a visible description, search or detail. */
+export function publicScreenPlan(library: PublicReadLibrary, read: PublicScreenRead, now: number):
+  { rootId:string; descendants:Kind[]; documents:Kind[]; targetDocument:boolean } | null {
+  let path: PublicReadNode[];
+  try { path=publicAncestorsOf(library,read.targetId); } catch { return null; }
+  const target=path.at(-1);
+  if (!target || target.id!==read.targetId || path[0]?.id!==read.id || path[0].kind!=='series' ||
+      path.some((node,i)=>parentKinds[node.kind] !== (path[i-1]?.kind ?? null) ||
+        (node.published?.parentId !== undefined ? node.published.parentId : node.parentId) !== (path[i-1]?.id ?? null)) ||
+      !canReadPublished(path.map(node=>({isPublic:node.isPublic,publicSinceEpochMs:node.publicSince})),path.every(node=>node.published!==null),now)) return null;
+  const plan=(descendants:Kind[],documents:Kind[],targetDocument=true,rootId=target.id)=>({rootId,descendants,documents,targetDocument});
+  switch(read.view){
+    case 'stories':
+      if(target.kind==='series')return plan(['volume','part','chapter'],['volume'],false);
+      if(target.kind==='volume')return plan(['part','chapter'],['part']);
+      if(target.kind==='part')return plan(['chapter'],['chapter']);
+      break;
+    case 'settings':
+      if(target.kind==='series')return plan(['category','tip'],['category'],false);
+      if(target.kind==='category')return plan(['tip','tipSection'],['tip','tipSection']);
+      break;
+    case 'dictionaries':
+      if(target.kind==='series')return plan(['language','word'],['language'],false);
+      if(target.kind==='language')return plan(['word','grammar'],['word']);
+      break;
+    case 'timeline':
+      if(target.kind==='series')return plan(['periodization','event'],[],false);
+      break;
+    case 'detail':
+      if(target.kind==='chapter')return plan(['volume','part','chapter'],[],true,read.id);
+      if(target.kind==='tip')return plan(['tipSection'],['tipSection']);
+      if(target.kind==='language')return plan(['grammar'],[]);
+      if(target.kind==='periodization')return plan(['event'],[]);
+      if(['tipSection','word','grammar','event'].includes(target.kind))return plan([],[]);
+  }
+  return null;
+}
+/** Shared final allowlist for PostgreSQL and the read-only legacy library. */
+export function publicScreen(library: PublicReadLibrary, read: PublicScreenRead, now: number): ReaderScreenNode[] {
+  const plan=publicScreenPlan(library,read,now);
+  if(!plan)return [];
+  const indexed=new Map(library.nodes.map(node=>[node.id,node]));
+  const children=new Map<string,PublicReadNode[]>();
+  for(const node of library.nodes){
+    const parent=node.published?.parentId!==undefined?node.published.parentId:node.parentId;
+    if(parent===null)continue;
+    const siblings=children.get(parent)??[];siblings.push(node);children.set(parent,siblings);
+  }
+  const selected=new Set(publicAncestorsOf(library,read.targetId).map(node=>node.id));
+  const queue=[plan.rootId],visited=new Set(queue);
+  for(let i=0;i<queue.length;i++){
+    const parent=indexed.get(queue[i]!);
+    for(const node of children.get(queue[i]!)??[]){
+      if(visited.has(node.id)||!plan.descendants.includes(node.kind)||parentKinds[node.kind]!==parent?.kind||!readableReference(library,node.id,node.kind,now,indexed))continue;
+      visited.add(node.id);selected.add(node.id);queue.push(node.id);
+    }
+  }
+  const result:ReaderScreenNode[]=[];
+  for(const id of selected){
+    const node=indexed.get(id)!;
+    const snapshot=node.published!;
+    if(node.publicSince===null)return [];
+    const details:Details={};
+    if(node.kind==='periodization'&&snapshot.value.details?.relativeYears!==undefined)details.relativeYears=snapshot.value.details.relativeYears;
+    if(node.kind==='event'&&snapshot.value.details?.year!==undefined)details.year=snapshot.value.details.year;
+    const metadata:ReaderScreenNode={id,kind:node.kind,parentId:snapshot.parentId!==undefined?snapshot.parentId:node.parentId,
+      order:snapshot.order??node.order,publicSince:node.publicSince,publishedAt:snapshot.publishedAt,content:{title:snapshot.value.title,details}};
+    if((id===read.targetId&&plan.targetDocument)||plan.documents.includes(node.kind)){
+      const document=projectReader(library,id,now,indexed);
+      if(!document)return [];
+      if(read.view==='detail'&&id===read.targetId){result.push(document);continue;}
+      const source=document.content.details;
+      if(node.kind==='tip'&&source.tags!==undefined)details.tags=source.tags;
+      if(node.kind==='word'&&source.meanings!==undefined){
+        const meanings=JSON.parse(source.meanings) as WordMeaning[];
+        details.meanings=JSON.stringify(meanings.map(m=>({definition:m.definition,...(m.partOfSpeech?{partOfSpeech:m.partOfSpeech}:{})})));
+      }
+      if(node.kind==='language'){
+        if(source.usagePeriod!==undefined)details.usagePeriod=source.usagePeriod;
+        if(id===read.targetId&&source.characters!==undefined)details.characters=source.characters;
+      }
+      metadata.content.body=document.content.body;
+    }
+    result.push(metadata);
+  }
+  return result.sort((a,b)=>a.order-b.order||a.content.title.localeCompare(b.content.title));
+}
+export interface PublicChildSummary<T extends ReaderScreenNode = ReaderNode> {
   count: number;
-  latestPublication: ReaderNode | null;
-  latestUpdate: ReaderNode | null;
+  latestPublication: T | null;
+  latestUpdate: T | null;
 }
 /** Aggregate one already-filtered public series tree, never author data. */
-export function publicChildSummaries(tree: readonly ReaderNode[]): Map<string, PublicChildSummary> {
+export function publicChildSummaries<T extends ReaderScreenNode>(tree: readonly T[]): Map<string, PublicChildSummary<T>> {
   const byId = new Map(tree.map(node => [node.id, node]));
-  const summaries = new Map<string, PublicChildSummary>();
+  const summaries = new Map<string, PublicChildSummary<T>>();
   for (const node of tree) {
     if (['volume', 'part', 'category', 'language'].includes(node.kind)) {
       summaries.set(node.id, { count: 0, latestPublication: null, latestUpdate: null });
     }
   }
-  function add(parent: ReaderNode, node: ReaderNode) {
+  function add(parent: T, node: T) {
     const summary = summaries.get(parent.id)!;
     summary.count++;
     const publication = summary.latestPublication;
