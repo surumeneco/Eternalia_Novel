@@ -15,7 +15,7 @@ export async function observeGridStateFeedback() {
     await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const prefix='grid-feedback-'+randomUUID(), headers={Origin:base};
     async function request(method,path,data){const response=await ctx.request.fetch(base+path,{method,headers,data});assert.ok(response.ok(),`${method} ${path}: ${response.status()} ${await response.text()}`);return response.json();}
-    const make=async(kind,parentId,suffix,details={})=>(await request('POST','/api/admin/nodes',{kind,parentId,content:{title:prefix+'-'+suffix,body:'',details}}})).id;
+    const make=async(kind,parentId,suffix,details={})=>(await request('POST','/api/admin/nodes',{kind,parentId,content:{title:prefix+'-'+suffix,body:'',details}})).id;
     const s=await make('series',null,'series');const root='/admin/series/'+s;
     const page=await ctx.newPage();page.setDefaultTimeout(20000);const main=page.locator('main.site-main');
     const rows=main.locator('.admin-node-grid tbody tr');const controls=main.locator('.grid-controls');
