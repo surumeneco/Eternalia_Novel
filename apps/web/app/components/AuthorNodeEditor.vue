@@ -1141,7 +1141,10 @@ async function softDeleteSelected() {
                     <option v-for="entry in createWordClasses" :key="entry.id" :value="entry.id">{{ entry.title }}</option>
                   </select>
                 </label>
-                <p v-if="!createWordClasses.length" class="note">{{ t('wordClassMasterEmpty') }}</p>
+                <p v-if="!createWordClasses.length" class="note">
+                  <span>{{ t('wordClassMasterEmpty') }}</span>
+                  <NuxtLink v-if="selectedSeriesId && createParentId" :to="adminEditPath(selectedSeriesId,'language',createParentId)">{{ t('wordManageClasses') }}</NuxtLink>
+                </p>
                 <label>{{ t('studioWordCreateDefinition') }}
                   <textarea v-model="createWordDefinition" maxlength="2000" rows="3" />
                 </label>
@@ -1239,7 +1242,11 @@ async function softDeleteSelected() {
                   </ol>
                 </section>
                 <WordMeaningsEditor v-if="selected.kind === 'word'" v-model="wordMeanings"
-                  :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses" />
+                  :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses">
+                  <template #empty-class-action>
+                    <NuxtLink v-if="selectedSeriesId && selected.parentId" :to="adminEditPath(selectedSeriesId,'language',selected.parentId)">{{ t('wordManageClasses') }}</NuxtLink>
+                  </template>
+                </WordMeaningsEditor>
                 <div class="action-row">
                   <button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter">{{ t('studioSaveDraft') }}</button>
                   <NuxtLink v-if="chapterPreviewPath" class="inline-action" :to="chapterPreviewPath"
