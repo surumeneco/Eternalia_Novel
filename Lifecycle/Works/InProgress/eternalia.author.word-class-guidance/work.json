@@ -1,0 +1,164 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.author.word-class-guidance",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/497e328a1aa4df28615f881059c70af6312483a6"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "497e328a1aa4df28615f881059c70af6312483a6",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/word-class-guidance-observer.mjs",
+        "apps/web/browser-acceptance/word-class-guidance.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/**",
+        ".github/workflows/chat-word-class-guidance.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/word-class-guidance-observer.mjs",
+        "apps/web/browser-acceptance/word-class-guidance.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/**"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.word-class-guidance"
+    ],
+    "changed_ids": [
+      "A-CW03"
+    ],
+    "preserved_ids": [
+      "LG-11",
+      "E10",
+      "CM-09",
+      "PB-02",
+      "PB-03"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-word-class-guidance",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/word-class-guidance-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.word-class-guidance CAT symbolic contract > case.guidance"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-word-class-guidance",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/word-class-guidance-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.word-class-guidance/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.word-class-guidance CAT symbolic contract > case.guidance"
+      ],
+      "timeout_seconds": 420
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json"
+  }
+}
