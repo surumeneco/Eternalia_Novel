@@ -355,7 +355,7 @@ function editorPath(node:AdminGridNode):string{
         </div>
         <p v-if="dateField&&dateRange.error" role="alert" data-grid-range-error class="error-text">{{ t(dateRange.error) }}</p>
         <div class="grid-filter-summary">
-          <p>{{ t('pubResultsLabel') }} {{ records.length }} {{ t('pubResultsUnit') }}</p>
+          <p v-if="!tagSearchIncomplete">{{ t('pubResultsLabel') }} {{ records.length }} {{ t('pubResultsUnit') }}</p>
           <button v-if="records.length&&hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
         </div>
         <div v-if="kind==='tip'&&tagStatus==='error'" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><button type="button" class="inline-action" @click="tagRetry++">{{ t('retry') }}</button></div>
