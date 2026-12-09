@@ -4,7 +4,6 @@ const {data:auth}=await useFetch<{authenticated:boolean}>('/api/auth/me');
 const areas=computed(()=>[
   {to:'/admin/series',label:t('studioKindSeries')},
   {to:'/admin/masters',label:t('masterMaintenance')},
-  {to:'/studio/memos',label:t('studioMemos')},
 ]);
 </script>
 <template>

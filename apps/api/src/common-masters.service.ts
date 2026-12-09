@@ -21,7 +21,7 @@ export interface MasterRow {
 }
 type StorageRow = {
   id: string;
-  series_id?: string | null;
+  series_id?: string;
   group_name?: string;
   kind?: string;
   name: string;
@@ -122,7 +122,7 @@ export class CommonMastersService implements OnModuleDestroy {
     const cfg = config(type), pool = this.requirePool();
     const scope = type === 'tags' ? await requireLiveSeries(pool,seriesId) : null;
     const result = await pool.query<StorageRow>(
-      `SELECT * FROM ${cfg.table} ${type === 'tags' ? 'WHERE series_id IS NOT DISTINCT FROM $1::uuid' : ''} ORDER BY ${cfg.scope}, sort_order, id`,
+      `SELECT * FROM ${cfg.table} ${type === 'tags' ? 'WHERE series_id = $1::uuid' : ''} ORDER BY ${cfg.scope}, sort_order, id`,
       type === 'tags' ? [scope] : [],
     );
     return result.rows.map(row => present(type, row));
@@ -149,7 +149,7 @@ export class CommonMastersService implements OnModuleDestroy {
   private async rowForUpdate(client: PoolClient, type: MasterType, id: string,seriesId?: string): Promise<StorageRow> {
     const cfg = config(type);
     const result = await client.query<StorageRow>(
-      `SELECT * FROM ${cfg.table} WHERE id=$1 ${type === 'tags' ? 'AND series_id IS NOT DISTINCT FROM $2::uuid' : ''} FOR UPDATE`,
+      `SELECT * FROM ${cfg.table} WHERE id=$1 ${type === 'tags' ? 'AND series_id = $2::uuid' : ''} FOR UPDATE`,
       type === 'tags' ? [validId(id),await requireLiveSeries(client,seriesId)] : [validId(id)],
     );
     if (!result.rows[0]) throw new NotFoundException('マスタ項目が見つかりません。');

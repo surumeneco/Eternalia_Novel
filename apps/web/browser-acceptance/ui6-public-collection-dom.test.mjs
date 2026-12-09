@@ -250,7 +250,7 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
         url: base, httpOnly: true, sameSite: 'Lax',
       }]);
       const page = await context.newPage();
-      const memoResponse = await page.goto(base + '/studio/memos');
+      const memoResponse = await page.goto(base + ('/admin/series/'+fixture.seriesA+'/memos'));
       assert.equal(memoResponse?.status(), 200);
       await page.locator('main.site-main .memo-grid').waitFor();
       const memoStructure = await page.evaluate(() => {
@@ -364,7 +364,7 @@ test('UX-02/A-RD03: native CardLink keeps one operation surface and stable dimen
       await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
       await page.goto(base+'/admin');
       await page.locator('main a.card-link').first().waitFor();
-      assert.equal(await page.locator('main a.card-link').count(),3);
+      assert.deepEqual((await page.locator('main a.card-link').evaluateAll(links=>links.map(link=>link.getAttribute('href')))).sort(),['/admin/masters','/admin/series']);
       await page.goto(base+'/admin/series/'+fixture.seriesA);
       await page.locator('main .admin-areas a.card-link').first().waitFor();
       const adminCards=page.locator('main .admin-areas a.card-link');
@@ -417,13 +417,13 @@ test('A-DS03/04: actual master action roles retain native behavior and common ge
     await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const {randomUUID}=await import('node:crypto');
     const group='action-surface-'+randomUUID();
-    const api=base+'/api/admin/masters/tags';
+    const api=base+('/api/admin/series/'+fixture.seriesA+'/masters/tags');
     const headers={Origin:base};
     const response=await context.request.post(api,{headers,data:{group,name:'Action surface',order:0}});
     assert.equal(response.status(),201,await response.text());
     const created=await response.json();
     try{
-      const page=await context.newPage();await page.goto(base+'/admin/masters/tags');
+      const page=await context.newPage();await page.goto(base+('/admin/series/'+fixture.seriesA+'/masters/tags'));
       await page.waitForFunction(group=>[...document.querySelectorAll('.master-table tbody input')].some(el=>el.value===group),group);
       const row=page.locator('.master-table tbody tr');
       const index=await row.evaluateAll((rows,g)=>rows.findIndex(el=>[...el.querySelectorAll('input')].some(input=>input.value===g)),group);

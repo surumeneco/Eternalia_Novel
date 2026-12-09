@@ -120,11 +120,11 @@ test('anonymous requests cannot read or mutate author library or memos', async (
   assert.equal(before.status, 200);
   const attempts = [
     ['GET', '/api/admin/nodes'],
-    ['GET', '/api/admin/memos'],
+    ['GET', ('/api/admin/series/'+fixture.seriesA+'/memos')],
     ['POST', '/api/admin/nodes', {
       kind: 'series', content: { title: 'intrusion', body: '', details: {} },
     }],
-    ['POST', '/api/admin/memos', { title: 'intrusion', body: '', tags: [] }],
+    ['POST', ('/api/admin/series/'+fixture.seriesA+'/memos'), { title: 'intrusion', body: '', tags: [] }],
     ['PATCH', '/api/admin/nodes/' + fixture.chapter, {
       expectedRevision: 2,
       content: { title: 'intrusion', body: 'intrusion', details: {} },
@@ -177,7 +177,7 @@ test('authenticated non-author session cannot mutate author resources', async ()
   const outsiderToken = fixture.outsiderToken;
   assert.ok(authorToken && outsiderToken && authorToken !== outsiderToken);
   const beforeNodes = await request(authorToken, 'GET', '/api/admin/nodes');
-  const beforeMemos = await request(authorToken, 'GET', '/api/admin/memos');
+  const beforeMemos = await request(authorToken, 'GET', ('/api/admin/series/'+fixture.seriesA+'/memos'));
   const beforePublic = await get('/api/public/items/' + fixture.chapter);
   assert.equal(beforeNodes.status, 200);
   assert.equal(beforeMemos.status, 200);
@@ -187,11 +187,11 @@ test('authenticated non-author session cannot mutate author resources', async ()
 
   const denied = [
     ['GET', '/api/admin/nodes'],
-    ['GET', '/api/admin/memos'],
+    ['GET', ('/api/admin/series/'+fixture.seriesA+'/memos')],
     ['POST', '/api/admin/nodes', {
       kind: 'series', content: { title: 'non-author-create', body: '', details: {} },
     }],
-    ['POST', '/api/admin/memos', {
+    ['POST', ('/api/admin/series/'+fixture.seriesA+'/memos'), {
       title: 'non-author-memo', body: '', tags: [],
     }],
     ['PATCH', '/api/admin/nodes/' + fixture.chapter, {
@@ -218,7 +218,7 @@ test('authenticated non-author session cannot mutate author resources', async ()
   }
 
   const afterNodes = await request(authorToken, 'GET', '/api/admin/nodes');
-  const afterMemos = await request(authorToken, 'GET', '/api/admin/memos');
+  const afterMemos = await request(authorToken, 'GET', ('/api/admin/series/'+fixture.seriesA+'/memos'));
   const afterPublic = await get('/api/public/items/' + fixture.chapter);
   assert.equal(afterNodes.status, 200);
   assert.equal(afterMemos.status, 200);
@@ -238,7 +238,6 @@ test('SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SS
     '/search?series=' + fixture.seriesA,
     '/series/' + fixture.seriesA + '/stories/' + fixture.volume + '/parts/' + fixture.part + '/chapters/' + fixture.chapter,
     '/series/' + fixture.seriesA + '/settings/' + fixture.category + '/' + fixture.tip,
-    '/studio/memos',
   ];
   for (const path of publicPages) {
     const result = await get(path);
@@ -248,7 +247,7 @@ test('SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SS
     assert.ok(directives.includes('no-store'), 'no-store required on ' + path + ': ' + control);
     assert.ok(directives.includes('private'), 'private required on ' + path + ': ' + control);
   }
-  for (const path of ['/admin', '/admin/series', '/admin/series/' + fixture.seriesA + '/edit']) {
+  for (const path of ['/admin', '/admin/series', '/admin/series/' + fixture.seriesA + '/edit', '/admin/series/' + fixture.seriesA + '/memos']) {
     for (const method of ['GET', 'HEAD']) {
       const response = await fetch(base + path, { method, redirect: 'manual' });
       assert.ok(response.status < 500, method + ' ' + path);

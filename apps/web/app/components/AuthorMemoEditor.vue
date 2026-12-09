@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import TagPicker from '~/components/TagPicker.vue';
 import { localizeMutationError } from '~/utils/api-error-localization';
-const props = defineProps<{seriesId?: string; seriesTitle?: string | null}>();
+const props = defineProps<{seriesId: string; seriesTitle?: string | null}>();
 const { t, language } = useUiLocale();
-const scopedRoot = computed(() => props.seriesId ? '/admin/series/' + encodeURIComponent(props.seriesId) : '');
-const memoApi = computed(() => '/api' + (scopedRoot.value || '/admin') + '/memos');
-const tagApi = computed(() => '/api' + (scopedRoot.value || '/admin') + '/masters/tags');
+const scopedRoot = computed(() => '/admin/series/' + encodeURIComponent(props.seriesId));
+const memoApi = computed(() => '/api' + scopedRoot.value + '/memos');
+const tagApi = computed(() => '/api' + scopedRoot.value + '/masters/tags');
 const breadcrumbs = computed(() => [
   {label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'},
-  ...(scopedRoot.value ? [
     {label:t('studioKindSeries'),to:'/admin/series'},
     ...(auth.value?.authenticated && !authPending.value && props.seriesTitle != null
       ? [{label:props.seriesTitle,to:scopedRoot.value}] : []),
-  ] : []),
   {label:t('studioMemos')},
 ]);
 const { confirm: showConfirmation } = useAppDialog();
@@ -56,7 +54,7 @@ async function refreshTagCatalog() {
   try {
     const catalog = await $fetch<TagEntry[]>(api);
     if (api !== tagApi.value || generation !== tagRequestGeneration) return;
-    if (id && catalog.some(tag => tag.seriesId !== id)) { tagLoadError.value = true; return; }
+    if (catalog.some(tag => tag.seriesId !== id)) { tagLoadError.value = true; return; }
     tagCatalog.value = catalog;
     tagLoaded.value = true;
     tagLoadError.value = false;
@@ -158,7 +156,7 @@ async function save() {
 }
 async function removeMemo() {
   const target=selected.value;
-  if (!props.seriesId || !target || newMemo.value || busy.value || loading.value) return;
+  if (!target || newMemo.value || busy.value || loading.value) return;
   const details=dirty.value?[localized('未保存の入力も破棄します。','Unsaved input will also be discarded.')]:[];
   if (!await showConfirmation(localized(`メモ「${target.title}」を削除しますか？`,`Delete note "${target.title}"?`),details)) return;
   if (busy.value || loading.value || selected.value?.id !== target.id) return;
@@ -196,7 +194,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
     <TopicPath :items="breadcrumbs" />
     <ReaderPanel>
       <PageTitle :title="t('studioMemos')" />
-      <p v-if="seriesId && auth?.authenticated" class="note">{{ localized('このシリーズの作者専用メモ（非公開）','Private author notes for this series') }}</p>
+      <p v-if="auth?.authenticated" class="note">{{ localized('このシリーズの作者専用メモ（非公開）','Private author notes for this series') }}</p>
       <p v-if="authPending" role="status">{{ t('memoAuthChecking') }}</p>
       <div v-else-if="!auth?.authenticated" role="alert">
         <p>{{ t('memoLoginRequired') }}</p>
@@ -221,7 +219,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
                 <button type="button" :disabled="busy || loading" :aria-pressed="selectedId === memo.id && !newMemo" @click="selectMemo(memo.id)">
                   {{ memo.title }}
                   <span class="note">{{ new Date(memo.updatedAt).toLocaleDateString('ja-JP') }}</span>
-                  <span v-if="seriesId && memo.tags.length" class="note">{{ memo.tags.map(id=>catalogNames.get(id) ?? id).join(' / ') }}</span>
+                  <span v-if="memo.tags.length" class="note">{{ memo.tags.map(id=>catalogNames.get(id) ?? id).join(' / ') }}</span>
                 </button>
               </li>
             </ul>
@@ -235,10 +233,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
               <label>{{ t('studioTitleLabel') }} <input v-model="title" maxlength="150" required /></label>
               <label>{{ t('memoBody') }} <textarea v-model="body" rows="14" maxlength="100000" /></label>
               <TagPicker v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
-                :reset-key="tagPickerGeneration" :load-error="tagLoadError" :legacy-management="!seriesId" @refresh="refreshTagCatalog" />
-              <p v-if="!seriesId && selected && !newMemo" class="note">{{ t('memoRevision') }} {{ selected.revision }}</p>
+                :reset-key="tagPickerGeneration" :load-error="tagLoadError" @refresh="refreshTagCatalog" />
               <button type="submit" class="inline-action action-primary" :disabled="busy || loading">{{ t('memoSave') }}</button>
-              <button v-if="seriesId && selected && !newMemo" type="button" class="inline-action action-danger" :disabled="busy || loading" @click="removeMemo"><i class="bi bi-trash" aria-hidden="true" />{{ localized('メモを削除','Delete note') }}</button>
+              <button v-if="selected && !newMemo" type="button" class="inline-action action-danger" :disabled="busy || loading" @click="removeMemo"><i class="bi bi-trash" aria-hidden="true" />{{ localized('メモを削除','Delete note') }}</button>
             </form>
             <p v-else>{{ t('memoChoose') }}</p>
           </section>

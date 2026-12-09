@@ -92,7 +92,7 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
       const seriesA = await create('series', null, seriesAName);
       const seriesB = await create('series', null, seriesBName);
       createdSeries.push(seriesA, seriesB);
-      const tagMaster = await author('POST','/api/admin/masters/tags',{
+      const tagMaster = await author('POST','/api/admin/series/'+seriesA+'/masters/tags',{
         group:stamp,name:token,order:0,
       });
       const categoryA = await create('category', seriesA, stamp + '-category-A');
@@ -109,9 +109,11 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
           id: randomUUID(), partOfSpeechId: nounId, definition: 'definition-' + token, etymologies: [],
         }]),
       });
+      const tagMasterB=await author('POST','/api/admin/series/'+seriesB+'/masters/tags',{group:stamp,name:token,order:0});
+      assert.notEqual(tagMaster.id,tagMasterB.id);
       const categoryB = await create('category', seriesB, stamp + '-category-B');
       const tipB = await create('tip', categoryB, 'Other-' + token, {
-        tagIds: JSON.stringify([tagMaster.id]), relatedTipIds: '[]',
+        tagIds: JSON.stringify([tagMasterB.id]), relatedTipIds: '[]',
       });
       for (const id of [seriesA, seriesB, categoryA, languageA, categoryB, tipZ, tipA, wordA, tipB]) {
         await publish(id);

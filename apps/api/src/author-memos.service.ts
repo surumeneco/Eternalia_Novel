@@ -10,17 +10,17 @@ import { requireLiveSeries } from './series-catalog-scope';
 export interface MemoContent { title: string; body: string; tags: string[]; }
 export interface AuthorMemo extends MemoContent {
   id: string;
-  seriesId?: string;
+  seriesId: string;
   revision: number;
   createdAt: string;
   updatedAt: string;
 }
 type MemoRow = {
-  id: string; series_id: string | null; title: string; body: string; tags: string[];
+  id: string; series_id: string; title: string; body: string; tags: string[];
   revision: number; created_at: Date; updated_at: Date;
 };
 function project(row: MemoRow): AuthorMemo {
-  return { id: row.id,...(row.series_id === null ? {} : {seriesId: row.series_id}),title: row.title,body: row.body,tags: row.tags,
+  return { id: row.id,seriesId: row.series_id,title: row.title,body: row.body,tags: row.tags,
     revision: row.revision,createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString() };
 }
@@ -69,20 +69,20 @@ export class AuthorMemosService implements OnModuleDestroy {
       throw error;
     } finally { client.release(); }
   }
-  private async ensureRegisteredTags(client: PoolClient, ids: string[], scope: string | null): Promise<void> {
+  private async ensureRegisteredTags(client: PoolClient, ids: string[], scope: string): Promise<void> {
     if (!ids.length) return;
     const result = await client.query<{ id: string }>(
-      'SELECT id FROM common_master_tags WHERE id=ANY($1::uuid[]) AND series_id IS NOT DISTINCT FROM $2::uuid', [ids,scope]);
+      'SELECT id FROM common_master_tags WHERE id=ANY($1::uuid[]) AND series_id = $2::uuid', [ids,scope]);
     if (result.rows.length !== ids.length) {
       throw new BadRequestException('未登録のタグIDをメモへ指定できません。');
     }
   }
-  async list(seriesId?: string): Promise<AuthorMemo[]> {
+  async list(seriesId: string): Promise<AuthorMemo[]> {
     const pool = this.database();
     const scope = await requireLiveSeries(pool,seriesId);
     const result = await pool.query<MemoRow>(
       `SELECT id,series_id,title,body,tags,revision,created_at,updated_at FROM author_memos
-       WHERE series_id IS NOT DISTINCT FROM $1::uuid AND deleted_at IS NULL ORDER BY updated_at DESC,id`, [scope]
+       WHERE series_id = $1::uuid AND deleted_at IS NULL ORDER BY updated_at DESC,id`, [scope]
     );
     return result.rows.map(project);
   }
@@ -121,14 +121,14 @@ export class AuthorMemosService implements OnModuleDestroy {
       throw new BadRequestException('IDまたは改訂番号が不正です。');
     }
   }
-  private async requireMemo(client: Pool | PoolClient,id: string,scope: string | null): Promise<MemoRow> {
+  private async requireMemo(client: Pool | PoolClient,id: string,scope: string): Promise<MemoRow> {
     const result = await client.query<MemoRow>(
       `SELECT id,series_id,title,body,tags,revision,created_at,updated_at FROM author_memos
-       WHERE id=$1 AND series_id IS NOT DISTINCT FROM $2::uuid AND deleted_at IS NULL`,[id,scope]);
+       WHERE id=$1 AND series_id = $2::uuid AND deleted_at IS NULL`,[id,scope]);
     if (!result.rows[0]) throw new NotFoundException('メモが見つかりません。');
     return result.rows[0];
   }
-  async create(input: MemoContent, seriesId?: string): Promise<AuthorMemo> {
+  async create(input: MemoContent, seriesId: string): Promise<AuthorMemo> {
     const memo = validateMemo(input);
     return this.transaction(async client => {
       const scope = await requireLiveSeries(client,seriesId);
@@ -142,7 +142,7 @@ export class AuthorMemosService implements OnModuleDestroy {
       return project(result.rows[0]!);
     });
   }
-  async edit(id: string, expectedRevision: number, input: MemoContent, seriesId?: string): Promise<AuthorMemo> {
+  async edit(id: string, expectedRevision: number, input: MemoContent, seriesId: string): Promise<AuthorMemo> {
     this.validateIdentity(id,expectedRevision ?? 0);
     const memo = validateMemo(input);
     return this.transaction(async client => {
@@ -153,7 +153,7 @@ export class AuthorMemosService implements OnModuleDestroy {
       const result = await client.query<MemoRow>(
         `UPDATE author_memos SET
            title=$3,body=$4,tags=$5::jsonb,revision=revision+1,updated_at=NOW()
-         WHERE id=$1 AND revision=$2 AND series_id IS NOT DISTINCT FROM $6::uuid AND deleted_at IS NULL
+         WHERE id=$1 AND revision=$2 AND series_id = $6::uuid AND deleted_at IS NULL
          RETURNING id,series_id,title,body,tags,revision,created_at,updated_at`,
         [id,expectedRevision,memo.title,memo.body,JSON.stringify(memo.tags),scope],
       );
@@ -169,7 +169,7 @@ export class AuthorMemosService implements OnModuleDestroy {
       if (prior.revision !== expectedRevision) throw new ConflictException('メモが他の編集により更新されました。');
       const result = await client.query(
         `UPDATE author_memos SET deleted_at=NOW(),updated_at=NOW(),revision=revision+1
-         WHERE id=$1 AND revision=$2 AND series_id IS NOT DISTINCT FROM $3::uuid AND deleted_at IS NULL`,[id,expectedRevision,scope]);
+         WHERE id=$1 AND revision=$2 AND series_id = $3::uuid AND deleted_at IS NULL`,[id,expectedRevision,scope]);
       if (!result.rowCount) throw new ConflictException('メモが他の編集により更新されました。');
       return {ok: true};
     });

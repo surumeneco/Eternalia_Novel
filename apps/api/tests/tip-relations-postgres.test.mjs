@@ -27,8 +27,6 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
   ].map(key => [key, randomUUID()]));
   try {
     const group = 'tip-relations-' + randomUUID();
-    tagPerson = await masters.create('tags',{group,name:'人物',order:0});
-    tagTravel = await masters.create('tags',{group,name:'旅',order:1});
     await storage.mutate(previous => {
       let db = previous;
       for (const [id, kind, parentId, title] of [
@@ -50,6 +48,8 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
       ]) db = publishNode(db, id, 1, now);
       return db;
     });
+    tagPerson = await masters.create('tags',{group,name:'人物',order:0},ids.series);
+    tagTravel = await masters.create('tags',{group,name:'旅',order:1},ids.series);
     const snapshotBeforeEdit = toReader(await storage.read(), ids.source, now + 1);
     assert.equal(snapshotBeforeEdit.content.details.tags, undefined);
 
@@ -65,11 +65,11 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
     assert.equal(toReader(db, ids.source, now + 3).content.details.tags, undefined,
       'saving draft must not publish tags or relation changes');
     await assert.rejects(
-      masters.remove('tags',tagPerson.id,tagPerson.revision),
+      masters.remove('tags',tagPerson.id,tagPerson.revision,ids.series),
       error => error?.getStatus?.() === 409,
       'draft Tag ID reference must block catalog deletion');
     await assert.rejects(
-      masters.edit('tags',tagPerson.id,{group:tagPerson.group,name:'new label',order:0,expectedRevision:tagPerson.revision}),
+      masters.edit('tags',tagPerson.id,{group:tagPerson.group,name:'new label',order:0,expectedRevision:tagPerson.revision},ids.series),
       error => error?.getStatus?.() === 409,
       'referenced catalog label cannot be renamed outside explicit publication');
     await assert.rejects(
@@ -96,7 +96,7 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
     let exposed = toReader(db, ids.source, now + 6);
     assert.equal(exposed.content.details.tags, '["人物","旅"]');
     assert.equal(exposed.content.details.tagIds, undefined, 'internal catalog IDs never enter the reader response');
-    await assert.rejects(masters.remove('tags',tagPerson.id,tagPerson.revision),
+    await assert.rejects(masters.remove('tags',tagPerson.id,tagPerson.revision,ids.series),
       error => error?.getStatus?.() === 409, 'published Tag ID reference must also block deletion');
     assert.equal(exposed.content.details.relatedTipIds, undefined,
       'raw private IDs are never returned');
@@ -131,11 +131,12 @@ test('distinct groups may share a Tag name without invalidating public labels or
   const series = randomUUID(), category = randomUUID(), tip = randomUUID();
   const group = 'same-label-' + randomUUID();
   try {
-    const a = await masters.create('tags',{group:group+'-a',name:'共有名',order:0});
-    const b = await masters.create('tags',{group:group+'-b',name:'共有名',order:0});
+    await storage.mutate(previous => createNode(previous,{id:series,kind:'series',parentId:null,content:content('same-label-world'),now}));
+    const a = await masters.create('tags',{group:group+'-a',name:'共有名',order:0},series);
+    const b = await masters.create('tags',{group:group+'-b',name:'共有名',order:0},series);
     assert.notEqual(a.id,b.id);
     await storage.mutate(previous => {
-      let db = createNode(previous,{id:series,kind:'series',parentId:null,content:content('same-label-world'),now});
+      let db = previous;
       db = createNode(db,{id:category,kind:'category',parentId:series,content:content('same-label-category'),now});
       db = createNode(db,{id:tip,kind:'tip',parentId:category,content:content('same-label-tip',{
         tagIds:JSON.stringify([a.id,b.id]),
@@ -151,7 +152,7 @@ test('distinct groups may share a Tag name without invalidating public labels or
     assert.deepEqual(JSON.parse(reader.content.details.tags),['共有名']);
     assert.equal(reader.content.details.tagIds,undefined);
     for (const tag of [a,b]) {
-      await assert.rejects(masters.remove('tags',tag.id,tag.revision),
+      await assert.rejects(masters.remove('tags',tag.id,tag.revision,series),
         error=>error?.getStatus?.()===409);
     }
   } finally {

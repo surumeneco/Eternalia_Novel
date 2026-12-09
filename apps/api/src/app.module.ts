@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { HealthController } from './health.controller';
 import { AuthController } from './auth.controller';
 import { AdminNodesController } from './admin-nodes.controller';
-import { AuthorMemosController, SeriesAuthorMemosController } from './author-memos.controller';
+import { SeriesAuthorMemosController } from './author-memos.controller';
 import { AuthorOrderController } from './author-order.controller';
 import { CommonMastersController, SeriesTagsController } from './common-masters.controller';
 import { AuthorMemosService } from './author-memos.service';
@@ -17,7 +17,7 @@ import { PublicPathController } from './public-path.controller';
 import { PublicClock } from './public-clock.service';
 
 @Module({
-  controllers: [HealthController, PublicSeriesController, PublicPathController, AuthController, AdminNodesController, AuthorMemosController, AuthorOrderController, CommonMastersController, SeriesAuthorMemosController, SeriesTagsController],
+  controllers: [HealthController, PublicSeriesController, PublicPathController, AuthController, AdminNodesController, AuthorOrderController, CommonMastersController, SeriesAuthorMemosController, SeriesTagsController],
   providers: [
     LocalAlphaLibraryService, PostgresLibraryService, LibraryStorageService,
     DiscordAuthService, AuthorGuard, AuthorMemosService, CommonMastersService, PublicClock,

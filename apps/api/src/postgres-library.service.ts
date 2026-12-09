@@ -508,14 +508,13 @@ export class PostgresLibraryService implements OnModuleDestroy {
         const requested = [...new Set([...draftIds, ...publishedIds])];
         const names = new Map<string, string>();
         if (requested.length) {
-          const records = await client.query<{ id: string; name: string; series_id: string | null }>(
+          const records = await client.query<{ id: string; name: string; series_id: string }>(
             'SELECT id,name,series_id FROM common_master_tags WHERE id=ANY($1::uuid[])', [requested]);
           const draftSeries = ancestorsOf(next,node.id)[0]?.id;
           const publishedSeries = publishedIds.length ? publicAncestorsOf(next,node.id)[0]?.id : undefined;
-          // Unassigned legacy tags are retained for existing global clients until cutover.
-          if (records.rows.some(tag => tag.series_id !== null &&
-            ((draftIds.includes(tag.id) && tag.series_id !== draftSeries) ||
-             (publishedIds.includes(tag.id) && tag.series_id !== publishedSeries)))) {
+          if (records.rows.some(tag =>
+            (draftIds.includes(tag.id) && tag.series_id !== draftSeries) ||
+            (publishedIds.includes(tag.id) && tag.series_id !== publishedSeries))) {
             throw new BadRequestException('タグは同一シリーズから選択してください。');
           }
           for (const record of records.rows) names.set(record.id, record.name);

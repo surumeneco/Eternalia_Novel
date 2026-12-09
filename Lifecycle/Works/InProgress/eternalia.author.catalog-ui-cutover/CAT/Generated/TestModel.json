@@ -1,0 +1,272 @@
+{
+  "coverage_checks": {
+    "管理経路確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.catalog-ui-cutover.tce#cutover:1:1:出力.旧経路廃止": {
+      "result": "proved"
+    },
+    "eternalia.author.catalog-ui-cutover.tce#cutover:1:2:出力.正規入口": {
+      "result": "proved"
+    },
+    "eternalia.author.catalog-ui-cutover.tce#cutover:1:3:出力.系列別管理": {
+      "result": "proved"
+    },
+    "eternalia.author.catalog-ui-cutover.tce#cutover:1:4:出力.匿名保護": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "系列別切替"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.catalog-ui-cutover.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.旧経路廃止",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.catalog-ui-cutover.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.正規入口",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.catalog-ui-cutover.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.系列別管理",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.catalog-ui-cutover.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.匿名保護",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.catalog-ui-cutover.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.catalog-ui-cutover.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.catalog-ui-cutover.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.catalog-ui-cutover.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.author.catalog-ui-cutover.pi",
+      "trigger": "管理経路確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.catalog-ui-cutover",
+  "process_interfaces": [
+    "eternalia.author.catalog-ui-cutover.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.旧経路廃止"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.正規入口"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.系列別管理"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.匿名保護"
+            }
+          ]
+        }
+      ],
+      "id": "cutover",
+      "source_artifact": "eternalia.author.catalog-ui-cutover.tce",
+      "trigger": "管理経路確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "系列別切替"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.catalog-ui-cutover",
+    "eternalia.author.catalog-ui-cutover.pi",
+    "eternalia.author.catalog-ui-cutover.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.catalog-ui-cutover",
+      "kind": "process",
+      "sha256": "397e86b9e78462ce928e8dc0523f52fe691ab7783d2e1be552f0f8512ac1352a"
+    },
+    {
+      "id": "eternalia.author.catalog-ui-cutover.pi",
+      "kind": "pi",
+      "sha256": "33ca3c25543f478d5c4c6fc6c01f4fcff2b7d7450891dc79df745620d2e1fc21"
+    },
+    {
+      "id": "eternalia.author.catalog-ui-cutover.tce",
+      "kind": "tce",
+      "sha256": "5ed69fb72ffda54cdcd3c946307d95b44d637c47c8a4e031b592136d7c18db2f"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.catalog-ui-cutover.pi",
+      "artifacts": [
+        "eternalia.author.catalog-ui-cutover.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.旧経路廃止",
+        "出力.正規入口",
+        "出力.系列別管理",
+        "出力.匿名保護"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.catalog-ui-cutover",
+      "interfaces": [
+        "eternalia.author.catalog-ui-cutover.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "管理経路確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.catalog-ui-cutover.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "cutover"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "33ca3c25543f478d5c4c6fc6c01f4fcff2b7d7450891dc79df745620d2e1fc21",
+    "process": "397e86b9e78462ce928e8dc0523f52fe691ab7783d2e1be552f0f8512ac1352a",
+    "tce": "5ed69fb72ffda54cdcd3c946307d95b44d637c47c8a4e031b592136d7c18db2f"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "管理経路確認",
+      "origin": "eternalia.author.catalog-ui-cutover.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

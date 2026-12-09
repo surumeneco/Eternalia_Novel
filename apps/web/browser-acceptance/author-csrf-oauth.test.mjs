@@ -32,7 +32,7 @@ async function publicSnapshot() {
 test('Chromium cross-origin HTML forms carry a valid author cookie but cannot write or log out',
   { timeout: 90_000 }, async () => {
     const nodesBefore = await authorRead('/api/admin/nodes');
-    const memosBefore = await authorRead('/api/admin/memos');
+    const memosBefore = await authorRead(('/api/admin/series/'+fixture.seriesA+'/memos'));
     const publishedBefore = await publicSnapshot();
     const attacker = createServer((_req, response) => {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -92,7 +92,7 @@ test('Chromium cross-origin HTML forms carry a valid author cookie but cannot wr
     }
     assert.deepEqual(await authorRead('/api/admin/nodes'), nodesBefore,
       'a browser CSRF form must not change author draft or visibility');
-    assert.deepEqual(await authorRead('/api/admin/memos'), memosBefore,
+    assert.deepEqual(await authorRead(('/api/admin/series/'+fixture.seriesA+'/memos')), memosBefore,
       'a browser CSRF form must not change private memos');
     assert.equal(await publicSnapshot(), publishedBefore,
       'a browser CSRF form must not change the published projection');

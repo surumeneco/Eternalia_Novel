@@ -25,9 +25,8 @@ export async function observeManagementEntryContext() {
     const routes=[
       [root+'/stories','ストーリー',series,root+'/stories/volumes'],
       [root+'/settings','設定集',series,root+'/settings/categories'],
-      ['/admin/masters','マスタメンテ',top,'/admin/masters/classifications'],
+      ['/admin/masters','マスタメンテ',top,root+'/masters/tags'],
       ['/admin/masters/classifications','区分管理',master,null],
-      ['/admin/masters/tags','タグ管理',master,null],
       [root+'/masters/tags','タグ管理',series,null],
       [root+'/memos','メモ',series,null],
     ];

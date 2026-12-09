@@ -41,21 +41,22 @@ async function masterRow(page, group, label) {
   throw Error('Missing master row: '+group);
 }
 export async function observeMaster() {
-  return withAuthor(async ({base,page,request,clickAndReload})=>{
+  return withAuthor(async ({fixture,base,page,request,clickAndReload})=>{
     const observed={};let persisted=true;
     for(const type of ['tags','classifications']) {
-      const path='/api/admin/masters/'+type, key=type==='tags'?'group':'kind', label=type==='tags'?'タググループ':'区分種別';
+      const root=type==='tags'?'/admin/series/'+fixture.seriesA+'/masters/':'/admin/masters/';
+      const path='/api'+root+type, key=type==='tags'?'group':'kind', label=type==='tags'?'タググループ':'区分種別';
       const unique='row-'+randomUUID();
       const a=await request('POST',path,{[key]:unique+'-A',name:'元A',value:'値A',order:0});
       const b=await request('POST',path,{[key]:unique+'-B',name:'元B',value:'値B',order:1});
-      await page.goto(base+'/admin/masters/'+type);
+      await page.goto(base+root+type);
       await page.getByRole('button',{name:'再読込',exact:true}).waitFor();
       const rowA=await masterRow(page,a[key],label),rowB=await masterRow(page,b[key],label);
       await rowA.getByLabel('名称',{exact:true}).fill('保存A');
       await rowB.getByLabel('名称',{exact:true}).fill('未保存B');
       await rowB.getByLabel('表示順',{exact:true}).fill('7');
       if(type==='classifications')await rowB.getByLabel('値',{exact:true}).fill('未保存値B');
-      await clickAndReload(rowA.getByRole('button',{name:'保存',exact:true}),path+'/'+a.id,'PATCH');
+      await clickAndReload(rowA.getByRole('button',{name:'保存',exact:true}),path+'/'+a.id,'PATCH',path);
       const nextB=await masterRow(page,b[key],label);
       const kept=await nextB.getByLabel('名称',{exact:true}).inputValue()==='未保存B'&&await nextB.getByLabel('表示順',{exact:true}).inputValue()==='7'&&(type==='tags'||await nextB.getByLabel('値',{exact:true}).inputValue()==='未保存値B');
       const rows=await request('GET',path);const latestA=rows.find(x=>x.id===a.id),latestB=rows.find(x=>x.id===b.id);
