@@ -26,30 +26,33 @@ test('author notes remain persisted and revision conflicts reject stale writes',
   const masters = new CommonMastersService();
   const db = new Pool({connectionString:process.env.DATABASE_URL});
   const group = 'memo-test-' + crypto.randomUUID();
+  const seriesId=crypto.randomUUID();
   let first, second, created;
   try {
-    first = await masters.create('tags',{group,name:'資料',order:0});
-    second = await masters.create('tags',{group,name:'語彙',order:1});
+    await db.query("INSERT INTO content_nodes(id,kind,parent_id,draft_content,draft_revision) VALUES ($1,'series',NULL,$2,1)",[seriesId,JSON.stringify({title:group,body:'',details:{}})]);
+    first = await masters.create('tags',{group,name:'資料',order:0},seriesId);
+    second = await masters.create('tags',{group,name:'語彙',order:1},seriesId);
     const title = 'memo-' + crypto.randomUUID();
     await assert.rejects(
-      memos.create({title,body:'reject-unknown-tag',tags:[crypto.randomUUID()]}),
+      memos.create({title,body:'reject-unknown-tag',tags:[crypto.randomUUID()]},seriesId),
       error => error?.getStatus?.() === 400,
       'memo cannot attach unregistered Tag UUIDs');
-    created = await memos.create({title,body:'初稿',tags:[first.id]});
+    created = await memos.create({title,body:'初稿',tags:[first.id]},seriesId);
     assert.equal(created.revision,1);
-    const saved = (await memos.list()).find(item => item.id === created.id);
+    const saved = (await memos.list(seriesId)).find(item => item.id === created.id);
     assert.equal(saved?.body,'初稿');
     assert.deepEqual(saved?.tags,[first.id]);
-    const edited = await memos.edit(created.id,1,{title,body:'改訂版',tags:[second.id]});
+    const edited = await memos.edit(created.id,1,{title,body:'改訂版',tags:[second.id]},seriesId);
     assert.equal(edited.revision,2);
-    assert.deepEqual((await memos.list()).find(item => item.id === created.id)?.tags,[second.id]);
-    await assert.rejects(memos.edit(created.id,1,{title,body:'競合',tags:[]}),
+    assert.deepEqual((await memos.list(seriesId)).find(item => item.id === created.id)?.tags,[second.id]);
+    await assert.rejects(memos.edit(created.id,1,{title,body:'競合',tags:[]},seriesId),
       error => error?.getStatus?.() === 409);
   } finally {
     if (created) await db.query('DELETE FROM author_memos WHERE id=$1',[created.id]);
     for (const tag of [first,second].filter(Boolean)) {
-      await masters.remove('tags',tag.id,tag.revision);
+      await masters.remove('tags',tag.id,tag.revision,seriesId);
     }
+    await db.query('DELETE FROM content_nodes WHERE id=$1',[seriesId]);
     await db.end();
     await masters.onModuleDestroy();
     await memos.onModuleDestroy();
