@@ -35,7 +35,7 @@ describe("eternalia.author.grid-state-feedback CAT symbolic contract", () => {
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("一覧状態確認", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.初期空":true,"出力.取得失敗再試行":true,"出力.所属保存境界":true,"出力.絞込0件解除":true,"出力.親未登録":true,"出力.親選択待ち":true,"出力.認証認可失敗分離":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.タグ取得失敗と再試行":true,"出力.タグ復旧時の所属入力保持":true,"出力.初期空":true,"出力.取得失敗再試行":true,"出力.所属保存境界":true,"出力.絞込0件解除":true,"出力.親未登録":true,"出力.親選択待ち":true,"出力.認証認可失敗分離":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

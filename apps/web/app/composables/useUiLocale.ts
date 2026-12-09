@@ -479,6 +479,7 @@ export const uiMessages = {
     gridManageParent: '{target}管理へ',
     gridLoadError: '{target}一覧を読み込めませんでした。',
     gridTagLoadError: "タグマスタを取得できません。",
+    gridTagSearchIncomplete: "タグ名による検索結果は未確認です。",
     gridUnavailableWordClass: "品詞未登録",
     gridTipSearchPlaceholder: "名称・カテゴリ・タグ",
     readerRelatedTips: "関連する設定",
