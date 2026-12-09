@@ -1,0 +1,38 @@
+--- a/apps/web/app/components/ReaderDomainDetail.vue
++++ b/apps/web/app/components/ReaderDomainDetail.vue
+@@ -156,7 +156,8 @@
+           <NuxtLink v-if="item.parentId" class="chapter-contents" :to="publicNodeRoute(tree??[],item.parentId)??'#'">{{ t('readerBackToToc') }}</NuxtLink>
+           <NuxtLink v-if="next" class="chapter-next" :to="publicNodeRoute(tree??[],next.id)??'#'">{{ t('readerNextChapter') }} {{ next.content.title }}</NuxtLink>
+         </nav>
+-        <NuxtLink v-else-if="languageDetails&&languageHome" :to="languageHome">{{ t('readerBackToToc') }}</NuxtLink>
++        <NuxtLink v-else-if="languageDetails&&languageHome" :to="languageHome">{{ t('readerBackToWords') }}</NuxtLink>
++        <NuxtLink v-else-if="kind==='grammar'&&languageHome" :to="languageHome+'/details'">{{ t('readerBackToLanguageDetails') }}</NuxtLink>
+       </article>
+     </ReaderPanel>
+   </div>
+--- a/apps/web/app/composables/useUiLocale.ts
++++ b/apps/web/app/composables/useUiLocale.ts
+@@ -393,7 +393,9 @@
+     readerChapterNavigation: "章の移動",
+     readerPreviousChapter: "前の章：",
+     readerNextChapter: "次の章：",
+-    readerBackToToc: "目次へ戻る",
++    readerBackToToc: "目次へ戻る",
++    readerBackToWords: "単語一覧へ戻る",
++    readerBackToLanguageDetails: "言語詳細へ戻る",
+     readerLoadingToc: "目次を読み込んでいます。",
+     readerErrorStories: "ストーリーを表示できません",
+     readerSeriesUnavailable: "シリーズが存在しないか、公開されていません。",
+--- a/apps/web/app/composables/ui-messages-en.ts
++++ b/apps/web/app/composables/ui-messages-en.ts
+@@ -441,7 +441,9 @@
+   "readerChapterNavigation": "Chapter navigation",
+   "readerPreviousChapter": "Previous chapter: ",
+   "readerNextChapter": "Next chapter: ",
+-  "readerBackToToc": "Back to contents",
++  "readerBackToToc": "Back to contents",
++  "readerBackToWords": "Back to word list",
++  "readerBackToLanguageDetails": "Back to language details",
+   "readerLoadingToc": "Loading contents…",
+   "readerErrorStories": "Unable to display stories",
+   "readerSeriesUnavailable": "This series does not exist or is not published.",
