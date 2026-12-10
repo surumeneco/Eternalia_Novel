@@ -100,7 +100,7 @@ export async function observeAdminChapterPreviewRead(){
     await page.goto(base+ui(f.seriesB,id));await page.getByText('対象が見つかりません。',{exact:true}).first().waitFor();
     const cross=await page.locator('.rich-content').count()===0&&!(await page.locator('main').innerText()).includes(draftTitle);
     const wrongLocation=await correctLocation(page,messages.ja,false);
-    const invalidNoTarget=(await page.locator('main a').evaluateAll((links,target)=>links.every(a=>!a.getAttribute('href')?.startsWith(target)),root+'/')));
+    const invalidNoTarget=await page.locator('main a').evaluateAll(links=>links.every(a=>!/^\/admin\/series\/[^/]+/.test(a.getAttribute('href')??'')));
     const deniedLocation=[];
     for(const other of [anon,outsider]){
       const p=await other.newPage();await p.goto(base+ui(f.seriesA,id));
