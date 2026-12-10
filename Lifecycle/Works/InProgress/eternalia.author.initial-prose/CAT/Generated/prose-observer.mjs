@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
-import {parse,compileScript} from '@vue/compiler-sfc';
+import {parse,compileScript,compileTemplate} from '@vue/compiler-sfc';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=resolve(repo,'apps/web/app');
@@ -14,17 +14,22 @@ const globals=`import {ref,reactive,computed,watch,onMounted,onBeforeUnmount,nex
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
 const useAppDialog=()=>({confirm:async()=>{window.stats.confirmations++;return false;}});
 const useRoute=()=>window.route;
+const useRouter=()=>({currentRoute:computed(()=>window.route),replace:async(to)=>{Object.assign(window.route,to);}});
+const useHead=()=>{};
+const refreshNuxtData=async()=>{};
 const useState=(key,initial)=>window.states[key]??(window.states[key]=ref(initial()));
 const useFetch=async(url)=>({data:ref(typeof url==='function'?(url().endsWith('/tree')?window.reader.nodes:window.reader.item):{configured:true,authenticated:true}),pending:ref(false),error:ref(null),refresh:async()=>{},clear:()=>{}});
 const usePublicReaderRevalidation=()=>({revalidating:ref(false)});
 const isPublicUnavailable=e=>e?.statusCode===404;
 const $fetch=(...args)=>window.api(...args);
+$fetch.raw=(...args)=>window.apiRaw(...args);
 const navigateTo=(...args)=>window.navigate(...args);
 const onBeforeRouteLeave=fn=>{window.guards.push(fn);};
 const onBeforeRouteUpdate=()=>{};
 `;
 const entry=`import {createApp,h,ref,reactive,Suspense,nextTick} from 'vue';
 import Studio from '~/components/AuthorNodeEditor.vue';
+import PageTitle from '~/components/PageTitle.vue';
 let mounted;window.mountStudio=f=>{
  if(mounted)mounted.unmount();
  window.states={};window.guards=[];window.stats={writes:[],reads:0,tagReads:[],confirmations:0,nav:[],pending:0,failTagRead:false};
@@ -33,7 +38,7 @@ let mounted;window.mountStudio=f=>{
  window.api=async(path,options)=>{
   window.stats.pending++;
   try{
-   if(path==='/api/admin/nodes'&&!options?.method){window.stats.reads++;return structuredClone(nodes);}
+   if(path==='/api/admin/nodes'&&!options?.method)throw Error('Unscoped author read');
    if(path===f.tagApi){
     if(!options?.method){window.stats.tagReads.push(path);if(window.stats.failTagRead)throw Error('catalog unavailable');return structuredClone(catalog);}
     if(options.method==='POST'){const body=JSON.parse(JSON.stringify(options.body));catalog.push({...body,id:f.addedId,seriesId:f.series,revision:1});return catalog.at(-1);}
@@ -47,17 +52,25 @@ let mounted;window.mountStudio=f=>{
    throw Error('unexpected API '+path);
   }finally{window.stats.pending--;}
  };
+ window.apiRaw=async(path,options)=>{const q=options?.query;
+ if(path!=='/api/admin/editor-context'||!q||q.kind!==f.kind)throw Error('Unexpected editor context '+path+' '+JSON.stringify(q));
+ const initialCreate=f.create&&f.parent&&q.mode==='create'&&q.seriesId===f.series&&q.id===f.parent;
+ const initialEdit=!f.create&&q.mode==='edit'&&q.seriesId===f.series&&q.id===f.nodeId;
+ const createdEdit=f.create&&q.mode==='edit'&&q.seriesId===(f.series??f.newId)&&q.id===f.newId&&nodes.some(n=>n.id===f.newId);
+ if(!initialCreate&&!initialEdit&&!createdEdit)throw Error('Unexpected editor query '+JSON.stringify(q));
+ window.stats.reads++;return {_data:structuredClone(nodes),headers:new Headers({'X-Eternalia-Server-Time':'1000'})};
+ };
  window.navigate=async(path)=>{window.stats.nav.push(path);return undefined;};
  const pass={setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}},empty={setup(){return ()=>null;}},reference={props:['selectedId','nodes'],setup(p){return ()=>h('div',{'data-fixture-reference':p.selectedId});}};
  const root=createApp({setup(){return ()=>h(Suspense,null,{default:()=>h(Studio,f.create?{canonicalCreate:{seriesId:f.series,parentId:f.parent,kind:f.kind}}:{canonicalTarget:{seriesId:f.series,nodeId:f.nodeId,kind:f.kind}})})}});
- root.component('ReaderPanel',pass);root.component('TopicPath',empty);root.component('NuxtLink',{props:['to'],setup(p,ctx){return ()=>h('a',{href:typeof p.to==='string'?p.to:'#'},ctx.slots.default?.());}});root.component('AuthorReferencePanel',reference);root.component('RichContent',empty);root.component('LanguageStructureEditor',empty);root.component('WordMeaningsEditor',empty);root.mount('#root');mounted=root;
+ root.component('ReaderPanel',pass);root.component('PageTitle',PageTitle);root.component('TopicPath',empty);root.component('NuxtLink',{props:['to'],setup(p,ctx){return ()=>h('a',{href:typeof p.to==='string'?p.to:'#'},ctx.slots.default?.());}});root.component('AuthorReferencePanel',reference);root.component('RichContent',empty);root.component('LanguageStructureEditor',empty);root.component('WordMeaningsEditor',empty);root.mount('#root');mounted=root;
 };
 `;
 let bundleCache;
 async function bundle(){if(bundleCache)return bundleCache;const result=await build({stdin:{contents:entry,resolveDir:app,sourcefile:'cat-studio-entry.ts',loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'actual-studio',setup(b){
  b.onResolve({filter:/^~\//},a=>b.resolve(resolve(app,a.path.slice(2)),{kind:a.kind,resolveDir:a.resolveDir}));
  b.onResolve({filter:/^@eternalia\/contracts$/},()=>({path:resolve(repo,'packages/contracts/src/index.ts')}));
- b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);const script=compileScript(descriptor,{id:a.path,inlineTemplate:true});return {contents:globals+'\n'+script.content,loader:'ts',resolveDir:resolve(a.path,'..')};});
+ b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);if(!descriptor.script&&!descriptor.scriptSetup){const tpl=compileTemplate({source:descriptor.template.content,filename:a.path,id:a.path});assert.deepEqual(tpl.errors,[]);return {contents:tpl.code+'\nexport default {render};',loader:'js',resolveDir:resolve(a.path,'..')};}const script=compileScript(descriptor,{id:a.path,inlineTemplate:true});return {contents:globals+'\n'+script.content,loader:'ts',resolveDir:resolve(a.path,'..')};});
  b.onLoad({filter:/useDuplicateWordHandoff\.ts$/},async a=>({contents:globals+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')}));
  }}]});bundleCache=result.outputFiles[0].text;return bundleCache;}
 const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
