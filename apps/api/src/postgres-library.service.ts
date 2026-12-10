@@ -421,8 +421,9 @@ export class PostgresLibraryService implements OnModuleDestroy {
   async readAdminChapterPreview(seriesId: string, chapterId: string): Promise<AdminChapterPreview | null> {
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     if (!uuid.test(seriesId) || !uuid.test(chapterId)) return null;
-    const result = await this.requirePool().query<{title:string;body:string;pages:string[]|null}>(`
-      SELECT chapter.draft_content->>'title' AS title,
+    const result = await this.requirePool().query<{series_title:string;title:string;body:string;pages:string[]|null}>(`
+      SELECT series.draft_content->>'title' AS series_title,
+        chapter.draft_content->>'title' AS title,
         chapter.draft_content->>'body' AS body, chapter.draft_content->'pages' AS pages
       FROM content_nodes chapter
       JOIN content_nodes part ON part.id=chapter.parent_id AND part.kind='part' AND part.deleted_at IS NULL
@@ -433,7 +434,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
         AND series.id=$1::uuid
     `, [seriesId,chapterId]);
     const row = result.rows[0];
-    return row ? {seriesId,chapterId,draft:{title:row.title,body:row.body,
+    return row ? {seriesId,seriesTitle:row.series_title,chapterId,draft:{title:row.title,body:row.body,
       ...(row.pages===null?{}:{pages:row.pages})}} : null;
   }
 
