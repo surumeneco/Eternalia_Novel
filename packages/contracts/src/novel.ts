@@ -242,6 +242,7 @@ export function projectAdminManagement(library: Library, seriesId: string | null
 /** Read-only saved chapter draft, with no publication or editable metadata. */
 export interface AdminChapterPreview {
   seriesId: string;
+  seriesTitle: string;
   chapterId: string;
   draft: Pick<Content, 'title'|'body'|'pages'>;
 }
@@ -254,7 +255,7 @@ export function projectAdminChapterPreview(library: Library, seriesId: string, c
   const volume = active.find(n => n.id === part?.parentId && n.kind === 'volume');
   const series = active.find(n => n.id === volume?.parentId && n.id === seriesId && n.kind === 'series' && n.parentId === null);
   if (!chapter || !part || !volume || !series) return null;
-  return {seriesId,chapterId,draft:{title:chapter.draft.title,body:chapter.draft.body,
+  return {seriesId,seriesTitle:series.draft.title,chapterId,draft:{title:chapter.draft.title,body:chapter.draft.body,
     ...(chapter.draft.pages === undefined ? {} : {pages:[...chapter.draft.pages]})}};
 }
 
