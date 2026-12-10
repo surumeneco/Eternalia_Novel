@@ -8,6 +8,8 @@ export async function observeSections(condition){
  const presets=[{title:'Origin',body:'Origin template'},{title:'History',body:'History template'}],ordered=[{title:'Title B',body:'Body B'},{title:'Title A',body:'Body A'}];
  try{
   const series=await create('series',null,mark+'-World'),category=await create('category',series,mark+'-People','',{presets:JSON.stringify(presets)}),tip=await create('tip',category,mark+'-Hero');
+  const copiedAtSeed=(await request('GET','/api/admin/nodes')).filter(n=>n.parentId===tip&&n.kind==='tipSection').sort((a,b)=>a.order-b.order);
+  assert.deepEqual(copiedAtSeed.map(n=>({title:n.draft.title,body:n.draft.body})),presets);
   const sectionA=await create('tipSection',tip,mark+'-Own origin','Independent origin'),sectionB=await create('tipSection',tip,mark+'-Own history','Independent history');
   const foreignTip=await create('tip',category,mark+'-Other hero');await create('tipSection',foreignTip,mark+'-Foreign item');
   const root='/admin/series/'+series,edit=(kind,id)=>root+'/settings/'+({category:'categories',tip:'tips',tipSection:'sections'}[kind])+'/'+id+'/edit',make=(kind,id)=>root+'/create/'+kind+'/'+id;
@@ -23,7 +25,12 @@ export async function observeSections(condition){
    const before=await snapshot(),count=writes.length,reply=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
    await form.getByRole('button',{name:'作成',exact:true}).click();const r=await reply;assert.equal(r.status(),201,await r.text());const id=(await r.json()).id;
    await page.waitForURL(u=>u.pathname===edit(kind,id));await page.getByRole('heading',{name:({category:'カテゴリ',tip:'設定',tipSection:'設定項目'}[kind])+'：'+title,exact:true}).waitFor();
-   const n=await get(id),w=writes.at(-1);write&&=writes.length===count+1&&w.method==='POST'&&w.path==='/api/admin/nodes'&&w.body.kind===kind&&w.body.parentId===parent&&w.body.isPublic!==true&&n.parentId===parent&&n.draft.title===title&&n.draft.body===body&&n.published===null&&equal((await snapshot()).filter(x=>x.id!==id),before);
+   const n=await get(id),w=writes.at(-1),after=await snapshot();
+   const copied=after.filter(x=>x.parentId===id&&x.kind==='tipSection').sort((a,b)=>a.order-b.order);
+   const expectedCopied=kind==='tip'?presets:[];
+   const unchanged=equal(after.filter(x=>x.id!==id&&!copied.some(c=>c.id===x.id)),before);
+   write&&=writes.length===count+1&&w.method==='POST'&&w.path==='/api/admin/nodes'&&w.body.kind===kind&&w.body.parentId===parent&&w.body.isPublic!==true&&n.parentId===parent&&n.draft.title===title&&n.draft.body===body&&n.published===null&&unchanged&&equal(copied.map(c=>({title:c.draft.title,body:c.draft.body})),expectedCopied)&&copied.every(c=>c.published===null);
+   console.log('SECTION_SUBMIT '+JSON.stringify({kind,unchanged,copied:copied.map(c=>c.draft.title),write}));
    return n;
   };
   let {form,path}=await mount('category',series),editor=form.locator('.presets-editor');await editor.waitFor();
@@ -47,9 +54,9 @@ export async function observeSections(condition){
   display&&=await form.locator('.tip-create-parent').innerText()==='カテゴリ：'+mark+'-People'&&equal(await preview.locator('li strong').allTextContents(),presets.map(p=>p.title))&&equal(await preview.locator('li p').allTextContents(),presets.map(p=>p.body));
   await form.locator(':scope > label input[maxlength="150"]').fill(mark+'-New setting');await form.locator('textarea[maxlength="100000"]').fill('summary');input&&=await form.locator('textarea[maxlength="100000"]').inputValue()==='summary';const newTip=await submit(form,'tip',category,mark+'-New setting','summary');write&&=!Object.hasOwn(newTip.draft.details,'presets');
   ({form,path}=await mount('tip',null,tip));const list=form.locator('.tip-section-list');await list.waitFor();
-  display&&=equal(await list.locator('li a').allTextContents(),[mark+'-Own origin',mark+'-Own history']);nav&&=equal(await list.locator('li a').evaluateAll(xs=>xs.map(x=>x.getAttribute('href'))),[edit('tipSection',sectionA),edit('tipSection',sectionB)])&&await list.getByRole('link',{name:'設定項目を追加',exact:true}).getAttribute('href')===make('tipSection',tip);
+  display&&=equal(await list.locator('li a').allTextContents(),[...presets.map(p=>p.title),mark+'-Own origin',mark+'-Own history']);nav&&=equal(await list.locator('li a').evaluateAll(xs=>xs.map(x=>x.getAttribute('href'))),[...copiedAtSeed.map(c=>edit('tipSection',c.id)),edit('tipSection',sectionA),edit('tipSection',sectionB)])&&await list.getByRole('link',{name:'設定項目を追加',exact:true}).getAttribute('href')===make('tipSection',tip);
   ({form,path}=await mount('tipSection',tip));display&&=await form.locator('.tip-create-parent').innerText()==='設定：'+mark+'-Hero';await form.locator(':scope > label input[maxlength="150"]').fill(mark+'-Added section');await form.locator('textarea[maxlength="100000"]').fill('Independent body');input&&=await form.locator('textarea[maxlength="100000"]').inputValue()==='Independent body';const newSection=await submit(form,'tipSection',tip,mark+'-Added section','Independent body');
   ({form,path}=await mount('tipSection',null,sectionA));nav&&=await page.locator('.tip-section-parent a').getAttribute('href')===edit('tip',tip);input&&=await form.locator('textarea[maxlength="100000"]').inputValue()==='Independent origin';
-  write&&=writes.length===3&&equal((await snapshot()).filter(n=>![newCat.id,newTip.id,newSection.id].includes(n.id)),initial);return result();
+  write&&=writes.length===3&&equal((await snapshot()).filter(n=>![newCat.id,newTip.id,newSection.id].includes(n.id)&&n.parentId!==newTip.id),initial);return result();
  }finally{await browser.close()}
 }
