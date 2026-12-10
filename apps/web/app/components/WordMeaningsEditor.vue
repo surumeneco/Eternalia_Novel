@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useId } from 'vue';
 import type { WordMeaning, WordEtymology } from '@eternalia/contracts';
 import { wordClassInputPolicy } from '~/utils/word-class-input-policy';
 import { moveLanguageClass as moveAdjacent } from '~/utils/language-class-order';
@@ -15,6 +16,9 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 const meanings = ref<WordMeaning[]>([]);
 const parseError = ref('');
+const posValidationRequested = ref(false);
+const posId = useId();
+const posNotice = ref<HTMLElement|null>(null);
 watch(() => props.modelValue, raw => {
   try {
     const value: unknown = JSON.parse(raw || '[]');
@@ -34,6 +38,27 @@ function classPolicy(meaning: WordMeaning) {
   return wordClassInputPolicy(props.wordClasses.length > 0,
     !!meaning.partOfSpeechId && !props.wordClasses.some(item => item.id === meaning.partOfSpeechId));
 }
+function posInvalid(meaning: WordMeaning) {
+  return !meaning.partOfSpeechId || classPolicy(meaning).showLegacy;
+}
+function posError(meaning: WordMeaning) {
+  return posValidationRequested.value && posInvalid(meaning);
+}
+function posFieldId(meaning: WordMeaning) {
+  return posId + '-pos-' + meaning.id;
+}
+const emptyClassError = computed(() => !props.wordClasses.length && meanings.value.some(posError));
+async function validatePartOfSpeech(): Promise<boolean> {
+  if (parseError.value) return true;
+  const invalid = meanings.value.find(posInvalid);
+  if (!invalid) { posValidationRequested.value = false; return true; }
+  posValidationRequested.value = true;
+  await nextTick();
+  if (props.wordClasses.length) document.getElementById(posFieldId(invalid))?.focus();
+  else posNotice.value?.querySelector('a')?.focus();
+  return false;
+}
+defineExpose({ validatePartOfSpeech });
 function addMeaning() {
   if (parseError.value || meanings.value.length >= 30) return;
   meanings.value.push({ id: crypto.randomUUID(), partOfSpeechId: '', definition: '', etymologies: [] });
@@ -64,7 +89,7 @@ function wordsOf(origin: WordEtymology) {
     <p class="note">{{ t('wordMeaningsNote') }}</p>
     <p v-if="parseError" class="error-text" role="alert">{{ parseError }}</p>
     <template v-else>
-      <p v-if="!wordClasses.length" class="note">
+      <p v-if="!wordClasses.length" ref="posNotice" :id="posId + '-master'" class="note" :role="emptyClassError ? 'alert' : undefined">
         <span>{{ t('wordClassMasterEmpty') }}</span>
         <slot name="empty-class-action" />
       </p>
@@ -82,7 +107,9 @@ function wordsOf(origin: WordEtymology) {
           </div>
         </div>
         <label>{{ t('wordPartOfSpeech') }}
-          <select v-model="meaning.partOfSpeechId" :disabled="!classPolicy(meaning).choiceEnabled">
+          <select :id="posFieldId(meaning)" v-model="meaning.partOfSpeechId" :disabled="!classPolicy(meaning).choiceEnabled"
+            :aria-invalid="posError(meaning) ? 'true' : undefined"
+            :aria-describedby="posError(meaning) ? (wordClasses.length ? posFieldId(meaning) + '-error' : posId + '-master') : undefined">
             <option value="">{{ t('wordUnspecified') }}</option>
             <option v-for="wordClass in wordClasses" :key="wordClass.id" :value="wordClass.id">
               {{ wordClass.title }}
@@ -91,6 +118,7 @@ function wordsOf(origin: WordEtymology) {
               :value="meaning.partOfSpeechId">{{ t('wordLegacy') }}（{{ meaning.partOfSpeechId }}）</option>
           </select>
         </label>
+        <p v-if="posError(meaning) && wordClasses.length" :id="posFieldId(meaning) + '-error'" class="error-text" role="alert">{{ t('wordClassRequired').replace('{field}', t('wordPartOfSpeech')) }}</p>
         <label>{{ t('wordDefinition') }}
           <textarea v-model="meaning.definition" maxlength="2000" rows="3" />
         </label>

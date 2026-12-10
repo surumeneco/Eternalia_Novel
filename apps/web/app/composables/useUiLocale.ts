@@ -288,6 +288,7 @@ export const uiMessages = {
     wordPartOfSpeech: "品詞",
     wordUnspecified: "未指定",
     wordLegacy: "旧値",
+    wordClassRequired: '{field}を選択してください。',
     wordClassMasterEmpty: "この言語に品詞が登録されていません。",
     wordManageClasses: "品詞を管理",
     wordPartOfSpeechPlaceholder: "名詞・動詞など",

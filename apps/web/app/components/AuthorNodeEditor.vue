@@ -300,6 +300,7 @@ const tipRelatedTipIds = computed<string>({
   get: () => form.details.relatedTipIds ?? '[]',
   set: value => { form.details.relatedTipIds = value; },
 });
+const wordMeaningsField = ref<{ validatePartOfSpeech: () => Promise<boolean> } | null>(null);
 const wordMeanings = computed<string>({
   get: () => form.details.meanings ?? '[]',
   set: value => { form.details.meanings = value; },
@@ -365,6 +366,10 @@ function invalidTimelineYear(raw:string|undefined):boolean {
 }
 const createWordIsPublic = ref(true);
 const createWordPartOfSpeech = ref('');
+const createPosField = ref<HTMLSelectElement|null>(null);
+const createPosNotice = ref<HTMLElement|null>(null);
+const createPosErrorId = useId();
+const createPosValidationRequested = ref(false);
 const createWordDefinition = ref('');
 const editorDirty = computed(() => {
   const draft = selected.value?.draft;
@@ -411,6 +416,7 @@ async function cancelCreate() {
   createBody.value = '';
   createUsagePeriod.value = '';
   createWordPartOfSpeech.value = '';
+  createPosValidationRequested.value = false;
   createWordDefinition.value = '';
   createCategoryPresets.value = '[]';
   createTipTags.value = '[]';
@@ -595,6 +601,19 @@ const createWordClasses = computed(() => {
       .map(entry => ({ id: entry.id, title: entry.name }));
   } catch { return []; }
 });
+const createPosProblem = computed(() => createKind.value === 'word' &&
+  Boolean(createWordPartOfSpeech.value.trim() || createWordDefinition.value.trim()) &&
+  !createWordClasses.value.some(entry => entry.id === createWordPartOfSpeech.value));
+const createPosError = computed(() => createPosValidationRequested.value && createPosProblem.value);
+async function validateCreatePos(): Promise<boolean> {
+  if (!createPosProblem.value) { createPosValidationRequested.value = false; return true; }
+  createPosValidationRequested.value = true;
+  errorText.value = ''; statusText.value = '';
+  await nextTick();
+  if (createWordClasses.value.length) createPosField.value?.focus();
+  else createPosNotice.value?.querySelector('a')?.focus();
+  return false;
+}
 const activeWordLanguages = computed(() => {
   const language = selected.value?.parentId ? byId.value.get(selected.value.parentId) : null;
   return language?.kind === 'language'
@@ -917,6 +936,7 @@ async function openCreate(parentId: string | null, preferredKind: ReaderKind) {
   createUsagePeriod.value = '';
   createWordIsPublic.value = true;
   createWordPartOfSpeech.value = '';
+  createPosValidationRequested.value = false;
   createWordDefinition.value = '';
   createCategoryPresets.value = '[]';
   createTipTags.value = '[]';
@@ -928,6 +948,7 @@ async function createItem() {
   if (!validateTitle()) return;
   const yearKey=timelineYearKey(createKind.value);
   if(yearKey && invalidTimelineYear(createTimelineYear.value)){rejectTimelineYear();return;}
+  if (!await validateCreatePos()) return;
   const attempt = {
     partOfSpeechId: createWordPartOfSpeech.value.trim(),
     definition: createWordDefinition.value.trim(),
@@ -986,6 +1007,9 @@ async function saveDraft() {
   if (!node || autosavingChapter.value || !validateTitle()) return;
   const yearKey=timelineYearKey(node.kind);
   if(yearKey && invalidTimelineYear(form.details[yearKey])){rejectTimelineYear();return;}
+  if (node.kind === 'word' && wordMeaningsField.value && !await wordMeaningsField.value.validatePartOfSpeech()) {
+    errorText.value = ''; statusText.value = ''; return;
+  }
   if (node.kind === 'chapter' && autosaveConflict) {
     if (!await showConfirmation(t('studioAutosaveConflictConfirm'))) return;
     if (!await load()) return;
@@ -1138,15 +1162,17 @@ async function softDeleteSelected() {
               <p v-if="createKind === 'word'" class="note">{{ t('studioWordInitialVisibilityNote') }}</p>
               <template v-if="createKind === 'word'">
                 <label>{{ t('studioWordCreatePartOfSpeech') }}
-                  <select v-model="createWordPartOfSpeech" :disabled="!wordClassInputPolicy(createWordClasses.length > 0, false).choiceEnabled">
+                  <select ref="createPosField" v-model="createWordPartOfSpeech" :disabled="!wordClassInputPolicy(createWordClasses.length > 0, false).choiceEnabled"
+                    :aria-invalid="createPosError ? 'true' : undefined" :aria-describedby="createPosError ? createPosErrorId : undefined">
                     <option value="">{{ t('wordUnspecified') }}</option>
                     <option v-for="entry in createWordClasses" :key="entry.id" :value="entry.id">{{ entry.title }}</option>
                   </select>
                 </label>
-                <p v-if="!createWordClasses.length" class="note">
+                <p v-if="!createWordClasses.length" ref="createPosNotice" :id="createPosErrorId" class="note" :role="createPosError ? 'alert' : undefined">
                   <span>{{ t('wordClassMasterEmpty') }}</span>
                   <NuxtLink v-if="selectedSeriesId && createParentId" :to="adminEditPath(selectedSeriesId,'language',createParentId)">{{ t('wordManageClasses') }}</NuxtLink>
                 </p>
+                <p v-else-if="createPosError" :id="createPosErrorId" class="error-text" role="alert">{{ t('wordClassRequired').replace('{field}', t('studioWordCreatePartOfSpeech')) }}</p>
                 <label>{{ t('studioWordCreateDefinition') }}
                   <textarea v-model="createWordDefinition" maxlength="2000" rows="3" />
                 </label>
@@ -1243,7 +1269,7 @@ async function softDeleteSelected() {
                     </li>
                   </ol>
                 </section>
-                <WordMeaningsEditor v-if="selected.kind === 'word'" v-model="wordMeanings"
+                <WordMeaningsEditor ref="wordMeaningsField" v-if="selected.kind === 'word'" v-model="wordMeanings"
                   :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses">
                   <template #empty-class-action>
                     <NuxtLink v-if="selectedSeriesId && selected.parentId" :to="adminEditPath(selectedSeriesId,'language',selected.parentId)">{{ t('wordManageClasses') }}</NuxtLink>

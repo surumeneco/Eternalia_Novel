@@ -285,6 +285,7 @@ export const enUiMessages = {
   "wordPartOfSpeech": "Part of speech",
   "wordUnspecified": "Unspecified",
   "wordLegacy": "Legacy value",
+  "wordClassRequired": "Select {field}.",
   "wordClassMasterEmpty": "No parts of speech are registered for this language.",
   "wordManageClasses": "Manage parts of speech",
   "wordPartOfSpeechPlaceholder": "Noun, verb, etc.",
