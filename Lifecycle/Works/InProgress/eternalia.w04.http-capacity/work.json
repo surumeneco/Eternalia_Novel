@@ -183,7 +183,7 @@
         "SSR-CACHE-01/02/03: HTML reader and author routes are no-store, private SSR cannot be cached",
         "real API returns no-store responses and unauthenticated session",
         "invalid word meanings reject atomically without changing the published snapshot",
-        "chapter visibility toggle preserves a newer unpublished draft and public sibling",
+        "chapter re-publication captures the saved draft and preserves public sibling",
         "two published series isolate settings dictionary and timeline descendants",
         "nested settings category creation is rejected without altering its parent",
         "invalid category preset edits are atomic and future tips use the latest valid preset",
