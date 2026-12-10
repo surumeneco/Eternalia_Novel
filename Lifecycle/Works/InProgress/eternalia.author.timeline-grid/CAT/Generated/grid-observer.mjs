@@ -8,15 +8,24 @@ import {parse,compileScript} from '@vue/compiler-sfc';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=resolve(repo,'apps/web/app');
-const globals=`import {ref,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
+const globals=`import {ref,computed,watch,onMounted,onBeforeUnmount,shallowRef,unref,reactive,nextTick} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
-const useFetch=async url=>({data:ref(url==='/api/auth/me'?{authenticated:true}:window.fixture.nodes),pending:ref(false),error:ref(null),refresh:async()=>{},clear:()=>{}});`;
+const useHead=()=>{};
+
+const gridPaths=["/api/admin/grid/periodization?seriesId=s","/api/admin/grid/event?seriesId=s"];
+const useFetch=async (url)=>{const path=unref(url);const get=()=>{window.reads?.push(path);if(path==='/api/auth/me')return {authenticated:true};if(!gridPaths.includes(path))throw Error('unexpected useFetch '+path);return window.fixture.nodes;};const data=ref(get());return {data,pending:ref(false),error:ref(null),refresh:async()=>{data.value=get();}};};
+const $fetch=async(path,options)=>{if(options?.method&&options.method!=='GET'){window.writes?.push(path);throw Error('unexpected write');}window.reads?.push(path);if(path==='/api/admin/series/s/masters/tags'&&Array.isArray(window.tags))return window.tags;throw Error('unexpected request '+path);};
+$fetch.raw=async path=>{window.reads?.push(path);if(!gridPaths.includes(path))throw Error('unexpected grid request '+path);return {_data:window.fixture.nodes,headers:new Headers({'X-Eternalia-Server-Time':'1000'})};};`;
 const entry=`import {createApp,h,Suspense} from 'vue';
+import PageFrame from '~/components/PageFrame.vue';
+import PageTitle from '~/components/PageTitle.vue';
+import TopicPath from '~/components/TopicPath.vue';
+import ReaderPanel from '~/components/ReaderPanel.vue';
 import Grid from './components/AdminNodeGrid.vue';
 window.mountGrid=f=>{window.fixture=f;
  const pass={setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}},link={props:['to'],setup(p,ctx){return ()=>h('a',{href:p.to},ctx.slots.default?.());}};
  const root=createApp({setup(){return ()=>h(Suspense,null,{default:()=>h(Grid,{seriesId:'s',kind:f.kind,title:'Grid'})});}});
- root.component('ReaderPanel',pass);root.component('NuxtLink',link);root.mount('#root');};`;
+ root.component('ReaderPanel',ReaderPanel);root.component('PageFrame',PageFrame);root.component('PageTitle',PageTitle);root.component('TopicPath',TopicPath);root.component('NuxtLink',link);root.mount('#root');};`;
 let cache;
 async function bundle(){if(cache)return cache;const result=await build({stdin:{contents:entry,resolveDir:app,sourcefile:'cat-grid-entry.ts',loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'actual-grid',setup(b){
  b.onResolve({filter:/^~\//},a=>b.resolve(resolve(app,a.path.slice(2)),{kind:a.kind,resolveDir:a.resolveDir}));
