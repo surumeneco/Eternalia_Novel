@@ -30,7 +30,7 @@ export async function observeSections(condition){
   for(const [t,b] of [['Title A','Body A'],['Title B','Body B']]){
    await editor.getByRole('button',{name:'項目を追加',exact:true}).click();await editor.locator('input').last().fill(t);await editor.locator('textarea').last().fill(b);
   }
-  await editor.locator('.preset-item').nth(1).getByRole('button',{name:'Title Bを上へ',exact:true}).click();
+  await editor.locator('.preset-item').nth(1).getByRole('button',{name:'Title Bを上へ移動',exact:true}).click();
   display&&=equal(await editor.locator('input').evaluateAll(xs=>xs.map(x=>x.value)),['Title B','Title A']);
   nav&&=await cancel(form,path);input&&=equal(await editor.locator('textarea').evaluateAll(xs=>xs.map(x=>x.value)),['Body B','Body A']);write&&=writes.length===0&&equal(await snapshot(),initial);
   if(condition==='未保存離脱取消'){
