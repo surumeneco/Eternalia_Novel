@@ -142,7 +142,6 @@
       ],
       "input_paths": [
         "apps/web/app/components/AdminPublicationPage.vue",
-        "apps/web/app/pages/studio/publication.vue",
         "apps/web/app/pages/admin/series/[id]/publication/index.vue",
         "Lifecycle/Works/InProgress/eternalia.w02.publication-context/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.w02.publication-context/CAT/Generated/context-driver.mjs",
