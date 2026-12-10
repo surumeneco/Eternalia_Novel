@@ -7,16 +7,26 @@ import {parse,compileScript} from '@vue/compiler-sfc';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=resolve(repo,'apps/web/app');
-const globals=`import {ref,computed,watch,onMounted} from 'vue';
+const globals=`import {ref,shallowRef,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
-const useFetch=async (path,options)=>{const get=()=>{window.reads.push(path);if(path==='/api/admin/nodes')options?.onResponse?.({response:{headers:new Headers({'X-Eternalia-Server-Time':'1000'})}});return path==='/api/auth/me'?{authenticated:true}:window.nodes;};const data=ref(get());return {data,pending:ref(false),error:ref(null),refresh:async()=>{data.value=get();}};};
-const $fetch=async(path,options)=>{if(options?.method&&options.method!=='GET'){window.writes.push(path);throw Error('unexpected write');}window.reads.push(path);if(path==='/api/admin/series/s/masters/tags')return window.tags;throw Error('unexpected request '+path);};
-$fetch.raw=async path=>{window.reads.push(path);if(path!=='/api/admin/nodes')throw Error('unexpected raw request '+path);return {_data:window.nodes,headers:new Headers({'X-Eternalia-Server-Time':'1000'})};};`;
+const useHead=()=>{};
+
+const resolvePath=path=>typeof path==='string'?path:typeof path==='function'?path():path.value;
+const gridPath=path=>/^\\/api\\/admin\\/grid\\/(category|tip|word|periodization|event)\\?seriesId=s$/.test(path);
+const reads=()=>window.reads??(window.reads=[]);
+const writes=()=>window.writes??(window.writes=[]);
+const fixtureNodes=()=>window.nodes??window.fixture.nodes;
+const useFetch=async path=>{const url=resolvePath(path);const get=()=>{reads().push(url);if(url==='/api/auth/me')return {authenticated:true};if(!gridPath(url))throw Error('unexpected read '+url);return fixtureNodes();};const data=ref(get());return {data,pending:ref(false),error:ref(null),refresh:async()=>{data.value=get();},clear:()=>{}};};
+const $fetch=async(path,options)=>{if(options?.method&&options.method!=='GET'){writes().push(path);throw Error('unexpected write');}reads().push(path);if(path==='/api/admin/series/s/masters/tags')return window.tags??[];throw Error('unexpected request '+path);};
+$fetch.raw=async path=>{reads().push(path);if(!gridPath(path))throw Error('unexpected grid request '+path);return {_data:fixtureNodes(),headers:new Headers(window.clockUnavailable?{}:{'X-Eternalia-Server-Time':'1000'})};};`;
 const entry=`import {createApp,h,Suspense,ref} from 'vue';
 import Grid from '~/components/AdminNodeGrid.vue';
+import Frame from '~/components/PageFrame.vue';
+import Title from '~/components/PageTitle.vue';
+import Topic from '~/components/TopicPath.vue';
 const kind=ref('category');window.switchGrid=value=>kind.value=value;
 const root=createApp({setup(){return ()=>h(Suspense,{key:kind.value},{default:()=>h(Grid,{seriesId:'s',kind:kind.value,title:kind.value})})}});
-root.component('ReaderPanel',{setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}});
+root.component('PageFrame',Frame);root.component('PageTitle',Title);root.component('TopicPath',Topic);root.component('ReaderPanel',{setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}});
 root.component('NuxtLink',{props:['to'],setup(p,ctx){return ()=>h('a',{href:typeof p.to==='string'?p.to:'#'},ctx.slots.default?.());}});root.mount('#root');`;
 async function bundle(){const result=await build({stdin:{contents:entry,resolveDir:app,sourcefile:'cat-grid-information-entry.ts',loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'actual-grid-information',setup(b){
  b.onResolve({filter:/^~\//},a=>b.resolve(resolve(app,a.path.slice(2)),{kind:a.kind,resolveDir:a.resolveDir}));
@@ -46,7 +56,7 @@ export async function observeGrid(){const browser=await chromium.launch({headles
  if(await table.getByRole('columnheader',{name:'gridPublicTipCount'}).count())await page.waitForFunction(()=>Array.from(document.querySelectorAll('.admin-node-grid tbody tr:first-child td')).some(cell=>cell.textContent?.trim()==='2'));
  const countRows=await Promise.all(['Category A','Category B','Hidden category','Empty category'].map(async title=>[title,await cell(title,'gridManagedTipCount'),await cell(title,'gridPublicTipCount')]));
  const counts=JSON.stringify(countRows)===JSON.stringify([['Category A','2','2'],['Category B','2','0'],['Hidden category','1','0'],['Empty category','0','0']])&&!(await names()).includes('Foreign category');
- async function switchGrid(kind){await page.evaluate(kind=>window.switchGrid(kind),kind);await page.getByRole('heading',{name:kind,exact:true}).waitFor();await table.locator('tbody tr').first().waitFor();}
+ async function switchGrid(kind){await page.evaluate(kind=>window.switchGrid(kind),kind);await page.getByRole('heading',{name:kind,exact:true}).waitFor();await table.locator('tbody tr').first().waitFor();await page.getByRole('cell',{name:'gridStatusUnavailable',exact:true}).first().waitFor({state:'detached'});}
  await switchGrid('tip');
  const tipSearch=page.getByRole('searchbox',{name:'readerTipSearch'});let tagsOk=false,tagCell=null;
  if(await tipSearch.count()){
@@ -66,5 +76,5 @@ export async function observeGrid(){const browser=await chromium.launch({headles
   await page.locator('[data-parent-filter="language"]').selectOption('');await search.fill('sky');await pos.selectOption('l2/'+otherNoun);const other=JSON.stringify(await names())===JSON.stringify(['b']);
   searchOk=sameSense&&spelling&&other;
  }
- const transport=await page.evaluate(()=>({reads:window.reads,writes:window.writes}));const result={'出力.カテゴリ件数':counts,'出力.設定タグ検索':tagsOk,'出力.単語意味品詞':wordOk,'出力.単語条件検索':searchOk,'出力.書込みなし':writes.length===0&&transport.writes.length===0&&transport.reads.every(p=>['/api/auth/me','/api/admin/nodes','/api/admin/series/s/masters/tags'].includes(p))};console.log('grid-information actual',JSON.stringify({result,countRows,tagCell,wordRows,wordCell,transport}));assert.deepEqual(errors,[]);return result;
+ const transport=await page.evaluate(()=>({reads:window.reads,writes:window.writes}));const result={'出力.カテゴリ件数':counts,'出力.設定タグ検索':tagsOk,'出力.単語意味品詞':wordOk,'出力.単語条件検索':searchOk,'出力.書込みなし':writes.length===0&&transport.writes.length===0&&transport.reads.every(p=>p==='/api/auth/me'||p==='/api/admin/series/s/masters/tags'||/^\/api\/admin\/grid\/(category|tip|word)\?seriesId=s$/.test(p))};console.log('grid-information actual',JSON.stringify({result,countRows,tagCell,wordRows,wordCell,transport}));assert.deepEqual(errors,[]);return result;
  }finally{await browser.close();}}
