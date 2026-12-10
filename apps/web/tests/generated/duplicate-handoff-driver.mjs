@@ -79,7 +79,24 @@ export async function observeHandoff(entry,condition){
     assert.equal(problem.code,'duplicate-spelling');assert.equal(problem.existingWordId,target);
     // Wait for an actual terminal message, whether success or failure.
     const terminal=page.getByRole('alert').filter({hasText:/既存単語の編集に移りました|既存単語を確認できません|引継ぎできません|既存単語への移動に失敗しました|元の入力を保持しています/});
-    await terminal.waitFor({timeout:15000});
+    // A read failure first shows the target's transient error, then remounts
+    // the source form. Observe the completed source recovery, not that intermediate alert.
+    // The CAT oracle still checks the restored values, the route and the actual write count.
+    try {
+      if(condition==='read-fail'){
+        await page.waitForURL(u=>u.pathname===sourcePath,{timeout:12000});
+        await page.waitForFunction(({titleText,create,path})=>{
+          if(location.pathname!==path)return false;
+          const root=document.querySelector(create?'form.create-form':'.studio-editor form');
+          return [...(root?.querySelectorAll('input')??[])].some(x=>x.value===titleText)&&
+            [...document.querySelectorAll('[role="alert"]')].some(e=>e.textContent.includes('元の入力を保持しています'));
+        },{titleText:mark+'-X',create:entry==='create',path:sourcePath},{timeout:12000});
+      }
+      await terminal.waitFor({timeout:15000});
+    }catch(error){
+      console.error('CAT_HANDOFF_WAIT_FAILED '+JSON.stringify({entry,condition,path:new URL(page.url()).pathname,reads,faults,alerts:await page.getByRole('alert').allTextContents()}));
+      throw error;
+    }
     const screen=new URL(page.url()).pathname===targetPath?'衝突先':new URL(page.url()).pathname===sourcePath?'元入力':'その他';
     const message=await terminal.innerText();
     let retained=false,exact=false;
