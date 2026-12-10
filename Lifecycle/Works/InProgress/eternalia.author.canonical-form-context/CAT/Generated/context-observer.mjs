@@ -25,7 +25,7 @@ export async function observeContext(){
    await page.goto(base+path);await ready(page);
    const form=page.locator(make?'form.create-form':'.admin-editor-page .studio-editor > form');await form.waitFor();
    const heading=page.getByRole('heading',{name:labels[k]+'：'+(make?'作成':title(k)),exact:true});await heading.waitFor();
-   const fixed=(!make||await form.locator('.create-kind').innerText()==='種類：'+labels[k])&&await form.getByRole('combobox',{name:'種類',exact:true}).count()===0;
+   const fixed=(!make||await form.locator('.create-kind').innerText()==='種類：'+labels[k])&&await form.locator(':scope > label').getByRole('combobox',{name:'種類',exact:true}).count()===0;
    let actual;
    if(k==='event')actual=await form.locator('.timeline-year-editor .year-information').first().locator('dd').allTextContents();
    else if(k==='tipSection'&&!make)actual=await page.locator('.tip-section-parent a').allTextContents();
