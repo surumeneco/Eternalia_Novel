@@ -1,38 +1,53 @@
-/** Real SFC/Chromium observations; the Nuxt boundary and HTTP responses are fixture-backed. */
+/** Actual series management navigation and scoped memo/tag mutations. */
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-import {existsSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
-import {resolve} from 'node:path';
-import {parse,compileScript} from '@vue/compiler-sfc';
-import {build} from 'esbuild';
-import {chromium} from 'playwright';
-const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=resolve(repo,'apps/web/app');
-const globals=`import {ref,computed,reactive,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
-const useUiLocale=()=>({t:key=>key,language:ref('ja')});
-const useRoute=()=>({params:{id:window.fixture.series},path:'/admin/series/'+window.fixture.series});
-const useAppDialog=()=>({confirm:async(message)=>{window.confirmations.push(message);return window.accept;}});
-const onBeforeRouteLeave=()=>{},onBeforeRouteUpdate=()=>{};
-const useFetch=async path=>({data:ref(path==='/api/auth/me'?{authenticated:true,configured:true}:window.fixture.nodes),pending:ref(false),error:ref(null),refresh:async()=>{}});
-const $fetch=(...args)=>window.api(...args);`;
-const memoPath=()=>existsSync(resolve(app,'components/AuthorMemoEditor.vue'))?'components/AuthorMemoEditor.vue':'pages/studio/memos.vue';
-async function bundle(condition){
- const component=condition==='シリーズ管理導線'?'pages/admin/series/[id]/index.vue':condition==='タグマスタの所属管理'?'components/AdminMasterCatalog.vue':memoPath();
- const entry=`import {createApp,h,Suspense} from 'vue';import Component from '~/${component}';
-window.mountManagement=f=>{window.fixture=f;window.requests=[];window.confirmations=[];window.accept=false;
- const state={memos:[...f.memos],tags:[...f.tags]};
- window.api=async(path,options={})=>{const method=options.method??'GET';window.requests.push({path,method,body:options.body});const scoped=path.startsWith('/api/admin/series/'+f.series+'/');const key=path.includes('/memos')?'memos':'tags';const rows=scoped?state[key]:f.legacy[key];if(method==='GET')return rows.map(r=>({...r}));if(!scoped)throw Error('wrong scope');
- if(method==='POST'){const record={id:key+'-created',seriesId:f.series,revision:1,createdAt:'2026-12-04T00:00:00Z',updatedAt:'2026-12-04T00:00:00Z',...options.body};rows.push(record);return record;}
- const id=path.split('/').at(-1),i=rows.findIndex(r=>r.id===id);if(i<0)throw Error('not found');if(method==='PATCH'){rows[i]={...rows[i],...options.body,revision:rows[i].revision+1};return rows[i];}if(method==='DELETE'){if(rows[i].revision!==options.body.expectedRevision)throw Error('stale revision');rows.splice(i,1);return;}throw Error(method);};
- const root=createApp({setup(){return ()=>h(Suspense,null,{default:()=>h(Component,{seriesId:f.series,type:'tags'}),fallback:()=>h('p','loading')})}});
- const wrapper={setup(_,ctx){return ()=>h('section',ctx.slots.default?.())}};for(const key of ['ReaderPanel','PageFrame','TopicPath','PageTitle','ReadingSkeleton'])root.component(key,wrapper);
- const link={props:['to','title'],setup(p,ctx){return ()=>h('a',{href:typeof p.to==='string'?p.to:p.to?.path},p.title??ctx.slots.default?.())}};root.component('NuxtLink',link);root.component('CardLink',link);root.mount('#root');};`;
- const r=await build({stdin:{contents:entry,resolveDir:app,loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'management-sfc',setup(b){b.onResolve({filter:/^~\//},a=>b.resolve(resolve(app,a.path.slice(2)),{kind:a.kind,resolveDir:a.resolveDir}));b.onResolve({filter:/^@eternalia\/contracts$/},()=>({path:resolve(repo,'packages/contracts/src/index.ts')}));b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);return {contents:globals+'\n'+compileScript(descriptor,{id:a.path,inlineTemplate:true}).content,loader:'ts',resolveDir:resolve(a.path,'..')};});}}]});return r.outputFiles[0].text;
+import {randomUUID} from 'node:crypto';
+import {isDeepStrictEqual as equal} from 'node:util';
+import {openFixture} from '../../../../../../apps/web/tests/generated/reader-contract-driver.mjs';
+export async function observeManagement(condition){
+ const {base,f,browser,author,request,ready}=await openFixture();
+ const mark='management-'+randomUUID(),root='/admin/series/'+f.seriesA,api='/api'+root,foreignApi='/api/admin/series/'+f.seriesB;
+ try{
+  const own=await request('POST',api+'/masters/tags',{group:'Scope',name:mark+'-own',order:0});
+  const foreign=await request('POST',foreignApi+'/masters/tags',{group:'Scope',name:mark+'-foreign',order:0});
+  const memo=await request('POST',api+'/memos',{title:mark+'-memo',body:'original',tags:[own.id]});
+  const foreignMemo=await request('POST',foreignApi+'/memos',{title:mark+'-foreign-memo',body:'foreign',tags:[foreign.id]});
+  const page=await author.newPage();await page.setViewportSize({width:390,height:844});
+  const writes=[],reads=[],errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  page.on('request',r=>{const u=new URL(r.url());if(u.origin!==base||!u.pathname.startsWith('/api/admin/'))return;if(r.method()==='GET')reads.push(u.pathname);else if(!['HEAD','OPTIONS'].includes(r.method()))writes.push({path:u.pathname,method:r.method(),body:r.postDataJSON()})});
+  await page.goto(base+root);await ready(page);
+  let display=false,actions=false;
+  const tagLink=page.locator('main a[href="'+root+'/masters/tags"]'),memoLink=page.locator('main a[href="'+root+'/memos"]');
+  await tagLink.waitFor();await memoLink.waitFor();
+  if(condition==='シリーズ管理導線'){
+   display=await tagLink.count()===1&&await memoLink.count()===1;
+   await memoLink.click();await page.waitForURL(u=>u.pathname===root+'/memos');await page.locator('.memo-grid').waitFor();
+   await page.goto(base+root);await ready(page);await tagLink.click();await page.waitForURL(u=>u.pathname===root+'/masters/tags');await page.locator('.master-table').waitFor();
+   actions=writes.length===0;
+  }else if(condition==='メモの所属保存削除'){
+   await memoLink.click();await page.waitForURL(u=>u.pathname===root+'/memos');await page.locator('.memo-grid').waitFor();
+   const button=page.locator('.memo-list button').filter({hasText:mark+'-memo'});await button.waitFor();
+   display=await button.count()===1&&await page.locator('.memo-list button').filter({hasText:mark+'-foreign-memo'}).count()===0;
+   await button.click();const editor=page.locator('.memo-editor');await editor.locator('textarea').fill('Updated own text');
+   const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname===api+'/memos/'+memo.id);
+   await editor.getByRole('button',{name:'保存',exact:true}).click();assert.ok((await saved).ok());await page.getByText('メモを保存しました。',{exact:true}).waitFor();
+   const stored=await request('GET',api+'/memos/'+memo.id);assert.equal(stored.body,'Updated own text');assert.deepEqual(stored.tags,[own.id]);
+   const del=editor.getByRole('button',{name:'メモを削除',exact:true});await del.click();const dialog=page.locator('dialog.eternalia-dialog[open]');await dialog.waitFor();const titleHeld=(await dialog.innerText()).includes(mark+'-memo');await dialog.getByRole('button',{name:'キャンセル',exact:true}).click();await dialog.waitFor({state:'hidden'});const held=await editor.locator('textarea').inputValue()==='Updated own text';
+   await del.click();await dialog.waitFor();await dialog.getByRole('button',{name:'実行',exact:true}).click();await page.getByText('メモを削除しました。',{exact:true}).waitFor();
+   const removed=await author.request.get(base+api+'/memos/'+memo.id);
+   actions=held&&titleHeld&&removed.status()===404&&equal(await request('GET',foreignApi+'/memos/'+foreignMemo.id),foreignMemo)&&writes.length===2&&writes[0].method==='PATCH'&&writes[0].path===api+'/memos/'+memo.id&&writes[0].body.expectedRevision===memo.revision&&writes[1].method==='DELETE'&&writes[1].path===api+'/memos/'+memo.id&&writes[1].body.expectedRevision===stored.revision;
+  }else{
+   assert.equal(condition,'タグマスタの所属管理');
+   await tagLink.click();await page.waitForURL(u=>u.pathname===root+'/masters/tags');await page.locator('.master-table').waitFor();
+   const values=()=>page.locator('.master-table input[aria-label="名称"]').evaluateAll(xs=>xs.map(x=>x.value));
+   await page.waitForFunction(name=>[...document.querySelectorAll('.master-table input[aria-label="名称"]')].some(x=>x.value===name),own.name);
+   display=(await values()).includes(own.name)&&!(await values()).includes(foreign.name);
+   await page.getByRole('textbox',{name:'新規タググループ'}).fill('Scope');await page.getByRole('textbox',{name:'新規名称'}).fill(mark+'-new');
+   await page.getByRole('button',{name:'追加',exact:true}).click();await page.getByText('項目を追加しました。',{exact:true}).waitFor();
+   const tags=await request('GET',api+'/masters/tags'),other=await request('GET',foreignApi+'/masters/tags');
+   actions=tags.some(t=>t.name===mark+'-new'&&t.seriesId===f.seriesA)&&!other.some(t=>t.name===mark+'-new')&&writes.length===1&&writes[0].method==='POST'&&writes[0].path===api+'/masters/tags'&&writes[0].body.name===mark+'-new';
+  }
+  actions&&=!reads.some(p=>p.startsWith(foreignApi)||p==='/api/admin/memos'||p==='/api/admin/masters/tags');
+  assert.deepEqual(errors,[]);
+  const output={'出力.管理表示一致':display,'出力.所属操作一致':actions};console.log('SERIES_MANAGEMENT '+JSON.stringify({condition,output,reads,writes}));return output;
+ }finally{await browser.close()}
 }
-const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
-function fixture(){const [series,other,memo,tag,foreignMemo,foreignTag]=Array.from({length:6},(_,i)=>uid(i+1));const dates={createdAt:'2026-12-04T00:00:00Z',updatedAt:'2026-12-04T00:00:00Z'};return {series,other,nodes:[{kind:'series',id:series,draft:{title:'Series A'}}],memos:[{id:memo,seriesId:series,title:'Own memo',body:'Own text',tags:[tag],revision:1,...dates}],tags:[{id:tag,seriesId:series,group:'A',name:'Own tag',order:0,revision:1}],legacy:{memos:[{id:foreignMemo,title:'Legacy memo',body:'Other text',tags:[foreignTag],revision:1,...dates}],tags:[{id:foreignTag,group:'B',name:'Legacy tag',order:0,revision:1}]}};}
-export async function observeManagement(condition){const f=fixture(),browser=await chromium.launch({headless:true,...(process.env.CAT_COMPONENT_CHROMIUM?{executablePath:process.env.CAT_COMPONENT_CHROMIUM}:{}),args:['--no-sandbox']});try{const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.setContent('<div id="root"></div>');await page.addScriptTag({content:await bundle(condition)});await page.evaluate(f=>window.mountManagement(f),f);let display=false,actions=false;const root='/admin/series/'+f.series,api='/api'+root;
- if(condition==='シリーズ管理導線'){await page.locator('.admin-areas').waitFor();const hrefs=await page.locator('.admin-areas a').evaluateAll(xs=>xs.map(x=>x.getAttribute('href')));display=hrefs.includes(root+'/memos')&&hrefs.includes(root+'/masters/tags');actions=hrefs.filter(x=>x===root+'/memos'||x===root+'/masters/tags').length===2;}
- else if(condition==='メモの所属保存削除'){await page.locator('.memo-list button').first().waitFor();display=await page.getByRole('button',{name:/Own memo/}).count()===1&&await page.getByRole('button',{name:/Legacy memo/}).count()===0;if(display){await page.getByRole('button',{name:/Own memo/}).click();const editor=page.locator('.memo-editor');await editor.locator('textarea').fill('Updated own text');await editor.getByRole('button',{name:'memoSave',exact:true}).click();await page.getByText('memoSaved',{exact:true}).waitFor();const del=editor.getByRole('button',{name:/メモを削除/});if(await del.count()){await del.click();assert.equal(await editor.locator('textarea').inputValue(),'Updated own text');await page.evaluate(()=>window.accept=true);await del.click();await page.getByText('memoEmpty',{exact:true}).waitFor();actions=await page.evaluate(({api,memo})=>window.requests.every(x=>x.path.startsWith(api+'/'))&&window.requests.some(x=>x.method==='PATCH'&&x.path===api+'/memos/'+memo&&x.body.body==='Updated own text'&&x.body.expectedRevision===1)&&window.requests.filter(x=>x.method==='DELETE').length===1&&window.requests.some(x=>x.method==='DELETE'&&x.body.expectedRevision===2)&&window.confirmations.every(x=>x.includes('Own memo')),{api,memo:f.memos[0].id});}}}
- else{await page.locator('.master-table input[aria-label="名称"]').first().waitFor();display=await page.locator('.master-table input[aria-label="名称"]').first().inputValue()==='Own tag';if(display){await page.getByRole('textbox',{name:'新規タググループ'}).fill('A');await page.getByRole('textbox',{name:'新規名称'}).fill('New scoped tag');await page.getByRole('button',{name:'追加',exact:true}).click();await page.getByText('項目を追加しました。',{exact:true}).waitFor();actions=await page.evaluate(api=>window.requests.every(x=>x.path.startsWith(api+'/masters/tags'))&&window.requests.some(x=>x.method==='POST'&&x.body.name==='New scoped tag'),api);}}
- assert.deepEqual(errors,[]);return {'出力.管理表示一致':display,'出力.所属操作一致':actions};}finally{await browser.close();}}

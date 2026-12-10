@@ -50,10 +50,13 @@
         "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
         "apps/web/app/components/TipLinksEditor.vue",
         "apps/web/app/components/TagPicker.vue",
-        "apps/web/app/components/AdminMasterCatalog.vue"
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.tip-create-relations CAT symbolic contract > case.create"
@@ -80,10 +83,13 @@
         "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
         "apps/web/app/components/TipLinksEditor.vue",
         "apps/web/app/components/TagPicker.vue",
-        "apps/web/app/components/AdminMasterCatalog.vue"
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.tip-create-relations CAT symbolic contract > case.reject"
@@ -110,10 +116,13 @@
         "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Generated/relation-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.tip-create-relations/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
         "apps/web/app/components/TipLinksEditor.vue",
         "apps/web/app/components/TagPicker.vue",
-        "apps/web/app/components/AdminMasterCatalog.vue"
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.tip-create-relations CAT symbolic contract > case.cancel"
