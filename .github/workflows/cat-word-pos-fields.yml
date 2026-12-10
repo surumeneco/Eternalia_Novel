@@ -141,7 +141,7 @@ jobs:
           for(const a of [['run','--id','green-fields','--execute'],['queue-state','--evidence',w.replace(/work\.json$/,'.cat-flow/evidence/green-fields.json')],['obligations']]){if(run(a)!==0)throw Error('CAT stage failed: '+a.join(' '));}
           const status=run(['conformance','--kind','implementation-conformance']); console.log('CONFORMANCE_EXIT',status);if(status!==0&&status!==2)process.exitCode=1;
           JS
-          node scripts/verify-pos-runtime.mjs 2>&1 | tee artifacts/pos-field/green.txt
+          HTTP_WEB_PORT=34120 HTTP_API_PORT=34121 node scripts/verify-pos-runtime.mjs 2>&1 | tee artifacts/pos-field/green.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
