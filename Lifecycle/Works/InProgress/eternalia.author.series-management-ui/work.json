@@ -157,11 +157,11 @@
         "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Binding/driver.json",
         "apps/web/app/pages/admin/series/[id]/index.vue",
-        "apps/web/app/pages/studio/memos.vue",
-        "apps/web/app/components/AdminMasterCatalog.vue",
         "apps/web/app/components/AuthorMemoEditor.vue",
         "apps/web/app/pages/admin/series/[id]/memos/index.vue",
-        "apps/web/app/pages/admin/series/[id]/masters/tags.vue"
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/pages/admin/series/[id]/masters/tags.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.series-management-ui CAT symbolic contract > case.navigation"
@@ -218,11 +218,11 @@
         "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Binding/driver.json",
         "apps/web/app/pages/admin/series/[id]/index.vue",
-        "apps/web/app/pages/studio/memos.vue",
-        "apps/web/app/components/AdminMasterCatalog.vue",
         "apps/web/app/components/AuthorMemoEditor.vue",
         "apps/web/app/pages/admin/series/[id]/memos/index.vue",
-        "apps/web/app/pages/admin/series/[id]/masters/tags.vue"
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/pages/admin/series/[id]/masters/tags.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.series-management-ui CAT symbolic contract > case.memo"
@@ -279,11 +279,11 @@
         "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Generated/management-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.series-management-ui/CAT/Binding/driver.json",
         "apps/web/app/pages/admin/series/[id]/index.vue",
-        "apps/web/app/pages/studio/memos.vue",
-        "apps/web/app/components/AdminMasterCatalog.vue",
         "apps/web/app/components/AuthorMemoEditor.vue",
         "apps/web/app/pages/admin/series/[id]/memos/index.vue",
-        "apps/web/app/pages/admin/series/[id]/masters/tags.vue"
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/pages/admin/series/[id]/masters/tags.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.series-management-ui CAT symbolic contract > case.tag"
