@@ -16,9 +16,10 @@ const useUiLocale=()=>({t:key=>translateUiMessage(key,window.locale),language:re
 const refreshNuxtData=async()=>{};
 const useAppDialog=()=>({confirm:async()=>{window.stats.confirmations++;return false;}});
 const useRoute=()=>window.route;
+const useRouter=()=>({currentRoute:ref(window.route)});
 const useState=(key,initial)=>window.states[key]??(window.states[key]=ref(initial()));
 const useFetch=async()=>({data:ref({configured:true,authenticated:true}),pending:ref(false),refresh:async()=>{}});
-const $fetch=(...args)=>window.api(...args);
+const $fetch=Object.assign((...args)=>window.api(...args),{raw:async(path,options)=>({ _data:await window.api(path,options),headers:new Headers({'X-Eternalia-Server-Time':'1767225600000'}) })});
 const navigateTo=(...args)=>window.navigate(...args);
 const onBeforeRouteLeave=fn=>{window.guards.push(fn);};
 const onBeforeRouteUpdate=()=>{};
@@ -35,7 +36,19 @@ let mounted;window.mountStudio=f=>{
  window.api=async(path,options)=>{
   window.stats.pending++;
   try{
-   if(path==='/api/admin/nodes'&&!options?.method){window.stats.reads++;return structuredClone(nodes);}
+   if(path==='/api/admin/editor-context'&&!options?.method){
+      window.stats.reads++;
+      const q=options?.query, mode=f.create?'create':'edit', id=f.create?f.parent:f.nodeId;
+      if(q?.mode!==mode||q.seriesId!==f.series||q.kind!==f.kind||q.id!==id)throw Error('Unexpected editor context query');
+      const context=[];let node=nodes.find(n=>n.id===id);
+      while(node){
+        const target=mode==='edit'&&node.id===id;
+        const draft=target?structuredClone(node.draft):{title:node.draft.title,details:node.kind==='periodization'&&f.kind==='event'?{relativeYears:node.draft.details.relativeYears}: {}};
+        context.push({...structuredClone(node),draft,published:node.published?{...node.published,value:{title:node.published.value.title}}:null});
+        node=nodes.find(n=>n.id===node.parentId);
+      }
+      return context.reverse();
+    }
    if(path===f.tagApi){
     if(!options?.method){window.stats.tagReads.push(path);if(window.stats.failTagRead)throw Error('catalog unavailable');return structuredClone(catalog);}
     if(options.method==='POST'){const body=JSON.parse(JSON.stringify(options.body));catalog.push({...body,id:f.addedId,seriesId:f.series,revision:1});return catalog.at(-1);}
@@ -87,7 +100,7 @@ export async function observeFields(){
     const kind='event',root='/admin/series/'+ids.series;
     const fixtureNodes=structuredClone(nodes);const event=fixtureNodes.find(n=>n.id===ids.event);event.published={value:event.draft,sourceRevision:1,publishedAt:1,parentId:event.parentId,order:0};event.isPublic=true;
     await page.evaluate(f=>window.mountStudio(f),{locale,series:ids.series,parent:ids.periodization,nodeId:ids.event,kind,create,path:create?root+'/create/event/'+ids.periodization:root+'/timeline/events/'+ids.event+'/edit',tagApi:`/api/admin/series/${ids.series}/masters/tags`,catalog:[],nodes:fixtureNodes,newId:uid(90)});
-    const form=page.locator(create?'form.create-form':'.studio-editor > form');await form.waitFor({timeout:5000});
+    const form=page.locator(create?'form.create-form':'.studio-editor > form');await form.waitFor({timeout:5000}).catch(async e=>{throw Error(String(e)+'; page errors='+JSON.stringify(errors)+'; body='+ (await page.locator('body').innerText()).slice(0,500));});
     const title=form.locator('input[required][maxlength="150"]'),year=form.locator('.timeline-year-editor input'),body=form.locator('textarea').first(),submit=form.locator('button[type="submit"]');
     const label=locale==='ja'?(create?'タイトル':'名称・見出し'):(create?'Title':'Name or heading');
     await body.fill('Preserve input');await year.fill('0');await title.fill('');await submit.click();
@@ -114,7 +127,7 @@ export async function observeFields(){
    }
    const root='/admin/series/'+ids.series;
    await page.evaluate(f=>window.mountStudio(f),{locale,series:ids.series,nodeId:ids.chapter,kind:'chapter',create:false,path:root+'/stories/chapters/'+ids.chapter+'/edit',tagApi:`/api/admin/series/${ids.series}/masters/tags`,catalog:[],nodes,newId:uid(90)});
-   const manuscript=page.locator('.studio-editor > form textarea.manuscript-body');await manuscript.waitFor({timeout:5000});
+   const manuscript=page.locator('.studio-editor > form textarea.manuscript-body');await manuscript.waitFor({timeout:5000}).catch(async e=>{throw Error(String(e)+'; page errors='+JSON.stringify(errors)+'; body='+ (await page.locator('body').innerText()).slice(0,500));});
    const chapterTitle=page.locator('.studio-editor > form input[required][maxlength="150"]');await chapterTitle.fill('   ');await manuscript.fill('Unsaved manuscript');await page.waitForTimeout(1800);
    const ct=await associated(chapterTitle);check('出力.必須欄特定',ct.invalid&&ct.text.includes(locale==='ja'?'名称・見出し':'Name or heading')&&!ct.focused,{locale,ct});
    check('出力.入力保持',ct.value==='   '&&await manuscript.inputValue()==='Unsaved manuscript',{locale,ct});check('出力.不正時書込なし',await page.evaluate(()=>window.stats.writes.length)===0,{locale,ct});
