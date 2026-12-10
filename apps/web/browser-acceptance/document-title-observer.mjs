@@ -4,7 +4,7 @@ import {selectUiLanguage} from './ui-language.mjs';
 const expected=h=>h==='Eternalia'?'Eternalia':h+' — Eternalia';
 const read=async page=>{
   const h=page.locator('main h1');await h.first().waitFor();
-  const headings=await h.allTextContents(),title=await page.title();
+  const {headings,title}=await page.evaluate(()=>({headings:[...document.querySelectorAll('main h1')].map(h=>h.textContent??''),title:document.title}));
   const text=headings[0]?.trim()??'';
   return {text,title,match:headings.length===1&&title===expected(text)};
 };
@@ -25,7 +25,17 @@ export async function observeDocumentTitle(){
    const visit=async(p,path)=>{await p.goto(base+path);await ready(p);return await read(p);};
    const publicRows=[];
    for(const path of ['/',s,story,chapter,setting,language+'/words/'+f.word,period+'/events/'+f.event])publicRows.push({path,...await visit(page,path)});
-   const authorRows=[];for(const path of ['/admin',admin+'/stories/chapters',editor,admin+'/create/chapter/'+f.part,admin+'/publication',admin+'/masters/tags'])authorRows.push({path,...await visit(ap,path)});
+   const createChapter=admin+'/create/chapter/'+f.part;
+   const authorRows=[];for(const path of ['/admin',admin+'/stories/chapters',editor,createChapter,admin+'/publication',admin+'/masters/tags']){
+    if(path===createChapter){
+     await ap.goto(base+path);await ready(ap);
+     // The create admission resolves asynchronously after hydration. Observe the admitted screen, not its initial generic heading.
+     const name=locale==='ja'?'章：作成':'Chapter：Create';
+     await ap.getByRole('heading',{level:1,name,exact:true}).waitFor();
+     await ap.waitForFunction(title=>document.title===title,expected(name),{timeout:5000});
+     authorRows.push({path,...await read(ap)});
+    }else authorRows.push({path,...await visit(ap,path)});
+   }
    const denied=[];for(const path of [missing,secret,editor])denied.push({path,...await visit(page,path)});
    const ssr=[];
    for(const [path,authorized] of [['/',false],[chapter,false],[secret,false],[missing,false],[editor,true],[editor,false]]){
