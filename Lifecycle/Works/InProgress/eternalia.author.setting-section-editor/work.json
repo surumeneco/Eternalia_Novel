@@ -53,13 +53,16 @@
         "Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/CAT/Generated/sections-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/CAT/Generated/sections-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
         "apps/web/app/components/TipLinksEditor.vue",
         "apps/web/app/components/CategoryPresetEditor.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "apps/web/app/components/TagPicker.vue",
-        "apps/web/app/components/AdminMasterCatalog.vue"
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.setting-section-editor CAT symbolic contract > case.category"
@@ -86,13 +89,16 @@
         "Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/CAT/Generated/sections-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/CAT/Generated/sections-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.setting-section-editor/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
         "apps/web/app/components/TipLinksEditor.vue",
         "apps/web/app/components/CategoryPresetEditor.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "apps/web/app/components/TagPicker.vue",
-        "apps/web/app/components/AdminMasterCatalog.vue"
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.setting-section-editor CAT symbolic contract > case.cancel"
