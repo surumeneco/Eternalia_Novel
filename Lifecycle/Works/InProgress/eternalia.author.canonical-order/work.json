@@ -54,7 +54,6 @@
         "apps/web/app/pages/admin/series/[id]/index.vue",
         "apps/web/app/pages/admin/series/[id]/order/[kind]/[parentId].vue",
         "apps/web/app/pages/admin/series/order.vue",
-        "apps/web/app/pages/studio/order.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "apps/web/browser-acceptance/canonical-order-observer.mjs",
