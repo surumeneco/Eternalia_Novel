@@ -1,0 +1,105 @@
+name: Diagnose duplicate handoff recovery
+on:
+  push:
+    branches: [verify/w07-handoff-diagnostic-27b88a5d]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+          POSTGRES_DB: eternalia_http
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      DEBUG: pw:browser
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare immutable runtime and dependencies
+        run: |
+          set -eux
+          git switch --detach 27b88a5d474c4e967360f34c6bfa5fe874ea0207
+          git switch -c feature/w07-handoff-diagnostic-local
+          npm ci
+          npm run build
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          "$RUNNER_TEMP/browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          test ! -e node_modules/playwright
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/playwright" node_modules/playwright
+          test ! -e node_modules/vitest
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/vitest" node_modules/vitest
+          node -p "require('./node_modules/vue/package.json').version"
+          npm run db:migrate
+          git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/generated-dist.patch"
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+      - name: Repeat actual recovery and capture navigation phases
+        run: |
+          set -euxo pipefail
+          mkdir -p artifacts/handoff-diagnostic
+          git rev-parse HEAD HEAD^{tree} > artifacts/handoff-diagnostic/source.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('apps/web/tests/generated/duplicate-handoff-driver.mjs')
+          s=p.read_text()
+          def replace(a,b):
+           global s
+           assert s.count(a)==1,a
+           s=s.replace(a,b)
+          replace("const page=await author.newPage();await page.goto(base+sourcePath);await ready(page);","""const page=await author.newPage();
+              const phase=(label,extra={})=>console.log('RECOVERY_PHASE '+JSON.stringify({label,entry,condition,path:new URL(page.url()).pathname,...extra}));
+              page.on('framenavigated',fr=>{if(fr===page.mainFrame())phase('navigation')});
+              page.on('pageerror',e=>phase('pageerror',{error:String(e)}));
+              page.on('requestfailed',r=>phase('requestfailed',{url:new URL(r.url()).pathname,error:r.failure()?.errorText}));
+              await page.goto(base+sourcePath);await ready(page);phase('ready');
+              await page.evaluate(()=>{const r=document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$router;r.afterEach((to,from,failure)=>console.info('CAT_NAV_PHASE',JSON.stringify({to:to.path,from:from.path,failure:failure?.type})))});
+              page.on('console',m=>{if(m.text().startsWith('CAT_NAV_PHASE'))console.log(m.text())});""")
+          replace("++reads;","++reads;phase('target-read',{reads});")
+          replace("await button.click();const rejected=await response;","phase('submit');await button.click();const rejected=await response;phase('rejected',{status:rejected.status()});")
+          replace("await terminal.waitFor({timeout:15000});","""try{await terminal.waitFor({timeout:8000});phase('terminal',{text:await terminal.innerText({timeout:1000})});
+              if(condition==='read-fail'){
+                await page.waitForURL(u=>u.pathname===sourcePath,{timeout:8000});
+                await page.waitForFunction(({titleText,create})=>{const root=document.querySelector(create?'form.create-form':'.studio-editor form');return [...(root?.querySelectorAll('input')??[])].some(x=>x.value===titleText)},{titleText:mark+'-X',create:entry==='create'},{timeout:8000});
+                phase('source-restored');
+                await terminal.waitFor({timeout:2000});
+              }
+              }catch(e){phase('timeout',{error:String(e),reads,faults,alerts:await page.getByRole('alert').allTextContents(),inputs:await page.locator('main input,main textarea').evaluateAll(xs=>xs.map(x=>({value:x.value,aria:x.getAttribute('aria-label')})))});throw e}""")
+          p.write_text(s)
+          runner=Path('scripts/check-http-acceptance.mjs').read_text()
+          start=runner.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
+          end=runner.rindex('} finally {')
+          dispatch="""  const {observeHandoff}=await import('../apps/web/tests/generated/duplicate-handoff-driver.mjs');
+          const cases=[];
+          for(let i=0;i<12;i++){
+            try{const result=await observeHandoff('create','read-fail');cases.push({i,result});console.log('RECOVERY_RESULT',JSON.stringify({i,result}));}
+            catch(e){cases.push({i,error:String(e)});console.error('RECOVERY_RESULT',JSON.stringify({i,error:String(e)}));}
+          }
+          await import('node:fs/promises').then(fs=>fs.writeFile('artifacts/handoff-diagnostic/results.json',JSON.stringify(cases,null,2)));
+          """
+          # The runner supplies env only to subprocesses; execute the actual driver in a child.
+          child=Path('scripts/.handoff-diagnostic-child.mjs')
+          child.write_text(dispatch)
+          Path('scripts/.handoff-diagnostic-runner.mjs').write_text(runner[:start]+"  await command(['scripts/.handoff-diagnostic-child.mjs']);\n"+runner[end:])
+          PY
+          node scripts/.handoff-diagnostic-runner.mjs 2>&1 | tee artifacts/handoff-diagnostic/run.txt
+          git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src db package.json package-lock.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: handoff-diagnostic
+          retention-days: 7
+          path: artifacts/handoff-diagnostic/
