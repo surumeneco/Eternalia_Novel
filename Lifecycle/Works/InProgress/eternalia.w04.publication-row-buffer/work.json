@@ -129,7 +129,7 @@
         "--outputFile={report}"
       ],
       "input_paths": [
-        "apps/web/app/pages/studio/publication.vue",
+        "apps/web/app/pages/admin/series/[id]/publication/index.vue",
         "apps/web/browser-acceptance/row-buffer-driver.mjs",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Generated/row-driver.mjs",
