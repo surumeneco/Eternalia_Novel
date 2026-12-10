@@ -102,7 +102,7 @@ jobs:
                     assert.ok(rows.some(n=>n.id===target));faults++;
                     await route.fulfill({response,json:rows.filter(n=>n.id!==target)});return;
                   }
-                  if(condition==='read-fail'&&reads===2){faults++;await route.fulfill({status:503,json:{message:'injected context read failure'}});return;}
+                  if(condition==='read-fail'&&reads>=2){faults++;await route.fulfill({status:503,json:{message:'injected context read failure'}});return;}
                   await route.continue();
                 });
                 if(condition==='nav-fail'){
@@ -130,7 +130,8 @@ jobs:
                   assert.equal(await title.inputValue(),mark+'-target');assert.equal(await definition.inputValue(),input);
                   if(pos)assert.equal(await pos.inputValue(),noun);
                   if(condition==='nav-fail')assert.equal(await page.evaluate(()=>window.catNavigationFaults),1);
-                  if(condition==='missing'||condition==='read-fail')assert.equal(faults,1);
+                  if(condition==='missing')assert.equal(faults,1);
+                  if(condition==='read-fail'){assert.ok(faults>=1);assert.equal(faults,reads-1);}
                 }
                 assert.deepEqual(writes,[{path:mutationPath,method}]);
                 const after=await request('GET','/api/admin/nodes');
