@@ -1,0 +1,92 @@
+name: Current CAT Work inventory and specification gates
+on:
+  push:
+    branches: [verify/w07-catalog-43987538]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Fix product and CAT source identities
+        run: |
+          set -eux
+          git switch --detach 43987538bfd5a988be9bb222d4aac2fd250e57f1
+          test "$(git rev-parse HEAD)" = 43987538bfd5a988be9bb222d4aac2fd250e57f1
+          mkdir -p artifacts/cat-catalog
+          git rev-parse HEAD HEAD^{tree} > artifacts/cat-catalog/source-identity.txt
+          git archive --format=tar.gz HEAD > artifacts/cat-catalog/project-source.tar.gz
+          sha256sum artifacts/cat-catalog/project-source.tar.gz > artifacts/cat-catalog/project-source.sha256
+          git init "$RUNNER_TEMP/cat-runtime"
+          git -C "$RUNNER_TEMP/cat-runtime" fetch --depth 1 https://github.com/surumeneco/CAT-TDD.git 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          git -C "$RUNNER_TEMP/cat-runtime" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/cat-runtime" rev-parse HEAD)" = 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          test "$(git -C "$RUNNER_TEMP/cat-runtime" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+      - name: Run independent current specification gates
+        run: |
+          set -euxo pipefail
+          export CAT_FLOW="$RUNNER_TEMP/cat-runtime/.cat-system/scripts/cat_flow.py"
+          python3 - <<'PY' | tee artifacts/cat-catalog/run.txt
+          import json,os,subprocess,sys,time
+          from pathlib import Path
+          root=Path.cwd()
+          flow=Path(os.environ['CAT_FLOW'])
+          sys.path.insert(0,str(flow.parent))
+          from catlib.work import work_file
+          out=Path('artifacts/cat-catalog');out.mkdir(parents=True,exist_ok=True)
+          def invoke(p,*args):
+              cmd=[sys.executable,str(flow),*args,'--work',str(p)]
+              try:
+                  r=subprocess.run(cmd,cwd=root,capture_output=True,text=True,timeout=90)
+                  try: val=json.loads(r.stdout)
+                  except ValueError: val={}
+                  return {'exit':r.returncode,'result':val,'stdout':r.stdout[-1600:],'stderr':r.stderr[-1600:]}
+              except subprocess.TimeoutExpired: return {'exit':None,'result':{'status':'not-run'},'stderr':'command exceeded 90 seconds'}
+          paths=[Path(p) for p in subprocess.check_output(['git','ls-files','Lifecycle/Works'],text=True).splitlines() if p.endswith('/work.json') or p.endswith('/Work.md')]
+          records=[]
+          for p in paths:
+              row={'path':str(p)}
+              try:
+                  wp,w=work_file(p)
+                  row.update(id=w['id'],flow=w.get('flow'),work_kind=w.get('work_kind'),spec=w['specification']['status'],technologies=w['technologies'])
+                  for rep in w['repositories']:
+                      rr=(wp.parent/rep['path']).resolve()
+                      if rr!=root: continue
+                      row['production_paths']=rep.get('production_paths',[])
+                      row['missing_literal_paths']=[s for s in row['production_paths'] if not (root/s).exists() and not ('*' in s or '?' in s)]
+                  if w['specification']['status']=='confirmed' and w.get('compilation') and w.get('flow') in ('spec-implementation','spec-test-sync'):
+                      row['closure']=invoke(p,'conformance','--kind','process-closure')
+                      row['model']=invoke(p,'compile','--kind','model')
+                      if row['model']['exit']==0:
+                          row['model_conformance']=invoke(p,'conformance','--kind','model-conformance')
+                          row['vectors']=invoke(p,'compile','--kind','vectors')
+                      if w['compilation'].get('obligations'):
+                          row['obligations']=invoke(p,'obligations')
+                          if row['obligations']['exit']==0:
+                              from cat_flow import compilation_path
+                              ob=Path(compilation_path(wp,w,w['compilation'],'obligations',True))
+                              row['obligation_sha256']=__import__('hashlib').sha256(ob.read_bytes()).hexdigest()
+                  else: row['classification']='not-confirmed-executable-flow'
+              except Exception as e:
+                  row['error']=str(e)
+              records.append(row)
+              print(json.dumps({'path':str(p),'id':row.get('id'),'spec':row.get('spec'),'missing':row.get('missing_literal_paths'),'closure':row.get('closure',{}).get('result',{}).get('status'),'model':row.get('model',{}).get('result',{}).get('status'),'model_conformance':row.get('model_conformance',{}).get('result',{}).get('status'),'vectors':row.get('vectors',{}).get('result',{}).get('status'),'error':row.get('error')},ensure_ascii=False),flush=True)
+              (out/'inventory.json').write_text(json.dumps(records,ensure_ascii=False,indent=2)+'\n')
+          print('CAT_CATALOG_COMPLETE',len(records))
+          PY
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-catalog-receipts
+          retention-days: 7
+          include-hidden-files: true
+          path: |
+            artifacts/cat-catalog/
+            Lifecycle/Works/**/.cat-flow/conformance/process-closure.json
+            Lifecycle/Works/**/.cat-flow/conformance/model-conformance.json
