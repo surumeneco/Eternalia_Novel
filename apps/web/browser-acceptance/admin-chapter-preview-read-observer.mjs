@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
+import { selectUiLanguage } from './ui-language.mjs';
 
 const api=(series,id)=>'/api/admin/series/'+encodeURIComponent(series)+'/chapters/'+encodeURIComponent(id)+'/preview';
 const ui=(series,id)=>'/admin/series/'+encodeURIComponent(series)+'/stories/chapters/'+encodeURIComponent(id)+'/preview';
@@ -40,12 +41,18 @@ export async function observeAdminChapterPreviewRead(){
     const patch=await ctx.request.patch(base+'/api/admin/nodes/'+id,{headers:{Origin:base},data:{expectedRevision:current.revision,content:{title:draftTitle,body:pages.join('[[page]]'),pages,details:{note:prefix+'-DETAIL-ONLY'}}}});
     assert.equal(patch.status(),200,await patch.text());
     const before=await snapshot(),target=before.nodes.find(n=>n.id===id);
-    const expected={seriesId:f.seriesA,chapterId:id,draft:{title:target.draft.title,body:target.draft.body,pages:target.draft.pages}};
+    const seriesTitle=before.nodes.find(n=>n.id===f.seriesA).draft.title;
+    const expected={seriesId:f.seriesA,seriesTitle,chapterId:id,draft:{title:target.draft.title,body:target.draft.body,pages:target.draft.pages}};
     const response=await ctx.request.get(base+api(f.seriesA,id)),supported=response.status()===200;
     if(!supported)assert.equal(response.status(),404);
-    let exact=false,protectedScope=false,bytes=null,noStore=false;
+    let exact=false,legacyProjection=false,protectedScope=false,bytes=null,noStore=false;
     if(supported){
-      exact=eq(await response.json(),{chapter:expected});bytes=(await response.body()).length;noStore=response.headers()['cache-control']==='no-store';
+      const received=await response.json();
+      exact=eq(received,{chapter:expected});
+      const {seriesTitle:_observedTitle,...legacyChapter}=received.chapter??{};
+      const {seriesTitle:_expectedTitle,...legacyExpected}=expected;
+      legacyProjection=eq(legacyChapter,legacyExpected);
+      bytes=(await response.body()).length;noStore=response.headers()['cache-control']==='no-store';
       const absent=await Promise.all([[f.seriesB,id],[foreign,id],[f.seriesA,deleted],[f.seriesA,f.part],[f.seriesA,randomUUID()],['invalid',id],[f.seriesA,'invalid']].map(async ([s,c])=>{const r=await ctx.request.get(base+api(s,c));return r.status()===200&&eq(await r.json(),{chapter:null})}));
       const denied=await Promise.all([anon,outsider].map(c=>c.request.get(base+api(f.seriesA,id))));
       protectedScope=absent.every(Boolean)&&denied.every(r=>r.status()===401);
@@ -59,20 +66,72 @@ export async function observeAdminChapterPreviewRead(){
     const ssrOverfetch=html.includes('UNRELATED-'+prefix)||html.includes(prefix+'-PUBLIC-ONLY')||html.includes(prefix+'-DETAIL-ONLY');
     await page.locator('.rich-body').first().waitFor();await page.waitForFunction(()=>!!document.querySelector('.reading-pages[data-position="top"]'));
     const titleOk=await page.getByRole('heading',{name:draftTitle,exact:true}).isVisible();
+    const root='/admin/series/'+f.seriesA, editor=root+'/stories/chapters/'+id+'/edit';
+    const messages={ja:{home:'ホーム',admin:'管理ホーム',series:'シリーズ',stories:'ストーリー',chapter:'章',preview:'下書きプレビュー',back:'編集に戻る'},en:{home:'Home',admin:'Administration',series:'Series',stories:'Stories',chapter:'Chapter',preview:'Draft preview',back:'Return to editor'}};
+    async function locationState(p){
+      return p.evaluate(()=>({
+        crumbs:[...document.querySelectorAll('main .topic-path li')].map(li=>({label:li.textContent.trim(),to:li.querySelector('a')?.getAttribute('href')??null,current:li.querySelector('[aria-current="page"]')!==null})),
+        headings:[...document.querySelectorAll('main h1')].map(h=>h.textContent.trim()),
+        title:document.title
+      }));
+    }
+    const crumb=(label,to=null)=>({label,to,current:to===null});
+    function expectedLocation(m,available,authorized=true){
+      return [crumb(m.home,'/'),...(authorized?[crumb(m.admin,'/admin'),crumb(m.series,'/admin/series')]:[]),
+        ...(available?[crumb(seriesTitle,root),crumb(m.stories,root+'/stories'),crumb(m.chapter,root+'/stories/chapters'),crumb(m.chapter+'：'+draftTitle,editor)]:[]),crumb(m.preview)];
+    }
+    async function correctLocation(p,m,available,authorized=true){
+      const v=await locationState(p);
+      const ok=eq(v.crumbs,expectedLocation(m,available,authorized))&&eq(v.headings,[m.preview])&&v.title===m.preview+' — Eternalia';
+      if(!ok)console.log('PREVIEW_LOCATION_MISMATCH',JSON.stringify({available,authorized,actual:v,expected:expectedLocation(m,available,authorized)}));
+      return ok;
+    }
+    const jaLocation=await correctLocation(page,messages.ja,true)&&await page.getByRole('link',{name:messages.ja.back,exact:true}).getAttribute('href')===editor;
     const first=await page.locator('.rich-body').innerText();
     await page.locator('.reading-pages[data-position="top"]').getByRole('button',{name:'次のページ'}).click();
     const second=await page.locator('.rich-body').innerText(),saved=await page.getByText('保存済みの下書き',{exact:true}).isVisible();
     const visible=titleOk&&saved&&first.includes(pages[0])&&second.includes(pages[1])&&!first.includes('PUBLIC-ONLY');
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const full=requests.filter(x=>x==='/api/admin/nodes').length,dedicated=requests.filter(x=>x===api(f.seriesA,id)).length;
+    await selectUiLanguage(page,'en');
+    await page.getByText('Saved draft',{exact:true}).waitFor();
+    const enLocation=await correctLocation(page,messages.en,true)&&await page.getByRole('link',{name:messages.en.back,exact:true}).getAttribute('href')===editor;
+    await selectUiLanguage(page,'ja');
     await page.goto(base+ui(f.seriesB,id));await page.getByText('対象が見つかりません。',{exact:true}).first().waitFor();
     const cross=await page.locator('.rich-content').count()===0&&!(await page.locator('main').innerText()).includes(draftTitle);
+    const wrongLocation=await correctLocation(page,messages.ja,false);
+    const invalidNoTarget=(await page.locator('main a').evaluateAll((links,target)=>links.every(a=>!a.getAttribute('href')?.startsWith(target)),root+'/')));
+    const deniedLocation=[];
+    for(const other of [anon,outsider]){
+      const p=await other.newPage();await p.goto(base+ui(f.seriesA,id));
+      await p.getByText('編集するには、許可された作者のDiscordアカウントで認証してください。',{exact:true}).waitFor();
+      const noTarget=!(await p.locator('main').innerText()).includes(draftTitle)&&await p.locator('.rich-content').count()===0;
+      deniedLocation.push(await correctLocation(p,messages.ja,false,false)&&noTarget);
+      await p.close();
+    }
+    // Fail only the actual browser refresh of the scoped endpoint, leaving
+    // the authorized real server and database unchanged. Exercise existing retry.
+    const pattern='**'+api(f.seriesA,id);
+    await page.route(pattern,route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({statusCode:503,message:'fixture transport failure'})}));
+    await page.goto(base+ui(f.seriesA,id));
+    await page.getByText('下書きを読み込めませんでした。',{exact:true}).waitFor({timeout:15000});
+    const failedLocation=await correctLocation(page,messages.ja,false);
+    const failedNoTarget=await page.locator('.rich-content').count()===0&&!(await page.locator('main').innerText()).includes(draftTitle);
+    await page.unroute(pattern);
+    await page.getByRole('button',{name:'再試行',exact:true}).click();
+    await page.locator('.rich-body').first().waitFor({timeout:15000});
+    const recovered=await correctLocation(page,messages.ja,true)&&(await page.locator('.rich-body').innerText()).includes(pages[0]);
     const after=await snapshot(),unchanged=eq(sorted(after.nodes),sorted(before.nodes))&&writes.length===0;
     const result={'出力.取得範囲と項目の限定':supported&&exact&&noStore&&!ssrOverfetch&&full===0,
       '出力.作者認可と不正scopeの境界':protectedScope,
       '出力.保存済み本文とプレビューの維持':visible&&cross,
-      '出力.公開稿非取得と永続データの維持':unchanged&&(supported?exact:true)};
+      '出力.公開稿非取得と永続データの維持':unchanged&&(supported?legacyProjection:true),
+      '出力.正規現在地':jaLocation&&enLocation,
+      '出力.取得不能時現在地':wrongLocation&&invalidNoTarget&&deniedLocation.every(Boolean),
+      '出力.失敗時再試行と秘匿':failedLocation&&failedNoTarget&&recovered};
     console.log('preview read evidence',JSON.stringify({supported,fullBytes:before.bytes,bytes,exact,noStore,ssrOverfetch,full,dedicated,protectedScope,visible,cross,unchanged}));
+    console.log('PREVIEW_CONTEXT_OBSERVATIONS',JSON.stringify(result));
+    console.log('PREVIEW_CONTEXT_DETAIL',JSON.stringify({legacyProjection,jaLocation,enLocation,wrongLocation,invalidNoTarget,deniedLocation,failedLocation,failedNoTarget,recovered}));
     console.log('preview read observed',JSON.stringify(result));return result;
   }finally{await browser.close()}
 }
