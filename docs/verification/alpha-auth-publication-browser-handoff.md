@@ -12,7 +12,7 @@
 
 | ID / Draft | 操作 | 合格条件 |
 | --- | --- | --- |
-| AUTH-REAL-01 / ANON-AUTH-01,02 | Cookieなしで `/admin/series/{id}/edit`、`/studio/memos`、`/admin/series/order`、`/admin/series/{id}/order/{kind}/{parentId}`、`/admin/series/{id}/publication` を開く | 非公開本文・作者メモ・編集可能UIをDOM/HTML/初期stateへ露出しない。ログイン案内は許可 |
+| AUTH-REAL-01 / ANON-AUTH-01,02 | Cookieなしで `/admin/series/{id}/edit`、`/admin/series/{id}/memos`、`/admin/series/order`、`/admin/series/{id}/order/{kind}/{parentId}`、`/admin/series/{id}/publication` を開く | 非公開本文・作者メモ・編集可能UIをDOM/HTML/初期stateへ露出しない。ログイン案内は許可 |
 | AUTH-REAL-02 / ANON-AUTH-03 | 未認証contextから保護管理APIを読み書きする | HTTP 401、DB・公開状態・作者メモ不変 |
 | AUTH-REAL-03 / ANON-AUTH-04 | 匿名で公開済みの物語・設定・辞書・年代記を読む | 公開四領域を読める一方、非公開祖先・未公開draftはレスポンスに含まれない |
 | AUTH-REAL-04 / author ownership | 実Discordログインした作者と別人が同じ編集対象を開き、更新を試みる | 作者のみ編集可能。非本人の更新は拒否され、DBの版・本文・公開状態を変えない |
@@ -27,4 +27,4 @@
 
 各ケースを **not-run / pass / fail / blocked** とし、PR HEAD、Nuxt/Nest/DB版、fixture識別子、Playwright実行ID、HTTP status、DOM/JSONの秘匿検査、DB before/afterを記録する。AUTH-REAL-08/09は隔離したreverse proxyとOAuth設定で実施し、認証コード・cookie・secret・実Origin設定値を公開ログへ記録しない。認証secretや私的本文は証拠に含めない。
 
-現在のCAT Draftは**Confirmedではなく**、正式process-closure/model-conformance、生成Red/Green、実OAuth2/PKCE、非本人browser/HTTP受入、隔離デプロイの検証は未実施。時間境界の秒精度・タイムゾーン丸めは規範未決定のため、本書は十分未来の時刻だけを検証対象とする。**本書の作成は受入テストの合格ではない。**
+上記の旧Draftは当時の候補であり、後続のConfirmed Workや合成セッションによる実HTTP/Chromiumの検証結果とは区別する。正式Gateの最新判定は410のW07、実Discord/非本人の実機受入はMAN台帳を参照する。公開日時の入力はJST・秒00、保存と比較はUTC、開始日時到達（等号含む）で公開可能、非公開祖先と公開版なしを優先する。AUTH-REAL-06の十分未来の日時は実操作の再現性のためで、秒精度・時刻境界の自動試験はAC-54/69/70の証拠を参照する。**本書の作成は受入テストの合格ではない。**
