@@ -12,16 +12,19 @@ const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=reso
 const pagePath=resolve(app,'pages/series/[id]/timeline/index.vue');
 const globals=`import {ref,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
+const useHead=()=>{};
 const useRoute=()=>({params:{id:'series'}});
-const useFetch=async()=>({data:ref(window.fixture.nodes),pending:ref(false),error:ref(window.fixture.error?{statusCode:503}:null),refresh:async()=>{},clear:()=>{}});
+const useFetch=async url=>{assertURL(url());return {data:ref(window.fixture.nodes),pending:ref(false),error:ref(window.fixture.error?{statusCode:503}:null),refresh:async()=>{},clear:()=>{}};};
+const assertURL=path=>{if(path!=='/api/public/series/series/screen/timeline/series')throw Error('Unexpected URL '+path);};
 const usePublicReaderRevalidation=()=>({revalidating:ref(false)});
 const isPublicUnavailable=e=>e?.statusCode===404;`;
 const entry=`import {createApp,h,Suspense} from 'vue';
 import Timeline from './pages/series/[id]/timeline/index.vue';
+import PageTitle from '~/components/PageTitle.vue';
 window.mountTimeline=f=>{window.fixture=f;
  const pass={setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}},empty={setup(){return ()=>null;}},link={props:['to'],setup(p,ctx){return ()=>h('a',{href:p.to},ctx.slots.default?.());}};
  const root=createApp({setup(){return ()=>h(Suspense,null,{default:()=>h(Timeline)});}});
- root.component('ReaderPanel',pass);root.component('TopicPath',empty);root.component('NuxtLink',link);root.component('AuthorEditLink',empty);root.component('ReadingSkeleton',pass);root.mount('#root');
+ root.component('ReaderPanel',pass);root.component('TopicPath',empty);root.component('PageTitle',PageTitle);root.component('NuxtLink',link);root.component('AuthorEditLink',empty);root.component('AuthorCreateLink',empty);root.component('ReadingSkeleton',pass);root.mount('#root');
 };`;
 let cache;
 async function bundle(){if(cache)return cache;const result=await build({stdin:{contents:entry,resolveDir:app,sourcefile:'cat-timeline-entry.ts',loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'actual-timeline',setup(b){
@@ -29,7 +32,7 @@ async function bundle(){if(cache)return cache;const result=await build({stdin:{c
  b.onResolve({filter:/^@eternalia\/contracts$/},()=>({path:resolve(repo,'packages/contracts/src/index.ts')}));
  b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);const script=compileScript(descriptor,{id:a.path,inlineTemplate:true});return {contents:globals+'\n'+script.content,loader:'ts',resolveDir:resolve(a.path,'..')};});
  }}]});cache=result.outputFiles[0].text;return cache;}
-const node=(id,kind,parentId,order,title,details={})=>({id,kind,parentId,order,content:{title,body:'',details},publishedAt:1});
+const node=(id,kind,parentId,order,title,details={})=>({id,kind,parentId,order,content:{title,body:'',details},publishedAt:1,publicSince:1});
 const series=node('series','series',null,0,'World');
 const a=node('a','periodization','series',1,'A',{relativeYears:'0'}),b=node('b','periodization','series',2,'B',{relativeYears:'100'}),c=node('c','periodization','series',3,'C',{relativeYears:'-50'}),d=node('d','periodization','series',4,'D');
 const event=(id,parentId,order,year)=>node(id,'event',parentId,order,id,{year});
@@ -64,6 +67,7 @@ export async function observeTimeline(condition,width=390){const f=fixture(condi
   return {columns,rows,undated,count,selection:text.includes('readerChoosePeriods'),noPeriod:text.includes('readerNoPeriods'),noEvent:text.includes('readerNoTimelineEvents'),error:!!document.querySelector('[role=alert]')&&text.includes('readerLoadFailure'),overflow:document.documentElement.scrollWidth>window.innerWidth};
  });
  assert.deepEqual(errors,[]);
+ console.log('Actual observed DOM',JSON.stringify({condition,actual}));
  const exact=isDeepStrictEqual(actual.columns,f.columns)&&isDeepStrictEqual(actual.rows,f.rows)&&isDeepStrictEqual(actual.undated,f.undated);
  return {actual,output:{'出力.列数':actual.columns.length,'出力.行数':actual.rows.length,'出力.換算済件数':actual.count,'出力.未換算件数':actual.undated.length,'出力.選択要求':actual.selection,'出力.公開区分なし':actual.noPeriod,'出力.出来事なし':actual.noEvent,'出力.取得失敗':actual.error,'出力.配置一致':exact&&!actual.overflow}};
  }finally{await browser.close();}}
