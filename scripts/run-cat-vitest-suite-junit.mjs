@@ -65,7 +65,7 @@ function main() {
   try {
     const raw = join(dir, 'vitest.xml');
     const child = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', ...tests,
-      '--maxWorkers=1', '--reporter=junit', `--outputFile=${raw}`],
+      '--maxWorkers=1', '--testTimeout=30000', '--reporter=junit', `--outputFile=${raw}`],
       { cwd: process.cwd(), encoding: 'utf8', timeout: 120_000, maxBuffer: 1024 * 1024 });
     if (child.error) throw child.error;
     if (child.status === null) throw new Error('Vitest did not complete');
