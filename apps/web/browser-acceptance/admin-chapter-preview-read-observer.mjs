@@ -106,15 +106,23 @@ export async function observeAdminChapterPreviewRead(){
       const p=await other.newPage();await p.goto(base+ui(f.seriesA,id));
       await p.getByText('編集するには、許可された作者のDiscordアカウントで認証してください。',{exact:true}).waitFor();
       const noTarget=!(await p.locator('main').innerText()).includes(draftTitle)&&await p.locator('.rich-content').count()===0;
-      deniedLocation.push(await correctLocation(p,messages.ja,false,false)&&noTarget);
+      const login=await locationState(p);
+      const redirected=new URL(p.url()).pathname==='/login'&&eq(login.crumbs,[crumb('ホーム','/'),crumb('ログイン')])&&eq(login.headings,['ログイン'])&&login.title==='ログイン — Eternalia';
+      deniedLocation.push(redirected&&noTarget);
       await p.close();
     }
     // Fail only the actual browser refresh of the scoped endpoint, leaving
     // the authorized real server and database unchanged. Exercise existing retry.
-    const pattern='**'+api(f.seriesA,id);
-    await page.route(pattern,route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({statusCode:503,message:'fixture transport failure'})}));
-    await page.goto(base+ui(f.seriesA,id));
-    await page.getByText('下書きを読み込めませんでした。',{exact:true}).waitFor({timeout:15000});
+    await page.goto(base+editor);
+    await page.locator('.studio-editor textarea.manuscript-body').waitFor();
+    await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    const pattern=url=>url.pathname===api(f.seriesA,id);
+    let injected=0;
+    await page.route(pattern,route=>{injected++;console.log('PREVIEW_INJECTED',route.request().url());return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({statusCode:503,message:'fixture transport failure'})})});
+    await page.locator('main a[href="'+ui(f.seriesA,id)+'"]').click();
+    await page.waitForURL(url=>url.pathname===ui(f.seriesA,id));
+    await page.getByText('下書きを読み込めませんでした。',{exact:true}).waitFor({timeout:15000}).catch(async e=>{throw Error(String(e)+' injected='+injected+' location='+JSON.stringify(await locationState(page))+' main='+ (await page.locator('main').innerText()).slice(0,400));});
+    assert.ok(injected>0,'browser failure injection was not reached');
     const failedLocation=await correctLocation(page,messages.ja,false);
     const failedNoTarget=await page.locator('.rich-content').count()===0&&!(await page.locator('main').innerText()).includes(draftTitle);
     await page.unroute(pattern);
