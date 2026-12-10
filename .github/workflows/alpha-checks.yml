@@ -90,7 +90,8 @@ jobs:
             --exclude '**/cat_case_rename_missing_39f91020cb91.test.ts' \
             --exclude '**/cat_case_rename_nav_fail_e2810053f4bd.test.ts' \
             --exclude '**/cat_case_rename_read_fail_ba830b1f55dd.test.ts' \
-            --exclude '**/cat_case_rename_success_44afd72a0a4d.test.ts'
+            --exclude '**/cat_case_rename_success_44afd72a0a4d.test.ts' \
+            --exclude '**/cat_case_context_open_0d725f2c3a5c.test.ts'
       - name: Verify canonical-create CAT JUnit adapter
         run: |
           node --test scripts/run-cat-vitest-suite-junit.test.mjs
