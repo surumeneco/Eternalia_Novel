@@ -20,6 +20,7 @@ const volumeGrid=await grid('stories/volumes'),noSeries=!(await volumeGrid.locat
 const words=await grid('dictionaries/words'),filter=page.getByLabel('言語',{exact:true});let scoped=false;
 if(await filter.count()===1){await filter.selectOption(lang);scoped=await words.locator('a[href$="/'+word+'/edit"]').count()===1&&await words.locator('a[href$="/'+f.word+'/edit"]').count()===0&&await words.locator('a[href*="'+f.languageB+'"]').count()===0}
 const output={'出力.章の編部':yes(chapter),'出力.表示順':yes(order),'出力.シリーズ非重複':yes(noSeries),'出力.言語限定':yes(scoped)};
+console.log('Actual observed output',JSON.stringify(output));
 if(process.env.CAT_IA_OBSERVATIONS)await appendFile(process.env.CAT_IA_OBSERVATIONS,JSON.stringify({work:"admin",output})+'\n');
 return output;
 }finally{await browser.close()}
