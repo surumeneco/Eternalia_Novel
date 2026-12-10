@@ -51,7 +51,10 @@
         "Lifecycle/Works/InProgress/eternalia.author.initial-prose/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.author.initial-prose/CAT/Generated/prose-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.initial-prose/CAT/Generated/prose-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.author.initial-prose/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.author.initial-prose/CAT/Binding/driver.json",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue"
       ],
       "test_ids": [
         "eternalia.author.initial-prose CAT symbolic contract > case.prose"
