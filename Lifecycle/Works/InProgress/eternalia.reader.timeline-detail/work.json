@@ -90,7 +90,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -121,7 +121,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -152,7 +152,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -183,7 +183,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -214,7 +214,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -245,7 +245,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -276,7 +276,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -307,7 +307,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -338,7 +338,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -369,7 +369,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -400,7 +400,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -431,7 +431,7 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
         "--testTimeout=30000",
-          "--maxWorkers=1",
+        "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -470,6 +470,7 @@
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",
-    "allow_draft": false
+    "allow_draft": false,
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Binding/typecheck.json"
   }
 }
