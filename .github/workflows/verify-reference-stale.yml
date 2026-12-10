@@ -1,0 +1,122 @@
+name: Delayed reference response isolation verification
+on:
+  push:
+    branches: [verify/w06-reference-stale-43987538]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+          POSTGRES_DB: eternalia_http
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      DEBUG: pw:browser
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare immutable runtime and dependencies
+        run: |
+          set -eux
+          git switch -c feature/w06-reference-stale-local
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+          git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/generated-dist.patch"
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+      - name: Verify actual delayed reference responses
+        run: |
+          set -eu
+          mkdir -p artifacts/reference-stale
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('scripts/check-http-acceptance.mjs').read_text()
+          marker='  if (process.env.HTTP_CAPACITY_CAT_FLOW) {'
+          assert s.count(marker)==1
+          start=s.index(marker)
+          end=s.rindex('} finally {')
+          Path('scripts/verify-reference-stale-runtime.mjs').write_text(s[:start]+"  await command(['scripts/run-test-junit.mjs','reference-stale','apps/web/browser-acceptance/verify-reference-stale.test.mjs']);\n"+s[end:])
+          PY
+          cat > apps/web/browser-acceptance/verify-reference-stale.test.mjs <<'JS'
+          import test from 'node:test';
+          import assert from 'node:assert/strict';
+          import {randomUUID} from 'node:crypto';
+          import {openFixture} from '../tests/generated/reader-contract-driver.mjs';
+          const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
+          const delay=ms=>new Promise(r=>setTimeout(r,ms));
+          test('AC-04: delayed actual reference search/detail cannot overwrite newer selection', {timeout:120000},async()=>{
+            const {base,f,browser,author,create,get,ready}=await openFixture();
+            const mark='stale-'+randomUUID().slice(0,8),oldTitle=mark+'-old',newTitle=mark+'-new';
+            const release=[];
+            try{
+              const cat=await create('category',f.seriesA,mark+'-category');
+              const old=await create('tip',cat,oldTitle,'old-body-'+mark),fresh=await create('tip',cat,newTitle,'new-body-'+mark);
+              const before=await get(f.tip),page=await author.newPage(),writes=[];
+              page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push(u.pathname)});
+              const root='/api/admin/series/'+f.seriesA+'/references';
+              const pause=async(predicate,validate)=>{
+                const held=deferred(),gate=deferred(),sent=deferred();release.push(gate.resolve);
+                const matcher=url=>url.pathname.startsWith(root)&&predicate(url);
+                await page.route(matcher,async route=>{
+                  try{const res=await route.fetch();assert.ok(res.ok());validate(await res.json());held.resolve();await gate.promise;await route.fulfill({response:res});sent.resolve();}
+                  catch(e){held.reject(e);sent.reject(e);await route.abort().catch(()=>{})}
+                });
+                return {held:held.promise,send:async()=>{gate.resolve();await sent.promise;await page.unroute(matcher)}};
+              };
+              await page.goto(base+'/admin/series/'+f.seriesA+'/settings/tips/'+f.tip+'/edit');await ready(page);
+              const panel=page.locator('.author-reference');await panel.waitFor();
+              const title=page.locator('.studio-editor form input[maxlength="150"]').first(),original=await title.inputValue();
+              await title.fill(original+' pending');
+              const q=panel.locator('input[type="search"]'),kind=panel.locator('select');
+              const oldButton=panel.getByRole('button',{name:'設定：'+oldTitle,exact:true}),newButton=panel.getByRole('button',{name:'設定：'+newTitle,exact:true});
+              await kind.selectOption('tip');
+              const lateSearch=await pause(u=>u.pathname===root&&u.searchParams.get('q')===oldTitle,v=>assert.deepEqual(v.map(x=>x.id),[old]));
+              await q.fill(oldTitle);await lateSearch.held;
+              await q.fill(newTitle);await newButton.waitFor();
+              await lateSearch.send();await delay(250);
+              assert.equal(await oldButton.count(),0);assert.equal(await newButton.count(),1);
+              console.log('REFERENCE_STALE_OBSERVATION search=true');
+              await q.fill(mark);await oldButton.waitFor();await newButton.waitFor();
+              const lateDetail=await pause(u=>u.pathname===root+'/tip/'+old,v=>assert.equal(v.entry.id,old));
+              await oldButton.click();await lateDetail.held;
+              await newButton.click();
+              await panel.locator('.reference-body').getByText('new-body-'+mark,{exact:true}).waitFor();
+              await lateDetail.send();await delay(250);
+              assert.equal(await panel.locator('.reference-body').innerText(),'new-body-'+mark);
+              assert.equal(await title.inputValue(),original+' pending');assert.deepEqual(writes,[]);assert.deepEqual(await get(f.tip),before);
+              console.log('REFERENCE_STALE_OBSERVATION detail=true draft=true noWrites=true persistedUnchanged=true');
+              await title.fill(original);await page.close();
+            }finally{for(const r of release)r();await browser.close()}
+          });
+          JS
+          node --check apps/web/browser-acceptance/verify-reference-stale.test.mjs
+          set -o pipefail
+          node scripts/verify-reference-stale-runtime.mjs 2>&1 | tee artifacts/reference-stale/run.txt
+          git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/after-generated-dist.patch"
+          cmp "$RUNNER_TEMP/generated-dist.patch" "$RUNNER_TEMP/after-generated-dist.patch"
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-stale-receipts
+          retention-days: 7
+          path: |
+            artifacts/
+            apps/web/browser-acceptance/verify-reference-stale.test.mjs
