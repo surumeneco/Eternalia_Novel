@@ -72,7 +72,8 @@ export async function observeChapterPreview() {
     output['出力.他系列遮断']=await direct.locator('.rich-content').count()===0&&!(await direct.locator('main').innerText()).includes(savedTitle);
     await direct.close();
     if(outcome){
-      await page.locator('main a[href="'+edit+'"]').click();await page.waitForURL(u=>u.pathname===edit);await body.waitFor();
+      // The explicit return and the ancestor breadcrumb intentionally lead to the same editor.
+      await page.getByRole('link',{name:'編集に戻る',exact:true}).click();await page.waitForURL(u=>u.pathname===edit);await body.waitFor();
       const retained=await title.inputValue()===localTitle&&await selector.inputValue()==='1'&&await body.inputValue()===localPages[1];
       await selector.selectOption('0');
       output['出力.編集復帰']=retained&&await body.inputValue()===localPages[0]&&await page.getByText('他の編集元との改訂競合を検知しました。',{exact:false}).first().isVisible();

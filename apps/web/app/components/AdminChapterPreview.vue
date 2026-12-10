@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AdminChapterPreview } from '@eternalia/contracts';
 import { pagesForChapter, joinChapterPages } from '@eternalia/contracts';
-import { adminEditPath } from '~/utils/admin-node-route';
+import { adminEditPath, adminGridPath } from '~/utils/admin-node-route';
 import { chapterPreviewHandoffKey, chapterRecoveryKey, type ChapterPreviewHandoff } from '~/utils/chapter-autosave';
 const props = defineProps<{seriesId:string;chapterId:string}>();
 const { t } = useUiLocale();
@@ -21,6 +21,23 @@ const input = computed(() => valid.value ? matched.value?.input : null);
 const pages = computed(() => input.value?.pages ?? (chapter.value ? pagesForChapter(chapter.value.draft) : []));
 const source = computed(() => input.value ? joinChapterPages(input.value.pages) : chapter.value?.draft.body ?? '');
 const editPath = computed(() => adminEditPath(props.seriesId,'chapter',props.chapterId));
+const previewBreadcrumbs = computed<Array<{label:string;to?:string}>>(() => {
+  const items:Array<{label:string;to?:string}> = [{label:t('home'),to:'/'}];
+  if (auth.value?.authenticated) {
+    items.push({label:t('adminHome'),to:'/admin'},{label:t('studioKindSeries'),to:adminGridPath(null,'series')});
+    if (!authPending.value && !pending.value && valid.value && chapter.value) {
+      const root = '/admin/series/'+encodeURIComponent(chapter.value.seriesId);
+      items.push(
+        {label:chapter.value.seriesTitle,to:root},
+        {label:t('stories'),to:root+'/stories'},
+        {label:t('chapter'),to:adminGridPath(chapter.value.seriesId,'chapter')},
+        {label:t('chapter')+'：'+(input.value?.title??chapter.value.draft.title),to:editPath.value},
+      );
+    }
+  }
+  items.push({label:t('studioDraftPreview')});
+  return items;
+});
 function beforeUnload(event: BeforeUnloadEvent) {
   if (!matched.value?.input) return;
   event.preventDefault(); event.returnValue = '';
@@ -39,7 +56,8 @@ onBeforeRouteLeave((to,from) => guardLeave(to.path,from.path));
 onBeforeRouteUpdate((to,from) => guardLeave(to.path,from.path));
 </script>
 <template>
-  <ReaderPanel>
+  <PageFrame :items="previewBreadcrumbs">
+    <PageTitle :title="t('studioDraftPreview')" />
     <p v-if="authPending || (auth?.authenticated && pending)" role="status">{{ t('studioAuthChecking') }}</p>
     <p v-else-if="!auth?.authenticated">{{ t('studioLoginRequired') }}</p>
     <div v-else-if="error" role="alert">
@@ -47,12 +65,11 @@ onBeforeRouteUpdate((to,from) => guardLeave(to.path,from.path));
       <button type="button" class="inline-action" @click="reload">{{ t('retry') }}</button>
     </div>
     <div v-else-if="valid && chapter">
-      <PageTitle :title="t('studioDraftPreview')" />
       <p class="note">{{ t(input ? 'studioPreviewUnsaved' : 'studioPreviewSaved') }}</p>
       <h2>{{ input?.title ?? chapter.draft.title }}</h2>
       <RichContent :source="source" :pages="pages" paged />
       <NuxtLink :to="editPath" class="inline-action">{{ t('studioPreviewReturn') }}</NuxtLink>
     </div>
     <p v-else>{{ t('apiErrorNotFound') }}</p>
-  </ReaderPanel>
+  </PageFrame>
 </template>

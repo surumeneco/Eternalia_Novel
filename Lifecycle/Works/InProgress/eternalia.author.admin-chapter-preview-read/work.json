@@ -16,18 +16,33 @@
     },
     {
       "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
     }
   ],
   "evidence": [
     {
-      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/67bb3e38624547627435aace0a38300a1a5e60a5"
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/faaca188836962c2c12efeb6c03f5c3f7214cfc4"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/pull/279"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/pull/243"
     }
   ],
   "repositories": [
     {
       "name": "eternalia",
       "path": "../../../..",
-      "base_ref": "67bb3e38624547627435aace0a38300a1a5e60a5",
+      "base_ref": "faaca188836962c2c12efeb6c03f5c3f7214cfc4",
       "branch_pattern": "feature/*",
       "allowed_paths": [
         "packages/contracts/src/novel.ts",
@@ -39,7 +54,9 @@
         "apps/web/browser-acceptance/admin-chapter-preview-read.test.mjs",
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/**",
-        ".github/workflows/cat-admin-chapter-preview-read.yml"
+        ".github/workflows/cat-admin-chapter-preview-read.yml",
+        "apps/web/browser-acceptance/chapter-preview-observer.mjs",
+        "apps/web/browser-acceptance/series-first-ia.test.mjs"
       ],
       "production_paths": [
         "packages/contracts/src/novel.ts",
@@ -52,7 +69,9 @@
         "apps/web/browser-acceptance/admin-chapter-preview-read-observer.mjs",
         "apps/web/browser-acceptance/admin-chapter-preview-read.test.mjs",
         "scripts/check-http-acceptance.mjs",
-        "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/**"
+        "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/**",
+        "apps/web/browser-acceptance/chapter-preview-observer.mjs",
+        "apps/web/browser-acceptance/series-first-ia.test.mjs"
       ]
     }
   ],
@@ -61,7 +80,10 @@
       "eternalia.author.admin-chapter-preview-read"
     ],
     "changed_ids": [
-      "A-BE01.chapter-preview"
+      "A-BE01.chapter-preview",
+      "A-IA02.chapter-preview",
+      "A-IA10.chapter-preview",
+      "CM-01"
     ],
     "preserved_ids": [
       "A-ED06",
@@ -72,7 +94,7 @@
   },
   "specification": {
     "status": "confirmed",
-    "decision_ref": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view",
+    "decision_ref": "https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view",
     "artifact_refs": [
       "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Confirmed/Process.md",
       "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Confirmed/PI.md",
@@ -114,7 +136,13 @@
         "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Generated/state-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Binding/driver.json",
-        "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Binding/runtime.json"
+        "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Binding/runtime.json",
+        "apps/web/app/components/PageFrame.vue",
+        "apps/web/app/components/TopicPath.vue",
+        "apps/web/app/components/PageTitle.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
       ],
       "test_ids": [
         "eternalia.author.admin-chapter-preview-read CAT symbolic contract > case.preview.read"
@@ -146,7 +174,13 @@
         "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Generated/state-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Binding/driver.json",
-        "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Binding/runtime.json"
+        "Lifecycle/Works/InProgress/eternalia.author.admin-chapter-preview-read/CAT/Binding/runtime.json",
+        "apps/web/app/components/PageFrame.vue",
+        "apps/web/app/components/TopicPath.vue",
+        "apps/web/app/components/PageTitle.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
       ],
       "test_ids": [
         "eternalia.author.admin-chapter-preview-read CAT symbolic contract > case.preview.read"
@@ -179,7 +213,13 @@
         "package.json",
         "package-lock.json",
         "apps/api/package.json",
-        "apps/api/dist/app.module.js"
+        "apps/api/dist/app.module.js",
+        "apps/web/app/components/PageFrame.vue",
+        "apps/web/app/components/TopicPath.vue",
+        "apps/web/app/components/PageTitle.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
       ],
       "test_ids": [
         "A-BE01: scoped chapter preview preserves saved draft and read boundary"
