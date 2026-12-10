@@ -22,12 +22,12 @@ function fixture(){
 }
 export function createDriver(){return {async prepare(){},async observeState(){return {};},async trigger(name){
   assert.equal(name,'削除条件検証');
-  const f=fixture();const s=f.add('series',null),lang=f.add('language',s),word=f.add('word',lang);f.publish(s);f.publish(lang);
+  const f=fixture();const s=f.add('series',null),lang=f.add('language',s,{wordClasses:JSON.stringify([{id:uuid(99),name:'名詞',description:''}])}),word=f.add('word',lang);f.publish(s);f.publish(lang);
   const unpublished=f.remove(word).removed;
   const category=f.add('category',s),child=f.add('tip',category);for(const id of [category,child]){f.publish(id);f.hide(id);}
   const liveChild=!f.remove(category).removed;
   const privateChild=f.remove(child).removed,deletedChild=f.remove(category).removed;
-  const target=f.add('word',lang),ref=f.add('word',lang,{meanings:JSON.stringify([{id:uuid(100),partOfSpeechId:'',definition:'word',etymologies:[{id:uuid(101),languageId:lang,wordId:target,note:'origin'}]}])});
+  const target=f.add('word',lang),ref=f.add('word',lang,{meanings:JSON.stringify([{id:uuid(100),partOfSpeechId:uuid(99),definition:'word',etymologies:[{id:uuid(101),languageId:lang,wordId:target,note:'origin'}]}])});
   for(const id of [target,ref]){f.publish(id);f.hide(id);}
   const liveRef=!f.remove(target).removed;
   const sourceRemoved=f.remove(ref).removed,deletedRef=f.remove(target).removed;
