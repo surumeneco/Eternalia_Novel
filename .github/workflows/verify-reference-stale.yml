@@ -16,7 +16,7 @@ jobs:
           POSTGRES_PASSWORD: ci-temp-password
           POSTGRES_DB: eternalia_http
         ports: ['5432:5432']
-        options: --health-cmd 'pg_isready -U eternalia -d eternalia_http' --health-interval 5s --health-timeout 5s --health-retries 12
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
       HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
