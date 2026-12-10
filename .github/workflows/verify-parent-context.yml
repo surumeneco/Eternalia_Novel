@@ -1,0 +1,190 @@
+name: W07 parent context verification
+on:
+  push:
+    branches: [verify/w07-parent-context-a79d798]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0, 1]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+          POSTGRES_DB: eternalia_http
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      CAT_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare immutable runtime and dependencies
+        run: |
+          set -eux
+          git switch --detach a79d79826a897d78ac437807774c6370cf0885c7
+          git switch -c feature/w07-tracked-scope-local
+          npm ci
+          npm run build
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          "$RUNNER_TEMP/browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          test ! -e node_modules/playwright
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/playwright" node_modules/playwright
+          test ! -e node_modules/playwright-core
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/playwright-core" node_modules/playwright-core
+          test ! -e node_modules/vitest
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/vitest" node_modules/vitest
+          node -p "require('./node_modules/vue/package.json').version"
+          npm run db:migrate
+          git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/generated-dist.patch"
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+      - name: Revalidate existing Green evidence and implementation obligations
+        run: |
+          set -euxo pipefail
+          mkdir -p artifacts/legacy-green
+          git rev-parse HEAD HEAD^{tree} > artifacts/legacy-green/source.txt
+          git init "$RUNNER_TEMP/cat-runtime"
+          git -C "$RUNNER_TEMP/cat-runtime" fetch --depth 1 https://github.com/surumeneco/CAT-TDD.git 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          git -C "$RUNNER_TEMP/cat-runtime" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/cat-runtime" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          export CAT_FLOW="$RUNNER_TEMP/cat-runtime/.cat-system/scripts/cat_flow.py"
+          python3 - <<'PY' | tee artifacts/legacy-green/run.txt
+          import json,os,subprocess,sys
+          from pathlib import Path
+          root=Path.cwd(); flow=os.environ['CAT_FLOW']
+          import fnmatch
+          tracked=set(subprocess.check_output(['git','ls-files','-z']).decode().split('\0'))-{''}
+          excluded=set(["eternalia.author.canonical-form-context","eternalia.author.canonical-order","eternalia.author.catalog-ui-cutover","eternalia.author.dictionary-home-grid","eternalia.author.editor-route","eternalia.author.management-entry-context","eternalia.author.order-route","eternalia.author.publication-route","eternalia.author.series-management-ui","eternalia.author.setting-section-editor","eternalia.author.timeline-year-editor","eternalia.author.tip-create-relations","eternalia.author.tip-create-tags","eternalia.dictionary.duplicate-editor-handoff","eternalia.dictionary.master-only-author-input","eternalia.dictionary.spelling-collision-implementation","eternalia.dictionary.stable-pos-reference","eternalia.public.reader-route","eternalia.publication.author-status-on-tip-move","eternalia.ui.admin-navigation","eternalia.ui.canonical-create","eternalia.w02.publication-context","eternalia.w02.reference-domains","eternalia.w04.content-delete-admission","eternalia.w04.publication-row-buffer","eternalia.w05.action-controls"])
+          all_works={}
+          for path in sorted(Path('Lifecycle/Works').rglob('work.json')):
+           w=json.loads(path.read_text())
+           if w.get('flow')=='spec-implementation' and w.get('specification',{}).get('status')=='confirmed':
+            assert w['id'] not in all_works
+            all_works[w['id']]=(path,w)
+          assert len(all_works)==126 and excluded<=set(all_works),(len(all_works),excluded-set(all_works))
+          remaining=sorted(set(all_works)-excluded)
+          for wid in remaining:
+           for repo in all_works[wid][1]['repositories']:
+            for pattern in repo.get('production_paths',[]):
+             assert pattern in tracked or any(fnmatch.fnmatchcase(p,pattern) for p in tracked),(wid,pattern)
+          shard=int(os.environ['CAT_SHARD'])
+          ids=[[x] for x in ['eternalia.w02.grid-parent-scope','eternalia.ui.admin-required-ia']][shard]
+          assert len(ids)==1 and set(ids)<=set(remaining)
+          print('TRACKED_SCOPE',json.dumps({'total':len(remaining),'shard':shard,'ids':ids}),flush=True)
+          out=Path('artifacts/legacy-green');out.mkdir(parents=True,exist_ok=True)
+          paths={}
+          for p in Path('Lifecycle/Works').rglob('work.json'):
+           w=json.loads(p.read_text())
+           if w.get('id') in ids:
+            assert w['id'] not in paths
+            paths[w['id']]=p
+          assert set(paths)==set(ids)
+          records=[]
+          for wid in ids:
+           p=paths[wid]; w=json.loads(p.read_text()); target=out/wid;target.mkdir(exist_ok=True)
+           row={'id':wid,'path':str(p),'stages':{}}
+           def cat(stage,*args):
+            r=subprocess.run([sys.executable,flow,*args,'--work',str(p)],capture_output=True,text=True,timeout=240)
+            (target/(stage+'.stdout')).write_text(r.stdout);(target/(stage+'.stderr')).write_text(r.stderr)
+            row['stages'][stage]=r.returncode
+            try:row.setdefault('results',{})[stage]=json.loads(r.stdout)
+            except ValueError:pass
+            return r.returncode==0
+           try:
+            if not (cat('closure','conformance','--kind','process-closure') and cat('model','compile','--kind','model') and cat('model-conformance','conformance','--kind','model-conformance') and cat('vectors','compile','--kind','vectors') and cat('queue','compile','--kind','queue') and cat('obligations','obligations')):
+             raise RuntimeError('preflight gate failed')
+            # Dispatch every current queue case to its exact existing declared Green.
+            qpath=w['compilation']['queue']
+            assert not qpath.startswith('@'),qpath
+            queue=json.loads((p.parent/qpath).read_text())
+            checks=[c for c in w['checks'] if c['stage']=='green']
+            chosen=[]
+            for item in queue['items']:
+             match=[c for c in checks if any(t==item['id'] or t.endswith(' > '+item['id']) for t in c['test_ids'])]
+             assert len(match)==1,(item['id'],match)
+             chosen.append(match[0]['id'])
+            # Each Work gets a separate fixture, including a fresh synthetic session.
+            # No state from an earlier logout case is reused.
+            source=Path('scripts/check-http-acceptance.mjs').read_text()
+            start=source.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
+            end=source.rindex('} finally {')
+            dispatch="""  const invoke=async args=>{
+              const child=spawn('python3',[process.env.CAT_FLOW,...args],{cwd:process.cwd(),env,stdio:'inherit'});
+              return await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',resolve)});
+            };
+            const w=process.env.CAT_WORK;
+            for(const check of JSON.parse(process.env.CAT_CHECKS)){
+              const generated=await invoke(['compile','--work',w,'--kind','tests']);
+              if(generated!==0)throw new Error('compile tests '+generated);
+              const green=await invoke(['run','--work',w,'--id',check,'--execute']);
+              console.log('GREEN_RESULT',check,green);
+              if(green!==0)throw new Error('Green '+green);
+              const state=await invoke(['queue-state','--work',w,'--evidence',w.replace('work.json','.cat-flow/evidence/'+check+'.json')]);
+              if(state!==0)throw new Error('Queue state '+state);
+            }
+            for(const check of JSON.parse(process.env.CAT_RUNTIME_CHECKS)){
+              const code=await invoke(['run','--work',w,'--id',check,'--execute']);
+              console.log('RUNTIME_RESULT',check,code);
+            }
+            """
+            runner=Path('scripts/.w07-legacy-green-temporary.mjs')
+            runner.write_text(source[:start]+dispatch+source[end:])
+            # Allocate a new database for each Work. Never clear or reuse seeded data.
+            assert os.environ['HTTP_ACCEPTANCE_DISPOSABLE_DB']=='1'
+            assert os.environ['DATABASE_URL']=='postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http'
+            db_name='eternalia_work_0'
+            subprocess.run(['createdb','-h','127.0.0.1','-p','5432','-U','eternalia',db_name],env={**os.environ,'PGPASSWORD':'ci-temp-password'},check=True,capture_output=True,text=True,timeout=30)
+            env={**os.environ,'DATABASE_URL':'postgres://eternalia:ci-temp-password@127.0.0.1:5432/'+db_name,'CAT_WORK':str(p),'CAT_CHECKS':json.dumps(chosen),'CAT_RUNTIME_CHECKS':json.dumps([c['id'] for c in w['checks'] if c['stage']=='implementation-conformance' and w['compilation'].get('runtime_constraints')])}
+            migration=subprocess.run(['npm','run','db:migrate'],env=env,capture_output=True,text=True,timeout=90)
+            (target/'migration.stdout').write_text(migration.stdout);(target/'migration.stderr').write_text(migration.stderr)
+            if migration.returncode:raise RuntimeError('isolated migration failed')
+            run=subprocess.run(['node',str(runner)],env=env,capture_output=True,text=True,timeout=480)
+            (target/'green.stdout').write_text(run.stdout);(target/'green.stderr').write_text(run.stderr);row['stages']['green']=run.returncode
+            row['queue']=json.loads((p.parent/qpath).read_text())
+            original=dict(os.environ)
+            try:
+             os.environ.update(env)
+             cat('implementation-conformance','conformance','--kind','implementation-conformance')
+            finally:
+             os.environ.clear();os.environ.update(original)
+            evaluated=p.parent/'.cat-flow/cache/implementation-obligations-evaluated.json'
+            if evaluated.is_file():
+             result=json.loads(evaluated.read_text());(target/'obligations-evaluated.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+             row['obligations']=[{k:x.get(k) for k in ('id','category','status','reason','limitation')} for x in result['items']]
+             row['tce_test_evidence']=result.get('tce_test_evidence')
+           except Exception as e:row['error']=str(e)
+           records.append(row)
+           print('LEGACY_GREEN_RESULT',json.dumps({'id':wid,'stages':row['stages'],'queue':[(i['id'],i['status']) for i in row.get('queue',{}).get('items',[])],'error':row.get('error')},ensure_ascii=False),flush=True)
+           (out/'results.json').write_text(json.dumps(records,ensure_ascii=False,indent=2)+'\n')
+          print('LEGACY_GREEN_COMPLETE',len(records))
+          PY
+          git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src db package.json package-lock.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parent-context-shard-${{ matrix.shard }}
+          include-hidden-files: true
+          retention-days: 7
+          path: |
+            artifacts/legacy-green/
+            Lifecycle/Works/**/.cat-flow/conformance/
+            Lifecycle/Works/**/.cat-flow/evidence/
+            Lifecycle/Works/**/.cat-flow/reports/
+            Lifecycle/Works/**/.cat-flow/cache/implementation-obligations-evaluated.json
+            Lifecycle/Works/**/CAT/Generated/Queue.json
