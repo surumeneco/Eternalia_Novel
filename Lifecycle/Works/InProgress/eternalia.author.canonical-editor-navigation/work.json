@@ -53,7 +53,11 @@
         "Lifecycle/Works/InProgress/eternalia.author.canonical-editor-navigation/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.author.canonical-editor-navigation/CAT/Generated/navigation-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.canonical-editor-navigation/CAT/Generated/navigation-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.author.canonical-editor-navigation/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.author.canonical-editor-navigation/CAT/Binding/driver.json",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue"
       ],
       "test_ids": [
         "eternalia.author.canonical-editor-navigation CAT symbolic contract > case.context"
