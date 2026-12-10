@@ -67,7 +67,7 @@ export async function observeTip(mode,condition){
   const input=await title.inputValue()===mark+'-new'&&await body.inputValue()==='draft summary'&&equal(await selectedTags(),expectedTagIds.map(id=>expectedTagNames.find(t=>t.id===id).name))&&(!relationMode||(await rows.nth(0).innerText()).includes(mark+'-B')&&(await rows.nth(1).innerText()).includes(mark+'-A'));
   const nodeWrites=()=>writes.filter(w=>w.path.startsWith('/api/admin/nodes'));
   assert.equal(nodeWrites().length,0);
-  if(reject)await page.route(u=>u.pathname==='/api/admin/nodes',async route=>{if(route.request().method()==='POST')await route.fulfill({status:400,json:{message:'injected explicit creation rejection'}});else await route.continue()});
+  if(reject)await page.route(u=>u.pathname==='/api/admin/nodes',async route=>{if(route.request().method()==='POST')await route.fulfill({status:400,json:{message:'入力を確認してください。'}});else await route.continue()});
   const reply=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
   await form.getByRole('button',{name:'作成',exact:true}).click();const response=await reply;
   let leave=false,storedOk=false;
