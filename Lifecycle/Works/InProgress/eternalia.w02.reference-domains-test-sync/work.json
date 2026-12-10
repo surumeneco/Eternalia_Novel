@@ -1,0 +1,135 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.w02.reference-domains-test-sync",
+  "entry": "confirmed-spec",
+  "flow": "spec-test-sync",
+  "mode": "implementation",
+  "work_kind": "test-maintenance",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1G4q4DbJZdOk7jIfgvuZu0a2e4L1LIMti/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1I7o6XHzRCqDZXxnL265oA1hZ8VifoNrA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/actions/runs/48499489598"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/actions/runs/48500278233"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.w02.reference-domains-test-sync/**",
+        "apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts",
+        ".cat-flow/test-suite-manifest.reference-domains.json",
+        ".cat-flow/evidence/reference-domains-suite.json",
+        "apps/web/tests/generated/reference-domains-driver.mjs"
+      ],
+      "production_paths": [],
+      "test_paths": [
+        "apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts",
+        "apps/web/tests/generated/reference-domains-driver.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.reference-domains"
+    ],
+    "changed_ids": [
+      "A-ED09"
+    ],
+    "preserved_ids": [
+      "UX-04",
+      "SR-04",
+      "AC-16",
+      "AC-17"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view",
+    "artifact_refs": [
+      "Lifecycle/CAT/Confirmed/eternalia.author.reference-domains/Process.md",
+      "Lifecycle/CAT/Confirmed/eternalia.author.reference-domains/PI.md",
+      "Lifecycle/CAT/Confirmed/eternalia.author.reference-domains/TCE.md"
+    ]
+  },
+  "technologies": [
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "suite",
+      "stage": "suite-run",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "scripts/run-cat-vitest-suite-junit.mjs",
+        "--report",
+        "{report}",
+        "--process",
+        "eternalia.author.reference-domains",
+        "--ids",
+        "case.context.open",
+        "--",
+        "apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts"
+      ],
+      "test_ids": [
+        "case.context.open"
+      ],
+      "input_paths": [
+        "apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts",
+        "apps/web/tests/generated/reference-domains-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "scripts/run-cat-vitest-suite-junit.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AuthorReferencePanel.vue",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "packages/contracts/src/novel.ts",
+        "package-lock.json"
+      ],
+      "timeout_seconds": 180
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "@repo:eternalia/Lifecycle/CAT/Confirmed/eternalia.author.reference-domains/Process.md",
+    "pi": "@repo:eternalia/Lifecycle/CAT/Confirmed/eternalia.author.reference-domains/PI.md",
+    "tce": "@repo:eternalia/Lifecycle/CAT/Confirmed/eternalia.author.reference-domains/TCE.md",
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "binding": "CAT/Binding/driver.json",
+    "allow_draft": false
+  }
+}
