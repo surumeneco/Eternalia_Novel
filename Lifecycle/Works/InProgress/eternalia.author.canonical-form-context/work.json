@@ -49,9 +49,12 @@
         "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Generated/context-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.author.canonical-form-context/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
         "apps/web/app/components/TagPicker.vue",
-        "apps/web/app/components/AdminMasterCatalog.vue"
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.canonical-form-context CAT symbolic contract > case.context"
