@@ -300,7 +300,8 @@ const tipRelatedTipIds = computed<string>({
   get: () => form.details.relatedTipIds ?? '[]',
   set: value => { form.details.relatedTipIds = value; },
 });
-const wordMeaningsField = ref<{ validatePartOfSpeech: () => Promise<boolean> } | null>(null);
+const languageStructureField = ref<{ validateRequiredFields: () => Promise<boolean> } | null>(null);
+const wordMeaningsField = ref<{ validatePartOfSpeech: () => Promise<boolean>; validateOrigins: () => Promise<boolean> } | null>(null);
 const wordMeanings = computed<string>({
   get: () => form.details.meanings ?? '[]',
   set: value => { form.details.meanings = value; },
@@ -1007,7 +1008,10 @@ async function saveDraft() {
   if (!node || autosavingChapter.value || !validateTitle()) return;
   const yearKey=timelineYearKey(node.kind);
   if(yearKey && invalidTimelineYear(form.details[yearKey])){rejectTimelineYear();return;}
-  if (node.kind === 'word' && wordMeaningsField.value && !await wordMeaningsField.value.validatePartOfSpeech()) {
+  if (node.kind === 'language' && languageStructureField.value && !await languageStructureField.value.validateRequiredFields()) {
+    errorText.value = ''; statusText.value = ''; return;
+  }
+  if (node.kind === 'word' && wordMeaningsField.value && (!await wordMeaningsField.value.validatePartOfSpeech() || !await wordMeaningsField.value.validateOrigins())) {
     errorText.value = ''; statusText.value = ''; return;
   }
   if (node.kind === 'chapter' && autosaveConflict) {
@@ -1254,7 +1258,7 @@ async function softDeleteSelected() {
                 </TipLinksEditor>
                 <AuthorReferencePanel v-if="selectedSeriesId && ['chapter','tip','word','event'].includes(selected.kind)"
                   :series-id="selectedSeriesId" :selected-id="selected.id" />
-                <LanguageStructureEditor v-if="selected.kind === 'language'"
+                <LanguageStructureEditor ref="languageStructureField" v-if="selected.kind === 'language'"
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />
                 <section v-if="selected.kind==='language' && selectedSeriesId" class="language-grammar-list">
                   <div class="section-header">

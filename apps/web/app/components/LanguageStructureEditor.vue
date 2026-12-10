@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useId } from 'vue';
 import type { LanguageCharacter, LanguageWordClass } from '@eternalia/contracts';
 import { moveLanguageClass as moveAdjacent } from '~/utils/language-class-order';
 import AdjacentOrderButtons from './AdjacentOrderButtons.vue';
@@ -17,6 +18,22 @@ function characterLabel(symbol: LanguageCharacter, index: number) {
 const classes = ref<LanguageWordClass[]>([]);
 const symbolsError = ref(false);
 const classesError = ref(false);
+const validationRequested = ref(false);
+const fieldPrefix = useId();
+const glyphId = (id: string) => fieldPrefix + '-glyph-' + id;
+const classId = (id: string) => fieldPrefix + '-class-' + id;
+const glyphError = (symbol: LanguageCharacter) => validationRequested.value && !symbol.glyph.trim();
+const classError = (entry: LanguageWordClass) => validationRequested.value && !entry.name.trim();
+async function validateRequiredFields(): Promise<boolean> {
+  const symbol = symbolsError.value ? undefined : symbols.value.find(s => !s.glyph.trim());
+  const entry = classesError.value ? undefined : classes.value.find(c => !c.name.trim());
+  validationRequested.value = !!(symbol || entry);
+  if (!symbol && !entry) return true;
+  await nextTick();
+  document.getElementById(symbol ? glyphId(symbol.id) : classId(entry!.id))?.focus();
+  return false;
+}
+defineExpose({ validateRequiredFields });
 watch(() => props.characters, raw => {
   try {
     const decoded: unknown = JSON.parse(raw || '[]');
@@ -110,7 +127,7 @@ function moveClass(index: number, direction: -1 | 1) {
               <template v-for="(symbol, index) in symbols" :key="symbol.id">
                 <tr class="symbol-entry">
                   <th scope="row">{{ index + 1 }}</th>
-                  <td><input v-model="symbol.glyph" maxlength="40" :aria-label="t('langGlyph') + ' ' + (index + 1)" required /></td>
+                  <td><input :id="glyphId(symbol.id)" :aria-invalid="glyphError(symbol) ? 'true' : undefined" :aria-describedby="glyphError(symbol) ? glyphId(symbol.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="symbol.glyph" maxlength="40" :aria-label="t('langGlyph') + ' ' + (index + 1)" required /><p v-if="glyphError(symbol)" :id="glyphId(symbol.id) + '-error'" role="alert" class="error-text">{{ t('studioRequiredField').replace('{field}', t('langGlyph')) }}</p></td>
                   <td><input v-model="symbol.pronunciation" maxlength="100" :aria-label="t('langPronunciation') + ' ' + (index + 1)" /></td>
                   <td><input v-model="symbol.canStart" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanStart')" /></td>
                   <td><input v-model="symbol.canEnd" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanEnd')" /></td>
@@ -167,7 +184,8 @@ function moveClass(index: number, direction: -1 | 1) {
               <button type="button" class="inline-action" @click="classes.splice(index, 1)">{{ t('langWordClassDelete') }}</button>
             </div>
           </div>
-          <label>{{ t('langWordClassName') }}<input v-model="entry.name" maxlength="80" required /></label>
+          <label>{{ t('langWordClassName') }}<input :id="classId(entry.id)" :aria-invalid="classError(entry) ? 'true' : undefined" :aria-describedby="classError(entry) ? classId(entry.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="entry.name" maxlength="80" required /></label>
+          <p v-if="classError(entry)" :id="classId(entry.id) + '-error'" role="alert" class="error-text">{{ t('studioRequiredField').replace('{field}', t('langWordClassName')) }}</p>
           <label>{{ t('langDescription') }}<textarea v-model="entry.description" maxlength="2000" rows="2" /></label>
         </section>
         <button v-if="classes.length" type="button" class="inline-action" :disabled="classes.length >= 50" @click="addClass">{{ t('langAddClass') }}</button>
