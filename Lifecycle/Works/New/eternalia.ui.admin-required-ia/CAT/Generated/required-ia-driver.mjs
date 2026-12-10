@@ -18,8 +18,8 @@ const root='/admin/series/'+f.seriesA;
 async function grid(path){const response=await page.goto(base+root+'/'+path);if(response?.status()!==200)throw Error('Grid '+path+' '+response?.status());await ready(page);await page.locator('main .admin-node-grid').waitFor();return page.locator('main .admin-node-grid')}
 const edit=(g,group,id)=>g.locator('a[href="'+root+'/'+group+'/'+id+'/edit"]');
 const chapterGrid=await grid('stories/chapters');
-const row=chapterGrid.locator('tbody tr').filter({has:edit(chapterGrid,'stories/chapters',f.chapter)});
-const otherRow=chapterGrid.locator('tbody tr').filter({has:edit(chapterGrid,'stories/chapters',otherChapter)});
+const row=chapterGrid.locator('tbody tr').filter({has:edit(page,'stories/chapters',f.chapter)});
+const otherRow=chapterGrid.locator('tbody tr').filter({has:edit(page,'stories/chapters',otherChapter)});
 await row.waitFor();await otherRow.waitFor();
 const headers=await chapterGrid.locator('thead th').allTextContents();
 const volumeIndex=headers.indexOf('編'),partIndex=headers.indexOf('部');
