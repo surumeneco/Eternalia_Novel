@@ -35,9 +35,12 @@ jobs:
           set -eux
           git switch -c feature/w06-reference-stale-local
           npm ci
-          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
-          npx playwright install --with-deps chromium
           npm run build
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          test ! -e node_modules/playwright
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/playwright" node_modules/playwright
+          node -p "require('./node_modules/vue/package.json').version"
           npm run db:migrate
           git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/generated-dist.patch"
           git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
