@@ -286,6 +286,7 @@ export const enUiMessages = {
   "wordUnspecified": "Unspecified",
   "wordLegacy": "Legacy value",
   "wordClassRequired": "Select {field}.",
+  "wordOriginRequired": "Select a source language or enter an etymology note.",
   "wordClassMasterEmpty": "No parts of speech are registered for this language.",
   "wordManageClasses": "Manage parts of speech",
   "wordPartOfSpeechPlaceholder": "Noun, verb, etc.",

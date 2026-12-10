@@ -58,7 +58,20 @@ async function validatePartOfSpeech(): Promise<boolean> {
   else posNotice.value?.querySelector('a')?.focus();
   return false;
 }
-defineExpose({ validatePartOfSpeech });
+const originValidationRequested = ref(false);
+const originFieldId = (meaning: {id:string}, origin: {id:string}) => posId + '-origin-' + meaning.id + '-' + origin.id;
+const originInvalid = (origin: {languageId?:string;note:string}) => !origin.languageId && !origin.note.trim();
+const originError = (origin: {languageId?:string;note:string}) => originValidationRequested.value && originInvalid(origin);
+async function validateOrigins(): Promise<boolean> {
+  const meaning = meanings.value.find(m => m.etymologies.some(originInvalid));
+  const origin = meaning?.etymologies.find(originInvalid);
+  originValidationRequested.value = !!origin;
+  if (!meaning || !origin) return true;
+  await nextTick();
+  document.getElementById(originFieldId(meaning, origin))?.focus();
+  return false;
+}
+defineExpose({ validatePartOfSpeech, validateOrigins });
 function addMeaning() {
   if (parseError.value || meanings.value.length >= 30) return;
   meanings.value.push({ id: crypto.randomUUID(), partOfSpeechId: '', definition: '', etymologies: [] });
@@ -138,7 +151,7 @@ function wordsOf(origin: WordEtymology) {
             </div>
           </div>
           <label>{{ t('wordReferenceLanguage') }}
-            <select v-model="origin.languageId" @change="origin.wordId = undefined">
+            <select v-model="origin.languageId" :aria-invalid="originError(origin) ? 'true' : undefined" :aria-describedby="originError(origin) ? originFieldId(meaning, origin) + '-error' : undefined" @change="origin.wordId = undefined">
               <option value="">{{ t('wordNoReference') }}</option>
               <option v-for="language in languages" :key="language.id" :value="language.id">{{ language.title }}</option>
             </select>
@@ -150,7 +163,8 @@ function wordsOf(origin: WordEtymology) {
             </select>
           </label>
           <label>{{ t('wordOriginNote') }}
-            <textarea v-model="origin.note" maxlength="1000" rows="2" />
+            <textarea :id="originFieldId(meaning, origin)" v-model="origin.note" maxlength="1000" rows="2" :aria-invalid="originError(origin) ? 'true' : undefined" :aria-describedby="originError(origin) ? originFieldId(meaning, origin) + '-error' : undefined" />
+            <p v-if="originError(origin)" :id="originFieldId(meaning, origin) + '-error'" role="alert" class="error-text">{{ t('wordOriginRequired') }}</p>
           </label>
         </div>
         <button v-if="meaning.etymologies.length" type="button" class="inline-action" :disabled="meaning.etymologies.length >= 12" @click="addOrigin(meaning)">
