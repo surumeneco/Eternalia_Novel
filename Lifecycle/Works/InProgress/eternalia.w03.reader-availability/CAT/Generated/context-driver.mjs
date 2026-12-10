@@ -29,6 +29,7 @@ export function createDriver(){
    const unavailable='存在しないか、現在公開されていない可能性があります。';
    const failure='公開シリーズを取得できませんでした。';
    await open('/series',p);await p.getByRole('link',{name:f.prefix+'-world-A',exact:true}).waitFor();
+   await p.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
    const resume=async()=>{await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));};
    const listUrl=base+'/api/public/series';
    await p.route(listUrl,r=>r.fulfill({status:503,contentType:'application/json',body:'{"message":"private failure details"}'}));await resume();
@@ -38,7 +39,8 @@ export function createDriver(){
    const empty=await p.getByText('現在、公開中のシリーズはありません。',{exact:true}).waitFor({timeout:2000}).then(()=>true,()=>false);await p.unroute(listUrl);
    const detail='/series/'+f.seriesA+'/settings/'+f.category+'/'+f.tip;
    await open(detail,p);await p.getByRole('heading',{name:f.prefix+'-visible-setting',exact:true}).waitFor();
-   const itemUrl=base+'/api/public/items/'+f.tip;await p.route(itemUrl,r=>r.fulfill({status:503,contentType:'application/json',body:'{"message":"private failure details"}'}));await resume();
+   await p.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+   const itemUrl=base+'/api/public/series/'+f.seriesA+'/screen/detail/'+f.tip;await p.route(itemUrl,r=>r.fulfill({status:503,contentType:'application/json',body:'{"message":"private failure details"}'}));await resume();
    const network=await p.getByRole('heading',{name:'読み込めませんでした',exact:true}).waitFor({timeout:2000}).then(()=>true,()=>false);
    const masked=!(await p.locator('main').innerText()).includes(f.prefix+'-visible-setting')&&!(await p.locator('main').innerText()).includes('private failure details');await p.unroute(itemUrl);
    await open('/series/'+f.seriesA+'/settings/'+f.hiddenCategory+'/'+f.hiddenTip,p);await p.getByText(unavailable,{exact:true}).waitFor();const hidden=(await p.getByRole('alert').innerText()).trim();const secrecy=!(await p.locator('main').innerText()).includes(f.prefix+'-private-');

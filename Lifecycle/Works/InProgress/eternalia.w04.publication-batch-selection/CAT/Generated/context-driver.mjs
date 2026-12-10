@@ -26,7 +26,8 @@ export function createDriver(){
    const result=values=>{console.log('Actual observed output',JSON.stringify(values));return Object.fromEntries(Object.entries(values).map(([k,v])=>['出力.'+k,v]))};
    await open(root+'/publication');await check(f.chapter).waitFor();
    await check(f.chapter).check();await check(f.word).check();await page.getByLabel('領域').selectOption('stories');
-   const publish=page.getByRole('button',{name:'選択項目の公開版更新',exact:true});
+   // The snapshot action label changes with the current visible selection.
+   const publish=page.locator('.batch-toolbar').getByRole('button').first();
    const hidden=await publish.isDisabled()&&await page.getByText(f.prefix+'-visible-word',{exact:false}).count()>0;
    const release=page.getByRole('button',{name:'非表示の選択を解除',exact:true});
    if(await release.count())await release.click();else{await page.getByLabel('領域').selectOption('dictionaries');await check(f.word).uncheck();await page.getByLabel('領域').selectOption('stories')}
@@ -36,9 +37,11 @@ export function createDriver(){
    await dialog.getByRole('button',{name:'キャンセル',exact:true}).click();await dialog.waitFor({state:'hidden'});
    const cancelled=await check(f.chapter).isChecked()&&await check(f.scheduled).isChecked()&&JSON.stringify(await get(f.chapter))===JSON.stringify(before)&&JSON.stringify(await get(f.scheduled))===JSON.stringify(second);
    await req('PATCH','/api/admin/nodes/'+f.scheduled,{expectedRevision:second.revision,content:{...second.draft,title:second.draft.title+'-external'}});
-   await page.getByRole('button',{name:'選択項目を非公開',exact:true}).click();
-   if(await dialog.waitFor({timeout:1200}).then(()=>true,()=>false))await dialog.getByRole('button',{name:'実行',exact:true}).click();
-   await page.getByText('変更完了件数 1',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'選択項目を非公開にする',exact:true}).click();
+   await dialog.waitFor();await dialog.locator('button.dialog-confirm').click();
+   await row(f.chapter).locator('[data-batch-result="success"]').waitFor();
+   await row(f.scheduled).locator('[data-batch-result="failed"]').waitFor();
+   await page.getByText('1件：非公開にしました。',{exact:true}).waitFor();
    const first=await get(f.chapter), failed=await get(f.scheduled);
    const kept=!await check(f.chapter).isChecked()&&await check(f.scheduled).isChecked();
    const rowResult=await row(f.chapter).locator('[data-batch-result="success"]').count()===1&&await row(f.scheduled).locator('[data-batch-result="failed"]').count()===1;
