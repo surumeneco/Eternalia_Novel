@@ -1,0 +1,159 @@
+name: Structured author fields CAT guarded implementation
+on:
+  push:
+    branches: [verify/w02-structured-validation-e85d2239]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+          POSTGRES_DB: eternalia_http
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      DEBUG: pw:browser
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: .cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare immutable runtime and dependencies
+        run: |
+          set -eux
+          test "$(git -C .cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          mv .cat-runtime "$RUNNER_TEMP/cat-runtime"
+          echo "CAT_FLOW=$RUNNER_TEMP/cat-runtime/.cat-system/scripts/cat_flow.py" >> "$GITHUB_ENV"
+          git switch -c feature/w02-structured-validation-local
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/cat-test-tools" --no-save --package-lock=false --ignore-scripts vitest@3.2.4 playwright@1.56.1
+          for p in vitest playwright; do
+            if [ ! -e "node_modules/$p" ]; then ln -s "$RUNNER_TEMP/cat-test-tools/node_modules/$p" "node_modules/$p"; fi
+          done
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run build
+          npm run db:migrate
+          git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/generated-dist.patch"
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+      - name: Execute canonical CAT Red, guarded implementation and Green
+        shell: bash
+        run: |
+          set -eu
+          W=Lifecycle/Works/InProgress/eternalia.author.structured-field-validation
+          mkdir -p artifacts/structured-validation
+          # Canonical guard metadata is runtime output, not product source. Exclude only this Work guard directory from Git untracked-file enumeration before taking the baseline.
+          printf "\n/%s/.cat-flow/guards/\n" "$W" >> .git/info/exclude
+          test -z "$(git ls-files "$W/.cat-flow/guards")"
+          git check-ignore "$W/.cat-flow/guards/implementation.json"
+          for a in Process PI TCE; do
+            python3 "$(dirname "$CAT_FLOW")/cat_promote.py" --source "$W/CAT/Draft/$a.md" --output "$W/CAT/Confirmed/$a.md" --decision-ref 'https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view'
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('scripts/check-http-acceptance.mjs').read_text()
+          marker='  if (process.env.HTTP_CAPACITY_CAT_FLOW) {'
+          assert s.count(marker)==1
+          start=s.index(marker)
+          end=s.rindex('} finally {')
+          Path('scripts/verify-structured-runtime.mjs').write_text(s[:start]+"  await command(['scripts/verify-structured-formal.mjs']);\n"+s[end:])
+          PY
+          cat > scripts/verify-structured-formal.mjs <<'JS'
+          import {spawnSync} from 'node:child_process';
+          const w='Lifecycle/Works/InProgress/eternalia.author.structured-field-validation/work.json';
+          function run(args) {
+            const r=spawnSync('python3',[process.env.CAT_FLOW,args[0],'--work',w,...args.slice(1)],{stdio:'inherit',env:process.env});
+            console.log('CAT_EXIT',JSON.stringify({args,status:r.status,error:r.error?.message}));if(r.error)throw r.error;return r.status;
+          }
+          for(const a of [['conformance','--kind','process-closure'],['compile','--kind','model'],['conformance','--kind','model-conformance'],['compile','--kind','vectors'],['compile','--kind','queue'],['compile','--kind','tests']]){
+            if(run(a)!==0)throw Error('CAT preparation failed: '+a.join(' '));
+          }
+          const red=run(['run','--id','red-fields','--execute']);
+          console.log('RED_EXIT',red);
+          if(red!==0&&red!==2)process.exitCode=1;
+          JS
+          set -o pipefail
+          node scripts/verify-structured-runtime.mjs 2>&1 | tee artifacts/structured-validation/run.txt
+          # The preceding immutable baseline run established the expected Red.
+          # Re-run it at this commit and inspect named JUnit actual observations before applying any source.
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,xml.etree.ElementTree as ET
+          w=Path('Lifecycle/Works/InProgress/eternalia.author.structured-field-validation')
+          receipt=json.loads((w/'.cat-flow/evidence/red-fields.json').read_text())
+          assert receipt['verdict']=='inconclusive' and receipt['exit_code']==1
+          xml=ET.parse(w/'.cat-flow/reports/red-fields.xml')
+          cases=list(xml.iter('testcase'))
+          assert len(cases)==1 and cases[0].find('failure') is not None
+          out=cases[0].findtext('system-out') or ''
+          assert 'STRUCTURED_FIELD_OBSERVATIONS' in out
+          observation=json.loads(out.split('STRUCTURED_FIELD_OBSERVATIONS ')[-1].splitlines()[0])
+          assert observation=={"出力.欄別修正案内":False,"出力.不正時送信なし":False,"出力.入力保持":True,"出力.訂正後保存":True,"出力.公開版維持":True}, observation
+          PY
+          python3 "$CAT_FLOW" handoff --work "$W/work.json" --stage red --conditional inconclusive
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          Path(os.environ['RUNNER_TEMP'],'structured-red-interpretation.md').write_text('# Red interpretation\nActual named JUnit target failed at field-specific error and rejection before request. Both locales completed; input retention, correction and published snapshot checks passed. Expected semantic defect is reproduced. Mechanical Red receipt remains inconclusive; this interpretation does not alter its verdict.\n')
+          PY
+          python3 "$CAT_FLOW" guard --work "$W/work.json" --stage red --conditional inconclusive --phase finish
+          python3 "$CAT_FLOW" handoff --work "$W/work.json" --stage implementation
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          edits=json.loads(r'''{"apps/web/app/components/AuthorNodeEditor.vue":[["const wordMeaningsField = ref<{ validatePartOfSpeech: () => Promise<boolean> } | null>(null);","const languageStructureField = ref<{ validateRequiredFields: () => Promise<boolean> } | null>(null);\nconst wordMeaningsField = ref<{ validatePartOfSpeech: () => Promise<boolean>; validateOrigins: () => Promise<boolean> } | null>(null);"],["  if (node.kind === 'word' && wordMeaningsField.value && !await wordMeaningsField.value.validatePartOfSpeech()) {","  if (node.kind === 'language' && languageStructureField.value && !await languageStructureField.value.validateRequiredFields()) {\n    errorText.value = ''; statusText.value = ''; return;\n  }\n  if (node.kind === 'word' && wordMeaningsField.value && (!await wordMeaningsField.value.validatePartOfSpeech() || !await wordMeaningsField.value.validateOrigins())) {"],["<LanguageStructureEditor v-if=","<LanguageStructureEditor ref=\"languageStructureField\" v-if="]],"apps/web/app/components/LanguageStructureEditor.vue":[["<script setup lang=\"ts\">","<script setup lang=\"ts\">\nimport { useId } from 'vue';"],["const classesError = ref(false);","const classesError = ref(false);\nconst validationRequested = ref(false);\nconst fieldPrefix = useId();\nconst glyphId = (id: string) => fieldPrefix + '-glyph-' + id;\nconst classId = (id: string) => fieldPrefix + '-class-' + id;\nconst glyphError = (symbol: LanguageCharacter) => validationRequested.value && !symbol.glyph.trim();\nconst classError = (entry: LanguageWordClass) => validationRequested.value && !entry.name.trim();\nasync function validateRequiredFields(): Promise<boolean> {\n  const symbol = symbolsError.value ? undefined : symbols.value.find(s => !s.glyph.trim());\n  const entry = classesError.value ? undefined : classes.value.find(c => !c.name.trim());\n  validationRequested.value = !!(symbol || entry);\n  if (!symbol && !entry) return true;\n  await nextTick();\n  document.getElementById(symbol ? glyphId(symbol.id) : classId(entry!.id))?.focus();\n  return false;\n}\ndefineExpose({ validateRequiredFields });"],["                  <td><input v-model=\"symbol.glyph\" maxlength=\"40\" :aria-label=\"t('langGlyph') + ' ' + (index + 1)\" required /></td>","                  <td><input :id=\"glyphId(symbol.id)\" :aria-invalid=\"glyphError(symbol) ? 'true' : undefined\" :aria-describedby=\"glyphError(symbol) ? glyphId(symbol.id) + '-error' : undefined\" @invalid.prevent=\"validateRequiredFields()\" v-model=\"symbol.glyph\" maxlength=\"40\" :aria-label=\"t('langGlyph') + ' ' + (index + 1)\" required /><p v-if=\"glyphError(symbol)\" :id=\"glyphId(symbol.id) + '-error'\" role=\"alert\" class=\"error-text\">{{ t('studioRequiredField').replace('{field}', t('langGlyph')) }}</p></td>"],["          <label>{{ t('langWordClassName') }}<input v-model=\"entry.name\" maxlength=\"80\" required /></label>","          <label>{{ t('langWordClassName') }}<input :id=\"classId(entry.id)\" :aria-invalid=\"classError(entry) ? 'true' : undefined\" :aria-describedby=\"classError(entry) ? classId(entry.id) + '-error' : undefined\" @invalid.prevent=\"validateRequiredFields()\" v-model=\"entry.name\" maxlength=\"80\" required /></label>\n          <p v-if=\"classError(entry)\" :id=\"classId(entry.id) + '-error'\" role=\"alert\" class=\"error-text\">{{ t('studioRequiredField').replace('{field}', t('langWordClassName')) }}</p>"]],"apps/web/app/components/WordMeaningsEditor.vue":[["defineExpose({ validatePartOfSpeech });","const originValidationRequested = ref(false);\nconst originFieldId = (meaning: {id:string}, origin: {id:string}) => posId + '-origin-' + meaning.id + '-' + origin.id;\nconst originInvalid = (origin: {languageId?:string;note:string}) => !origin.languageId && !origin.note.trim();\nconst originError = (origin: {languageId?:string;note:string}) => originValidationRequested.value && originInvalid(origin);\nasync function validateOrigins(): Promise<boolean> {\n  const meaning = meanings.value.find(m => m.etymologies.some(originInvalid));\n  const origin = meaning?.etymologies.find(originInvalid);\n  originValidationRequested.value = !!origin;\n  if (!meaning || !origin) return true;\n  await nextTick();\n  document.getElementById(originFieldId(meaning, origin))?.focus();\n  return false;\n}\ndefineExpose({ validatePartOfSpeech, validateOrigins });"],["<select v-model=\"origin.languageId\" @change=\"origin.wordId = undefined\">","<select v-model=\"origin.languageId\" :aria-invalid=\"originError(origin) ? 'true' : undefined\" :aria-describedby=\"originError(origin) ? originFieldId(meaning, origin) + '-error' : undefined\" @change=\"origin.wordId = undefined\">"],["<textarea v-model=\"origin.note\" maxlength=\"1000\" rows=\"2\" />","<textarea :id=\"originFieldId(meaning, origin)\" v-model=\"origin.note\" maxlength=\"1000\" rows=\"2\" :aria-invalid=\"originError(origin) ? 'true' : undefined\" :aria-describedby=\"originError(origin) ? originFieldId(meaning, origin) + '-error' : undefined\" />\n            <p v-if=\"originError(origin)\" :id=\"originFieldId(meaning, origin) + '-error'\" role=\"alert\" class=\"error-text\">{{ t('wordOriginRequired') }}</p>"]],"apps/web/app/composables/useUiLocale.ts":[["    wordClassRequired: '{field}を選択してください。',","    wordClassRequired: '{field}を選択してください。',\n    wordOriginRequired: \"参照する言語を選択するか、語源の説明を入力してください。\","]],"apps/web/app/composables/ui-messages-en.ts":[["  \"wordClassRequired\": \"Select {field}.\",","  \"wordClassRequired\": \"Select {field}.\",\n  \"wordOriginRequired\": \"Select a source language or enter an etymology note.\","]]}''')
+          for path,items in edits.items():
+            p=Path(path); c=p.read_text()
+            for a,b,*n in items:
+              assert c.count(a)==(n[0] if n else 1),(path,a,c.count(a))
+              c=c.replace(a,b)
+            p.write_text(c)
+          PY
+          python3 "$CAT_FLOW" guard --work "$W/work.json" --stage implementation --phase finish
+          git diff --binary HEAD -- apps/web/app/components/AuthorNodeEditor.vue apps/web/app/components/LanguageStructureEditor.vue apps/web/app/components/WordMeaningsEditor.vue apps/web/app/composables/useUiLocale.ts apps/web/app/composables/ui-messages-en.ts > artifacts/structured-validation/implementation.patch
+          cp "$RUNNER_TEMP/structured-red-interpretation.md" artifacts/structured-validation/
+          npm run build
+          # Fresh disposable database for the second real-service seed.
+          node --input-type=module -e "import pg from 'pg'; const c=new pg.Client({connectionString:process.env.DATABASE_URL}); await c.connect(); await c.query('CREATE DATABASE eternalia_green'); await c.end();"
+          export DATABASE_URL=postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_green
+          npm run db:migrate
+          cat > scripts/verify-structured-formal.mjs <<'JS'
+          import {spawnSync} from 'node:child_process';
+          const w='Lifecycle/Works/InProgress/eternalia.author.structured-field-validation/work.json';
+          function run(args) {const r=spawnSync('python3',[process.env.CAT_FLOW,args[0],'--work',w,...args.slice(1)],{stdio:'inherit',env:process.env});console.log('CAT_EXIT',JSON.stringify({args,status:r.status,error:r.error?.message}));if(r.error)throw r.error;return r.status;}
+          for(const a of [['run','--id','green-fields','--execute'],['queue-state','--evidence',w.replace(/work\.json$/,'.cat-flow/evidence/green-fields.json')],['obligations']]){if(run(a)!==0)throw Error('CAT stage failed: '+a.join(' '));}
+          const status=run(['conformance','--kind','implementation-conformance']); console.log('CONFORMANCE_EXIT',status);if(status!==0&&status!==2)process.exitCode=1;
+          JS
+          HTTP_WEB_PORT=34120 HTTP_API_PORT=34121 node scripts/verify-structured-runtime.mjs 2>&1 | tee artifacts/structured-validation/green.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: structured-validation-receipts
+          include-hidden-files: true
+          retention-days: 7
+          path: |
+            artifacts/structured-validation/
+            apps/web/app/components/AuthorNodeEditor.vue
+            apps/web/app/components/LanguageStructureEditor.vue
+            apps/web/app/components/WordMeaningsEditor.vue
+            apps/web/app/composables/useUiLocale.ts
+            apps/web/app/composables/ui-messages-en.ts
+            Lifecycle/Works/InProgress/eternalia.author.structured-field-validation/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.author.structured-field-validation/CAT/
