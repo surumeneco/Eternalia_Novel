@@ -59,6 +59,10 @@ jobs:
           set -eu
           W=Lifecycle/Works/InProgress/eternalia.author.word-pos-field-validation
           mkdir -p artifacts/pos-field
+          # Canonical guard metadata is runtime output, not product source. Exclude only this Work guard directory from Git untracked-file enumeration before taking the baseline.
+          printf "\n/%s/.cat-flow/guards/\n" "$W" >> .git/info/exclude
+          test -z "$(git ls-files "$W/.cat-flow/guards")"
+          git check-ignore "$W/.cat-flow/guards/implementation.json"
           for a in Process PI TCE; do
             python3 "$(dirname "$CAT_FLOW")/cat_promote.py" --source "$W/CAT/Draft/$a.md" --output "$W/CAT/Confirmed/$a.md" --decision-ref 'https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view'
           done
