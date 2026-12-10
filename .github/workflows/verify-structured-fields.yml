@@ -1,0 +1,136 @@
+name: Structured author field R-13 diagnostic
+on:
+  push:
+    branches: [verify/w02-structured-fields-e85d2239]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+          POSTGRES_DB: eternalia_http
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      DEBUG: pw:browser
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          path: .cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare immutable runtime and dependencies
+        run: |
+          set -eux
+          test "$(git -C .cat-runtime rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          mv .cat-runtime "$RUNNER_TEMP/cat-runtime"
+          echo "CAT_FLOW=$RUNNER_TEMP/cat-runtime/.cat-system/scripts/cat_flow.py" >> "$GITHUB_ENV"
+          git switch -c feature/w06-structured-fields-local
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/cat-test-tools" --no-save --package-lock=false --ignore-scripts vitest@3.2.4 playwright@1.56.1
+          for p in vitest playwright; do
+            if [ ! -e "node_modules/$p" ]; then ln -s "$RUNNER_TEMP/cat-test-tools/node_modules/$p" "node_modules/$p"; fi
+          done
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run build
+          npm run db:migrate
+          git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/generated-dist.patch"
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+      - name: Observe structured field rejection, retained input and correction
+        run: |
+          set -eu
+          mkdir -p artifacts/structured-fields
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('scripts/check-http-acceptance.mjs').read_text()
+          marker='  if (process.env.HTTP_CAPACITY_CAT_FLOW) {'
+          assert s.count(marker)==1
+          start=s.index(marker)
+          end=s.rindex('} finally {')
+          Path('scripts/verify-structured-fields-runtime.mjs').write_text(s[:start]+"  await command(['scripts/run-test-junit.mjs','structured-fields','apps/web/browser-acceptance/verify-structured-fields.test.mjs']);\n"+s[end:])
+          PY
+          cat > apps/web/browser-acceptance/verify-structured-fields.test.mjs <<'JS'
+          import test from 'node:test';
+          import assert from 'node:assert/strict';
+          import { randomUUID } from 'node:crypto';
+          import { openFixture } from '../tests/generated/reader-contract-driver.mjs';
+          const observe=field=>field.evaluate(el=>({invalid:el.getAttribute('aria-invalid')==='true',focused:document.activeElement===el,description:(el.getAttribute('aria-describedby')||'').split(' ').map(id=>document.getElementById(id)?.textContent?.trim()||'').join(' '),nativeValid:el.validity.valid}));
+          for(const locale of ['ja','en']) test('R-13 structured author fields '+locale,{timeout:120000},async()=>{
+           const {base,browser,author,create,get,publish,ready}=await openFixture();
+           try{
+           await author.addCookies([{name:'eternalia-ui-language',value:locale,url:base}]);
+           const mark='field-'+randomUUID().slice(0,8),series=await create('series',null,mark),root='/admin/series/'+series;
+           const glyph={id:randomUUID(),glyph:'a',pronunciation:'a',canStart:true,canEnd:true,nextIds:[]},noun={id:randomUUID(),name:'noun',description:'existing class'};
+           const lang=await create('language',series,mark+'-language','',{characters:JSON.stringify([glyph]),wordClasses:JSON.stringify([noun])});
+           const sense={id:randomUUID(),partOfSpeechId:noun.id,definition:'retained definition',etymologies:[]};
+           const word=await create('word',lang,mark+'-word','',{meanings:JSON.stringify([sense])});
+           for(const id of [series,lang,word])await publish(id);
+           const saved=locale==='ja'?'下書きを保存しました。':'Draft saved.';
+           const open=async(path,id)=>{
+           const page=await author.newPage();await page.setViewportSize({width:390,height:844});page.setDefaultTimeout(15000);const writes=[];
+           page.on('request',r=>{if(new URL(r.url()).pathname==='/api/admin/nodes/'+id&&r.method()==='PATCH')writes.push(r.postData())});
+           await page.goto(base+root+path);await ready(page);
+           const form=page.locator('.studio-editor > form');await form.waitFor();return {page,form,writes};
+           };
+           const observations=[];
+           const {page,form,writes}=await open('/dictionaries/languages/'+lang+'/edit',lang);
+           const original=await get(lang),glyphField=form.locator('.language-structure input[maxlength="40"]').first(),classField=form.locator('.language-structure input[maxlength="80"]').first(),description=form.locator('.language-structure textarea[maxlength="2000"]').first();
+           await description.fill('retained changed description');
+           for(const [kind,field,correct] of [['glyph',glyphField,'b'],['class',classField,'verb']]){
+            await field.fill('   ');const count=writes.length;
+            await form.locator('button[type=submit]').click();
+            await page.locator('main [role=alert]').first().waitFor();
+            const state=await observe(field),alerts=await page.locator('main [role=alert]').allTextContents();
+            const row={locale,kind,local:state.invalid&&state.focused&&!!state.description,noRequest:writes.length===count,retained:await field.inputValue()==='   '&&await description.inputValue()==='retained changed description',dbUnchanged:JSON.stringify(await get(lang))===JSON.stringify(original),state,alerts};
+            observations.push(row);assert.ok(row.retained&&row.dbUnchanged,JSON.stringify(row));await field.fill(correct);
+           }
+           await form.locator('button[type=submit]').click();await page.getByText(saved,{exact:true}).waitFor();
+           const after=await get(lang);assert.equal(JSON.parse(after.draft.details.characters)[0].glyph,'b');assert.equal(JSON.parse(after.draft.details.wordClasses)[0].name,'verb');assert.equal(JSON.parse(after.draft.details.wordClasses)[0].description,'retained changed description');assert.deepEqual(after.published,original.published);
+           await page.close();
+           const w=await open('/dictionaries/words/'+word+'/edit',word),before=await get(word);
+           const meaning=w.form.locator('.word-meaning').first();
+           await meaning.locator('button').filter({hasText:locale==='ja'?'語源を追加':'Add etymology'}).first().click();
+           const origin=meaning.locator('.word-origin').first(),note=origin.locator('textarea'),def=meaning.locator('textarea[maxlength="2000"]');
+           await def.fill('retained edit');await note.fill('   ');
+           await w.form.locator('button[type=submit]').click();await w.page.locator('main [role=alert]').first().waitFor();
+           const state=await observe(note),alerts=await w.page.locator('main [role=alert]').allTextContents();
+           const row={locale,kind:'empty-origin',local:state.invalid&&state.focused&&!!state.description,noRequest:w.writes.length===0,retained:await note.inputValue()==='   '&&await def.inputValue()==='retained edit',dbUnchanged:JSON.stringify(await get(word))===JSON.stringify(before),state,alerts};observations.push(row);assert.ok(row.retained&&row.dbUnchanged,JSON.stringify(row));
+           await note.fill('external etymology');await w.form.locator('button[type=submit]').click();await w.page.getByText(saved,{exact:true}).waitFor();
+           const wordAfter=await get(word),m=JSON.parse(wordAfter.draft.details.meanings)[0];assert.equal(m.definition,'retained edit');assert.equal(m.etymologies[0].note,'external etymology');assert.deepEqual(wordAfter.published,before.published);
+           console.log('STRUCTURED_FIELDS',JSON.stringify({locale,observations,correctedSave:true,publishedUnchanged:true}));
+           await w.page.close();
+           }finally{await browser.close()}
+          });
+          
+          JS
+          node --check apps/web/browser-acceptance/verify-structured-fields.test.mjs
+          set -o pipefail
+          node scripts/verify-structured-fields-runtime.mjs 2>&1 | tee artifacts/structured-fields/run.txt
+          git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/after-generated-dist.patch"
+          cmp "$RUNNER_TEMP/generated-dist.patch" "$RUNNER_TEMP/after-generated-dist.patch"
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: structured-fields-receipts
+          retention-days: 7
+          path: |
+            artifacts/
+            apps/web/browser-acceptance/verify-structured-fields.test.mjs
