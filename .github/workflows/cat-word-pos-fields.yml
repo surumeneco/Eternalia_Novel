@@ -1,4 +1,4 @@
-name: Word POS field CAT red (isolated)
+name: Word POS field CAT guarded Green (isolated)
 on:
   push:
     branches: [verify/w02-word-pos-fields-20261210]
@@ -53,7 +53,7 @@ jobs:
           npm run db:migrate
           git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/generated-dist.patch"
           git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
-      - name: Execute canonical CAT preparation and Red on unmodified product
+      - name: Execute canonical CAT Red, guarded implementation and Green
         shell: bash
         run: |
           set -eu
@@ -87,14 +87,68 @@ jobs:
           JS
           set -o pipefail
           node scripts/verify-pos-runtime.mjs 2>&1 | tee artifacts/pos-field/run.txt
-          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+          # The preceding immutable baseline run established the expected Red.
+          # Re-run it at this commit and inspect named JUnit actual observations before applying any source.
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,xml.etree.ElementTree as ET
+          w=Path('Lifecycle/Works/InProgress/eternalia.author.word-pos-field-validation')
+          receipt=json.loads((w/'.cat-flow/evidence/red-fields.json').read_text())
+          assert receipt['verdict']=='inconclusive' and receipt['exit_code']==1
+          xml=ET.parse(w/'.cat-flow/reports/red-fields.xml')
+          cases=list(xml.iter('testcase'))
+          assert len(cases)==1 and cases[0].find('failure') is not None
+          out=cases[0].findtext('system-out') or ''
+          assert 'POS_FIELD_OBSERVATIONS' in out
+          observation=json.loads(out.split('POS_FIELD_OBSERVATIONS ')[-1].splitlines()[0])
+          assert observation=={'出力.欄別修正案内':False,'出力.不正時送信なし':False,'出力.入力保持':True,'出力.訂正後保存':True,'出力.公開版維持':True,'出力.空意味許容':True,'出力.空マスタ案内':False}, observation
+          PY
+          python3 "$CAT_FLOW" handoff --work "$W/work.json" --stage red --conditional inconclusive
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          Path(os.environ['RUNNER_TEMP'],'pos-red-interpretation.md').write_text('# Red interpretation\nActual named JUnit target failed only at the required field-specific error, rejection before request, and empty-master association. Both locales and all fixture operations completed; correction, input retention, published snapshot and empty meaning checks passed. Expected semantic defect is reproduced. Mechanical Red receipt remains inconclusive; this interpretation does not alter its verdict.\n')
+          PY
+          python3 "$CAT_FLOW" guard --work "$W/work.json" --stage red --conditional inconclusive --phase finish
+          python3 "$CAT_FLOW" handoff --work "$W/work.json" --stage implementation
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          edits=json.loads(r'''{"apps/web/app/components/AuthorNodeEditor.vue":[["const wordMeanings = computed<string>({","const wordMeaningsField = ref<{ validatePartOfSpeech: () => Promise<boolean> } | null>(null);\nconst wordMeanings = computed<string>({"],["const createWordPartOfSpeech = ref('');","const createWordPartOfSpeech = ref('');\nconst createPosField = ref<HTMLSelectElement|null>(null);\nconst createPosNotice = ref<HTMLElement|null>(null);\nconst createPosErrorId = useId();\nconst createPosValidationRequested = ref(false);"],["const activeWordLanguages = computed(() => {","const createPosProblem = computed(() => createKind.value === 'word' &&\n  Boolean(createWordPartOfSpeech.value.trim() || createWordDefinition.value.trim()) &&\n  !createWordClasses.value.some(entry => entry.id === createWordPartOfSpeech.value));\nconst createPosError = computed(() => createPosValidationRequested.value && createPosProblem.value);\nasync function validateCreatePos(): Promise<boolean> {\n  if (!createPosProblem.value) { createPosValidationRequested.value = false; return true; }\n  createPosValidationRequested.value = true;\n  errorText.value = ''; statusText.value = '';\n  await nextTick();\n  if (createWordClasses.value.length) createPosField.value?.focus();\n  else createPosNotice.value?.querySelector('a')?.focus();\n  return false;\n}\nconst activeWordLanguages = computed(() => {"],["  createWordPartOfSpeech.value = '';\n  createWordDefinition.value = '';\n  createCategoryPresets.value = '[]';","  createWordPartOfSpeech.value = '';\n  createPosValidationRequested.value = false;\n  createWordDefinition.value = '';\n  createCategoryPresets.value = '[]';",2],["  const attempt = {\n    partOfSpeechId: createWordPartOfSpeech.value.trim(),","  if (!await validateCreatePos()) return;\n  const attempt = {\n    partOfSpeechId: createWordPartOfSpeech.value.trim(),"],["  if (node.kind === 'chapter' && autosaveConflict) {","  if (node.kind === 'word' && wordMeaningsField.value && !await wordMeaningsField.value.validatePartOfSpeech()) {\n    errorText.value = ''; statusText.value = ''; return;\n  }\n  if (node.kind === 'chapter' && autosaveConflict) {"],["<select v-model=\"createWordPartOfSpeech\" :disabled=\"!wordClassInputPolicy(createWordClasses.length > 0, false).choiceEnabled\">","<select ref=\"createPosField\" v-model=\"createWordPartOfSpeech\" :disabled=\"!wordClassInputPolicy(createWordClasses.length > 0, false).choiceEnabled\"\n                    :aria-invalid=\"createPosError ? 'true' : undefined\" :aria-describedby=\"createPosError ? createPosErrorId : undefined\">"],["<p v-if=\"!createWordClasses.length\" class=\"note\">","<p v-if=\"!createWordClasses.length\" ref=\"createPosNotice\" :id=\"createPosErrorId\" class=\"note\" :role=\"createPosError ? 'alert' : undefined\">"],["                <label>{{ t('studioWordCreateDefinition') }}","                <p v-else-if=\"createPosError\" :id=\"createPosErrorId\" class=\"error-text\" role=\"alert\">{{ t('wordClassRequired').replace('{field}', t('studioWordCreatePartOfSpeech')) }}</p>\n                <label>{{ t('studioWordCreateDefinition') }}"],["<WordMeaningsEditor v-if=\"selected.kind === 'word'\" v-model=\"wordMeanings\"","<WordMeaningsEditor ref=\"wordMeaningsField\" v-if=\"selected.kind === 'word'\" v-model=\"wordMeanings\""]],"apps/web/app/components/WordMeaningsEditor.vue":[["import type { WordMeaning, WordEtymology }","import { useId } from 'vue';\nimport type { WordMeaning, WordEtymology }"],["const parseError = ref('');","const parseError = ref('');\nconst posValidationRequested = ref(false);\nconst posId = useId();\nconst posNotice = ref<HTMLElement|null>(null);"],["function addMeaning() {","function posInvalid(meaning: WordMeaning) {\n  return !meaning.partOfSpeechId || classPolicy(meaning).showLegacy;\n}\nfunction posError(meaning: WordMeaning) {\n  return posValidationRequested.value && posInvalid(meaning);\n}\nfunction posFieldId(meaning: WordMeaning) {\n  return posId + '-pos-' + meaning.id;\n}\nconst emptyClassError = computed(() => !props.wordClasses.length && meanings.value.some(posError));\nasync function validatePartOfSpeech(): Promise<boolean> {\n  if (parseError.value) return true;\n  const invalid = meanings.value.find(posInvalid);\n  if (!invalid) { posValidationRequested.value = false; return true; }\n  posValidationRequested.value = true;\n  await nextTick();\n  if (props.wordClasses.length) document.getElementById(posFieldId(invalid))?.focus();\n  else posNotice.value?.querySelector('a')?.focus();\n  return false;\n}\ndefineExpose({ validatePartOfSpeech });\nfunction addMeaning() {"],["<p v-if=\"!wordClasses.length\" class=\"note\">","<p v-if=\"!wordClasses.length\" ref=\"posNotice\" :id=\"posId + '-master'\" class=\"note\" :role=\"emptyClassError ? 'alert' : undefined\">"],["<select v-model=\"meaning.partOfSpeechId\" :disabled=\"!classPolicy(meaning).choiceEnabled\">","<select :id=\"posFieldId(meaning)\" v-model=\"meaning.partOfSpeechId\" :disabled=\"!classPolicy(meaning).choiceEnabled\"\n            :aria-invalid=\"posError(meaning) ? 'true' : undefined\"\n            :aria-describedby=\"posError(meaning) ? (wordClasses.length ? posFieldId(meaning) + '-error' : posId + '-master') : undefined\">"],["        <label>{{ t('wordDefinition') }}","        <p v-if=\"posError(meaning) && wordClasses.length\" :id=\"posFieldId(meaning) + '-error'\" class=\"error-text\" role=\"alert\">{{ t('wordClassRequired').replace('{field}', t('wordPartOfSpeech')) }}</p>\n        <label>{{ t('wordDefinition') }}"]],"apps/web/app/composables/useUiLocale.ts":[["    wordClassMasterEmpty:","    wordClassRequired: '{field}を選択してください。',\n    wordClassMasterEmpty:"]],"apps/web/app/composables/ui-messages-en.ts":[["  \"wordClassMasterEmpty\":","  \"wordClassRequired\": \"Select {field}.\",\n  \"wordClassMasterEmpty\":"]]}''')
+          for path,items in edits.items():
+            p=Path(path); c=p.read_text()
+            for a,b,*n in items:
+              assert c.count(a)==(n[0] if n else 1),(path,a,c.count(a))
+              c=c.replace(a,b)
+            p.write_text(c)
+          PY
+          python3 "$CAT_FLOW" guard --work "$W/work.json" --stage implementation --phase finish
+          git diff --binary HEAD -- apps/web/app/components/AuthorNodeEditor.vue apps/web/app/components/WordMeaningsEditor.vue apps/web/app/composables/useUiLocale.ts apps/web/app/composables/ui-messages-en.ts > artifacts/pos-field/implementation.patch
+          cp "$RUNNER_TEMP/pos-red-interpretation.md" artifacts/pos-field/
+          npm run build
+          # Fresh disposable database for the second real-service seed.
+          node --input-type=module -e "import pg from 'pg'; const c=new pg.Client({connectionString:process.env.DATABASE_URL}); await c.connect(); await c.query('CREATE DATABASE eternalia_green'); await c.end();"
+          export DATABASE_URL=postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_green
+          npm run db:migrate
+          cat > scripts/verify-pos-formal.mjs <<'JS'
+          import {spawnSync} from 'node:child_process';
+          const w='Lifecycle/Works/InProgress/eternalia.author.word-pos-field-validation/work.json';
+          function run(args) {const r=spawnSync('python3',[process.env.CAT_FLOW,args[0],'--work',w,...args.slice(1)],{stdio:'inherit',env:process.env});console.log('CAT_EXIT',JSON.stringify({args,status:r.status,error:r.error?.message}));if(r.error)throw r.error;return r.status;}
+          for(const a of [['run','--id','green-fields','--execute'],['queue-state','--evidence',w.replace(/work\.json$/,'.cat-flow/evidence/green-fields.json')],['obligations']]){if(run(a)!==0)throw Error('CAT stage failed: '+a.join(' '));}
+          const status=run(['conformance','--kind','implementation-conformance']); console.log('CONFORMANCE_EXIT',status);if(status!==0&&status!==2)process.exitCode=1;
+          JS
+          node scripts/verify-pos-runtime.mjs 2>&1 | tee artifacts/pos-field/green.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: word-pos-red-receipts
+          name: word-pos-green-receipts
           include-hidden-files: true
           retention-days: 7
           path: |
             artifacts/pos-field/
+            apps/web/app/components/AuthorNodeEditor.vue
+            apps/web/app/components/WordMeaningsEditor.vue
+            apps/web/app/composables/useUiLocale.ts
+            apps/web/app/composables/ui-messages-en.ts
             Lifecycle/Works/InProgress/eternalia.author.word-pos-field-validation/.cat-flow/
             Lifecycle/Works/InProgress/eternalia.author.word-pos-field-validation/CAT/
