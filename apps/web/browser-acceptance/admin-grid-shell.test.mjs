@@ -121,7 +121,9 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
     const chapter=root+'/stories/chapters/'+fixture.chapter;
     await page.goto(base+chapter+'/preview');
     await page.locator('main').getByRole('heading',{name:byId.get(fixture.chapter).draft.title,exact:true}).waitFor();
-    await page.locator('main a[href="'+chapter+'/edit"]').click();
+    const returnLink=page.getByRole('link',{name:'編集に戻る',exact:true});
+    assert.equal(await returnLink.getAttribute('href'),chapter+'/edit');
+    await returnLink.click();
     await page.waitForURL(url=>url.pathname===chapter+'/edit');
     await context.close();
   }finally{await browser.close()}
