@@ -38,7 +38,7 @@ jobs:
       - name: Prepare immutable runtime and dependencies
         run: |
           set -eux
-          git switch --detach 73b546d8a8831d2e6f76d8e0d7f8588c266420c8
+          git switch --detach c56036232207cb4dd7096d8c8d95bd832d3d0345
           git switch -c feature/w07-tracked-scope-local
           npm ci
           npm run build
