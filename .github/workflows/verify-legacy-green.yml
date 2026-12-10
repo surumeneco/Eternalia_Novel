@@ -114,7 +114,15 @@ jobs:
             """
             runner=Path('scripts/.w07-legacy-green-temporary.mjs')
             runner.write_text(source[:start]+dispatch+source[end:])
-            env={**os.environ,'CAT_WORK':str(p),'CAT_CHECKS':json.dumps(chosen)}
+            # Allocate a new database for each Work. Never clear or reuse seeded data.
+            assert os.environ['HTTP_ACCEPTANCE_DISPOSABLE_DB']=='1'
+            assert os.environ['DATABASE_URL']=='postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http'
+            db_name='eternalia_work_'+str(ids.index(wid))
+            subprocess.run(['createdb','-h','127.0.0.1','-p','5432','-U','eternalia',db_name],env={**os.environ,'PGPASSWORD':'ci-temp-password'},check=True,capture_output=True,text=True,timeout=30)
+            env={**os.environ,'DATABASE_URL':'postgres://eternalia:ci-temp-password@127.0.0.1:5432/'+db_name,'CAT_WORK':str(p),'CAT_CHECKS':json.dumps(chosen)}
+            migration=subprocess.run(['npm','run','db:migrate'],env=env,capture_output=True,text=True,timeout=90)
+            (target/'migration.stdout').write_text(migration.stdout);(target/'migration.stderr').write_text(migration.stderr)
+            if migration.returncode:raise RuntimeError('isolated migration failed')
             run=subprocess.run(['node',str(runner)],env=env,capture_output=True,text=True,timeout=480)
             (target/'green.stdout').write_text(run.stdout);(target/'green.stderr').write_text(run.stderr);row['stages']['green']=run.returncode
             row['queue']=json.loads((p.parent/qpath).read_text())
