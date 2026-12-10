@@ -6,25 +6,31 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
-import {parse,compileScript} from '@vue/compiler-sfc';
+import {parse,compileScript,compileTemplate} from '@vue/compiler-sfc';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=resolve(repo,'apps/web/app');
-const globals=`import {ref,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
+const globals=`import {ref,shallowRef,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick,watchEffect,toRef,unref} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
 const useAppDialog=()=>({confirm:async()=>{window.stats.confirmations++;return false;}});
 const useRoute=()=>window.route;
+const useRouter=()=>({currentRoute:computed(()=>window.route),replace:async(to)=>{Object.assign(window.route,to);}});
+const useHead=()=>{};
+const refreshNuxtData=async()=>{};
 const useState=(key,initial)=>window.states[key]??(window.states[key]=ref(initial()));
-const useFetch=async(url)=>({data:ref(typeof url==='function'?(url().endsWith('/tree')?window.reader.nodes:window.reader.item):{configured:true,authenticated:true}),pending:ref(false),error:ref(null),refresh:async()=>{},clear:()=>{}});
+const useFetch=async(url)=>{const path=typeof url==='function'?url():url;let value;if(path==='/api/auth/me')value={configured:true,authenticated:true};else {const f=window.reader,expected='/api/public/series/'+encodeURIComponent(f.series)+'/screen/'+(f.detail?'detail/'+encodeURIComponent(f.item.id):'dictionaries/'+encodeURIComponent(f.series));if(path!==expected)throw Error('Unexpected reader URL '+path);value=f.nodes.map(n=>({...n,publicSince:n.publicSince??n.publishedAt}));}return {data:ref(value),pending:ref(false),error:ref(null),refresh:async()=>{},clear:()=>{}};};
 const usePublicReaderRevalidation=()=>({revalidating:ref(false)});
 const isPublicUnavailable=e=>e?.statusCode===404;
 const $fetch=(...args)=>window.api(...args);
+$fetch.raw=(...args)=>window.apiRaw(...args);
 const navigateTo=(...args)=>window.navigate(...args);
 const onBeforeRouteLeave=fn=>{window.guards.push(fn);};
 const onBeforeRouteUpdate=()=>{};
 `;
 const entry=`import {createApp,h,ref,reactive,Suspense,nextTick} from 'vue';
 import Studio from '~/components/AuthorNodeEditor.vue';
+import PageTitle from '~/components/PageTitle.vue';
+import LanguageStructureEditor from '~/components/LanguageStructureEditor.vue';
 import Detail from '~/components/ReaderDomainDetail.vue';
 import Listing from '~/components/ReaderDomainListing.vue';
 import CardLink from '~/components/CardLink.vue';
@@ -36,7 +42,7 @@ let mounted;window.mountStudio=f=>{
  window.api=async(path,options)=>{
   window.stats.pending++;
   try{
-   if(path==='/api/admin/nodes'&&!options?.method){window.stats.reads++;return structuredClone(nodes);}
+   if(path==='/api/admin/nodes'&&!options?.method)throw Error('Unscoped author read');
    if(path===f.tagApi){
     if(!options?.method){window.stats.tagReads.push(path);if(window.stats.failTagRead)throw Error('catalog unavailable');return structuredClone(catalog);}
     if(options.method==='POST'){const body=JSON.parse(JSON.stringify(options.body));catalog.push({...body,id:f.addedId,seriesId:f.series,revision:1});return catalog.at(-1);}
@@ -50,23 +56,31 @@ let mounted;window.mountStudio=f=>{
    throw Error('unexpected API '+path);
   }finally{window.stats.pending--;}
  };
+ window.apiRaw=async(path,options)=>{const q=options?.query;
+ if(path!=='/api/admin/editor-context'||!q||q.kind!==f.kind)throw Error('Unexpected editor context '+path+' '+JSON.stringify(q));
+ const initialCreate=f.create&&f.parent&&q.mode==='create'&&q.seriesId===f.series&&q.id===f.parent;
+ const initialEdit=!f.create&&q.mode==='edit'&&q.seriesId===f.series&&q.id===f.nodeId;
+ const createdEdit=f.create&&q.mode==='edit'&&q.seriesId===(f.series??f.newId)&&q.id===f.newId&&nodes.some(n=>n.id===f.newId);
+ if(!initialCreate&&!initialEdit&&!createdEdit)throw Error('Unexpected editor query '+JSON.stringify(q));
+ window.stats.reads++;return {_data:structuredClone(nodes),headers:new Headers({'X-Eternalia-Server-Time':'1000'})};
+ };
  window.navigate=async(path)=>{window.stats.nav.push(path);return undefined;};
  const pass={setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}},empty={setup(){return ()=>null;}},reference={props:['selectedId','nodes'],setup(p){return ()=>h('div',{'data-fixture-reference':p.selectedId});}};
  const root=createApp({setup(){return ()=>h(Suspense,null,{default:()=>h(Studio,f.create?{canonicalCreate:{seriesId:f.series,parentId:f.parent,kind:f.kind}}:{canonicalTarget:{seriesId:f.series,nodeId:f.nodeId,kind:f.kind}})})}});
- root.component('ReaderPanel',pass);root.component('TopicPath',empty);root.component('NuxtLink',{props:['to'],setup(p,ctx){return ()=>h('a',{href:typeof p.to==='string'?p.to:'#'},ctx.slots.default?.());}});root.component('AuthorReferencePanel',reference);root.component('RichContent',empty);root.component('LanguageStructureEditor',empty);root.component('WordMeaningsEditor',empty);root.mount('#root');mounted=root;
+ root.component('ReaderPanel',pass);root.component('PageTitle',PageTitle);root.component('TopicPath',empty);root.component('NuxtLink',{props:['to'],setup(p,ctx){return ()=>h('a',{href:typeof p.to==='string'?p.to:'#'},ctx.slots.default?.());}});root.component('AuthorReferencePanel',reference);root.component('RichContent',empty);root.component('LanguageStructureEditor',LanguageStructureEditor);root.component('WordMeaningsEditor',empty);root.mount('#root');mounted=root;
 };
-window.mountReader=f=>{if(mounted)mounted.unmount();window.reader=f;window.route={path:f.path};const pass={setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}},empty={setup(){return ()=>null;}};const root=createApp({setup(){return ()=>h(Suspense,null,{default:()=>f.detail?h(Detail,{seriesId:f.series,nodeId:f.item.id,kind:'language',languageDetails:true}):h(Listing,{seriesId:f.series,area:'dictionaries'})})}});for(const name of ['ReaderPanel','ReadingSkeleton'])root.component(name,pass);for(const name of ['TopicPath','AuthorEditLink','RichContent','TipLinksReader','WordMeaningsReader','LanguageStructureReader'])root.component(name,empty);root.component('CardLink',CardLink);root.component('NuxtLink',{props:['to'],setup(p,ctx){return ()=>h('a',{href:p.to},ctx.slots.default?.());}});root.mount('#root');mounted=root;};`;
+window.mountReader=f=>{if(mounted)mounted.unmount();window.reader=f;window.route=reactive({path:f.path,fullPath:f.path,query:{},params:{}});const pass={setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}},empty={setup(){return ()=>null;}};const root=createApp({setup(){return ()=>h(Suspense,null,{default:()=>f.detail?h(Detail,{seriesId:f.series,nodeId:f.item.id,kind:'language',languageDetails:true}):h(Listing,{seriesId:f.series,area:'dictionaries'})})}});for(const name of ['ReaderPanel','ReadingSkeleton'])root.component(name,pass);for(const name of ['TopicPath','AuthorEditLink','AuthorCreateLink','RichContent','TipLinksReader','WordMeaningsReader','LanguageStructureReader'])root.component(name,empty);root.component('CardLink',CardLink);root.component('PageTitle',PageTitle);root.component('NuxtLink',{props:['to'],setup(p,ctx){return ()=>h('a',{href:p.to},ctx.slots.default?.());}});root.mount('#root');mounted=root;};`;
 let bundleCache;
 async function bundle(){if(bundleCache)return bundleCache;const result=await build({stdin:{contents:entry,resolveDir:app,sourcefile:'cat-studio-entry.ts',loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'actual-studio',setup(b){
  b.onResolve({filter:/^~\//},a=>b.resolve(resolve(app,a.path.slice(2)),{kind:a.kind,resolveDir:a.resolveDir}));
  b.onResolve({filter:/^@eternalia\/contracts$/},()=>({path:resolve(repo,'packages/contracts/src/index.ts')}));
- b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);const script=compileScript(descriptor,{id:a.path,inlineTemplate:true});return {contents:globals+'\n'+script.content,loader:'ts',resolveDir:resolve(a.path,'..')};});
+ b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);if(!descriptor.script&&!descriptor.scriptSetup){const tpl=compileTemplate({source:descriptor.template.content,filename:a.path,id:a.path});assert.deepEqual(tpl.errors,[]);return {contents:tpl.code+'\nexport default {render};',loader:'js',resolveDir:resolve(a.path,'..')};}const script=compileScript(descriptor,{id:a.path,inlineTemplate:true});return {contents:globals+'\n'+script.content,loader:'ts',resolveDir:resolve(a.path,'..')};});
  b.onLoad({filter:/useDuplicateWordHandoff\.ts$/},async a=>({contents:globals+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')}));
  }}]});bundleCache=result.outputFiles[0].text;return bundleCache;}
 const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const series=uid(1),lang=uid(2),other=uid(3),grammar=uid(4),foreignGrammar=uid(5),secondGrammar=uid(6),newId=uid(90);
 const node=(id,kind,parentId,title,details={},order=0)=>({id,kind,parentId,order,draft:{title,body:'',details},revision:1,published:null,isPublic:false,publicSince:null,updatedAt:1});
-const nodes=[node(series,'series',null,'World'),node(lang,'language',series,'Lang',{usagePeriod:'古代'}),node(other,'language',series,'Other'),node(grammar,'grammar',lang,'Grammar first',{},0),node(foreignGrammar,'grammar',other,'Foreign grammar'),node(secondGrammar,'grammar',lang,'Grammar second',{},1)];
+const nodes=[node(series,'series',null,'World'),node(lang,'language',series,'Lang',{usagePeriod:'古代',characters:'[]',wordClasses:'[]'}),node(other,'language',series,'Other'),node(grammar,'grammar',lang,'Grammar first',{},0),node(foreignGrammar,'grammar',other,'Foreign grammar'),node(secondGrammar,'grammar',lang,'Grammar second',{},1)];
 export async function observeProfile(publicNodes){
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  try{
@@ -84,7 +98,7 @@ export async function observeProfile(publicNodes){
     const sent=(await page.evaluate(()=>window.stats.writes))[0];createOk=sent.method==='POST'&&sent.body.kind==='language'&&sent.body.parentId===series&&sent.body.content.body==='説明'&&sent.body.content.details.usagePeriod==='古代〜中世'&&sent.body.content.details.characters==='[]'&&sent.body.content.details.wordClasses==='[]';
   }
   form=await mount(false);field=form.getByLabel('languageUsagePeriod',{exact:true});
-  if(await field.count()===1){const initial=await field.inputValue();await field.fill('近代');await form.getByRole('button',{name:'studioSaveDraft',exact:true}).click();await page.waitForFunction(()=>window.stats.writes.length>0&&window.stats.pending===0);const sent=(await page.evaluate(()=>window.stats.writes))[0];editOk=initial==='古代'&&sent.method==='PATCH'&&sent.path.endsWith('/'+lang)&&sent.body.content.details.usagePeriod==='近代';}
+  if(await field.count()===1){const initial=await field.inputValue();await field.fill('近代');await form.getByRole('button',{name:'studioSaveDraft',exact:true}).click();await page.waitForFunction(()=>window.stats.writes.length>0&&window.stats.pending===0,undefined,{timeout:10000}).catch(async error=>{throw new Error('Edit save observation: '+JSON.stringify({errors,alerts:await page.getByRole('alert').allTextContents(),stats:await page.evaluate(()=>window.stats)}),{cause:error})});const sent=(await page.evaluate(()=>window.stats.writes))[0];editOk=initial==='古代'&&sent.method==='PATCH'&&sent.path.endsWith('/'+lang)&&sent.body.content.details.usagePeriod==='近代';}
   const links=await form.locator('.language-grammar-list li a').evaluateAll(els=>els.map(el=>el.getAttribute('href')));
   grammarOk=isDeepStrictEqual(links,[root+'/dictionaries/grammar/'+grammar+'/edit',root+'/dictionaries/grammar/'+secondGrammar+'/edit'])&&await form.locator('.language-grammar-list a[href="'+root+'/create/grammar/'+lang+'"]').count()===1;
   const world=publicNodes.find(n=>n.kind==='series'),item=publicNodes.find(n=>n.kind==='language');
