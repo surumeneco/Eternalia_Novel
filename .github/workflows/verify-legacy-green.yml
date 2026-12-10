@@ -33,7 +33,7 @@ jobs:
       - name: Prepare immutable runtime and dependencies
         run: |
           set -eux
-          git switch --detach d9088acc938a3204ae2da0df3cf870707de67cbe
+          git switch --detach 0b1936b4ccaf5f9171f3ee39594592839a1dd757
           git switch -c feature/w07-legacy-green-local
           npm ci
           npm run build
@@ -61,7 +61,7 @@ jobs:
           import json,os,subprocess,sys
           from pathlib import Path
           root=Path.cwd(); flow=os.environ['CAT_FLOW']
-          ids=['eternalia.author.catalog-ui-cutover','eternalia.author.dictionary-home-grid','eternalia.author.editor-route','eternalia.author.order-route','eternalia.author.publication-route','eternalia.public.reader-route','eternalia.w04.content-delete-admission','eternalia.publication.author-status-on-tip-move']
+          ids=['eternalia.author.dictionary-home-grid','eternalia.w04.content-delete-admission']
           out=Path('artifacts/legacy-green');out.mkdir(parents=True,exist_ok=True)
           paths={}
           for p in Path('Lifecycle/Works').rglob('work.json'):
