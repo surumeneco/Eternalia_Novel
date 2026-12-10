@@ -55,7 +55,8 @@
         "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/home-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Generated/home-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.author.dictionary-home-grid/CAT/Binding/driver.json",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ],
       "test_ids": [
         "eternalia.author.dictionary-home-grid CAT symbolic contract > case.home"
