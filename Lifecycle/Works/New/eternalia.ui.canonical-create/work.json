@@ -118,7 +118,10 @@
         "apps/web/tests/generated/canonical-create-driver.mjs",
         "Lifecycle/Works/New/eternalia.ui.canonical-create/CAT/Binding/driver.json",
         "apps/web/app/utils/canonical-create-admission.ts",
-        "apps/web/app/pages/studio.vue"
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/create.vue"
       ],
       "test_ids": [
         "eternalia.ui.canonical-create CAT symbolic contract > case.create.denied"
@@ -145,7 +148,10 @@
         "apps/web/tests/generated/canonical-create-driver.mjs",
         "Lifecycle/Works/New/eternalia.ui.canonical-create/CAT/Binding/driver.json",
         "apps/web/app/utils/canonical-create-admission.ts",
-        "apps/web/app/pages/studio.vue"
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/create.vue"
       ],
       "test_ids": [
         "eternalia.ui.canonical-create CAT symbolic contract > case.create.root"
@@ -172,7 +178,10 @@
         "apps/web/tests/generated/canonical-create-driver.mjs",
         "Lifecycle/Works/New/eternalia.ui.canonical-create/CAT/Binding/driver.json",
         "apps/web/app/utils/canonical-create-admission.ts",
-        "apps/web/app/pages/studio.vue"
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/create.vue"
       ],
       "test_ids": [
         "eternalia.ui.canonical-create CAT symbolic contract > case.create.child"
@@ -199,7 +208,10 @@
         "apps/web/tests/generated/canonical-create-driver.mjs",
         "Lifecycle/Works/New/eternalia.ui.canonical-create/CAT/Binding/driver.json",
         "apps/web/app/utils/canonical-create-admission.ts",
-        "apps/web/app/pages/studio.vue"
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/create.vue"
       ],
       "test_ids": [
         "eternalia.ui.canonical-create CAT symbolic contract > case.create.invalid"
@@ -222,14 +234,15 @@
       ],
       "input_paths": [
         "apps/web/browser-acceptance/author-create-navigation.test.mjs",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/create.vue",
         "apps/web/app/utils/admin-node-route.ts",
         "apps/web/app/utils/canonical-create-admission.ts",
         "apps/web/app/components/AdminNodeGrid.vue",
         "apps/web/app/components/AuthorCreateLink.vue",
-        "apps/web/app/components/PublicCollectionPage.vue",
-        "apps/web/app/pages/admin/series/create.vue",
-        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/components/ReaderDomainListing.vue",
         "apps/web/browser-acceptance/ui-language.mjs"
       ],
       "test_ids": [

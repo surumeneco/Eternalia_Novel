@@ -103,7 +103,8 @@
         "Lifecycle/Works/New/eternalia.ui.admin-navigation/CAT/Generated/admin-navigation-driver.mjs",
         "Lifecycle/Works/New/eternalia.ui.admin-navigation/CAT/Binding/driver.json",
         "apps/web/app/components/AdminEditBridge.vue",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/pages/admin/series/[id]/stories/chapters/[chapterId]/edit.vue",
         "apps/web/app/middleware/author.global.ts"
       ],
       "test_ids": [
@@ -131,7 +132,8 @@
         "Lifecycle/Works/New/eternalia.ui.admin-navigation/CAT/Generated/admin-navigation-driver.mjs",
         "Lifecycle/Works/New/eternalia.ui.admin-navigation/CAT/Binding/driver.json",
         "apps/web/app/components/AdminEditBridge.vue",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/pages/admin/series/[id]/stories/chapters/[chapterId]/edit.vue",
         "apps/web/app/middleware/author.global.ts"
       ],
       "test_ids": [
@@ -159,7 +161,8 @@
         "Lifecycle/Works/New/eternalia.ui.admin-navigation/CAT/Generated/admin-navigation-driver.mjs",
         "Lifecycle/Works/New/eternalia.ui.admin-navigation/CAT/Binding/driver.json",
         "apps/web/app/components/AdminEditBridge.vue",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/pages/admin/series/[id]/stories/chapters/[chapterId]/edit.vue",
         "apps/web/app/middleware/author.global.ts"
       ],
       "test_ids": [

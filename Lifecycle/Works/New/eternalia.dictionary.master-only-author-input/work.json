@@ -212,7 +212,10 @@
       "input_paths": [
         "apps/web/browser-acceptance/word-class-input-master.test.mjs",
         "apps/web/app/components/WordMeaningsEditor.vue",
-        "apps/web/app/pages/studio.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/create.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "apps/web/app/utils/word-class-input-policy.ts"

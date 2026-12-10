@@ -154,7 +154,6 @@
         "apps/web/app/pages/admin/series/[id]/settings/index.vue",
         "apps/web/app/pages/admin/masters/index.vue",
         "apps/web/app/pages/admin/masters/classifications.vue",
-        "apps/web/app/pages/admin/masters/tags.vue",
         "apps/web/app/pages/admin/series/[id]/masters/tags.vue",
         "apps/web/app/pages/admin/series/[id]/memos/index.vue",
         "apps/web/app/components/AuthorMemoEditor.vue",

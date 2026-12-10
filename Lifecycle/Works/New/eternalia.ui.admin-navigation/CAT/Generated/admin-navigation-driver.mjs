@@ -26,9 +26,14 @@ export function createDriver(){return {async prepare(){},async observeState(){re
       return {'出力.結果':'認可拒否'};
     }
     const editor=page.locator('.studio-editor'),denied=page.locator('.admin-editor-page [role="alert"]'),missing=page.locator('.admin-editor-page h1');
-    await editor.or(denied).or(missing).first().waitFor({timeout:10000});
+    const targetHeading=page.getByRole('heading',{level:1,name:'章：'+f.prefix+'-unpublished-draft-title',exact:true});
+    // The canonical PageTitle is a sibling of the editing form. Wait for the
+    // actual admitted draft, not the initial generic title.
+    const valid=input['入力.作者']&&input['入力.所属一致']&&input['入力.対象存在']&&input['入力.種別一致'];
+    if(valid)await targetHeading.or(denied).first().waitFor({timeout:15000});
+    else await editor.or(denied).or(missing).first().waitFor({timeout:15000});
     if(await editor.count()){
-      await editor.getByRole('heading',{name:'章：'+f.prefix+'-unpublished-draft-title',exact:true}).waitFor({timeout:10000});
+      await targetHeading.waitFor({timeout:15000});
       if(await page.locator('form.create-form').count())throw Error('Unexpected create form');
       return {'出力.結果':'正規編集'};
     }
