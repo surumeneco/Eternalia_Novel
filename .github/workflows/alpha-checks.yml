@@ -80,7 +80,17 @@ jobs:
       - name: Exercise generated CAT suites without live HTTP
         run: |
           npm install --no-save --package-lock=false --ignore-scripts vitest@3.2.4
-          node node_modules/vitest/vitest.mjs run packages/contracts/tests/generated apps/web/tests/generated --maxWorkers=1 --exclude '**/cat_case_reader_required_ia_080440471660.test.ts'
+          node node_modules/vitest/vitest.mjs run packages/contracts/tests/generated apps/web/tests/generated --maxWorkers=1 --exclude '**/cat_case_reader_required_ia_080440471660.test.ts' \
+            --exclude '**/cat_case_create_limit_2ecc1f67bd77.test.ts' \
+            --exclude '**/cat_case_create_missing_d4905289e742.test.ts' \
+            --exclude '**/cat_case_create_nav_fail_5f5ae66d391d.test.ts' \
+            --exclude '**/cat_case_create_read_fail_2d127b2d2908.test.ts' \
+            --exclude '**/cat_case_create_success_534e815f89da.test.ts' \
+            --exclude '**/cat_case_rename_limit_d50ca2b81f8e.test.ts' \
+            --exclude '**/cat_case_rename_missing_39f91020cb91.test.ts' \
+            --exclude '**/cat_case_rename_nav_fail_e2810053f4bd.test.ts' \
+            --exclude '**/cat_case_rename_read_fail_ba830b1f55dd.test.ts' \
+            --exclude '**/cat_case_rename_success_44afd72a0a4d.test.ts'
       - name: Verify canonical-create CAT JUnit adapter
         run: |
           node --test scripts/run-cat-vitest-suite-junit.test.mjs

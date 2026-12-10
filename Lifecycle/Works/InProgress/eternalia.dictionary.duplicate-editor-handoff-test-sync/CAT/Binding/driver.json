@@ -1,0 +1,5 @@
+{
+  "schema": "cat-test-driver/v2",
+  "process": "eternalia.dictionary.duplicate-editor-handoff",
+  "driver": "./duplicate-handoff-driver.mjs"
+}

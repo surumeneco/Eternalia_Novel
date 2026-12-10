@@ -1,0 +1,163 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.dictionary.duplicate-editor-handoff-test-sync",
+  "entry": "confirmed-spec",
+  "flow": "spec-test-sync",
+  "mode": "implementation",
+  "work_kind": "test-maintenance",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/209",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/actions/runs/48519980898"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff-test-sync/**",
+        "apps/web/tests/generated/cat_case_create_success_534e815f89da.test.ts",
+        "apps/web/tests/generated/cat_case_create_missing_d4905289e742.test.ts",
+        "apps/web/tests/generated/cat_case_create_limit_2ecc1f67bd77.test.ts",
+        "apps/web/tests/generated/cat_case_create_nav_fail_5f5ae66d391d.test.ts",
+        "apps/web/tests/generated/cat_case_create_read_fail_2d127b2d2908.test.ts",
+        "apps/web/tests/generated/cat_case_rename_success_44afd72a0a4d.test.ts",
+        "apps/web/tests/generated/cat_case_rename_missing_39f91020cb91.test.ts",
+        "apps/web/tests/generated/cat_case_rename_limit_d50ca2b81f8e.test.ts",
+        "apps/web/tests/generated/cat_case_rename_nav_fail_e2810053f4bd.test.ts",
+        "apps/web/tests/generated/cat_case_rename_read_fail_ba830b1f55dd.test.ts",
+        ".cat-flow/test-suite-manifest.duplicate-handoff.json",
+        ".cat-flow/evidence/duplicate-handoff-suite.json",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs"
+      ],
+      "production_paths": [],
+      "test_paths": [
+        "apps/web/tests/generated/cat_case_create_success_534e815f89da.test.ts",
+        "apps/web/tests/generated/cat_case_create_missing_d4905289e742.test.ts",
+        "apps/web/tests/generated/cat_case_create_limit_2ecc1f67bd77.test.ts",
+        "apps/web/tests/generated/cat_case_create_nav_fail_5f5ae66d391d.test.ts",
+        "apps/web/tests/generated/cat_case_create_read_fail_2d127b2d2908.test.ts",
+        "apps/web/tests/generated/cat_case_rename_success_44afd72a0a4d.test.ts",
+        "apps/web/tests/generated/cat_case_rename_missing_39f91020cb91.test.ts",
+        "apps/web/tests/generated/cat_case_rename_limit_d50ca2b81f8e.test.ts",
+        "apps/web/tests/generated/cat_case_rename_nav_fail_e2810053f4bd.test.ts",
+        "apps/web/tests/generated/cat_case_rename_read_fail_ba830b1f55dd.test.ts",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.dictionary.duplicate-editor-handoff"
+    ],
+    "changed_ids": [
+      "LG-08",
+      "#209"
+    ],
+    "preserved_ids": [
+      "LG-05",
+      "LG-11",
+      "PB-18",
+      "A-ED07"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "suite",
+      "stage": "suite-run",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "scripts/run-cat-vitest-suite-junit.mjs",
+        "--report",
+        "{report}",
+        "--process",
+        "eternalia.dictionary.duplicate-editor-handoff",
+        "--ids",
+        "case.create.success,case.create.missing,case.create.limit,case.create.nav-fail,case.create.read-fail,case.rename.success,case.rename.missing,case.rename.limit,case.rename.nav-fail,case.rename.read-fail",
+        "--",
+        "apps/web/tests/generated/cat_case_create_success_534e815f89da.test.ts",
+        "apps/web/tests/generated/cat_case_create_missing_d4905289e742.test.ts",
+        "apps/web/tests/generated/cat_case_create_limit_2ecc1f67bd77.test.ts",
+        "apps/web/tests/generated/cat_case_create_nav_fail_5f5ae66d391d.test.ts",
+        "apps/web/tests/generated/cat_case_create_read_fail_2d127b2d2908.test.ts",
+        "apps/web/tests/generated/cat_case_rename_success_44afd72a0a4d.test.ts",
+        "apps/web/tests/generated/cat_case_rename_missing_39f91020cb91.test.ts",
+        "apps/web/tests/generated/cat_case_rename_limit_d50ca2b81f8e.test.ts",
+        "apps/web/tests/generated/cat_case_rename_nav_fail_e2810053f4bd.test.ts",
+        "apps/web/tests/generated/cat_case_rename_read_fail_ba830b1f55dd.test.ts"
+      ],
+      "test_ids": [
+        "case.create.success",
+        "case.create.missing",
+        "case.create.limit",
+        "case.create.nav-fail",
+        "case.create.read-fail",
+        "case.rename.success",
+        "case.rename.missing",
+        "case.rename.limit",
+        "case.rename.nav-fail",
+        "case.rename.read-fail"
+      ],
+      "input_paths": [
+        "apps/web/tests/generated/cat_case_create_success_534e815f89da.test.ts",
+        "apps/web/tests/generated/cat_case_create_missing_d4905289e742.test.ts",
+        "apps/web/tests/generated/cat_case_create_limit_2ecc1f67bd77.test.ts",
+        "apps/web/tests/generated/cat_case_create_nav_fail_5f5ae66d391d.test.ts",
+        "apps/web/tests/generated/cat_case_create_read_fail_2d127b2d2908.test.ts",
+        "apps/web/tests/generated/cat_case_rename_success_44afd72a0a4d.test.ts",
+        "apps/web/tests/generated/cat_case_rename_missing_39f91020cb91.test.ts",
+        "apps/web/tests/generated/cat_case_rename_limit_d50ca2b81f8e.test.ts",
+        "apps/web/tests/generated/cat_case_rename_nav_fail_e2810053f4bd.test.ts",
+        "apps/web/tests/generated/cat_case_rename_read_fail_ba830b1f55dd.test.ts",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "scripts/run-cat-vitest-suite-junit.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "packages/contracts/src/word-meanings.ts",
+        "package-lock.json"
+      ],
+      "timeout_seconds": 180
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Confirmed/Process.md",
+    "pi": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Confirmed/PI.md",
+    "tce": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Confirmed/TCE.md",
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "binding": "CAT/Binding/driver.json",
+    "allow_draft": false
+  }
+}
