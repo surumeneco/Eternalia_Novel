@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { chromium } from 'playwright';
 // This is an isolated stylesheet boundary test, not a substitute for Nuxt runtime acceptance.
 // Read actual template class / icon selections for four existing author actions.
 const master=await readFile('apps/web/app/components/AdminMasterCatalog.vue','utf8');
