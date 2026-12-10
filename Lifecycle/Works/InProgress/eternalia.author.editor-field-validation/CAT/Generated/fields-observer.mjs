@@ -16,6 +16,8 @@ const useUiLocale=()=>({t:key=>translateUiMessage(key,window.locale),language:re
 const refreshNuxtData=async()=>{};
 const useAppDialog=()=>({confirm:async()=>{window.stats.confirmations++;return false;}});
 const useRoute=()=>window.route;
+// Head metadata is outside this field-validation observer; tested by the real SSR/browser title suite.
+const useHead=()=>{};
 const useRouter=()=>({currentRoute:ref(window.route)});
 const useState=(key,initial)=>window.states[key]??(window.states[key]=ref(initial()));
 const useFetch=async()=>({data:ref({configured:true,authenticated:true}),pending:ref(false),refresh:async()=>{}});
