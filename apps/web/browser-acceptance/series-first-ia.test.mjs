@@ -366,7 +366,7 @@ test('IA-05: chapter editor can reach its independent saved-draft preview and re
     await page.locator('.page-title').getByRole('heading', {name:'章：' + title, exact:true}).waitFor();
     await page.locator('main a[href="' + chapterPreview + '"]').click({ timeout:5000 });
     await page.getByRole('heading', {name:title, exact:true}).waitFor();
-    await page.locator('main a[href="' + chapterEdit + '"]').click();
+    await page.getByRole('link',{name:'編集に戻る',exact:true}).click();
     await page.locator('.page-title').getByRole('heading', {name:'章：' + title, exact:true}).waitFor();
   });
 });
