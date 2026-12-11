@@ -1,0 +1,33 @@
+name: Chat T1 source snapshot
+on:
+  push:
+    branches: [infra/chat-eternalia-t1-snapshot-20261211]
+    paths: [.github/workflows/chat-t1-source-snapshot.yml]
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3a426520f6936ce6f4f96551ab47eecc24d3daa2
+          persist-credentials: false
+      - name: Export immutable source only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "3a426520f6936ce6f4f96551ab47eecc24d3daa2"
+          test "$(git rev-parse HEAD^{tree})" = "5142bf19b147909c42a8dd96742f22a7a365bef0"
+          mkdir -p "$RUNNER_TEMP/chat-source"
+          git archive --format=tar.gz --output="$RUNNER_TEMP/chat-source/project.tar.gz" HEAD
+          cd "$RUNNER_TEMP/chat-source"
+          sha256sum project.tar.gz > SHA256SUMS
+          printf '%s\n' 'surumeneco/Eternalia_Novel' '3a426520f6936ce6f4f96551ab47eecc24d3daa2' '5142bf19b147909c42a8dd96742f22a7a365bef0' > SOURCE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eternalia-t1-source-3a426520
+          path: ${{ runner.temp }}/chat-source/
+          if-no-files-found: error
+          retention-days: 1
