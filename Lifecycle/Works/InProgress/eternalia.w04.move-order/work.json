@@ -177,11 +177,13 @@
       "test_ids": [
         "PostgreSQL persists draft and independent published snapshot across reads",
         "PostgreSQL advisory lock serializes competing edits of the same draft",
-        "PostgreSQL preserves separate word senses and hides unpublished etymology source references",
+        "PostgreSQL preserves separate word senses and published source references while denying hidden targets",
         "PostgreSQL persists explicitly reordered sibling order and detects stale batch revision",
         "PostgreSQL keeps homographic words distinct across languages and series",
         "A-BE08: PostgreSQL reload preserves independent Tip draft and public order across move/reorder/publish",
-        "A-BE08: migration 007 backfills existing published ranks without changing legacy data"
+        "A-BE08: migration 007 backfills existing published ranks without changing legacy data",
+        "PostgreSQL preserves independent draft-save and published snapshot timestamps",
+        "PostgreSQL re-publication captures the saved version and freezes future reservation"
       ],
       "timeout_seconds": 180
     }
