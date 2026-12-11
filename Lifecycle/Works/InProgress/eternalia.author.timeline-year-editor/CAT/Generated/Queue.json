@@ -71,10 +71,26 @@
       "order": 9,
       "status": "pending",
       "vector_ref": "case.cancel"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create-root",
+      "model_ref": "create-root",
+      "order": 10,
+      "status": "pending",
+      "vector_ref": "case.create-root"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.edit-root",
+      "model_ref": "edit-root",
+      "order": 11,
+      "status": "pending",
+      "vector_ref": "case.edit-root"
     }
   ],
-  "model_sha256": "0a366738325cd98131f019b150aef030182ff26ec807cffe20fd7faf968f8994",
+  "model_sha256": "2da6cdf5499b5aaaeb98a4168061a9d93f56aa05b3eec3f400db588bd516a6ed",
   "process": "eternalia.author.timeline-year-editor",
   "schema": "cat-tdd-queue/v1",
-  "vectors_sha256": "ddaf5ad8443dda3213e6ad32499af0abee9d00d4967d9b3736a4129300fe9e0c"
+  "vectors_sha256": "702a0c7271524d466d0c1600956e533430755498f6808e764004c2bfb575a749"
 }

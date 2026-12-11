@@ -1,0 +1,223 @@
+{
+  "cases": [
+    {
+      "id": "case.initial",
+      "input": {
+        "入力.条件": "初回作成"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.second-zero",
+      "input": {
+        "入力.条件": "同年区分追加"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.offsets",
+      "input": {
+        "入力.条件": "負正相対年"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.first-invalid",
+      "input": {
+        "入力.条件": "初回非零"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.offset-missing",
+      "input": {
+        "入力.条件": "相対年欠損"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.offset-fraction",
+      "input": {
+        "入力.条件": "相対年小数"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.offset-range",
+      "input": {
+        "入力.条件": "相対年範囲超過"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.cross-series",
+      "input": {
+        "入力.条件": "別系列所属"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.root-edit",
+      "input": {
+        "入力.条件": "基準年改変"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.root-marker",
+      "input": {
+        "入力.条件": "基準識別改変"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.root-order",
+      "input": {
+        "入力.条件": "基準改名並替"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.root-delete",
+      "input": {
+        "入力.条件": "基準参照中削除"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.last-delete",
+      "input": {
+        "入力.条件": "最後の区分削除再作成"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.publish-without-base",
+      "input": {
+        "入力.条件": "基準公開版なし"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.publish-early",
+      "input": {
+        "入力.条件": "基準より早い公開"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.publish-equal",
+      "input": {
+        "入力.条件": "基準と同時公開"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.hide-base",
+      "input": {
+        "入力.条件": "基準非公開化"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.delay-base",
+      "input": {
+        "入力.条件": "基準公開後ろ倒し"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.hide-secondary",
+      "input": {
+        "入力.条件": "非基準非公開化"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.draft-snapshot",
+      "input": {
+        "入力.条件": "下書き公開分離"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.missing-event",
+      "input": {
+        "入力.条件": "出来事年欠損"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.exact-extreme",
+      "input": {
+        "入力.条件": "導出年範囲境界"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.public-empty",
+      "input": {
+        "入力.条件": "公開区分なし"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.invalid-projection",
+      "input": {
+        "入力.条件": "公開基準不整合"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.private-target",
+      "input": {
+        "入力.条件": "非公開対象取得"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.reference-detail",
+      "input": {
+        "入力.条件": "作者資料参照"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    },
+    {
+      "id": "case.concurrent-first",
+      "input": {
+        "入力.条件": "初回同時作成"
+      },
+      "state": {},
+      "trigger": "整合観測"
+    }
+  ],
+  "process": "eternalia.timeline.reference-integrity",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

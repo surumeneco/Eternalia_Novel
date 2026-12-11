@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.initial",
+      "model_ref": "initial",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.initial"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.second-zero",
+      "model_ref": "second-zero",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.second-zero"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.offsets",
+      "model_ref": "offsets",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.offsets"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.first-invalid",
+      "model_ref": "first-invalid",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.first-invalid"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.offset-missing",
+      "model_ref": "offset-missing",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.offset-missing"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.offset-fraction",
+      "model_ref": "offset-fraction",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.offset-fraction"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.offset-range",
+      "model_ref": "offset-range",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.offset-range"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.cross-series",
+      "model_ref": "cross-series",
+      "order": 8,
+      "status": "pending",
+      "vector_ref": "case.cross-series"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.root-edit",
+      "model_ref": "root-edit",
+      "order": 9,
+      "status": "pending",
+      "vector_ref": "case.root-edit"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.root-marker",
+      "model_ref": "root-marker",
+      "order": 10,
+      "status": "pending",
+      "vector_ref": "case.root-marker"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.root-order",
+      "model_ref": "root-order",
+      "order": 11,
+      "status": "pending",
+      "vector_ref": "case.root-order"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.root-delete",
+      "model_ref": "root-delete",
+      "order": 12,
+      "status": "pending",
+      "vector_ref": "case.root-delete"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.last-delete",
+      "model_ref": "last-delete",
+      "order": 13,
+      "status": "pending",
+      "vector_ref": "case.last-delete"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.publish-without-base",
+      "model_ref": "publish-without-base",
+      "order": 14,
+      "status": "pending",
+      "vector_ref": "case.publish-without-base"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.publish-early",
+      "model_ref": "publish-early",
+      "order": 15,
+      "status": "pending",
+      "vector_ref": "case.publish-early"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.publish-equal",
+      "model_ref": "publish-equal",
+      "order": 16,
+      "status": "pending",
+      "vector_ref": "case.publish-equal"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.hide-base",
+      "model_ref": "hide-base",
+      "order": 17,
+      "status": "pending",
+      "vector_ref": "case.hide-base"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.delay-base",
+      "model_ref": "delay-base",
+      "order": 18,
+      "status": "pending",
+      "vector_ref": "case.delay-base"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.hide-secondary",
+      "model_ref": "hide-secondary",
+      "order": 19,
+      "status": "pending",
+      "vector_ref": "case.hide-secondary"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.draft-snapshot",
+      "model_ref": "draft-snapshot",
+      "order": 20,
+      "status": "pending",
+      "vector_ref": "case.draft-snapshot"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.missing-event",
+      "model_ref": "missing-event",
+      "order": 21,
+      "status": "pending",
+      "vector_ref": "case.missing-event"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.exact-extreme",
+      "model_ref": "exact-extreme",
+      "order": 22,
+      "status": "pending",
+      "vector_ref": "case.exact-extreme"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.public-empty",
+      "model_ref": "public-empty",
+      "order": 23,
+      "status": "pending",
+      "vector_ref": "case.public-empty"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.invalid-projection",
+      "model_ref": "invalid-projection",
+      "order": 24,
+      "status": "pending",
+      "vector_ref": "case.invalid-projection"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.private-target",
+      "model_ref": "private-target",
+      "order": 25,
+      "status": "pending",
+      "vector_ref": "case.private-target"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.reference-detail",
+      "model_ref": "reference-detail",
+      "order": 26,
+      "status": "pending",
+      "vector_ref": "case.reference-detail"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.concurrent-first",
+      "model_ref": "concurrent-first",
+      "order": 27,
+      "status": "pending",
+      "vector_ref": "case.concurrent-first"
+    }
+  ],
+  "model_sha256": "41933da565f95fab8e1309d91d3f3ece851f39a4f631f7e08dd8aa05d4344309",
+  "process": "eternalia.timeline.reference-integrity",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "f88854252dfe3c83b940487b5b2d72c555f47fb6538965282f7ccdf1d4ad86ea"
+}

@@ -2,7 +2,7 @@
 cat_version: '0.3'
 kind: tce
 id: eternalia.timeline.reference-integrity.tce
-status: draft
+status: confirmed
 process: eternalia.timeline.reference-integrity
 source_refs:
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
@@ -15,6 +15,7 @@ refs: ["eternalia.timeline.reference-integrity.pi"]
 base_revision: 1f40e90df2c0f11d55950f0cdc92cf54ab2e72f4
 semantic_contract: markdown-v2
 language: ja
+decision_ref: https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view
 ---
 # TCE: 基準・保存・公開の整合断面
 

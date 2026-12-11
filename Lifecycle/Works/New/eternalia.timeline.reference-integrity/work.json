@@ -1,9 +1,9 @@
 {
   "schema": "cat-work/v1",
   "id": "eternalia.timeline.reference-integrity",
-  "entry": "issue",
-  "flow": "issue-work",
-  "mode": "shadow",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
   "work_kind": "implementation",
   "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/5",
   "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
@@ -61,7 +61,10 @@
       "test_paths": [
         "packages/contracts/exploratory/timeline.test.mjs",
         "packages/contracts/exploratory/timeline-integer-year.test.mjs",
-        "apps/api/http-acceptance/timeline-reference-integrity.test.mjs"
+        "apps/api/http-acceptance/timeline-reference-integrity.test.mjs",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts"
       ]
     }
   ],
@@ -86,12 +89,12 @@
     ]
   },
   "specification": {
-    "status": "draft",
-    "decision_ref": null,
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view",
     "artifact_refs": [
-      "CAT/Draft/Process.md",
-      "CAT/Draft/PI.md",
-      "CAT/Draft/TCE.md"
+      "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Confirmed/TCE.md"
     ]
   },
   "technologies": [
@@ -101,6 +104,78 @@
     "PostgreSQL",
     "Vitest"
   ],
-  "checks": [],
-  "depends_on": []
+  "checks": [
+    {
+      "id": "red-initial",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.initial"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-initial",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.initial"
+      ],
+      "timeout_seconds": 90
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "tce": "CAT/Confirmed/TCE.md",
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts"
+  }
 }

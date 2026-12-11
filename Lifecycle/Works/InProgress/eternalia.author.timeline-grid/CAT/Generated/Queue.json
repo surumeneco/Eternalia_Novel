@@ -25,7 +25,7 @@
       "vector_ref": "case.filter"
     }
   ],
-  "model_sha256": "a85886922ce51a1f8293103b0c3873487b87c58505b86c81dcb9e3b4a81b262b",
+  "model_sha256": "0433c25c3e0e44aa23907de05177910ddd375f6d4bab6f6a278ecfe1fb4e9ff3",
   "process": "eternalia.author.timeline-grid",
   "schema": "cat-tdd-queue/v1",
   "vectors_sha256": "12faf7068014599bfa31d60b1cf92b05af1c8b808bad4115ef24651bdb1f04ca"

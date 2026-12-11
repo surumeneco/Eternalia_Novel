@@ -35,7 +35,7 @@ describe("eternalia.reader.timeline-comparison CAT symbolic contract", () => {
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("年表比較", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.公開区分なし":false,"出力.出来事なし":false,"出力.列数":4,"出力.取得失敗":false,"出力.換算済件数":6,"出力.未換算件数":1,"出力.行数":4,"出力.選択要求":false,"出力.配置一致":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.個別ON件数":4,"出力.全件操作ON":true,"出力.公開区分なし":false,"出力.出来事なし":false,"出力.列数":4,"出力.取得失敗":false,"出力.換算済件数":7,"出力.未換算件数":0,"出力.空行数":0,"出力.行数":5,"出力.表示基準一致":true,"出力.配置一致":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

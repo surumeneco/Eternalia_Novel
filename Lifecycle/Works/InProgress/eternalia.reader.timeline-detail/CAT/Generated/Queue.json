@@ -47,10 +47,18 @@
       "order": 6,
       "status": "pending",
       "vector_ref": "case.wrong-route"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.transport-error",
+      "model_ref": "transport-error",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.transport-error"
     }
   ],
-  "model_sha256": "0b8cccc9ecb8eced23c38955a1227ac5c8b53e3115b08ba9d1e8768e8eba52d0",
+  "model_sha256": "5d5bc710021ec13caa54aaf4e9c4676c557f4e11cf07cfab3a04e22d26d30ce5",
   "process": "eternalia.reader.timeline-detail",
   "schema": "cat-tdd-queue/v1",
-  "vectors_sha256": "d30d0ffe8d407fe306732e404b2925d33983ee890bf22fb1badc7af7f5fc7581"
+  "vectors_sha256": "2ae90add6927d95e208530489b30673d465040a419b5a2562acacb2ab3ea90d8"
 }

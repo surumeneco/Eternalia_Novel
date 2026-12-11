@@ -43,7 +43,7 @@
     {
       "id": "case.unknown",
       "input": {
-        "入力.条件": "親区分基準未設定"
+        "入力.条件": "区分相対年欠損"
       },
       "state": {},
       "trigger": "編集入力"
@@ -68,6 +68,22 @@
       "id": "case.cancel",
       "input": {
         "入力.条件": "年数のみ未保存"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.create-root",
+      "input": {
+        "入力.条件": "初回基準作成"
+      },
+      "state": {},
+      "trigger": "編集入力"
+    },
+    {
+      "id": "case.edit-root",
+      "input": {
+        "入力.条件": "基準区分編集"
       },
       "state": {},
       "trigger": "編集入力"

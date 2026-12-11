@@ -13,6 +13,9 @@
     },
     {
       "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view"
     }
   ],
   "evidence": [
@@ -37,13 +40,15 @@
         "scripts/audit-ui6-route-composition.test.mjs",
         "scripts/audit-ui-component-deps.test.mjs",
         "docs/cat/drafts/ui6-role-trial.md",
-        "docs/ui-component-dependency-inventory.md"
+        "docs/ui-component-dependency-inventory.md",
+        "apps/web/app/components/AuthorNodeEditor.vue"
       ],
       "production_paths": [
         "apps/web/app/pages/studio.vue",
         "apps/web/app/components/TimelineYearEditor.vue",
         "apps/web/app/composables/useUiLocale.ts",
-        "apps/web/app/composables/ui-messages-en.ts"
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue"
       ],
       "test_paths": [
         "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
@@ -75,7 +80,7 @@
   },
   "specification": {
     "status": "confirmed",
-    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "decision_ref": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view",
     "artifact_refs": [
       "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Confirmed/Process.md",
       "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Confirmed/PI.md",
