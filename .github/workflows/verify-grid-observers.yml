@@ -1,0 +1,82 @@
+name: W07 timeline all-vector diagnostic
+on:
+  push:
+    branches: [verify/w07-timeline-all-vector-diagnostic-20261211]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+          POSTGRES_DB: eternalia_http
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      CAT_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare immutable runtime and dependencies
+        run: |
+          set -eux
+          git switch --detach a7406c131409c188b6dc555df9262c576bb490d9
+          git switch -c feature/w07-tracked-scope-local
+          npm ci
+          npm run build
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          "$RUNNER_TEMP/browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          test ! -e node_modules/playwright
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/playwright" node_modules/playwright
+          test ! -e node_modules/playwright-core
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/playwright-core" node_modules/playwright-core
+          test ! -e node_modules/vitest
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/vitest" node_modules/vitest
+          node -p "require('./node_modules/vue/package.json').version"
+          npm run db:migrate
+          git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/generated-dist.patch"
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+      - name: Compile all canonical vectors and run independent diagnostic suite
+        run: |
+          set -euxo pipefail
+          mkdir -p artifacts/timeline-diagnostic
+          git rev-parse HEAD HEAD^{tree} > artifacts/timeline-diagnostic/source.txt
+          git init "$RUNNER_TEMP/cat-runtime"
+          git -C "$RUNNER_TEMP/cat-runtime" fetch --depth 1 https://github.com/surumeneco/CAT-TDD.git 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          git -C "$RUNNER_TEMP/cat-runtime" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/cat-runtime" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          CAT_FLOW="$RUNNER_TEMP/cat-runtime/.cat-system/scripts/cat_flow.py"
+          ROOT=Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison
+          python3 "$CAT_FLOW" conformance --kind process-closure --work "$ROOT/work.json" | tee artifacts/timeline-diagnostic/closure.json
+          python3 "$CAT_FLOW" compile --kind model --work "$ROOT/work.json" | tee artifacts/timeline-diagnostic/model.json
+          python3 "$CAT_FLOW" conformance --kind model-conformance --work "$ROOT/work.json" | tee artifacts/timeline-diagnostic/model-conformance.json
+          python3 "$CAT_FLOW" compile --kind vectors --work "$ROOT/work.json" | tee artifacts/timeline-diagnostic/vectors.json
+          python3 "$RUNNER_TEMP/cat-runtime/.cat-system/scripts/cat_compile_v2.py" tests "$ROOT/CAT/Generated/TestModel.json" "$ROOT/CAT/Generated/Vectors.json" "$ROOT/CAT/Binding/driver.json" --process "$ROOT/CAT/Confirmed/Process.md" --pi "$ROOT/CAT/Confirmed/PI.md" --tce "$ROOT/CAT/Confirmed/TCE.md" -o "$ROOT/CAT/Generated/diagnostic-all.test.ts"
+          cp "$ROOT/CAT/Generated/diagnostic-all.test.ts" artifacts/timeline-diagnostic/
+          cp "$ROOT/CAT/Generated/Vectors.json" artifacts/timeline-diagnostic/
+          node node_modules/vitest/vitest.mjs run "$ROOT/CAT/Generated/diagnostic-all.test.ts" --testTimeout=30000 --maxWorkers=1 --reporter=junit --outputFile=artifacts/timeline-diagnostic/all-vectors.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timeline-diagnostic
+          include-hidden-files: true
+          retention-days: 7
+          path: artifacts/timeline-diagnostic/
