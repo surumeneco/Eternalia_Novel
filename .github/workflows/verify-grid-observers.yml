@@ -1,0 +1,76 @@
+name: W07 timeline error observation (non-Gate diagnostic)
+on:
+  push:
+    branches: [verify/w07-timeline-error-observation-20261211]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+          POSTGRES_DB: eternalia_http
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      CAT_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare immutable runtime and dependencies
+        run: |
+          set -eux
+          git switch --detach a7406c131409c188b6dc555df9262c576bb490d9
+          git switch -c feature/w07-tracked-scope-local
+          npm ci
+          npm run build
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          "$RUNNER_TEMP/browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          test ! -e node_modules/playwright
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/playwright" node_modules/playwright
+          test ! -e node_modules/playwright-core
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/playwright-core" node_modules/playwright-core
+          test ! -e node_modules/vitest
+          ln -s "$RUNNER_TEMP/browser-tools/node_modules/vitest" node_modules/vitest
+          node -p "require('./node_modules/vue/package.json').version"
+          npm run db:migrate
+          git diff --binary HEAD -- packages/contracts/dist > "$RUNNER_TEMP/generated-dist.patch"
+          git diff --exit-code HEAD -- apps packages db package.json package-lock.json ':(exclude)packages/contracts/dist/**'
+      - name: Observe the independent error condition without changing any CAT Queue
+        run: |
+          set -euxo pipefail
+          mkdir -p artifacts/timeline-error
+          git rev-parse HEAD HEAD^{tree} > artifacts/timeline-error/source.txt
+          node --input-type=module <<'JS' | tee artifacts/timeline-error/observation.txt
+          import assert from 'node:assert/strict';
+          import { observeTimeline } from './Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/CAT/Generated/timeline-observer.mjs';
+          const observed=await observeTimeline('取得失敗');
+          console.log(JSON.stringify(observed));
+          const expected={'出力.列数':0,'出力.行数':0,'出力.換算済件数':0,'出力.未換算件数':0,'出力.選択要求':false,'出力.公開区分なし':false,'出力.出来事なし':false,'出力.取得失敗':true,'出力.配置一致':true};
+          assert.deepEqual(observed.output,expected);
+          console.log('DIAGNOSTIC_ONLY: error observation matched old TCE; no formal Green receipt or Queue transition');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timeline-error-observation
+          retention-days: 7
+          path: artifacts/timeline-error/
