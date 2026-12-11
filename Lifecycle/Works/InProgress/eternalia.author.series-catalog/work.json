@@ -489,6 +489,56 @@
         "eternalia.author.series-catalog CAT symbolic contract > case.invalid-series"
       ],
       "timeout_seconds": 90
+    },
+    {
+      "id": "runtime-series-catalog",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/api/tests/author-memos.test.mjs"
+      ],
+      "input_paths": [
+        "apps/api/src/author-memos.service.ts",
+        "apps/api/src/author-memos.controller.ts",
+        "apps/api/src/common-masters.service.ts",
+        "apps/api/src/common-masters.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/series-catalog-scope.ts",
+        "apps/api/src/app.module.ts",
+        "db/migrations/008_series_catalog.sql",
+        "apps/api/tests/author-memos.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/runtime.json",
+        "apps/api/package.json",
+        "package.json",
+        "package-lock.json",
+        "apps/api/dist/app.module.js",
+        "Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/catalog-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/CAT/Generated/cutover-observer.mjs",
+        "apps/api/dist/author-memos.service.js",
+        "apps/api/dist/common-masters.service.js",
+        "apps/api/dist/postgres-library.service.js",
+        "packages/contracts/dist/novel.js",
+        "db/migrations/011_catalog_required_series.sql"
+      ],
+      "test_ids": [
+        "memo validation requires distinct stable Tag IDs rather than legacy label strings",
+        "author notes remain persisted and revision conflicts reject stale writes",
+        "series catalog: 一覧所属分離",
+        "series catalog: タグ一意性",
+        "series catalog: 越境書込み拒否",
+        "series catalog: メモ論理削除",
+        "series catalog: シリーズ削除保護",
+        "series catalog: 所属不正",
+        "series catalog: mandatory ownership, retired API and preserved scoped behavior"
+      ],
+      "timeout_seconds": 300
     }
   ],
   "depends_on": [],
@@ -510,6 +560,7 @@
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",
     "allow_draft": false,
-    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/typecheck.json"
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/typecheck.json",
+    "runtime_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Binding/runtime.json"
   }
 }

@@ -75,6 +75,90 @@
         "eternalia.author.draft-updated-time CAT symbolic contract > case.save"
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "runtime-draft-updated-time",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/api/tests/postgres-alpha.test.mjs"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "db/migrations/009_draft_updated_at.sql",
+        "apps/web/app/types/author.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/api/tests/postgres-alpha.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Binding/runtime.json",
+        "apps/api/package.json",
+        "package.json",
+        "package-lock.json",
+        "apps/api/dist/app.module.js",
+        "apps/api/dist/postgres-library.service.js",
+        "packages/contracts/dist/novel.js",
+        "db/migrations/007_published_order.sql"
+      ],
+      "test_ids": [
+        "PostgreSQL persists draft and independent published snapshot across reads",
+        "PostgreSQL advisory lock serializes competing edits of the same draft",
+        "PostgreSQL preserves separate word senses and published source references while denying hidden targets",
+        "PostgreSQL persists explicitly reordered sibling order and detects stale batch revision",
+        "PostgreSQL keeps homographic words distinct across languages and series",
+        "A-BE08: PostgreSQL reload preserves independent Tip draft and public order across move/reorder/publish",
+        "A-BE08: migration 007 backfills existing published ranks without changing legacy data",
+        "PostgreSQL preserves independent draft-save and published snapshot timestamps",
+        "PostgreSQL re-publication captures the saved version and freezes future reservation"
+      ],
+      "timeout_seconds": 300
+    },
+    {
+      "id": "browser-draft-timestamps",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "db/migrations/009_draft_updated_at.sql",
+        "apps/web/app/types/author.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/browser-acceptance/admin-grid-shell.test.mjs",
+        "package.json",
+        "package-lock.json",
+        "apps/web/package.json"
+      ],
+      "test_ids": [
+        "W04: each canonical management grid opens its own existing editor",
+        "W04: canonical foreign edit and anonymous/outsider access never expose author forms",
+        "W05: 320px and desktop shell labels, locale and Escape behavior",
+        "AC-85/86: mobile overlays contain keyboard focus, block background and restore the opener",
+        "AC-89/96: canonical text and controls respect inherited browser fonts and reflow at 320/640 CSS pixels",
+        "AC-83: an expired server session removes author entry controls on public-page focus and rejects protected routes and writes",
+        "A-GR07: narrow management tables permit visible keyboard scrolling and edit navigation",
+        "A-GR07: emulated touch scroll stays inside the table and reaches editing"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "entry": "confirmed-spec",
@@ -189,6 +273,7 @@
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",
     "allow_draft": false,
-    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Binding/typecheck.json"
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Binding/typecheck.json",
+    "runtime_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.author.draft-updated-time/CAT/Binding/runtime.json"
   }
 }
