@@ -149,3 +149,78 @@ test('A-MT04: deletion confirmation identifies persisted target and leaves unrel
     assert.equal(await (await findRow(b.kind)).getByLabel('名称',{exact:true}).inputValue(),'未保存B');
   });
 });
+
+test('A-MT02: classification additions, conflicts and typing during save preserve all dirty row fields', {timeout:120000}, async()=>{
+  await authorScenario(async({base,page,request,reload,confirm})=>{
+    const api='/api/admin/masters/classifications', kind='div-buffer-'+randomUUID();
+    const a=await request('POST',api,{kind:kind+'-A',name:'A',value:'A-value',order:10});
+    const b=await request('POST',api,{kind:kind+'-B',name:'B',value:'B-value',order:20});
+    const read=async id=>(await request('GET',api)).find(x=>x.id===id);
+    await page.goto(base+'/admin/masters/classifications');
+    const row=async k=>{
+      const inputs=page.getByLabel('区分種別',{exact:true});
+      await inputs.first().waitFor();
+      const i=await inputs.evaluateAll((els,v)=>els.findIndex(el=>el.value===v),k);
+      assert.ok(i>=0,'missing classification '+k);
+      return inputs.nth(i).locator('xpath=ancestor::tr');
+    };
+    const edit=async (r,name,value,order)=>{
+      await r.getByLabel('名称',{exact:true}).fill(name);
+      await r.getByLabel('値',{exact:true}).fill(value);
+      await r.getByLabel('表示順',{exact:true}).fill(String(order));
+    };
+    const values=async r=>Promise.all(['名称','値','表示順'].map(label=>r.getByLabel(label,{exact:true}).inputValue()));
+    const rb=()=>row(b.kind), ra=()=>row(a.kind);
+    const unsaved=['未保存B','未保存値B','23'];
+    await edit(await rb(),unsaved[0],unsaved[1],unsaved[2]);
+    await page.getByLabel('新規区分種別',{exact:true}).fill(kind+'-C');
+    await page.getByLabel('新規名称',{exact:true}).fill('C');
+    await page.getByLabel('新規区分値',{exact:true}).fill('C-value');
+    await page.getByLabel('新規表示順',{exact:true}).fill('30');
+    await reload(api,()=>page.getByRole('button',{name:'追加',exact:true}).click());
+    assert.deepEqual(await values(await rb()),unsaved);
+    assert.deepEqual(await read(b.id),b);
+    const c=(await request('GET',api)).find(x=>x.kind===kind+'-C');
+    assert.ok(c);assert.deepEqual([c.name,c.value,c.order],['C','C-value',30]);
+    await reload(api,async()=>{await (await row(c.kind)).getByRole('button',{name:'削除',exact:true}).click();await confirm();});
+    assert.equal(await read(c.id),undefined);
+    assert.deepEqual(await values(await rb()),unsaved);
+    assert.deepEqual(await read(b.id),b);
+    const remote=await request('PATCH',api+'/'+b.id,{kind:b.kind,name:'外部B',value:'外部値B',order:24,expectedRevision:b.revision});
+    await reload(api,()=>page.getByRole('button',{name:'再読込',exact:true}).click());
+    assert.deepEqual(await values(await rb()),unsaved);
+    const conflicted=await rb();
+    assert.match(await conflicted.getByRole('alert').innerText(),/未保存入力を保持/);
+    assert.ok(await conflicted.getByRole('button',{name:'保存',exact:true}).isDisabled());
+    assert.ok(await conflicted.getByRole('button',{name:'削除',exact:true}).isDisabled());
+    assert.deepEqual(await read(b.id),remote);
+    await conflicted.getByRole('button',{name:'未保存入力を破棄',exact:true}).click();await confirm();
+    await page.waitForFunction(el=>el.value==='外部B',await (await rb()).getByLabel('名称',{exact:true}).elementHandle());
+    assert.deepEqual(await values(await rb()),['外部B','外部値B','24']);
+    const sent=['送信A','送信値A','11'],typed=['送信後A','送信後値A','12'];
+    await edit(await ra(),...sent);
+    let release,received;
+    const hold=new Promise(resolve=>{release=resolve;});
+    const started=new Promise(resolve=>{received=resolve;});
+    const pattern='**'+api+'/'+a.id;
+    await page.route(pattern,async route=>{
+      if(route.request().method()==='PATCH'){received();await hold;}
+      await route.continue();
+    });
+    const readback=page.waitForResponse(r=>new URL(r.url()).pathname===api&&r.request().method()==='GET');
+    try {
+      await (await ra()).getByRole('button',{name:'保存',exact:true}).click();
+      await started;
+      await edit(await ra(),...typed);
+    } finally {release();}
+    assert.ok((await readback).ok());
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent?.trim()==='再読込'&&!b.disabled));
+    await page.unroute(pattern);
+    assert.deepEqual(await values(await ra()),typed);
+    const after=await read(a.id);assert.deepEqual([after.name,after.value,after.order,after.revision],[sent[0],sent[1],Number(sent[2]),a.revision+1]);
+    assert.deepEqual(await read(b.id),remote);
+    await reload(api,async()=>{await (await ra()).getByRole('button',{name:'保存',exact:true}).click();});
+    const saved=await read(a.id);assert.deepEqual([saved.name,saved.value,saved.order,saved.revision],[typed[0],typed[1],Number(typed[2]),a.revision+2]);
+    assert.deepEqual(await read(b.id),remote);
+  });
+});
