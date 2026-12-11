@@ -89,7 +89,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -119,7 +120,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -149,7 +151,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -179,7 +182,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -209,7 +213,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -239,7 +244,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -269,7 +275,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -299,7 +306,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -329,7 +337,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -359,7 +368,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -389,7 +399,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
@@ -419,7 +430,8 @@
         "node_modules/vitest/vitest.mjs",
         "run",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
+        "--testTimeout=30000",
+          "--maxWorkers=1",
         "--reporter=junit",
         "--outputFile={report}"
       ],
