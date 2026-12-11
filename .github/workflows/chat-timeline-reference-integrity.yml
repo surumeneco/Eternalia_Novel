@@ -28,7 +28,6 @@ jobs:
       HTTP_API_URL: http://127.0.0.1:34111
       APP_ORIGIN: http://127.0.0.1:34111
       API_PORT: '34111'
-      HTTP_FIXTURE_FILE: ${{ runner.temp }}/timeline-reference-fixture.json
       DISCORD_CLIENT_ID: '123456789012345678'
       DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
       DISCORD_AUTHOR_USER_ID: '123456789012345678'
@@ -51,6 +50,8 @@ jobs:
           npm run db:migrate
           npm run build:contracts
           npm run build -w @eternalia/api
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/timeline-reference-fixture.json"
+          echo "HTTP_FIXTURE_FILE=$HTTP_FIXTURE_FILE" >> "$GITHUB_ENV"
           node scripts/seed-http-acceptance.mjs
       - name: Check canonical current vector against real API and database
         run: |
