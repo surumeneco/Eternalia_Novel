@@ -51,10 +51,18 @@ test('A-IA03: series management home hides unavailable context and actions, then
     let failures = 0;
     const pattern = '**' + contextPath;
     await page.route(pattern, route => { failures++; return route.fulfill({ status: 503, contentType: 'application/json', body: '{"statusCode":503}' }); });
-    assert.equal((await page.goto(base + root)).status(), 200);
+    // SSR fetches context on the server and cannot be intercepted by page.route.
+    // Exercise a real hydrated Nuxt navigation so the injected fault reaches the client fetch.
+    assert.equal((await page.goto(base + '/admin/series')).status(), 200);
+    await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    const target = page.locator('main a[href="'+root+'"]');
+    await target.waitFor();
+    await target.click();
+    await page.waitForURL(base + root);
+    await page.waitForFunction(() => Boolean(document.querySelector('main [role=alert] button')));
+    assert.ok(failures > 0, 'client context request was not intercepted');
     const retry = page.locator('main [role=alert] button').filter({ hasText: '再試行' });
     await retry.waitFor();
-    assert.ok(failures > 0);
     await hidden();
     await page.unroute(pattern);
     await retry.click();
