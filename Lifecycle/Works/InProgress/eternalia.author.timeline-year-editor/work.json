@@ -27,6 +27,7 @@
     {
       "name": "eternalia",
       "path": "../../../..",
+      "base_ref": "154cf0d05293253731d02438fb100f4a6e48b156",
       "branch_pattern": "feature/*",
       "allowed_paths": [
         "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/**",
