@@ -99,7 +99,7 @@ export async function observeReaderScreenContext(){
         if(n.kind==='periodization'&&prior.details.relativeYears!==content.details.relativeYears)return false;
         if(n.kind==='event'&&prior.details.year!==content.details.year)return false;
         if(n.kind==='language'&&'body' in content&&prior.details.usagePeriod!==content.details.usagePeriod)return false;
-        return Object.keys(content.details).every(k=>['tags','usagePeriod','characters','meanings','relativeYears','year'].includes(k)&&content.details[k]===prior.details[k]);
+        return Object.keys(content.details).every(k=>['tags','usagePeriod','characters','meanings','relativeYears','year','timelineBaseId','timelineBaseTitle','timelineBaseYear'].includes(k)&&content.details[k]===prior.details[k]);
       });
       const rowIds=sorted(rows.map(n=>n.id));const rowBodies=sorted(rows.filter(n=>typeof n.snapshot?.body==='string').map(n=>n.id));
       const sqlOk=same(rowIds,sorted([...labels,...extra].map(l=>ids[l])))&&same(rowBodies,bodySet)&&rows.every(n=>!('draft_content' in n)&&!('draft_revision' in n));

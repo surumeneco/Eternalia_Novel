@@ -51,8 +51,8 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.equal(response?.status(), 200);
         const filter = page.locator('.period-filter');
         const choice = id => filter.locator('input[type="checkbox"][value="'+id+'"]');
-        const clear = filter.getByRole('button',{name:'選択を解除'});
-        const all = filter.getByRole('button',{name:'すべての年代区分'});
+        const all = filter.getByRole('checkbox',{name:'すべての年代区分'});
+        const baseTitle = (await (await reader.request.get(base+'/api/public/items/'+fixture.period)).json()).content.title;
         const table = page.locator('.timeline-comparison');
         await choice(secondPeriod).waitFor();
         assert.equal(await choice(fixture.period).count(),1,'existing public period remains selectable');
@@ -60,9 +60,11 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.equal(await choice(referencePeriod).isChecked(),true);
         assert.equal(await page.locator('main').getByText(fixture.prefix + '-visible-event', { exact: true }).count(), 1,
           'existing base period published events remain visible');
-        await clear.click();
-        await page.getByText('比較する年代区分を選択してください。',{exact:true}).waitFor();
-        assert.equal(await table.count(),0,'zero selection differs from all');
+        await all.uncheck();
+        assert.equal(await choice(secondPeriod).isChecked(),false);
+        assert.equal(await choice(referencePeriod).isChecked(),false);
+        assert.equal(await table.count(),1,'zero selection displays all public periods');
+        assert.equal(await table.locator('thead th a').count(),3);
         await choice(secondPeriod).check();
         assert.deepEqual(await table.locator('thead th a').allTextContents(),[secondPeriodTitle]);
         assert.deepEqual(await table.locator('tbody td a').allTextContents(),[earlierTitle,laterTitle]);
@@ -92,13 +94,13 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         const periodUrl=base+'/series/'+fixture.seriesA+'/timeline/periods/';
         await detail.goto(periodUrl+secondPeriod);
         await detail.getByRole('heading',{name:secondPeriodTitle,exact:true}).waitFor();
-        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),['この区分の0年に当たる共通年']);
+        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),[baseTitle+' — 基準年 (区分内年0)']);
         assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['100']);
         assert.deepEqual(await detail.locator('.timeline-detail-events li a').allTextContents(),[earlierTitle,laterTitle]);
         assert.deepEqual(await detail.locator('.timeline-detail-events .event-year-value').allTextContents(),['-4','96','18','118']);
         await detail.getByRole('link',{name:earlierTitle,exact:true}).click();
         await detail.getByRole('heading',{name:earlierTitle,exact:true}).waitFor();
-        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),['区分内年','共通年']);
+        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),['区分内年',baseTitle+' — 基準年']);
         assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['-4','96']);
         assert.equal(await detail.locator('.timeline-detail-period a').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline/periods/'+secondPeriod);
         assert.equal(await detail.locator('.timeline-detail-back').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline');
@@ -110,7 +112,7 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         await detail.locator('main [role=alert]').waitFor();
         assert.equal(await detail.locator('main article').count(),0,'incorrect period route cannot display event');
         await detail.close();
-        await all.click();
+        await all.check();
         assert.equal(await choice(fixture.period).isChecked(),true);
         // An unpublished period draft edit must not affect the anonymous chronology.
         const revise = await author.request.patch(base + '/api/admin/nodes/' + referencePeriod, {
