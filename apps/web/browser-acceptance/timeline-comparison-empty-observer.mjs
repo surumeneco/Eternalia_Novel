@@ -8,8 +8,8 @@ export async function observeTimelineComparisonEmpty(){
  try{
   const root=await create('series',null,title('series')),none=await create('series',null,title('no-period'));
   const empty=await create('periodization',root,title('empty'),'',{relativeYears:'0'});
-  const uncalibrated=await create('periodization',root,title('uncalibrated'));
-  const unplaced=await create('event',uncalibrated,title('unplaced'),title('overview'),{year:'12'});
+  const uncalibrated=await create('periodization',root,title('uncalibrated'),'',{relativeYears:'0'});
+  const unplaced=await create('event',uncalibrated,title('unplaced'),title('overview'),{});
   const dated=await create('periodization',root,title('dated'),'',{relativeYears:'0'});
   const zero=await create('event',dated,title('zero'),title('zero-overview'),{year:'0'});
   const hidden=await create('periodization',root,title('PRIVATE'),'',{relativeYears:'0'});
@@ -39,7 +39,7 @@ export async function observeTimelineComparisonEmpty(){
    await clear.click();await status(choose).waitFor();const noSelection=await absent()&&await main.locator('.timeline-unplaced').count()===0;
    await choice(uncalibrated).check();await main.locator('.timeline-unplaced a[href="'+eventPath(uncalibrated,unplaced)+'"]').waitFor();
    const unplacedState=await absent()&&await status(noComparable).count()===1&&await status(noEvents).count()===0;
-   const unplacedContent=(await main.locator('.timeline-unplaced').innerText()).includes(title('overview'))&&(await main.locator('.timeline-unplaced .event-year').innerText()).includes('12');
+   const unplacedContent=(await main.locator('.timeline-unplaced').innerText()).includes(title('overview'))&&await main.locator('.timeline-unplaced .event-year').count()===0;
    const unplacedLink=await link(uncalibrated).count()===1&&await link(empty).count()===0;
    await clear.click();await status(choose).waitFor();await choice(empty).check();await status(noEvents).waitFor();
    const emptyState=await absent()&&await status(noEvents).count()===1&&await status(noComparable).count()===0&&await main.locator('.timeline-unplaced').count()===0;

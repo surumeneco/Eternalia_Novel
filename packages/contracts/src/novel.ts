@@ -540,6 +540,10 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
   if (input.kind === 'periodization' && parent) {
     const hasPeriod = library.nodes.some(node => node.kind === 'periodization' &&
       node.parentId === parent.id && node.deletedAt == null);
+    if (content.details.timelineBase !== undefined &&
+      content.details.timelineBase !== (hasPeriod ? undefined : 'true')) {
+      domainError('bad-request', '基準年代区分の識別は変更できません。');
+    }
     if (!hasPeriod) {
       const offset = content.details.relativeYears;
       if (offset !== undefined && offset.trim() !== '' && parseRelativeYear(offset) !== 0) {
@@ -609,7 +613,23 @@ export function editNode(library: Library, id: string, expectedRevision: number,
   const next = clone(library);
   const item = find(next, id);
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== item.revision) domainError('conflict', '他の編集により更新されています。');
+  const previousTimelineBase = item.draft.details.timelineBase;
+  const wasTimelineBase = previousTimelineBase === 'true';
   item.draft = normalizeContent(content, item.kind);
+  if (item.kind === 'periodization') {
+    if (item.draft.details.timelineBase !== undefined && item.draft.details.timelineBase !== previousTimelineBase) {
+      domainError('bad-request', '基準年代区分の識別は変更できません。');
+    }
+    if (previousTimelineBase !== undefined) item.draft.details.timelineBase = previousTimelineBase;
+    const offset = parseRelativeYear(item.draft.details.relativeYears);
+    if (wasTimelineBase) {
+      if (offset !== null && offset !== 0) domainError('bad-request', '基準年代区分の相対年数は変更できません。');
+      item.draft.details.relativeYears = '0';
+    } else {
+      if (offset === null) domainError('bad-request', '基準以外の年代区分には相対年数が必要です。');
+      item.draft.details.relativeYears = String(offset);
+    }
+  }
   if (item.kind === 'word' && item.parentId) rejectSameLanguageSpelling(next, item.parentId, item.draft.title, id);
   if (item.kind === 'language') {
     validateLanguageStructure(item.draft);
@@ -658,6 +678,11 @@ export function softDeleteNode(library: Library, id: string, expectedRevision: n
   }
   if (!canSoftDeleteOwnState(item)) {
     domainError('bad-request', '未公開・予約なし、または自身が非公開の対象のみ削除できます。');
+  }
+  if (item.kind === 'periodization' && item.draft.details.timelineBase === 'true' &&
+    library.nodes.some(other => other.kind === 'periodization' && other.id !== id &&
+      other.parentId === item.parentId && other.deletedAt == null)) {
+    domainError('bad-request', '他の年代区分が残っている間は基準年代区分を削除できません。');
   }
   // Both draft and published ancestry must be free of dependents.
   for (const other of library.nodes) {
@@ -734,6 +759,33 @@ function capturePublishedSnapshot(next: Library, item: NovelNode, now: number): 
   if (item.kind === 'word') captureEtymologySpellings(next, value, now);
   item.published = { value, sourceRevision: item.revision, publishedAt: now, parentId: item.parentId, order: item.order };
 }
+/** Validate the period publication schedule in the prospective transaction state.
+ * The stable draft identity selects the base; its published snapshot and
+ * own publication settings must admit every enabled secondary period. */
+function validateTimelinePublication(library: Library, seriesId: string | null): void {
+  const periods = library.nodes.filter(node => node.kind === 'periodization' &&
+    node.parentId === seriesId && node.deletedAt == null);
+  const bases = periods.filter(node => node.draft.details.timelineBase === 'true');
+  if (bases.length !== 1 || bases[0]!.draft.details.relativeYears !== '0') {
+    domainError('bad-request', '基準年代区分の整合性が不正です。');
+  }
+  const base = bases[0]!;
+  for (const period of periods) {
+    if (!period.isPublic) continue;
+    if (!period.published || period.publicSince === null ||
+        parseRelativeYear(period.published.value.details.relativeYears) === null ||
+        (period.published.value.details.timelineBase === 'true') !== (period.id === base.id)) {
+      domainError('bad-request', '年代区分の公開版が不正です。');
+    }
+    if (period.id === base.id) {
+      if (period.published.value.details.relativeYears !== '0') domainError('bad-request', '基準年代区分の公開年数が不正です。');
+    } else if (!base.isPublic || !base.published || base.published.value.details.timelineBase !== 'true' ||
+        base.published.value.details.relativeYears !== '0' || base.publicSince === null ||
+        base.publicSince > period.publicSince) {
+      domainError('bad-request', '基準年代区分は他の年代区分と同時か先に公開する必要があります。');
+    }
+  }
+}
 export function publishNode(library: Library, id: string, expectedRevision: number, now: number): Library {
   const next = clone(library);
   const item = find(next, id);
@@ -743,6 +795,7 @@ export function publishNode(library: Library, id: string, expectedRevision: numb
   // Other kinds retain their established publish-to-visible behavior.
   if (item.kind !== 'word') item.isPublic = true;
   if (item.publicSince === null) item.publicSince = now;
+  if (item.kind === 'periodization') validateTimelinePublication(next, item.parentId);
   item.updatedAt = now;
   return next;
 }
@@ -758,6 +811,7 @@ export function setVisibility(library: Library, id: string, expectedRevision: nu
   if (isPublic && !item.isPublic) capturePublishedSnapshot(next, item, now);
   item.isPublic = isPublic;
   item.publicSince = isPublic ? (publicSince ?? now) : publicSince;
+  if (item.kind === 'periodization') validateTimelinePublication(next, item.parentId);
   item.revision += 1;
   item.updatedAt = now;
   return next;

@@ -57,107 +57,107 @@
       "vector_ref": "case.offset-range"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-cross-series.json",
       "id": "case.cross-series",
       "model_ref": "cross-series",
       "order": 8,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.cross-series"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-root-edit.json",
       "id": "case.root-edit",
       "model_ref": "root-edit",
       "order": 9,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.root-edit"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-root-marker.json",
       "id": "case.root-marker",
       "model_ref": "root-marker",
       "order": 10,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.root-marker"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-root-order.json",
       "id": "case.root-order",
       "model_ref": "root-order",
       "order": 11,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.root-order"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-root-delete.json",
       "id": "case.root-delete",
       "model_ref": "root-delete",
       "order": 12,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.root-delete"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-last-delete.json",
       "id": "case.last-delete",
       "model_ref": "last-delete",
       "order": 13,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.last-delete"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-publish-without-base.json",
       "id": "case.publish-without-base",
       "model_ref": "publish-without-base",
       "order": 14,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.publish-without-base"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-publish-early.json",
       "id": "case.publish-early",
       "model_ref": "publish-early",
       "order": 15,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.publish-early"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-publish-equal.json",
       "id": "case.publish-equal",
       "model_ref": "publish-equal",
       "order": 16,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.publish-equal"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-hide-base.json",
       "id": "case.hide-base",
       "model_ref": "hide-base",
       "order": 17,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.hide-base"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-delay-base.json",
       "id": "case.delay-base",
       "model_ref": "delay-base",
       "order": 18,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.delay-base"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-hide-secondary.json",
       "id": "case.hide-secondary",
       "model_ref": "hide-secondary",
       "order": 19,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.hide-secondary"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-draft-snapshot.json",
       "id": "case.draft-snapshot",
       "model_ref": "draft-snapshot",
       "order": 20,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.draft-snapshot"
     },
     {
@@ -165,7 +165,7 @@
       "id": "case.missing-event",
       "model_ref": "missing-event",
       "order": 21,
-      "status": "pending",
+      "status": "current",
       "vector_ref": "case.missing-event"
     },
     {

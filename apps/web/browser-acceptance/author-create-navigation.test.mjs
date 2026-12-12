@@ -173,6 +173,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       const expectedParents=kind==='chapter'?[snapshot.find(n=>n.id===directParent.parentId),directParent]:directParent.kind==='series'?[]:[directParent];
       await assertParentContext(page,kind,expectedParents,true);
       await form.locator('input[maxlength="150"]').fill(title);
+      if(kind==='periodization') await form.locator('.timeline-year-editor input').fill('12');
       if(kind==='part') await form.getByLabel('あらすじ',{exact:true}).fill('部あらすじ');
       if(kind==='grammar') await form.getByLabel('解説',{exact:true}).fill('文法解説');
       if(kind==='language'){
@@ -241,6 +242,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       assert.equal(node?.kind,kind);
       assert.equal(node?.parentId,parent);
       assert.equal(node?.draft.title,title);
+      if(kind==='periodization') assert.equal(node.draft.details.relativeYears,'12');
       if(kind==='part') assert.equal(node.draft.body,'部あらすじ');
       if(kind==='grammar') assert.equal(node.draft.body,'文法解説');
       if(kind==='tip'){assert.equal(node?.draft.body,'creation summary');assert.deepEqual(JSON.parse(node.draft.details.tagIds),expectedTagIds);assert.deepEqual(JSON.parse(node.draft.details.relatedTipIds),expectedRelatedIds);assert.equal(node.published,null);for(const target of (await list()).filter(n=>expectedRelatedIds.includes(n.id)))assert.ok(!JSON.parse(target.draft.details.relatedTipIds??'[]').includes(id),'related settings must not acquire inverse links');}
