@@ -31,10 +31,12 @@
       "allowed_paths": [
         "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/**",
         "apps/web/app/components/AdminNodeGrid.vue",
-        "apps/web/browser-acceptance/author-timeline-integer-year.test.mjs"
+        "apps/web/browser-acceptance/author-timeline-integer-year.test.mjs",
+        "packages/contracts/src/novel.ts"
       ],
       "production_paths": [
-        "apps/web/app/components/AdminNodeGrid.vue"
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "packages/contracts/src/novel.ts"
       ],
       "test_paths": [
         "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Generated/current.test.ts",
@@ -99,7 +101,8 @@
         "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Binding/driver.json",
         "apps/web/app/components/AdminNodeGrid.vue",
         "packages/contracts/src/timeline.ts",
-        "apps/web/app/utils/admin-node-route.ts"
+        "apps/web/app/utils/admin-node-route.ts",
+        "packages/contracts/src/novel.ts"
       ],
       "test_ids": [
         "eternalia.author.timeline-grid CAT symbolic contract > case.periods"
@@ -127,7 +130,8 @@
         "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Binding/driver.json",
         "apps/web/app/components/AdminNodeGrid.vue",
         "packages/contracts/src/timeline.ts",
-        "apps/web/app/utils/admin-node-route.ts"
+        "apps/web/app/utils/admin-node-route.ts",
+        "packages/contracts/src/novel.ts"
       ],
       "test_ids": [
         "eternalia.author.timeline-grid CAT symbolic contract > case.periods"
@@ -155,7 +159,8 @@
         "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Binding/driver.json",
         "apps/web/app/components/AdminNodeGrid.vue",
         "packages/contracts/src/timeline.ts",
-        "apps/web/app/utils/admin-node-route.ts"
+        "apps/web/app/utils/admin-node-route.ts",
+        "packages/contracts/src/novel.ts"
       ],
       "test_ids": [
         "eternalia.author.timeline-grid CAT symbolic contract > case.events"
@@ -183,7 +188,8 @@
         "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Binding/driver.json",
         "apps/web/app/components/AdminNodeGrid.vue",
         "packages/contracts/src/timeline.ts",
-        "apps/web/app/utils/admin-node-route.ts"
+        "apps/web/app/utils/admin-node-route.ts",
+        "packages/contracts/src/novel.ts"
       ],
       "test_ids": [
         "eternalia.author.timeline-grid CAT symbolic contract > case.events"
@@ -211,7 +217,8 @@
         "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Binding/driver.json",
         "apps/web/app/components/AdminNodeGrid.vue",
         "packages/contracts/src/timeline.ts",
-        "apps/web/app/utils/admin-node-route.ts"
+        "apps/web/app/utils/admin-node-route.ts",
+        "packages/contracts/src/novel.ts"
       ],
       "test_ids": [
         "eternalia.author.timeline-grid CAT symbolic contract > case.filter"
@@ -239,7 +246,8 @@
         "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Binding/driver.json",
         "apps/web/app/components/AdminNodeGrid.vue",
         "packages/contracts/src/timeline.ts",
-        "apps/web/app/utils/admin-node-route.ts"
+        "apps/web/app/utils/admin-node-route.ts",
+        "packages/contracts/src/novel.ts"
       ],
       "test_ids": [
         "eternalia.author.timeline-grid CAT symbolic contract > case.filter"
