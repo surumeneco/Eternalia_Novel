@@ -547,6 +547,10 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
       }
       content.details.timelineBase = 'true';
       content.details.relativeYears = '0';
+    } else {
+      const offset = parseRelativeYear(content.details.relativeYears);
+      if (offset === null) domainError('bad-request', '基準以外の年代区分には相対年数が必要です。');
+      content.details.relativeYears = String(offset);
     }
   }
   if (input.kind === 'word' && parent) rejectSameLanguageSpelling(library, parent.id, content.title);

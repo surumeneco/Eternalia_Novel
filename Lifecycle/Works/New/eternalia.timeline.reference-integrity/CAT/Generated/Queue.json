@@ -9,51 +9,51 @@
       "vector_ref": "case.initial"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-second-zero.json",
       "id": "case.second-zero",
       "model_ref": "second-zero",
       "order": 2,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.second-zero"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-offsets.json",
       "id": "case.offsets",
       "model_ref": "offsets",
       "order": 3,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.offsets"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-first-invalid.json",
       "id": "case.first-invalid",
       "model_ref": "first-invalid",
       "order": 4,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.first-invalid"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-offset-missing.json",
       "id": "case.offset-missing",
       "model_ref": "offset-missing",
       "order": 5,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.offset-missing"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-offset-fraction.json",
       "id": "case.offset-fraction",
       "model_ref": "offset-fraction",
       "order": 6,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.offset-fraction"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-offset-range.json",
       "id": "case.offset-range",
       "model_ref": "offset-range",
       "order": 7,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.offset-range"
     },
     {
@@ -61,7 +61,7 @@
       "id": "case.cross-series",
       "model_ref": "cross-series",
       "order": 8,
-      "status": "pending",
+      "status": "current",
       "vector_ref": "case.cross-series"
     },
     {
