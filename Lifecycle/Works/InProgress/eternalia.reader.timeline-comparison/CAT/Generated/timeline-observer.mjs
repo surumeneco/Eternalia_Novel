@@ -12,6 +12,7 @@ const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=reso
 const pagePath=resolve(app,'pages/series/[id]/timeline/index.vue');
 const globals=`import {ref,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
+const useHead=()=>{};
 const useRoute=()=>({params:{id:'series'}});
 const useFetch=async()=>({data:ref(window.fixture.nodes),pending:ref(false),error:ref(window.fixture.error?{statusCode:503}:null),refresh:async()=>{},clear:()=>{}});
 const usePublicReaderRevalidation=()=>({revalidating:ref(false)});
@@ -68,7 +69,7 @@ export async function observeTimeline(condition,width=390){
   const page=await browser.newPage({viewport:{width,height:844}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.setContent('<!doctype html><html><body style="margin:0;padding:8px"><div id="root"></div></body></html>');
   const {descriptor}=parse(await readFile(pagePath,'utf8'));for(const style of descriptor.styles)await page.addStyleTag({content:style.content});
-  await page.addScriptTag({content:await bundle()});await page.evaluate(f=>window.mountTimeline(f),f);await page.getByRole('heading',{level:1}).waitFor();
+  await page.addScriptTag({content:await bundle()});await page.evaluate(f=>window.mountTimeline(f),f);await page.getByRole('heading',{level:1}).waitFor({timeout:5000}).catch(async e=>{throw Error(JSON.stringify({error:String(e),pageErrors:errors,body:await page.locator('body').innerText()}))});
   const control=page.locator('.period-filter-actions input[type=checkbox]'),individual=id=>page.locator('.period-options input[value="'+id+'"]'),base=page.getByRole('combobox',{name:'readerTimelineDisplayBase'});
   async function selectBase(name){await base.click();await base.fill(name);await page.getByRole('option',{name,exact:true}).click();}
   if(['二つ','単一区分','比較列外の表示基準','個別変更後全件OFF'].includes(condition)){await control.uncheck();for(const id of f.selected)await individual(id).check();}
