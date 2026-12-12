@@ -465,6 +465,8 @@ export const enUiMessages = {
   "readerUnifiedTimeline": "Unified chronology",
   "readerTimelineDisplayBase": "Display era",
   "readerTimelineNoBaseMatch": "No matching eras.",
+  "readerTimelineBaseYear": "Reference year",
+  "readerPeriodZeroLabel": "Local year 0",
   "readerCommonYear": "Common year",
   "readerUnplacedTimeline": "Events without a common year",
   "readerNoPeriods": "There are no published periods.",

@@ -417,6 +417,8 @@ export const uiMessages = {
     readerUnifiedTimeline: "全区分の共通年表",
     readerTimelineDisplayBase: "表示基準年代区分",
     readerTimelineNoBaseMatch: "該当する年代区分はありません。",
+    readerTimelineBaseYear: "基準年",
+    readerPeriodZeroLabel: "区分内年0",
     readerCommonYear: "共通年",
     readerUnplacedTimeline: "共通年に換算できない出来事",
     readerNoPeriods: "現在公開中の年代区分はありません。",
