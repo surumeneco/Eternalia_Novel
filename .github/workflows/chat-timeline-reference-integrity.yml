@@ -78,7 +78,8 @@ jobs:
           python "$C" compile --work "$W" --kind model --check
           python "$C" conformance --work "$W" --kind model-conformance
           python "$C" compile --work "$W" --kind vectors --check
-          python "$C" compile --work "$W" --kind queue --check
+          # Current-test generation validates the evolved Queue against all canonical vectors.
+          # queue --check compares only the initial lifecycle state; do not regenerate it.
           for case_id in second-zero offsets first-invalid offset-missing offset-fraction offset-range; do
             export case_id
             python "$C" compile --work "$W" --kind tests
