@@ -1,0 +1,132 @@
+name: Author timeline editor canonical HTTP vectors
+on:
+  push:
+    branches: ['feature/t1-timeline-reference-contracts-20261211']
+    paths:
+      - '.github/workflows/chat-timeline-editor.yml'
+      - 'Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/**'
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_editor
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_editor" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_editor
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Guarded editor implementation and live vectors
+        run: |
+          set -euo pipefail
+          W=Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/work.json
+          D="$(dirname "$W")"
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          printf '\n/%s/.cat-flow/\n' "$D" >> .git/info/exclude
+          OUT="$RUNNER_TEMP/timeline-editor-result"
+          mkdir -p "$OUT"
+          export W D C OUT HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          start() {
+            node apps/api/dist/main.js >"$OUT/api.log" 2>&1 & API_PID=$!
+            node apps/web/.output/server/index.mjs >"$OUT/web.log" 2>&1 & WEB_PID=$!
+            for i in $(seq 1 60); do
+              if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then return; fi
+              sleep 1
+            done
+            return 1
+          }
+          stop() { kill "${API_PID:-0}" "${WEB_PID:-0}" 2>/dev/null || true; wait "${API_PID:-0}" "${WEB_PID:-0}" 2>/dev/null || true; }
+          trap stop EXIT
+          start
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model --check
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors --check
+          python "$C" compile --work "$W" --kind tests
+          python "$C" run --work "$W" --id red-create-period --execute
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python - <<'PY'
+          import os,json,pathlib,xml.etree.ElementTree as ET
+          d=pathlib.Path(os.environ['D'])/'.cat-flow'
+          e=json.loads((d/'evidence/red-create-period.json').read_text()); assert e['verdict']=='inconclusive' and e['queue_context']['current_item_id']=='case.create-period'
+          xml=ET.parse(d/'reports/red-create-period.xml')
+          out='\n'.join(x.text or '' for x in xml.findall('.//system-out'))
+          lines=[l.split('TIMELINE_YEAR_CAT ',1)[1] for l in out.splitlines() if 'TIMELINE_YEAR_CAT ' in l]
+          assert len(lines)==1
+          o=json.loads(lines[0]); print('Red actual',o)
+          assert o['shown']=='0' and o['output']['出力.年と所属表示'] is False and o['output']['出力.書込み契約'] is True
+          PY
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          patches=json.loads("[[\"apps/web/app/components/TimelineYearEditor.vue\",\"commonTimelineYear, parseRelativeYear\",\"timelineYearIn, parseRelativeYear\"],[\"apps/web/app/components/TimelineYearEditor.vue\",\"periodTitle?:string;offset?:string\",\"periodTitle?:string;offset?:string;baseTitle?:string;fixedBase?:boolean\"],[\"apps/web/app/components/TimelineYearEditor.vue\",\"defineExpose({focus:()=>yearField.value?.focus()});\\nconst invalid=computed(()=>!!props.modelValue?.trim()&&parseRelativeYear(props.modelValue)===null);\\nconst common=computed(()=>props.kind==='periodization'\\n  ? parseRelativeYear(props.modelValue):commonTimelineYear(props.offset,props.modelValue));\",\"const validationRequested=ref(false);\\ndefineExpose({focus:()=>{validationRequested.value=true;yearField.value?.focus();}});\\nconst value=computed(()=>props.fixedBase?'0':props.modelValue??'');\\nconst requiredMissing=computed(()=>props.kind==='periodization'&&!props.fixedBase&&!value.value.trim());\\nconst invalid=computed(()=>requiredMissing.value?validationRequested.value:!!value.value.trim()&&parseRelativeYear(value.value)===null);\\nconst common=computed(()=>props.kind==='periodization'\\n  ? parseRelativeYear(value.value):timelineYearIn(props.offset,value.value));\"],[\"apps/web/app/components/TimelineYearEditor.vue\",\":value=\\\"modelValue ?? ''\\\"\",\":value=\\\"value\\\" :readonly=\\\"fixedBase\\\" :aria-required=\\\"kind==='periodization'&&!fixedBase?'true':undefined\\\"\"],[\"apps/web/app/components/TimelineYearEditor.vue\",\"{{ t('studioInvalidTimelineYear') }}\",\"{{ requiredMissing?t('studioRequiredField').replace('{field}',t('studioPeriodRelativeYears')):t('studioInvalidTimelineYear') }}\"],[\"apps/web/app/components/TimelineYearEditor.vue\",\"{{ t(kind==='periodization'?'readerPeriodZeroCommonYear':'readerCommonYear') }}\",\"{{ baseTitle ?? t('readerRefYearUnavailable') }} — {{ t('readerTimelineBaseYear') }}<template v-if=\\\"kind==='periodization'\\\"> ({{ t('readerPeriodZeroLabel') }})</template>\"],[\"apps/web/app/components/AuthorNodeEditor.vue\",\"const editEventPeriod=computed(()=>timelineParent(selected.value?.parentId));\",\"const editEventPeriod=computed(()=>timelineParent(selected.value?.parentId));\\nconst timelinePeriods=computed(()=>nodes.value.filter(n=>n.kind==='periodization'&&n.parentId===selectedSeriesId.value));\\nconst timelineBase=computed(()=>timelinePeriods.value.find(n=>n.draft.details.timelineBase==='true'));\\nconst createFixedBase=computed(()=>createKind.value==='periodization'&&timelinePeriods.value.length===0);\\nconst editFixedBase=computed(()=>selected.value?.kind==='periodization'&&selected.value.draft.details.timelineBase==='true');\\nconst createBaseTitle=computed(()=>createFixedBase.value?createTitle.value:timelineBase.value?.draft.title);\\nconst editBaseTitle=computed(()=>editFixedBase.value?form.title:timelineBase.value?.draft.title);\"],[\"apps/web/app/components/AuthorNodeEditor.vue\",\"if(yearKey && invalidTimelineYear(createTimelineYear.value)){rejectTimelineYear();return;}\",\"if(yearKey && !createFixedBase.value && (invalidTimelineYear(createTimelineYear.value)||(createKind.value==='periodization'&&!createTimelineYear.value.trim()))){rejectTimelineYear();return;}\"],[\"apps/web/app/components/AuthorNodeEditor.vue\",\"yearKey ? {[yearKey]:createTimelineYear.value} : {},\",\"yearKey ? {[yearKey]:createFixedBase.value?'0':createTimelineYear.value} : {},\"],[\"apps/web/app/components/AuthorNodeEditor.vue\",\"if(yearKey && invalidTimelineYear(form.details[yearKey])){rejectTimelineYear();return;}\",\"if(yearKey && !editFixedBase.value && (invalidTimelineYear(form.details[yearKey])||(node.kind==='periodization'&&!form.details[yearKey]?.trim()))){rejectTimelineYear();return;}\"],[\"apps/web/app/components/AuthorNodeEditor.vue\",\":offset=\\\"createEventPeriod?.draft.details.relativeYears\\\" />\",\":offset=\\\"createEventPeriod?.draft.details.relativeYears\\\" :base-title=\\\"createBaseTitle\\\" />\"],[\"apps/web/app/components/AuthorNodeEditor.vue\",\"kind=\\\"periodization\\\" v-model=\\\"createTimelineYear\\\" />\",\"kind=\\\"periodization\\\" v-model=\\\"createTimelineYear\\\" :base-title=\\\"createBaseTitle\\\" :fixed-base=\\\"createFixedBase\\\" />\"],[\"apps/web/app/components/AuthorNodeEditor.vue\",\":offset=\\\"editEventPeriod?.draft.details.relativeYears\\\" />\",\":offset=\\\"editEventPeriod?.draft.details.relativeYears\\\" :base-title=\\\"editBaseTitle\\\" />\"],[\"apps/web/app/components/AuthorNodeEditor.vue\",\"kind=\\\"periodization\\\" v-model=\\\"form.details.relativeYears\\\" />\",\"kind=\\\"periodization\\\" v-model=\\\"form.details.relativeYears\\\" :base-title=\\\"editBaseTitle\\\" :fixed-base=\\\"editFixedBase\\\" />\"],[\"packages/contracts/src/novel.ts\",\"if (read.kind==='event') return ['relativeYears'];\",\"if (read.kind==='event'||read.kind==='periodization') return ['relativeYears','timelineBase'];\"],[\"packages/contracts/src/novel.ts\",\"  const detailId = read.mode==='create'?read.id:anchor.parentId;\",\"  const timelineContext=read.kind==='periodization'||read.kind==='event';\\n  if(timelineContext) for(const n of active) if(n.kind==='periodization'&&n.parentId===read.seriesId)scope.add(n.id);\\n  const detailId = read.mode==='create'?read.id:anchor.parentId;\"],[\"packages/contracts/src/novel.ts\",\"(n.id===detailId?adminEditorContextDetailKeys(read):[])\",\"(n.id===detailId||(timelineContext&&n.kind==='periodization'&&n.parentId===read.seriesId)?adminEditorContextDetailKeys(read):[])\"],[\"apps/api/src/postgres-library.service.ts\",\"        UNION SELECT id FROM candidate_parents\",\"        UNION SELECT id FROM content_nodes WHERE kind='periodization' AND parent_id=$2::uuid AND deleted_at IS NULL\\n          AND $5 IN ('periodization','event') AND EXISTS(SELECT 1 FROM valid)\\n        UNION SELECT id FROM candidate_parents\"],[\"apps/api/src/postgres-library.service.ts\",\"CASE WHEN n.id=(SELECT id FROM chain WHERE depth=CASE WHEN $4='edit' THEN 2 ELSE 1 END)\",\"CASE WHEN n.id=(SELECT id FROM chain WHERE depth=CASE WHEN $4='edit' THEN 2 ELSE 1 END)\\n            OR ($5 IN ('periodization','event') AND n.kind='periodization' AND n.parent_id=$2::uuid)\"],[\"apps/web/app/components/AuthorReferencePanel.vue\",\"{{ t('studioPeriodRelativeYears') }}</dt><dd>{{ detail.years.offset\",\"{{ detail.years.baseTitle }} — {{ t('readerTimelineBaseYear') }} ({{ t('readerPeriodZeroLabel') }})</dt><dd>{{ detail.years.offset\"],[\"apps/web/app/components/AuthorReferencePanel.vue\",\"{{ t('readerCommonYear') }}</dt><dd>{{ detail.years.common\",\"{{ detail.years.baseTitle }} — {{ t('readerTimelineBaseYear') }}</dt><dd>{{ detail.years.common\"],[\"apps/web/app/composables/useUiLocale.ts\",\"この区分の0年が共通年の何年に当たるかを入力します。未設定は空欄にしてください。\",\"この区分の0年が基準年代区分の何年に当たるかを入力します。基準区分は0年固定です。\"],[\"apps/web/app/composables/useUiLocale.ts\",\"0・負年を含む整数を入力してください。未設定は空欄にしてください。共通年は下書きの区分基準で換算します。\",\"0・負年を含む整数を入力してください。未設定は空欄にしてください。下書きの相対年から基準年代区分の年に換算します。\"],[\"apps/web/app/composables/useUiLocale.ts\",\"年数は安全な整数の範囲で入力してください（0・負年・空欄可）。\",\"年数は安全な整数の範囲で入力してください（0・負年可）。\"],[\"apps/web/app/composables/ui-messages-en.ts\",\"Enter the common year corresponding to local year 0. Leave blank if unset.\",\"Enter the reference-era year corresponding to local year 0. The reference era is fixed at 0.\"],[\"apps/web/app/composables/ui-messages-en.ts\",\"Enter an integer, including zero or a negative year. Leave blank if unset. Common year uses the draft period offset.\",\"Enter an integer, including zero or a negative year. Leave blank if unset. The reference-era year uses the draft period offset.\"],[\"apps/web/app/composables/ui-messages-en.ts\",\"Enter a safe integer (zero, negative values, and blank are allowed).\",\"Enter a safe integer (zero and negative values are allowed).\"]]")
+          for path,old,new in patches:
+              p=Path(path); s=p.read_text(); assert s.count(old)==1,(path,old); p.write_text(s.replace(old,new,1))
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          stop
+          npm run build
+          npm run typecheck -w @eternalia/web
+          start
+          for case_id in create-period create-event edit-period edit-event unset unknown invalid unsafe cancel create-root edit-root; do
+            python "$C" compile --work "$W" --kind tests
+            cp "$D/CAT/Generated/current.test.ts" "$OUT/$case_id.test.ts"
+            python "$C" run --work "$W" --id "green-$case_id" --execute
+            python "$C" queue-state --work "$W" --evidence "$D/.cat-flow/evidence/green-$case_id.json"
+          done
+          cp "$D/CAT/Generated/Queue.json" "$OUT/Queue.json"
+          cp "$D/CAT/Generated/current.test.ts" "$OUT/current.test.ts"
+          for path in apps/web/app/components/TimelineYearEditor.vue apps/web/app/components/AuthorNodeEditor.vue packages/contracts/src/novel.ts apps/api/src/postgres-library.service.ts apps/web/app/components/AuthorReferencePanel.vue apps/web/app/composables/useUiLocale.ts apps/web/app/composables/ui-messages-en.ts; do
+            mkdir -p "$OUT/$(dirname "$path")"; cp "$path" "$OUT/$path"
+          done
+          git rev-parse HEAD > "$OUT/base-head.txt"
+          git hash-object apps/web/app/components/TimelineYearEditor.vue apps/web/app/components/AuthorNodeEditor.vue packages/contracts/src/novel.ts apps/api/src/postgres-library.service.ts apps/web/app/components/AuthorReferencePanel.vue apps/web/app/composables/useUiLocale.ts apps/web/app/composables/ui-messages-en.ts "$D/CAT/Generated/Queue.json" "$D/CAT/Generated/current.test.ts" > "$OUT/git-blobs.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timeline-editor-vectors
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/
+            ${{ runner.temp }}/timeline-editor-result/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
