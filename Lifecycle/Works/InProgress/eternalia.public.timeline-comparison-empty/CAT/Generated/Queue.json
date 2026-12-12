@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/.cat-flow/evidence/green-timeline-comparison-empty.json",
       "id": "case.empty",
       "model_ref": "empty",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.empty"
     }
   ],

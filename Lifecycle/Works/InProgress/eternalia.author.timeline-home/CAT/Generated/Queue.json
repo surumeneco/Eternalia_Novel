@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-home/.cat-flow/evidence/green-home.json",
       "id": "case.home",
       "model_ref": "home",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.home"
     }
   ],
