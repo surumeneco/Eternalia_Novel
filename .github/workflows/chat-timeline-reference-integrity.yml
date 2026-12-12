@@ -73,11 +73,67 @@ jobs:
           python "$C" compile --work "$W" --kind queue --check
           python "$C" compile --work "$W" --kind tests --check
           python "$C" run --work "$W" --id red-initial --execute
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET
+          root = pathlib.Path("Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow")
+          e = json.loads((root/"evidence/red-initial.json").read_text())
+          assert e["verdict"] == "inconclusive" and e["queue_context"]["current_item_id"] == "case.initial"
+          xml = ET.parse(root/"reports/red-initial.xml")
+          out = xml.find(".//system-out").text
+          obs = json.loads(out.split("CAT initial observation ",1)[1].strip())
+          assert obs["createStatus"] == 201 and obs["periodCount"] == 1 and obs["base"] is None and obs["offset"] is None
+          assert obs["output"]["出力.状態一致"] is False and obs["output"]["出力.換算一致"] is False and obs["output"]["出力.公開一致"] is True and obs["output"]["出力.非漏出"] is True
+          print("Red semantic review: expected product defect: creation persisted neither timelineBase nor zero relativeYears; HTTP/DB observation succeeded. No oracle modification.")
+          PY
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("packages/contracts/src/novel.ts")
+          s=p.read_text()
+          old="  const content = normalizeContent(input.content, input.kind);\n"
+          assert s.count(old)==1
+          new=old+"""  if (input.kind === 'periodization' && parent) {
+              const hasPeriod = library.nodes.some(node => node.kind === 'periodization' &&
+                node.parentId === parent.id && node.deletedAt == null);
+              if (!hasPeriod) {
+                const offset = content.details.relativeYears;
+                if (offset !== undefined && offset.trim() !== '' && parseRelativeYear(offset) !== 0) {
+                  domainError('bad-request', '基準年代区分の相対年数は0である必要があります。');
+                }
+                content.details.timelineBase = 'true';
+                content.details.relativeYears = '0';
+              }
+            }
+          """
+          p.write_text(s.replace(old,new,1))
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          kill "$pid"; wait "$pid" || true
+          npm run build:contracts
+          npm run build -w @eternalia/api
+          node apps/api/dist/main.js > "$RUNNER_TEMP/timeline-api-green.log" 2>&1 &
+          pid=$!
+          for i in $(seq 1 60); do
+            if curl --silent --fail "$HTTP_API_URL/api/public/series" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail "$HTTP_API_URL/api/public/series" >/dev/null
+          python "$C" run --work "$W" --id green-initial --execute
+          python "$C" queue-state --work "$W" --evidence "$(dirname "$W")/.cat-flow/evidence/green-initial.json"
+          mkdir -p "$RUNNER_TEMP/timeline-result"
+          cp packages/contracts/src/novel.ts "$RUNNER_TEMP/timeline-result/novel.ts"
+          cp "$(dirname "$W")/CAT/Generated/Queue.json" "$RUNNER_TEMP/timeline-result/Queue.json"
+          git diff -- packages/contracts/src/novel.ts > "$RUNNER_TEMP/timeline-result/production.patch"
+          git rev-parse HEAD > "$RUNNER_TEMP/timeline-result/base-head.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: timeline-reference-current-vector
-          path: Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/
+          path: |
+            Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/
+            ${{ runner.temp }}/timeline-result/
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn
