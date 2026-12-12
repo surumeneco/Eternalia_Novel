@@ -18,7 +18,7 @@ const paths={volume:'stories/volumes',part:'stories/parts',chapter:'stories/chap
 const api=(kind,id)=>'/api/admin/grid/'+kind+(id?'?seriesId='+encodeURIComponent(id):'');
 const keys=(kind,target)=>kind==='word'?['meanings']:kind==='tip'&&target==='tip'?['tagIds','tags']:
   kind==='language'?(target==='word'?['characters','wordClasses']:target==='language'?['usagePeriod']:[]):
-  kind==='periodization'?['relativeYears']:kind==='event'?['year']:[];
+  kind==='periodization'?['relativeYears','timelineBase']:kind==='event'?['year']:[];
 function expected(node,target){
   const details=Object.fromEntries(keys(node.kind,target).filter(k=>node.draft.details[k]!==undefined).map(k=>[k,node.draft.details[k]]));
   return {id:node.id,kind:node.kind,parentId:node.parentId,order:node.order,
