@@ -150,7 +150,7 @@ export function adminEditorAnchorKinds(read: AdminEditorRead): Kind[] {
 export function adminEditorContextDetailKeys(read: AdminEditorRead): readonly string[] {
   if (read.kind==='word') return read.mode==='edit' ? ['characters','wordClasses'] : ['wordClasses'];
   if (read.kind==='tip' && read.mode==='create') return ['presets'];
-  if (read.kind==='event') return ['relativeYears'];
+  if (read.kind==='event'||read.kind==='periodization') return ['relativeYears','timelineBase'];
   return [];
 }
 
@@ -184,11 +184,13 @@ export function projectAdminEditorContext(library: Library, read: AdminEditorRea
   }
   const childKind = read.mode==='edit'?(read.kind==='tip'?'tipSection':read.kind==='language'?'grammar':null):null;
   if (childKind) for (const n of active) if(n.kind===childKind&&n.parentId===read.id) scope.add(n.id);
+  const timelineContext=read.kind==='periodization'||read.kind==='event';
+  if(timelineContext) for(const n of active) if(n.kind==='periodization'&&n.parentId===read.seriesId)scope.add(n.id);
   const detailId = read.mode==='create'?read.id:anchor.parentId;
   return active.filter(n=>scope.has(n.id)).map(n=>({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,isPublic:n.isPublic,publicSince:n.publicSince,
     draft:read.mode==='edit'&&n.id===read.id?n.draft:{title:n.draft.title,details:Object.fromEntries(
-      (n.id===detailId?adminEditorContextDetailKeys(read):[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]] as const]))},
+      (n.id===detailId||(timelineContext&&n.kind==='periodization'&&n.parentId===read.seriesId)?adminEditorContextDetailKeys(read):[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]] as const]))},
     published:n.published?{value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt}:null,
   }));
 }

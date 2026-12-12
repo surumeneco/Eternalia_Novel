@@ -25,11 +25,11 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.author.timeline-year-editor CAT symbolic contract", () => {
-  it("case.create-period", async () => {
-    // TCE: create-period
+  it("case.edit-root", async () => {
+    // TCE: edit-root
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.条件":"区分新規0"} as Record<string,unknown>
+    const input = {"入力.条件":"基準区分編集"} as Record<string,unknown>
     await driver.prepare(pre, input)
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }

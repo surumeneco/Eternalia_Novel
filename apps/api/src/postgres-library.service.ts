@@ -309,6 +309,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
         SELECT id FROM chain WHERE EXISTS(SELECT 1 FROM valid)
         UNION SELECT id FROM published_chain WHERE EXISTS(
           SELECT 1 FROM published_chain WHERE id=$2::uuid AND kind='series' AND next_parent IS NULL)
+        UNION SELECT id FROM content_nodes WHERE kind='periodization' AND parent_id=$2::uuid AND deleted_at IS NULL
+          AND $5 IN ('periodization','event') AND EXISTS(SELECT 1 FROM valid)
         UNION SELECT id FROM candidate_parents
         UNION SELECT n.id FROM content_nodes n JOIN candidate_parents c ON n.parent_id=c.id
           WHERE n.deleted_at IS NULL AND (($5='tip' AND n.kind='tip') OR ($5='word' AND n.kind='word'))
@@ -320,6 +322,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
         CASE WHEN $4='edit' AND n.id=$1::uuid THEN n.draft_content ELSE jsonb_build_object(
           'title',n.draft_content->>'title','details',
           CASE WHEN n.id=(SELECT id FROM chain WHERE depth=CASE WHEN $4='edit' THEN 2 ELSE 1 END)
+            OR ($5 IN ('periodization','event') AND n.kind='periodization' AND n.parent_id=$2::uuid)
             THEN COALESCE((SELECT jsonb_object_agg(key,n.draft_content->'details'->key)
               FROM unnest($6::text[]) AS keys(key) WHERE n.draft_content->'details' ? key),'{}'::jsonb)
             ELSE '{}'::jsonb END) END AS draft,
