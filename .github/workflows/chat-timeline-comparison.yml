@@ -1,0 +1,90 @@
+name: Timeline comparison canonical UI vectors
+on:
+  push:
+    branches: ['feature/t1-timeline-reference-contracts-20261211']
+    paths:
+      - '.github/workflows/chat-timeline-comparison.yml'
+      - 'Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/**'
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare canonical runtime and real Chromium
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npx playwright install --with-deps chromium
+      - name: Verify and implement comparison
+        run: |
+          set -euo pipefail
+          W=Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/work.json
+          D="$(dirname "$W")"
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          printf '\n/%s/.cat-flow/\n' "$D" >> .git/info/exclude
+          OUT="$RUNNER_TEMP/timeline-comparison-result"
+          mkdir -p "$OUT"
+          export W D C OUT
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model --check
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors --check
+          python "$C" compile --work "$W" --kind tests
+          python "$C" run --work "$W" --id red-all --execute
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive
+          python - <<'PY'
+          import os,json,pathlib,xml.etree.ElementTree as ET
+          d=pathlib.Path(os.environ['D'])/'.cat-flow'
+          e=json.loads((d/'evidence/red-all.json').read_text()); assert e['verdict']=='inconclusive' and e['queue_context']['current_item_id']=='case.all'
+          xml=ET.parse(d/'reports/red-all.xml')
+          out='\n'.join(x.text or '' for x in xml.findall('.//system-out'))
+          lines=[l.split('CAT comparison observation ',1)[1] for l in out.splitlines() if 'CAT comparison observation ' in l]
+          assert len(lines)==1
+          o=json.loads(lines[0]);print('Red actual',o)
+          assert o['actual']['base'] is None and o['actual']['all'] is False and o['actual']['internalLabel'] is True and o['actual']['columns'] and o['actual']['rows']
+          PY
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          python "$C" handoff --work "$W" --stage implementation
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          patches=json.loads("[[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"import { compareEventsWithinPeriod, commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';\",\"import { compareEventsWithinPeriod, timelineYearIn, parseRelativeYear } from '@eternalia/contracts';\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"// null means all currently public periods. An explicitly empty set is not all.\\nconst selectedPeriodIds = ref<string[] | null>(null);\",\"// The bulk control records its own last operation; individual changes never alter it.\\nconst allControl = ref(true);\\nconst selectedPeriodIds = ref<string[] | null>(null);\\nconst selectedBaseId = ref<string|null>(null);\\nconst baseOpen=ref(false),baseQuery=ref(''),activeOption=ref(0);\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"const visiblePeriods = computed(() => {\\n  const ids = selectedPeriodIds.value;\\n  return ids === null ? periods.value : periods.value.filter(period => ids.includes(period.id));\\n});\",\"const checkedIds=computed(()=>new Set(periods.value.filter(p=>selectedPeriodIds.value===null||selectedPeriodIds.value.includes(p.id)).map(p=>p.id)));\\nconst visiblePeriods = computed(() => checkedIds.value.size===0 ? periods.value : periods.value.filter(p=>checkedIds.value.has(p.id)));\\nconst displayBase=computed(()=>periods.value.find(p=>p.id===selectedBaseId.value) ??\\n  periods.value.find(p=>p.id===p.content.details.timelineBaseId) ?? null);\\nconst baseOptions=computed(()=>periods.value.filter(p=>p.content.title.toLocaleLowerCase().includes(baseQuery.value.trim().toLocaleLowerCase())));\\nconst baseOptionId=(id:string)=>'timeline-base-option-'+id;\\nfunction openBase(){if(baseOpen.value)return;baseOpen.value=true;baseQuery.value='';activeOption.value=Math.max(0,baseOptions.value.findIndex(p=>p.id===displayBase.value?.id));}\\nfunction closeBase(){baseOpen.value=false;baseQuery.value='';}\\nfunction searchBase(value:string){openBase();baseQuery.value=value;activeOption.value=0;}\\nfunction moveBase(delta:number){const wasOpen=baseOpen.value;openBase();if(wasOpen&&baseOptions.value.length)activeOption.value=(activeOption.value+delta+baseOptions.value.length)%baseOptions.value.length;}\\nfunction chooseBase(id:string){selectedBaseId.value=id;closeBase();}\\nfunction commitBase(){if(baseOpen.value&&baseOptions.value[activeOption.value])chooseBase(baseOptions.value[activeOption.value]!.id);}\\nfunction setAll(checked:boolean){allControl.value=checked;selectedPeriodIds.value=checked?null:[];}\\nwatch(seriesId,()=>{setAll(true);selectedBaseId.value=null;closeBase();});\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"  const next = new Set(visibleIds.value);\",\"  const next = new Set(checkedIds.value);\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"const dated = new Map<number,Map<string,ReaderScreenNode[]>>();\",\"const dated = new Map<string,Map<string,ReaderScreenNode[]>>();\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"const year = commonTimelineYear(period.content.details.relativeYears,event.content.details.year);\",\"const year = timelineYearIn(period.content.details.relativeYears,event.content.details.year);\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"const rows = [...dated].sort(([a],[b]) => a<b ? -1 : a>b ? 1 : 0)\",\"const rows = [...dated].sort(([a],[b]) => BigInt(a)<BigInt(b) ? -1 : BigInt(a)>BigInt(b) ? 1 : 0)\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"function localYear(commonYear:number,period:ReaderScreenNode):string {\\n  const offset = parseRelativeYear(period.content.details.relativeYears);\\n  // C and R are safe integers separately. Their difference can exceed that\\n  // range, so render its exact integer without binary64 rounding.\\n  return offset === null ? '—' : String(BigInt(commonYear)-BigInt(offset));\\n}\",\"function localYear(internalYear:string,period:ReaderScreenNode):string {\\n  const offset = parseRelativeYear(period.content.details.relativeYears);\\n  return offset === null ? '—' : String(BigInt(internalYear)-BigInt(offset));\\n}\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"        <p v-if=\\\"!periods.length\\\">{{ t('readerNoPeriods') }}</p>\\n        <template v-else>\",\"        <p v-if=\\\"!periods.length\\\">{{ t('readerNoPeriods') }}</p>\\n        <p v-else-if=\\\"!displayBase\\\" role=\\\"alert\\\">{{ t('readerLoadFailure') }}</p>\\n        <template v-else>\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"              <button type=\\\"button\\\" class=\\\"inline-action\\\" :disabled=\\\"visiblePeriods.length===periods.length\\\" @click=\\\"selectedPeriodIds=null\\\">{{ t('readerAllPeriods') }}</button>\\n              <button type=\\\"button\\\" class=\\\"inline-action\\\" :disabled=\\\"!visiblePeriods.length\\\" @click=\\\"selectedPeriodIds=[]\\\">{{ t('readerClearPeriods') }}</button>\",\"              <label><input type=\\\"checkbox\\\" :checked=\\\"allControl\\\" @change=\\\"setAll(($event.target as HTMLInputElement).checked)\\\" />{{ t('readerAllPeriods') }}</label>\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\":checked=\\\"visibleIds.has(period.id)\\\"\",\":checked=\\\"checkedIds.has(period.id)\\\"\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"          <p v-if=\\\"!visiblePeriods.length\\\" role=\\\"status\\\">{{ t('readerChoosePeriods') }}</p>\\n          <template v-else>\",\"          <template v-if=\\\"displayBase\\\">\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"            <p v-if=\\\"comparison.rows.length\\\" class=\\\"note\\\">{{ t('readerTimelineComparisonNote') }}</p>\\n            <div v-if=\\\"comparison.rows.length\\\" class=\\\"timeline-scroll\\\" tabindex=\\\"0\\\" role=\\\"region\\\" :aria-label=\\\"t('readerTimelineComparison')\\\">\",\"            <p class=\\\"note\\\">{{ t('readerTimelineComparisonNote') }}</p>\\n            <p v-if=\\\"!comparison.rows.length\\\" role=\\\"status\\\">{{ t(comparison.unplaced.length?'readerNoComparableTimelineEvents':'readerNoTimelineEvents') }}</p>\\n            <div class=\\\"timeline-scroll\\\" tabindex=\\\"0\\\" role=\\\"region\\\" :aria-label=\\\"t('readerTimelineComparison')\\\">\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\":style=\\\"{minWidth: (6+visiblePeriods.length*11)+'rem'}\\\"\",\":style=\\\"{minWidth: (9+visiblePeriods.length*11)+'rem'}\\\"\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"                  <th scope=\\\"col\\\">{{ t('readerCommonYear') }}</th>\",\"                  <th scope=\\\"col\\\">\\n                    <div class=\\\"timeline-base-select\\\">\\n                      <label for=\\\"timeline-base-input\\\">{{ t('readerTimelineDisplayBase') }}</label>\\n                      <input id=\\\"timeline-base-input\\\" type=\\\"text\\\" role=\\\"combobox\\\" aria-autocomplete=\\\"list\\\"\\n                        :aria-expanded=\\\"baseOpen\\\" aria-controls=\\\"timeline-base-options\\\"\\n                        :aria-activedescendant=\\\"baseOpen&&baseOptions[activeOption]?baseOptionId(baseOptions[activeOption]!.id):undefined\\\"\\n                        :value=\\\"baseOpen?baseQuery:displayBase.content.title\\\"\\n                        @focus=\\\"openBase\\\" @click=\\\"openBase\\\" @input=\\\"searchBase(($event.target as HTMLInputElement).value)\\\"\\n                        @keydown.down.prevent=\\\"moveBase(1)\\\" @keydown.up.prevent=\\\"moveBase(-1)\\\"\\n                        @keydown.enter.prevent=\\\"commitBase\\\" @keydown.esc.prevent=\\\"closeBase\\\" @blur=\\\"closeBase\\\" />\\n                      <div v-show=\\\"baseOpen\\\" id=\\\"timeline-base-options\\\" role=\\\"listbox\\\" :aria-label=\\\"t('readerTimelineDisplayBase')\\\" class=\\\"timeline-base-options\\\">\\n                        <div v-if=\\\"!baseOptions.length\\\" role=\\\"status\\\">{{ t('readerTimelineNoBaseMatch') }}</div>\\n                        <div v-for=\\\"(candidate,i) in baseOptions\\\" :id=\\\"baseOptionId(candidate.id)\\\" :key=\\\"candidate.id\\\" role=\\\"option\\\"\\n                          :aria-selected=\\\"candidate.id===displayBase.id\\\" :class=\\\"{'active-option':i===activeOption}\\\"\\n                          @mousedown.prevent @click=\\\"chooseBase(candidate.id)\\\">{{ candidate.content.title }}</div>\\n                      </div>\\n                    </div>\\n                  </th>\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"                <tbody><tr v-for=\\\"row in comparison.rows\\\" :key=\\\"row.year\\\">\\n                  <th scope=\\\"row\\\">{{ row.year }}</th>\",\"                <tbody>\\n                <tr v-if=\\\"!comparison.rows.length\\\" class=\\\"timeline-empty-row\\\"><th scope=\\\"row\\\"></th><td v-for=\\\"period in visiblePeriods\\\" :key=\\\"period.id\\\"></td></tr>\\n                <tr v-for=\\\"row in comparison.rows\\\" :key=\\\"row.year\\\">\\n                  <th scope=\\\"row\\\">{{ localYear(row.year,displayBase) }}</th>\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\"            <template v-else>\\n              <p role=\\\"status\\\">{{ t(comparison.unplaced.length?'readerNoComparableTimelineEvents':'readerNoTimelineEvents') }}</p>\\n              <ul class=\\\"event-list\\\">\\n                <li v-for=\\\"period in visiblePeriods\\\" :key=\\\"period.id\\\">\\n                  <NuxtLink :to=\\\"publicNodeRoute(tree??[],period.id)??'#'\\\">{{ period.content.title }}</NuxtLink>\\n                </li>\\n              </ul>\\n            </template>\\n\",\"\"],[\"apps/web/app/pages/series/[id]/timeline/index.vue\",\".timeline-comparison .common-year-column { width:6rem; }\",\".timeline-comparison .common-year-column { width:9rem; }\\n.timeline-base-select { position:relative; min-width:0; }\\n.timeline-base-select label { display:block; font-size:var(--font-size-s); }\\n.timeline-base-select input { width:100%; min-width:0; box-sizing:border-box; }\\n.timeline-base-options { position:absolute; inset-inline:0; top:100%; background:var(--color-background-input,#fff); border:1px solid var(--color-border-base); z-index:5; max-height:16rem; overflow-y:auto; }\\n.timeline-base-options [role=option] { padding:.5rem; cursor:pointer; overflow-wrap:anywhere; }\\n.timeline-base-options .active-option { outline:2px solid currentColor; outline-offset:-2px; }\\n.timeline-empty-row th,.timeline-empty-row td { height:3rem; }\"],[\"apps/web/app/composables/useUiLocale.ts\",\"    readerCommonYear: \\\"共通年\\\",\",\"    readerTimelineDisplayBase: \\\"表示基準年代区分\\\",\\n    readerTimelineNoBaseMatch: \\\"該当する年代区分はありません。\\\",\\n    readerCommonYear: \\\"共通年\\\",\"],[\"apps/web/app/composables/useUiLocale.ts\",\"同じ行の出来事は共通年が同じです。各列の小さな年数は区分内年を示します。\",\"同じ行の出来事は同時点です。左端は表示基準、各列の小さな年数は区分内年を示します。\"],[\"apps/web/app/composables/useUiLocale.ts\",\"共通年に換算できる出来事はありません。\",\"年数が設定された出来事はありません。\"],[\"apps/web/app/composables/ui-messages-en.ts\",\"  \\\"readerCommonYear\\\": \\\"Common year\\\",\",\"  \\\"readerTimelineDisplayBase\\\": \\\"Display era\\\",\\n  \\\"readerTimelineNoBaseMatch\\\": \\\"No matching eras.\\\",\\n  \\\"readerCommonYear\\\": \\\"Common year\\\",\"],[\"apps/web/app/composables/ui-messages-en.ts\",\"Events on the same row share a common year. Each column shows the local year.\",\"Events on the same row occur at the same time. The left column uses the display era; each other column shows its local year.\"],[\"apps/web/app/composables/ui-messages-en.ts\",\"There are no events that can be converted to a common year.\",\"There are no events with a specified year.\"]]")
+          for path,old,new in patches:
+              p=Path(path); s=p.read_text(); assert s.count(old)==1,(path,old); p.write_text(s.replace(old,new,1))
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          for case_id in all pair single none no-period no-event error base-change all-off all-on individual-from-on individual-from-off individual-all-on base-outside base-cancel undated-only; do
+            python "$C" compile --work "$W" --kind tests
+            cp "$D/CAT/Generated/current.test.ts" "$OUT/$case_id.test.ts"
+            python "$C" run --work "$W" --id "green-$case_id" --execute
+            python "$C" queue-state --work "$W" --evidence "$D/.cat-flow/evidence/green-$case_id.json"
+          done
+          cp "$D/CAT/Generated/Queue.json" "$OUT/Queue.json"
+          cp "$D/CAT/Generated/current.test.ts" "$OUT/current.test.ts"
+          for path in 'apps/web/app/pages/series/[id]/timeline/index.vue' apps/web/app/composables/useUiLocale.ts apps/web/app/composables/ui-messages-en.ts; do
+            mkdir -p "$OUT/$(dirname "$path")"; cp "$path" "$OUT/$path"
+          done
+          git rev-parse HEAD > "$OUT/base-head.txt"
+          git hash-object 'apps/web/app/pages/series/[id]/timeline/index.vue' apps/web/app/composables/useUiLocale.ts apps/web/app/composables/ui-messages-en.ts "$D/CAT/Generated/Queue.json" "$D/CAT/Generated/current.test.ts" > "$OUT/git-blobs.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timeline-comparison-vectors
+          path: |
+            Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/
+            ${{ runner.temp }}/timeline-comparison-result/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
