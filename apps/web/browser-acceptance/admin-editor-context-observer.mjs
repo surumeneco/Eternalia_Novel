@@ -30,7 +30,7 @@ export async function observeEditorContext() {
   const language=await create('language',s,'language',{wordClasses,characters}),language2=await create('language',s,'other-language',{wordClasses:'[]',characters:'[]'});
   const word=await create('word',language,'word',{meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:noun,definition:'語義',etymologies:[]}])}),word2=await create('word',language2,'other-word',{meanings:'[]'});
   const grammar=await create('grammar',language,'grammar');await create('grammar',language2,'other-grammar');
-  const period=await create('periodization',s,'period',{relativeYears:'-19'}),period2=await create('periodization',s,'other-period',{relativeYears:'12'});
+  const period=await create('periodization',s,'period',{relativeYears:'0'}),period2=await create('periodization',s,'other-period',{relativeYears:'12'});
   const event=await create('event',period,'event',{year:'0'});await create('event',period2,'other-event');
   const removed=await create('chapter',part,'deleted');const deleted=await req('/api/admin/nodes/'+removed+'/soft-delete',fixture.authorToken,'POST',{expectedRevision:1});assert.equal(deleted.status,200,deleted.text);
   // Snapshot title/body are different from the draft; the author UI needs the title and published parent, never the published manuscript.

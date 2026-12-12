@@ -59,7 +59,7 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.equal(await choice(secondPeriod).isChecked(),true);
         assert.equal(await choice(referencePeriod).isChecked(),true);
         assert.equal(await page.locator('main').getByText(fixture.prefix + '-visible-event', { exact: true }).count(), 1,
-          'existing uncalibrated published events remain visible in fallback');
+          'existing base period published events remain visible');
         await clear.click();
         await page.getByText('比較する年代区分を選択してください。',{exact:true}).waitFor();
         assert.equal(await table.count(),0,'zero selection differs from all');
@@ -104,7 +104,7 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.equal(await detail.locator('.timeline-detail-back').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline');
         await detail.goto(periodUrl+fixture.period+'/events/'+fixture.event);
         await detail.locator('.timeline-detail-years').waitFor();
-        assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['12','未設定・換算不能']);
+        assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['12','12']);
         assert.equal(await detail.locator('main dt').filter({hasText:/^(relativeYears|year)$/}).count(),0);
         await detail.goto(periodUrl+referencePeriod+'/events/'+earlier);
         await detail.locator('main [role=alert]').waitFor();

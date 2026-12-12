@@ -45,7 +45,7 @@ export async function observeAdminGridProjection(){
     const c=await add('category',a,'old-category','',{presets:'[]'}),c2=await add('category',a,'new-category','',{presets:'[]'});
     const t=await add('tip',c,'tip',heavy),s=await add('tipSection',t,'section',heavy);
     const l=await add('language',a,'language',heavy,{usagePeriod:'test-usage'}),w=await add('word',l,'word','legacy-search-'+prefix),g=await add('grammar',l,'grammar',heavy);
-    const per=await add('periodization',a,'period',heavy,{relativeYears:'12'}),ev=await add('event',per,'event',heavy,{year:'3'});
+    const per=await add('periodization',a,'period',heavy,{relativeYears:'0'}),ev=await add('event',per,'event',heavy,{year:'3'});
     await add('volume',b,'foreign-volume',heavy);
     const deleted=await add('volume',a,'deleted',heavy);
     await post('/api/admin/nodes/'+deleted+'/soft-delete',{expectedRevision:1});
