@@ -9,6 +9,7 @@ export function createDriver() {
     async observeState():Promise<Record<string,unknown>> { return {}; },
     async trigger(_operation:string,input:Record<string,unknown>) {
       if (["別系列所属","基準年改変","基準識別改変","基準改名並替","基準参照中削除","最後の区分削除再作成","基準公開版なし","基準より早い公開","基準と同時公開","基準非公開化","基準公開後ろ倒し","非基準非公開化","下書き公開分離"].includes(String(input['入力.条件']))) return observeLifecycle(String(input['入力.条件']));
+      if (["出来事年欠損","導出年範囲境界","公開区分なし","公開基準不整合","非公開対象取得","作者資料参照","初回同時作成"].includes(String(input['入力.条件']))) return observeRemaining(String(input['入力.条件']));
       if (input['入力.条件'] !== '初回作成') return observeCreation(String(input['入力.条件']));
       if (process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB !== '1' || process.env.NODE_ENV === 'production') throw new Error('Disposable test database required');
       const base = process.env.HTTP_API_URL;
@@ -264,6 +265,123 @@ async function observeLifecycle(condition:string) {
     const result=condition==='別系列所属'?(eq(statuses,[400,404,200])?'拒否':'失敗'):statuses.every(x=>x===400)?'拒否':statuses.every(x=>x===200||x===201)?'成功':'失敗';
     const output={'出力.結果':result,'出力.状態一致':state,'出力.公開一致':publicOK,'出力.換算一致':conversion,'出力.非漏出':privacy};
     console.info('CAT lifecycle observation '+JSON.stringify({condition,statuses,expectedReject:isReject,output}));
+    return output;
+  }finally{await pool.end();}
+}
+
+async function observeRemaining(condition:string) {
+  if(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB!=='1'||process.env.NODE_ENV==='production')throw new Error('Disposable DB required');
+  const api=process.env.HTTP_API_URL;
+  if(!api||!/^http:\/\/127\.0\.0\.1:\d+$/.test(api))throw new Error('Loopback API required');
+  const db=new URL(process.env.DATABASE_URL!);
+  if(db.hostname!=='127.0.0.1'||db.pathname!=='/eternalia_t1')throw new Error('Dedicated DB required');
+  const fixture=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE!,'utf8'));
+  const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:1});
+  const prefix='cat-remaining-'+randomUUID();
+  async function req(path:string,method='GET',body?:unknown,author=false) {
+    const res=await fetch(api+path,{method,headers:author?{Cookie:'eternalia_author='+fixture.authorToken,Origin:api,'Content-Type':'application/json'}:{},...(body===undefined?{}:{body:JSON.stringify(body)})});
+    const raw=await res.text();return {status:res.status,raw,value:JSON.parse(raw)};
+  }
+  const content=(name:string,details:Record<string,string>={})=>({title:prefix+'-'+name,body:'',details});
+  const create=(kind:string,parentId:string|null,name:string,details:Record<string,string>={})=>req('/api/admin/nodes','POST',{kind,parentId,content:content(name,details)},true);
+  const must=async(p:ReturnType<typeof req>,status:number)=>{const r=await p;if(r.status!==status)throw Error('Fixture '+r.status+' '+r.raw);return r.value;};
+  const make=async(kind:string,parent:string|null,name:string,details:Record<string,string>={})=>(await must(create(kind,parent,name,details),201)).id as string;
+  const pub=(id:string,revision=1)=>must(req('/api/admin/nodes/'+id+'/publish','POST',{expectedRevision:revision},true),200);
+  const edit=(id:string,name:string,details:Record<string,string>)=>must(req('/api/admin/nodes/'+id,'PATCH',{expectedRevision:1,content:content(name,details)},true),200);
+  const item=(id:string)=>req('/api/public/items/'+id);
+  const screen=(sid:string)=>req('/api/public/series/'+sid+'/screen/timeline/'+sid);
+  const detail=(sid:string,id:string)=>req('/api/public/series/'+sid+'/screen/detail/'+id);
+  const reference=(sid:string,kind:string,id:string)=>req('/api/admin/series/'+sid+'/references/'+kind+'/'+id,'GET',undefined,true);
+  const get=(r:Awaited<ReturnType<typeof req>>,id:string)=>Array.isArray(r.value)?r.value.find((n:any)=>n.id===id):undefined;
+  const details=(r:Awaited<ReturnType<typeof req>>,id:string)=>get(r,id)?.content?.details;
+  const eq=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+  const snapshot=async(sid:string)=> (await pool.query("SELECT to_jsonb(n) AS node,to_jsonb(p) AS snapshot FROM content_nodes n LEFT JOIN published_snapshots p ON p.node_id=n.id WHERE n.id=$1 OR n.parent_id=$1 OR n.parent_id IN (SELECT id FROM content_nodes WHERE parent_id=$1) ORDER BY n.id",[sid])).rows;
+  const row=(rows:any[],id:string)=>rows.find(r=>r.node.id===id);
+  const noLeak=(r:Awaited<ReturnType<typeof req>>,values:string[])=>values.every(x=>!r.raw.includes(x));
+  const ids=(r:Awaited<ReturnType<typeof req>>)=>Array.isArray(r.value)?r.value.filter((n:any)=>n.kind==='periodization'||n.kind==='event').map((n:any)=>n.id).sort():[];
+  let result='失敗',state=false,publicOK=false,conversion=false,privacy=false;
+  let info:Record<string,unknown>={};
+  try {
+    const sid=await make('series',null,'series');await pub(sid);
+    if(condition==='初回同時作成'){
+      const before=await snapshot(sid);
+      const res=await Promise.all([create('periodization',sid,'a',{relativeYears:'0'}),create('periodization',sid,'b',{relativeYears:'0'})]);
+      const rows=await snapshot(sid),periods=rows.filter(r=>r.node.kind==='periodization'&&r.node.deleted_at===null);
+      const v=await screen(sid);const rs=await Promise.all(periods.map(r=>item(r.node.id)));
+      result=res.every(r=>r.status===201)?'成功':'失敗';
+      state=periods.length===2&&periods.every(r=>r.node.parent_id===sid&&r.node.draft_revision===1&&!r.node.is_public&&r.snapshot===null)&&eq(row(before,sid),row(rows,sid))&&periods.filter(r=>r.node.draft_content.details.timelineBase==='true').length===1;
+      conversion=periods.length===2&&periods.every(r=>r.node.draft_content.details.relativeYears==='0');
+      publicOK=v.status===200&&ids(v).length===0&&rs.every(r=>r.status===404);
+      privacy=noLeak(v,periods.flatMap(r=>[r.node.id,r.node.draft_content.title]))&&rs.every(r=>noLeak(r,[prefix+'-a',prefix+'-b']));
+      info={statuses:res.map(r=>r.status),periodCount:periods.length};
+    } else {
+      const base=await make('periodization',sid,'base',{relativeYears:'0'});
+      if(condition==='公開区分なし'){
+        const before=await snapshot(sid),v=await screen(sid),r=await item(base);
+        state=eq(before,await snapshot(sid));result=v.status===200?'成功':'失敗';
+        publicOK=v.status===200&&ids(v).length===0&&r.status===404;
+        conversion=Array.isArray(v.value)&&!v.value.some((n:any)=>n.content.details.timelineBaseYear!==undefined||n.content.details.timelineBaseId!==undefined);
+        privacy=noLeak(v,[base,prefix+'-base'])&&noLeak(r,[base,prefix+'-base']);
+      }else if(condition==='導出年範囲境界'){
+        const M='9007199254740991',positive=await make('periodization',sid,'positive',{relativeYears:M}),negative=await make('periodization',sid,'negative',{relativeYears:'-'+M});
+        const ep=await make('event',positive,'future',{year:M}),en=await make('event',negative,'past',{year:'-'+M});
+        for(const id of [base,positive,negative,ep,en])await pub(id);
+        const before=await snapshot(sid),v=await screen(sid),p=await item(ep),n=await item(en);
+        const positiveYear=details(v,ep)?.timelineBaseYear,negativeYear=details(v,en)?.timelineBaseYear;
+        state=eq(before,await snapshot(sid))&&row(before,ep)?.node.draft_content.details.year===M&&row(before,en)?.node.draft_content.details.year==='-'+M;
+        publicOK=v.status===200&&p.status===200&&n.status===200&&eq(ids(v),[base,positive,negative,ep,en].sort());
+        const contracts:any=await import('../../../../../../packages/contracts/dist/index.js');
+        const convert=contracts.timelineYearIn;
+        conversion=positiveYear==='18014398509481982'&&negativeYear==='-18014398509481982'&&p.value.content.details.timelineBaseYear===positiveYear&&n.value.content.details.timelineBaseYear===negativeYear&&typeof convert==='function'&&convert(M,M,'-'+M)==='27021597764222973'&&convert('-'+M,'-'+M,M)==='-27021597764222973';
+        privacy=noLeak(v,['draft_content','draft_revision','sourceRevision']);
+        result=v.status===200?'成功':'失敗';info={positiveYear:positiveYear??null,negativeYear:negativeYear??null,itemStatuses:[p.status,n.status],projectionStatus:v.status};
+      }else if(condition==='出来事年欠損'){
+        const period=await make('periodization',sid,'period',{relativeYears:'12'}),unset=await make('event',period,'unset'),zero=await make('event',period,'zero',{year:'0'});
+        for(const id of [base,period,unset,zero])await pub(id);
+        const before=await snapshot(sid),v=await screen(sid),d=await detail(sid,unset),u=await item(unset),z=await item(zero);
+        state=eq(before,await snapshot(sid))&&row(before,unset)?.node.draft_content.details.year===undefined&&row(before,zero)?.node.draft_content.details.year==='0'&&row(before,unset)?.snapshot.snapshot.details.year===undefined;
+        publicOK=v.status===200&&d.status===200&&u.status===200&&z.status===200&&eq(ids(v),[base,period,unset,zero].sort())&&get(d,unset)?.parentId===period&&get(v,unset)?.parentId===period;
+        conversion=details(v,unset)?.year===undefined&&u.value.content.details.year===undefined&&details(v,unset)?.timelineBaseYear===undefined&&details(v,zero)?.year==='0'&&z.value.content.details.year==='0';
+        privacy=noLeak(v,['draft_content','draft_revision']);result=publicOK?'成功':'失敗';
+        info={unset:details(v,unset)?.year??null,zero:details(v,zero)?.year??null};
+      }else if(condition==='公開基準不整合'){
+        const period=await make('periodization',sid,'period',{relativeYears:'12'}),e=await make('event',period,'event',{year:'3'});
+        for(const id of [base,period,e])await pub(id);
+        // Corrupt only this disposable fixture's published marker. Do not mutate
+        // production data or the author draft. The reader must fail closed.
+        await pool.query("UPDATE published_snapshots SET snapshot=snapshot #- '{details,timelineBase}' WHERE node_id=$1",[base]);
+        const before=await snapshot(sid),v=await screen(sid),p=await detail(sid,period),r=await item(e);
+        state=eq(before,await snapshot(sid));
+        publicOK=[v,p,r].every(x=>x.status>=500);
+        conversion=[v,p,r].every(x=>!x.raw.includes('timelineBaseYear')&&!x.raw.includes('relativeYears'));
+        privacy=[v,p,r].every(x=>noLeak(x,[base,period,e,prefix+'-base',prefix+'-period',prefix+'-event']));
+        result=v.status>=500?'失敗':'成功';info={statuses:[v.status,p.status,r.status]};
+      }else if(condition==='非公開対象取得'){
+        const period=await make('periodization',sid,'private-period',{relativeYears:'12'}),e=await make('event',period,'private-event',{year:'3'});
+        await pub(base);await pub(e);
+        const before=await snapshot(sid),v=await screen(sid),p=await item(period),r=await item(e),d=await detail(sid,e);
+        state=eq(before,await snapshot(sid));publicOK=v.status===200&&eq(ids(v),[base])&&[p,r,d].every(x=>x.status===404);
+        conversion=details(v,period)===undefined&&details(v,e)===undefined;
+        privacy=[v,p,r,d].every(x=>noLeak(x,[period,e,prefix+'-private-period',prefix+'-private-event']));
+        result=[p,r,d].every(x=>x.status===404)?'拒否':'失敗';
+      }else if(condition==='作者資料参照'){
+        const period=await make('periodization',sid,'period',{relativeYears:'12'}),e=await make('event',period,'event',{year:'-3'});
+        await pub(base);await edit(base,'draft-base',{relativeYears:'0'});
+        const foreignSeries=await make('series',null,'foreign-series'),foreign=await make('periodization',foreignSeries,'foreign-base',{relativeYears:'0'});
+        const before=await snapshot(sid),foreignBefore=await snapshot(foreignSeries);
+        const r=await reference(sid,'event',e),p=await reference(sid,'periodization',period),other=await reference(sid,'periodization',foreign);
+        const search=await req('/api/admin/series/'+sid+'/references?kind=event&q=9','GET',undefined,true);
+        const v=await screen(sid);
+        const yr=r.value?.entry?.years,pr=p.value?.entry?.years;
+        state=eq(before,await snapshot(sid))&&eq(foreignBefore,await snapshot(foreignSeries));
+        publicOK=v.status===200&&eq(ids(v),[base])&&get(v,base)?.content.title===prefix+'-base'&&other.status===200&&other.value.entry===null;
+        conversion=r.status===200&&p.status===200&&yr?.local===-3&&yr?.common==='9'&&yr?.baseId===base&&yr?.baseTitle===prefix+'-draft-base'&&pr?.offset===12&&pr?.baseId===base&&pr?.baseTitle===prefix+'-draft-base'&&search.status===200&&Array.isArray(search.value)&&search.value.some((n:any)=>n.id===e);
+        privacy=noLeak(v,[period,e,prefix+'-draft-base',prefix+'-period',prefix+'-event',foreign])&&[r,p,search,other].every(x=>noLeak(x,[foreign,prefix+'-foreign-base']));
+        result=r.status===200&&p.status===200?'成功':'失敗';info={reference:yr??null,period:pr??null,statuses:[r.status,p.status,other.status,search.status]};
+      }else throw Error('Unbound remaining observation '+condition);
+    }
+    const output={'出力.結果':result,'出力.状態一致':state,'出力.公開一致':publicOK,'出力.換算一致':conversion,'出力.非漏出':privacy};
+    console.info('CAT remaining observation '+JSON.stringify({condition,...info,output}));
     return output;
   }finally{await pool.end();}
 }
