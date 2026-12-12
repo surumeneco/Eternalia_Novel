@@ -18,7 +18,7 @@ const paths={volume:'stories/volumes',part:'stories/parts',chapter:'stories/chap
 const api=(kind,id)=>'/api/admin/grid/'+kind+(id?'?seriesId='+encodeURIComponent(id):'');
 const keys=(kind,target)=>kind==='word'?['meanings']:kind==='tip'&&target==='tip'?['tagIds','tags']:
   kind==='language'?(target==='word'?['characters','wordClasses']:target==='language'?['usagePeriod']:[]):
-  kind==='periodization'?['relativeYears']:kind==='event'?['year']:[];
+  kind==='periodization'?['relativeYears','timelineBase']:kind==='event'?['year']:[];
 function expected(node,target){
   const details=Object.fromEntries(keys(node.kind,target).filter(k=>node.draft.details[k]!==undefined).map(k=>[k,node.draft.details[k]]));
   return {id:node.id,kind:node.kind,parentId:node.parentId,order:node.order,
@@ -45,7 +45,7 @@ export async function observeAdminGridProjection(){
     const c=await add('category',a,'old-category','',{presets:'[]'}),c2=await add('category',a,'new-category','',{presets:'[]'});
     const t=await add('tip',c,'tip',heavy),s=await add('tipSection',t,'section',heavy);
     const l=await add('language',a,'language',heavy,{usagePeriod:'test-usage'}),w=await add('word',l,'word','legacy-search-'+prefix),g=await add('grammar',l,'grammar',heavy);
-    const per=await add('periodization',a,'period',heavy,{relativeYears:'12'}),ev=await add('event',per,'event',heavy,{year:'3'});
+    const per=await add('periodization',a,'period',heavy,{relativeYears:'0'}),ev=await add('event',per,'event',heavy,{year:'3'});
     await add('volume',b,'foreign-volume',heavy);
     const deleted=await add('volume',a,'deleted',heavy);
     await post('/api/admin/nodes/'+deleted+'/soft-delete',{expectedRevision:1});

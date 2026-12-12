@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { useId } from 'vue';
-import { commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';
-const props=defineProps<{kind:'periodization'|'event';modelValue?:string;periodTitle?:string;offset?:string}>();
+import { timelineYearIn, parseRelativeYear } from '@eternalia/contracts';
+const props=defineProps<{kind:'periodization'|'event';modelValue?:string;periodTitle?:string;offset?:string;baseTitle?:string;fixedBase?:boolean}>();
 const emit=defineEmits<{(e:'update:modelValue',value:string):void}>();
 const {t}=useUiLocale();
 const yearField=ref<HTMLInputElement|null>(null);
 const yearErrorId=useId();
-defineExpose({focus:()=>yearField.value?.focus()});
-const invalid=computed(()=>!!props.modelValue?.trim()&&parseRelativeYear(props.modelValue)===null);
+const validationRequested=ref(false);
+defineExpose({focus:()=>{validationRequested.value=true;yearField.value?.focus();}});
+const value=computed(()=>props.fixedBase?'0':props.modelValue??'');
+const requiredMissing=computed(()=>props.kind==='periodization'&&!props.fixedBase&&!value.value.trim());
+const invalid=computed(()=>requiredMissing.value?validationRequested.value:!!value.value.trim()&&parseRelativeYear(value.value)===null);
 const common=computed(()=>props.kind==='periodization'
-  ? parseRelativeYear(props.modelValue):commonTimelineYear(props.offset,props.modelValue));
+  ? parseRelativeYear(value.value):timelineYearIn(props.offset,value.value));
 </script>
 
 <template>
@@ -18,13 +21,13 @@ const common=computed(()=>props.kind==='periodization'
       <div><dt>{{ t('readerKindPeriodization') }}</dt><dd>{{ periodTitle ?? t('readerRefYearUnavailable') }}</dd></div>
     </dl>
     <label>{{ t(kind==='periodization'?'studioPeriodRelativeYears':'readerTimelineLocalYear') }}
-      <input ref="yearField" type="text" size="20" maxlength="10000" :value="modelValue ?? ''" :aria-invalid="invalid?'true':undefined" :aria-describedby="invalid?yearErrorId:undefined"
+      <input ref="yearField" type="text" size="20" maxlength="10000" :value="value" :readonly="fixedBase" :aria-required="kind==='periodization'&&!fixedBase?'true':undefined" :aria-invalid="invalid?'true':undefined" :aria-describedby="invalid?yearErrorId:undefined"
         @input="emit('update:modelValue',($event.target as HTMLInputElement).value)" />
     </label>
     <p class="note">{{ t(kind==='periodization'?'studioTimelineOffsetHint':'studioTimelineLocalYearHint') }}</p>
-    <p v-if="invalid" :id="yearErrorId" class="error-text" role="alert">{{ t('studioInvalidTimelineYear') }}</p>
+    <p v-if="invalid" :id="yearErrorId" class="error-text" role="alert">{{ requiredMissing?t('studioRequiredField').replace('{field}',t('studioPeriodRelativeYears')):t('studioInvalidTimelineYear') }}</p>
     <dl class="year-information">
-      <div><dt>{{ t(kind==='periodization'?'readerPeriodZeroCommonYear':'readerCommonYear') }}</dt>
+      <div><dt>{{ baseTitle ?? t('readerRefYearUnavailable') }} — {{ t('readerTimelineBaseYear') }}<template v-if="kind==='periodization'"> ({{ t('readerPeriodZeroLabel') }})</template></dt>
         <dd><output>{{ common ?? t('readerRefYearUnavailable') }}</output></dd></div>
     </dl>
   </section>

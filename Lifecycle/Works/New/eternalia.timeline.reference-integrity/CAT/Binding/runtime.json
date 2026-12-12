@@ -1,0 +1,14 @@
+{
+  "schema": "cat-node-service-technology/v1",
+  "repository": "eternalia",
+  "check": "runtime-concurrent-first",
+  "engine_package": "package.json",
+  "package": "apps/api/package.json",
+  "postgres": {
+    "database": "eternalia_t1"
+  },
+  "nest": {
+    "module": "apps/api/dist/app.module.js",
+    "export": "AppModule"
+  }
+}

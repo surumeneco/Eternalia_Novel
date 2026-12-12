@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.empty",
+      "input": {
+        "入力.断面": "空比較状態"
+      },
+      "state": {},
+      "trigger": "空比較観測"
+    }
+  ],
+  "process": "eternalia.public.timeline-comparison-empty",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -1,0 +1,352 @@
+{
+  "coverage_checks": {
+    "空比較観測": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:1:出力.全公開区分に出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:2:出力.公開出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:3:出力.未配置のみの区別": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:4:出力.区分リンク維持": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:5:出力.共通年0と選択復帰": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:6:出力.区分なしと全個別未選択の区別": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:7:出力.取得失敗と空状態の区別": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:8:出力.公開境界維持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "空比較状態"
+        ]
+      },
+      "id": "入力.断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.全公開区分に出来事なし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開出来事なし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.未配置のみの区別",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.区分リンク維持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.共通年0と選択復帰",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.区分なしと全個別未選択の区別",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.取得失敗と空状態の区別",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開境界維持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.public.timeline-comparison-empty.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.public.timeline-comparison-empty.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.public.timeline-comparison-empty.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.reader"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "observe",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi",
+      "trigger": "空比較観測"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.public.timeline-comparison-empty",
+  "process_interfaces": [
+    "eternalia.public.timeline-comparison-empty.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全公開区分に出来事なし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開出来事なし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.未配置のみの区別"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.区分リンク維持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.共通年0と選択復帰"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.区分なしと全個別未選択の区別"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取得失敗と空状態の区別"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開境界維持"
+            }
+          ]
+        }
+      ],
+      "id": "empty",
+      "source_artifact": "eternalia.public.timeline-comparison-empty.tce",
+      "trigger": "空比較観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.断面"
+          },
+          {
+            "literal": "空比較状態"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.public.timeline-comparison-empty",
+    "eternalia.public.timeline-comparison-empty.pi",
+    "eternalia.public.timeline-comparison-empty.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.public.timeline-comparison-empty",
+      "kind": "process",
+      "sha256": "0ced21df7b61c9d685d0c19fd05c8adc6858cd5ff3bca6aebfddba92bf4fbd28"
+    },
+    {
+      "id": "eternalia.public.timeline-comparison-empty.pi",
+      "kind": "pi",
+      "sha256": "4cbaf5cbee048218323c48f47299c6f66c0e4f562c01ae6e1fec7f9f3a160f80"
+    },
+    {
+      "id": "eternalia.public.timeline-comparison-empty.tce",
+      "kind": "tce",
+      "sha256": "af863bc0f8db9e6da6ac914cc0b47b3b7ddf50e54c33c5a7742388192a7962e5"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.public.timeline-comparison-empty.pi",
+      "artifacts": [
+        "eternalia.public.timeline-comparison-empty.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.断面",
+        "出力.全公開区分に出来事なし",
+        "出力.公開出来事なし",
+        "出力.未配置のみの区別",
+        "出力.区分リンク維持",
+        "出力.共通年0と選択復帰",
+        "出力.区分なしと全個別未選択の区別",
+        "出力.取得失敗と空状態の区別",
+        "出力.公開境界維持"
+      ],
+      "operations": [
+        "observe"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.public.timeline-comparison-empty",
+      "interfaces": [
+        "eternalia.public.timeline-comparison-empty.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "空比較観測"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.public.timeline-comparison-empty.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "empty"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "4cbaf5cbee048218323c48f47299c6f66c0e4f562c01ae6e1fec7f9f3a160f80",
+    "process": "0ced21df7b61c9d685d0c19fd05c8adc6858cd5ff3bca6aebfddba92bf4fbd28",
+    "tce": "af863bc0f8db9e6da6ac914cc0b47b3b7ddf50e54c33c5a7742388192a7962e5"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "空比較観測",
+      "origin": "eternalia.public.timeline-comparison-empty.pi/observe"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

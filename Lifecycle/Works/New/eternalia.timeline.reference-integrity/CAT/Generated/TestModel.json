@@ -1,0 +1,2143 @@
+{
+  "coverage_checks": {
+    "整合観測": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.timeline.reference-integrity.tce#concurrent-first:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#concurrent-first:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#concurrent-first:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#concurrent-first:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#concurrent-first:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#cross-series:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#cross-series:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#cross-series:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#cross-series:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#cross-series:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#delay-base:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#delay-base:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#delay-base:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#delay-base:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#delay-base:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#draft-snapshot:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#draft-snapshot:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#draft-snapshot:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#draft-snapshot:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#draft-snapshot:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#exact-extreme:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#exact-extreme:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#exact-extreme:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#exact-extreme:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#exact-extreme:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#first-invalid:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#first-invalid:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#first-invalid:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#first-invalid:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#first-invalid:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-base:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-base:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-base:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-base:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-base:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-secondary:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-secondary:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-secondary:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-secondary:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#hide-secondary:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#initial:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#initial:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#initial:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#initial:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#initial:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#invalid-projection:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#invalid-projection:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#invalid-projection:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#invalid-projection:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#invalid-projection:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#last-delete:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#last-delete:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#last-delete:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#last-delete:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#last-delete:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#missing-event:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#missing-event:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#missing-event:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#missing-event:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#missing-event:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-fraction:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-fraction:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-fraction:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-fraction:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-fraction:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-missing:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-missing:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-missing:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-missing:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-missing:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-range:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-range:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-range:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-range:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offset-range:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offsets:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offsets:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offsets:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offsets:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#offsets:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#private-target:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#private-target:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#private-target:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#private-target:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#private-target:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#public-empty:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#public-empty:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#public-empty:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#public-empty:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#public-empty:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-early:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-early:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-early:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-early:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-early:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-equal:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-equal:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-equal:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-equal:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-equal:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-without-base:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-without-base:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-without-base:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-without-base:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#publish-without-base:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#reference-detail:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#reference-detail:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#reference-detail:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#reference-detail:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#reference-detail:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-delete:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-delete:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-delete:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-delete:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-delete:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-edit:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-edit:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-edit:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-edit:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-edit:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-marker:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-marker:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-marker:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-marker:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-marker:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-order:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-order:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-order:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-order:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#root-order:1:5:出力.非漏出": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#second-zero:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#second-zero:1:2:出力.状態一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#second-zero:1:3:出力.公開一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#second-zero:1:4:出力.換算一致": {
+      "result": "proved"
+    },
+    "eternalia.timeline.reference-integrity.tce#second-zero:1:5:出力.非漏出": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "初回作成",
+          "同年区分追加",
+          "負正相対年",
+          "初回非零",
+          "相対年欠損",
+          "相対年小数",
+          "相対年範囲超過",
+          "別系列所属",
+          "基準年改変",
+          "基準識別改変",
+          "基準改名並替",
+          "基準参照中削除",
+          "最後の区分削除再作成",
+          "基準公開版なし",
+          "基準より早い公開",
+          "基準と同時公開",
+          "基準非公開化",
+          "基準公開後ろ倒し",
+          "非基準非公開化",
+          "下書き公開分離",
+          "出来事年欠損",
+          "導出年範囲境界",
+          "公開区分なし",
+          "公開基準不整合",
+          "非公開対象取得",
+          "作者資料参照",
+          "初回同時作成"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.timeline.reference-integrity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "成功",
+          "拒否",
+          "失敗"
+        ]
+      },
+      "id": "出力.結果",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.timeline.reference-integrity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.状態一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.timeline.reference-integrity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.timeline.reference-integrity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.換算一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.timeline.reference-integrity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.非漏出",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.timeline.reference-integrity.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.timeline.reference-integrity.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.timeline.reference-integrity.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.timeline.reference-integrity.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "observe",
+      "source_pi": "eternalia.timeline.reference-integrity.pi",
+      "trigger": "整合観測"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.timeline.reference-integrity",
+  "process_interfaces": [
+    "eternalia.timeline.reference-integrity.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "initial",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "初回作成"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "second-zero",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "同年区分追加"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "offsets",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "負正相対年"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "first-invalid",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "初回非零"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "offset-missing",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "相対年欠損"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "offset-fraction",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "相対年小数"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "offset-range",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "相対年範囲超過"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "cross-series",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "別系列所属"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "root-edit",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準年改変"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "root-marker",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準識別改変"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "root-order",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準改名並替"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "root-delete",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準参照中削除"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "last-delete",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "最後の区分削除再作成"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "publish-without-base",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準公開版なし"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "publish-early",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準より早い公開"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "publish-equal",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準と同時公開"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "hide-base",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準非公開化"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "delay-base",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準公開後ろ倒し"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "hide-secondary",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "非基準非公開化"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "draft-snapshot",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "下書き公開分離"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "missing-event",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "出来事年欠損"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "exact-extreme",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "導出年範囲境界"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "public-empty",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "公開区分なし"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "失敗"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "invalid-projection",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "公開基準不整合"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "拒否"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "private-target",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "非公開対象取得"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "reference-detail",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "作者資料参照"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "成功"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.換算一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非漏出"
+            }
+          ]
+        }
+      ],
+      "id": "concurrent-first",
+      "source_artifact": "eternalia.timeline.reference-integrity.tce",
+      "trigger": "整合観測",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "初回同時作成"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.timeline.reference-integrity",
+    "eternalia.timeline.reference-integrity.pi",
+    "eternalia.timeline.reference-integrity.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.timeline.reference-integrity",
+      "kind": "process",
+      "sha256": "ddb0f4ea297bb706045be1e62947e82ed8aee052aadd2bc209432d9d6c8460e7"
+    },
+    {
+      "id": "eternalia.timeline.reference-integrity.pi",
+      "kind": "pi",
+      "sha256": "a8451ee29de37d468179fe84e72a6e656b28ff8188950ee6fbb5df492d06f762"
+    },
+    {
+      "id": "eternalia.timeline.reference-integrity.tce",
+      "kind": "tce",
+      "sha256": "3da86cd89792d35ae29545f83727b71edf477a2539c813a7544cea65c2bf9111"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.timeline.reference-integrity.pi",
+      "artifacts": [
+        "eternalia.timeline.reference-integrity.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.結果",
+        "出力.状態一致",
+        "出力.公開一致",
+        "出力.換算一致",
+        "出力.非漏出"
+      ],
+      "operations": [
+        "observe"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.timeline.reference-integrity",
+      "interfaces": [
+        "eternalia.timeline.reference-integrity.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "整合観測"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.timeline.reference-integrity.tce",
+        "local_coverage": "closed",
+        "outcome_count": 27,
+        "rules": [
+          "initial",
+          "second-zero",
+          "offsets",
+          "first-invalid",
+          "offset-missing",
+          "offset-fraction",
+          "offset-range",
+          "cross-series",
+          "root-edit",
+          "root-marker",
+          "root-order",
+          "root-delete",
+          "last-delete",
+          "publish-without-base",
+          "publish-early",
+          "publish-equal",
+          "hide-base",
+          "delay-base",
+          "hide-secondary",
+          "draft-snapshot",
+          "missing-event",
+          "exact-extreme",
+          "public-empty",
+          "invalid-projection",
+          "private-target",
+          "reference-detail",
+          "concurrent-first"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "a8451ee29de37d468179fe84e72a6e656b28ff8188950ee6fbb5df492d06f762",
+    "process": "ddb0f4ea297bb706045be1e62947e82ed8aee052aadd2bc209432d9d6c8460e7",
+    "tce": "3da86cd89792d35ae29545f83727b71edf477a2539c813a7544cea65c2bf9111"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "整合観測",
+      "origin": "eternalia.timeline.reference-integrity.pi/observe"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

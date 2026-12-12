@@ -3,7 +3,7 @@ import type { ReaderScreenNode,ReaderKind } from '~/types/reader';
 import { publicAreaRoute,publicNodeRoute } from '~/utils/public-node-route';
 import { publishedChapterSequence } from '~/utils/chapter-navigation';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
-import { compareEventsWithinPeriod, commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';
+import { compareEventsWithinPeriod, parseRelativeYear } from '@eternalia/contracts';
 const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind; languageDetails?:boolean }>();
 const {t,language}=useUiLocale();
 const route=useRoute();
@@ -56,9 +56,9 @@ const timelinePeriod=computed(()=>{
   const period=node.kind==='periodization'?byId.value.get(node.id):node.kind==='event'&&node.parentId?byId.value.get(node.parentId):null;
   return period?.kind==='periodization'&&period.parentId===props.seriesId?period:null;
 });
-const periodOffset=computed(()=>parseRelativeYear(timelinePeriod.value?.content.details.relativeYears));
+const periodOffset=computed(()=>timelinePeriod.value?.content.details.timelineBaseYear??null);
 const localEventYear=computed(()=>parseRelativeYear(item.value?.content.details.year));
-function eventCommonYear(event:ReaderScreenNode){return commonTimelineYear(timelinePeriod.value?.content.details.relativeYears,event.content.details.year);}
+function eventCommonYear(event:ReaderScreenNode){return event.content.details.timelineBaseYear??null;}
 const periodEvents=computed(()=>props.kind==='periodization'&&timelinePeriod.value
   ? (tree.value??[]).filter(n=>n.kind==='event'&&n.parentId===props.nodeId).sort(compareEventsWithinPeriod):[]);
 const displayDetails=computed(()=>Object.fromEntries(Object.entries(item.value?.content.details??{}).filter(([key])=>
@@ -66,6 +66,7 @@ const displayDetails=computed(()=>Object.fromEntries(Object.entries(item.value?.
   !(item.value?.kind==='word'&&key==='meanings')&&
   !(item.value?.kind==='language'&&['characters','wordClasses','usagePeriod'].includes(key))&&
   !(item.value?.kind==='periodization'&&key==='relativeYears')&&
+  !(['periodization','event'].includes(item.value?.kind??'')&&['timelineBaseId','timelineBaseTitle','timelineBaseYear'].includes(key))&&
   !(item.value?.kind==='event'&&key==='year'))));
 const sequence=computed(()=>props.kind==='chapter'?publishedChapterSequence(tree.value??[],props.seriesId):[]);
 const index=computed(()=>sequence.value.findIndex(n=>n.id===props.nodeId));
@@ -99,11 +100,11 @@ const languageHome=computed(()=>{
           </p>
           <dl class="reader-details timeline-detail-years">
             <template v-if="kind==='periodization'">
-              <dt>{{ t('readerPeriodZeroCommonYear') }}</dt><dd>{{ periodOffset ?? t('readerRefYearUnavailable') }}</dd>
+              <dt>{{ item.content.details.timelineBaseTitle }} — {{ t('readerTimelineBaseYear') }} ({{ t('readerPeriodZeroLabel') }})</dt><dd>{{ periodOffset ?? t('readerRefYearUnavailable') }}</dd>
             </template>
             <template v-else>
               <dt>{{ t('readerTimelineLocalYear') }}</dt><dd>{{ localEventYear ?? t('readerRefYearUnavailable') }}</dd>
-              <dt>{{ t('readerCommonYear') }}</dt><dd>{{ eventCommonYear(item) ?? t('readerRefYearUnavailable') }}</dd>
+              <dt>{{ item.content.details.timelineBaseTitle }} — {{ t('readerTimelineBaseYear') }}</dt><dd>{{ eventCommonYear(item) ?? t('readerRefYearUnavailable') }}</dd>
             </template>
           </dl>
         </div>
@@ -142,7 +143,7 @@ const languageHome=computed(()=>{
               <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
               <dl class="event-years">
                 <div><dt>{{ t('readerTimelineLocalYear') }}</dt><dd class="event-year-value">{{ parseRelativeYear(event.content.details.year) ?? t('readerRefYearUnavailable') }}</dd></div>
-                <div><dt>{{ t('readerCommonYear') }}</dt><dd class="event-year-value">{{ eventCommonYear(event) ?? t('readerRefYearUnavailable') }}</dd></div>
+                <div><dt>{{ item.content.details.timelineBaseTitle }} — {{ t('readerTimelineBaseYear') }}</dt><dd class="event-year-value">{{ eventCommonYear(event) ?? t('readerRefYearUnavailable') }}</dd></div>
               </dl>
             </li>
           </ul>

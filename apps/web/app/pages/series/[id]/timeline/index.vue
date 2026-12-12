@@ -3,7 +3,7 @@ import { publicNodeRoute } from '~/utils/public-node-route';
 import type { ReaderScreenNode } from '~/types/reader';
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 const { t } = useUiLocale();
-import { compareEventsWithinPeriod, commonTimelineYear, parseRelativeYear } from '@eternalia/contracts';
+import { compareEventsWithinPeriod, timelineYearIn, parseRelativeYear } from '@eternalia/contracts';
 
 const route = useRoute();
 const seriesId = computed(() => String(route.params.id));
@@ -16,19 +16,32 @@ const series = computed(() => tree.value?.find(node =>
 ));
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!series.value));
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&!!series.value);
-// null means all currently public periods. An explicitly empty set is not all.
+// The bulk control records its own last operation; individual changes never alter it.
+const allControl = ref(true);
 const selectedPeriodIds = ref<string[] | null>(null);
+const selectedBaseId = ref<string|null>(null);
+const baseOpen=ref(false),baseQuery=ref(''),activeOption=ref(0);
 const periods = computed(() => (tree.value ?? [])
   .filter(node => node.kind === 'periodization' && node.parentId === seriesId.value)
   .sort((a,b) => a.order-b.order || a.content.title.localeCompare(b.content.title,'ja') || a.id.localeCompare(b.id)));
-const visiblePeriods = computed(() => {
-  const ids = selectedPeriodIds.value;
-  return ids === null ? periods.value : periods.value.filter(period => ids.includes(period.id));
-});
+const checkedIds=computed(()=>new Set(periods.value.filter(p=>selectedPeriodIds.value===null||selectedPeriodIds.value.includes(p.id)).map(p=>p.id)));
+const visiblePeriods = computed(() => checkedIds.value.size===0 ? periods.value : periods.value.filter(p=>checkedIds.value.has(p.id)));
+const displayBase=computed(()=>periods.value.find(p=>p.id===selectedBaseId.value) ??
+  periods.value.find(p=>p.id===p.content.details.timelineBaseId) ?? null);
+const baseOptions=computed(()=>periods.value.filter(p=>p.content.title.toLocaleLowerCase().includes(baseQuery.value.trim().toLocaleLowerCase())));
+const baseOptionId=(id:string)=>'timeline-base-option-'+id;
+function openBase(){if(baseOpen.value)return;baseOpen.value=true;baseQuery.value='';activeOption.value=Math.max(0,baseOptions.value.findIndex(p=>p.id===displayBase.value?.id));}
+function closeBase(){baseOpen.value=false;baseQuery.value='';}
+function searchBase(value:string){openBase();baseQuery.value=value;activeOption.value=0;}
+function moveBase(delta:number){const wasOpen=baseOpen.value;openBase();if(wasOpen&&baseOptions.value.length)activeOption.value=(activeOption.value+delta+baseOptions.value.length)%baseOptions.value.length;}
+function chooseBase(id:string){selectedBaseId.value=id;closeBase();}
+function commitBase(){if(baseOpen.value&&baseOptions.value[activeOption.value])chooseBase(baseOptions.value[activeOption.value]!.id);}
+function setAll(checked:boolean){allControl.value=checked;selectedPeriodIds.value=checked?null:[];}
+watch(seriesId,()=>{setAll(true);selectedBaseId.value=null;closeBase();});
 const visibleIds = computed(() => new Set(visiblePeriods.value.map(period => period.id)));
 const eventOverviews = computed(() => new Map((tree.value??[]).filter(n=>n.kind==='event').map(n=>[n.id,richContentExcerpt(n.content.body??'')])));
 function selectPeriod(id:string, checked:boolean) {
-  const next = new Set(visibleIds.value);
+  const next = new Set(checkedIds.value);
   if (checked) next.add(id); else next.delete(id);
   selectedPeriodIds.value = [...next];
 }
@@ -43,12 +56,12 @@ const comparison = computed(() => {
     group.push(node);
     events.set(node.parentId,group);
   }
-  const dated = new Map<number,Map<string,ReaderScreenNode[]>>();
+  const dated = new Map<string,Map<string,ReaderScreenNode[]>>();
   const unplaced: {period:ReaderScreenNode;events:ReaderScreenNode[]}[] = [];
   for (const period of visiblePeriods.value) {
     const other:ReaderScreenNode[] = [];
     for (const event of (events.get(period.id) ?? []).sort(compareEventsWithinPeriod)) {
-      const year = commonTimelineYear(period.content.details.relativeYears,event.content.details.year);
+      const year = timelineYearIn(period.content.details.relativeYears,event.content.details.year);
       if (year === null) { other.push(event); continue; }
       const cells = dated.get(year) ?? new Map<string,ReaderScreenNode[]>();
       const cell = cells.get(period.id) ?? [];
@@ -58,15 +71,13 @@ const comparison = computed(() => {
     }
     if (other.length) unplaced.push({period,events:other});
   }
-  const rows = [...dated].sort(([a],[b]) => a<b ? -1 : a>b ? 1 : 0)
+  const rows = [...dated].sort(([a],[b]) => BigInt(a)<BigInt(b) ? -1 : BigInt(a)>BigInt(b) ? 1 : 0)
     .map(([year,cells]) => ({year,cells}));
   return {rows,unplaced};
 });
-function localYear(commonYear:number,period:ReaderScreenNode):string {
+function localYear(internalYear:string,period:ReaderScreenNode):string {
   const offset = parseRelativeYear(period.content.details.relativeYears);
-  // C and R are safe integers separately. Their difference can exceed that
-  // range, so render its exact integer without binary64 rounding.
-  return offset === null ? '—' : String(BigInt(commonYear)-BigInt(offset));
+  return offset === null ? '—' : String(BigInt(internalYear)-BigInt(offset));
 }
 </script>
 
@@ -91,36 +102,55 @@ function localYear(commonYear:number,period:ReaderScreenNode):string {
           </template>
         </PageTitle>
         <p v-if="!periods.length">{{ t('readerNoPeriods') }}</p>
+        <p v-else-if="!displayBase" role="alert">{{ t('readerLoadFailure') }}</p>
         <template v-else>
           <fieldset class="period-filter">
             <legend>{{ t('readerPeriodFilter') }}</legend>
             <div class="period-filter-actions">
-              <button type="button" class="inline-action" :disabled="visiblePeriods.length===periods.length" @click="selectedPeriodIds=null">{{ t('readerAllPeriods') }}</button>
-              <button type="button" class="inline-action" :disabled="!visiblePeriods.length" @click="selectedPeriodIds=[]">{{ t('readerClearPeriods') }}</button>
+              <label><input type="checkbox" :checked="allControl" @change="setAll(($event.target as HTMLInputElement).checked)" />{{ t('readerAllPeriods') }}</label>
             </div>
             <div class="period-options">
               <label v-for="period in periods" :key="period.id">
-                <input type="checkbox" :value="period.id" :checked="visibleIds.has(period.id)"
+                <input type="checkbox" :value="period.id" :checked="checkedIds.has(period.id)"
                   @change="selectPeriod(period.id,($event.target as HTMLInputElement).checked)" />
                 <span>{{ period.content.title }}</span>
               </label>
             </div>
           </fieldset>
-          <p v-if="!visiblePeriods.length" role="status">{{ t('readerChoosePeriods') }}</p>
-          <template v-else>
+          <template v-if="displayBase">
             <h2 class="section-heading">{{ t('readerTimelineComparison') }}</h2>
-            <p v-if="comparison.rows.length" class="note">{{ t('readerTimelineComparisonNote') }}</p>
-            <div v-if="comparison.rows.length" class="timeline-scroll" tabindex="0" role="region" :aria-label="t('readerTimelineComparison')">
-              <table class="timeline-comparison" :style="{minWidth: (6+visiblePeriods.length*11)+'rem'}">
+            <p class="note">{{ t('readerTimelineComparisonNote') }}</p>
+            <p v-if="!comparison.rows.length" role="status">{{ t(comparison.unplaced.length?'readerNoComparableTimelineEvents':'readerNoTimelineEvents') }}</p>
+            <div class="timeline-scroll" tabindex="0" role="region" :aria-label="t('readerTimelineComparison')">
+              <table class="timeline-comparison" :style="{minWidth: (9+visiblePeriods.length*11)+'rem'}">
                 <colgroup><col class="common-year-column" /><col v-for="period in visiblePeriods" :key="period.id" /></colgroup>
                 <thead><tr>
-                  <th scope="col">{{ t('readerCommonYear') }}</th>
+                  <th scope="col">
+                    <div class="timeline-base-select">
+                      <label for="timeline-base-input">{{ t('readerTimelineDisplayBase') }}</label>
+                      <input id="timeline-base-input" type="text" role="combobox" aria-autocomplete="list"
+                        :aria-expanded="baseOpen" aria-controls="timeline-base-options"
+                        :aria-activedescendant="baseOpen&&baseOptions[activeOption]?baseOptionId(baseOptions[activeOption]!.id):undefined"
+                        :value="baseOpen?baseQuery:displayBase.content.title"
+                        @focus="openBase" @click="openBase" @input="searchBase(($event.target as HTMLInputElement).value)"
+                        @keydown.down.prevent="moveBase(1)" @keydown.up.prevent="moveBase(-1)"
+                        @keydown.enter.prevent="commitBase" @keydown.esc.prevent="closeBase" @blur="closeBase" />
+                      <div v-show="baseOpen" id="timeline-base-options" role="listbox" :aria-label="t('readerTimelineDisplayBase')" class="timeline-base-options">
+                        <div v-if="!baseOptions.length" role="status">{{ t('readerTimelineNoBaseMatch') }}</div>
+                        <div v-for="(candidate,i) in baseOptions" :id="baseOptionId(candidate.id)" :key="candidate.id" role="option"
+                          :aria-selected="candidate.id===displayBase.id" :class="{'active-option':i===activeOption}"
+                          @mousedown.prevent @click="chooseBase(candidate.id)">{{ candidate.content.title }}</div>
+                      </div>
+                    </div>
+                  </th>
                   <th v-for="period in visiblePeriods" :key="period.id" scope="col">
                     <NuxtLink :to="publicNodeRoute(tree??[],period.id)??'#'">{{ period.content.title }}</NuxtLink>
                   </th>
                 </tr></thead>
-                <tbody><tr v-for="row in comparison.rows" :key="row.year">
-                  <th scope="row">{{ row.year }}</th>
+                <tbody>
+                <tr v-if="!comparison.rows.length" class="timeline-empty-row"><th scope="row"></th><td v-for="period in visiblePeriods" :key="period.id"></td></tr>
+                <tr v-for="row in comparison.rows" :key="row.year">
+                  <th scope="row">{{ localYear(row.year,displayBase) }}</th>
                   <td v-for="period in visiblePeriods" :key="period.id">
                     <span class="note event-year" :aria-label="t('readerRelativeYear')+' '+localYear(row.year,period)">{{ localYear(row.year,period) }}</span>
                     <ul v-if="row.cells.get(period.id)?.length" class="event-list">
@@ -133,14 +163,6 @@ function localYear(commonYear:number,period:ReaderScreenNode):string {
                 </tr></tbody>
               </table>
             </div>
-            <template v-else>
-              <p role="status">{{ t(comparison.unplaced.length?'readerNoComparableTimelineEvents':'readerNoTimelineEvents') }}</p>
-              <ul class="event-list">
-                <li v-for="period in visiblePeriods" :key="period.id">
-                  <NuxtLink :to="publicNodeRoute(tree??[],period.id)??'#'">{{ period.content.title }}</NuxtLink>
-                </li>
-              </ul>
-            </template>
             <section v-if="comparison.unplaced.length" class="timeline-unplaced">
               <h2 class="section-heading">{{ t('readerUnplacedTimeline') }}</h2>
               <section v-for="group in comparison.unplaced" :key="group.period.id" class="period-group">
@@ -174,7 +196,14 @@ function localYear(commonYear:number,period:ReaderScreenNode):string {
 .timeline-scroll { max-width:100%; overflow-x:auto; border:1px solid var(--color-border-base); border-radius:var(--radius-panel); }
 .timeline-scroll:focus-visible { outline:2px solid var(--color-border-base); outline-offset:2px; }
 .timeline-comparison { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
-.timeline-comparison .common-year-column { width:6rem; }
+.timeline-comparison .common-year-column { width:9rem; }
+.timeline-base-select { position:relative; min-width:0; }
+.timeline-base-select label { display:block; font-size:var(--font-size-s); }
+.timeline-base-select input { width:100%; min-width:0; box-sizing:border-box; }
+.timeline-base-options { position:absolute; inset-inline:0; top:100%; background:var(--color-background-input,#fff); border:1px solid var(--color-border-base); z-index:5; max-height:16rem; overflow-y:auto; }
+.timeline-base-options [role=option] { padding:.5rem; cursor:pointer; overflow-wrap:anywhere; }
+.timeline-base-options .active-option { outline:2px solid currentColor; outline-offset:-2px; }
+.timeline-empty-row th,.timeline-empty-row td { height:3rem; }
 .timeline-comparison th,.timeline-comparison td { padding:.75rem; text-align:start; vertical-align:top; overflow-wrap:anywhere; border-bottom:1px solid var(--color-border-base); }
 .timeline-comparison td+td,.timeline-comparison th+th { border-inline-start:1px solid var(--color-border-base); }
 .timeline-comparison thead th,.timeline-comparison tbody th { background:var(--color-background-input,#fff); }

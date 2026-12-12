@@ -3,7 +3,7 @@ import type { AdminGridNode } from '@eternalia/contracts';
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath, adminGridPath, adminOrderPath, isManualOrderKind } from '~/utils/admin-node-route';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
-import { commonTimelineYear, parseRelativeYear, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
+import { timelineYearIn, parseRelativeYear, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { formatJstDisplay, formatJstLocalDateTime, parseJstLocalDateTime } from '~/utils/jst-publication-time';
@@ -290,10 +290,13 @@ function parentHeading(kind:ReaderKind):string{
 function parentTitle(node:AdminGridNode,kind:ReaderKind):string{
   return ancestry(node).find(n=>n.id!==node.id&&n.kind===kind)?.draft.title??'—';
 }
-function draftCommonYear(node:AdminGridNode):number|null{
+const draftTimelineBase=computed(()=>nodes.value?.find(n=>n.kind==='periodization'&&n.parentId===props.seriesId&&n.draft.details.timelineBase==='true'));
+const draftTimelineLabel=computed(()=>draftTimelineBase.value?draftTimelineBase.value.draft.title+' — '+t('readerTimelineBaseYear'):t('readerRefYearUnavailable'));
+function draftCommonYear(node:AdminGridNode):string|null{
   const period=node.parentId?byId.value.get(node.parentId):undefined;
   return period?.kind==='periodization'&&inSeries(period)
-    ? commonTimelineYear(period.draft.details.relativeYears,node.draft.details.year):null;
+    &&draftTimelineBase.value
+    ? timelineYearIn(period.draft.details.relativeYears,node.draft.details.year):null;
 }
 function effectiveStatus(node:AdminGridNode):string{
   const status=authorPublicationStatus(node,byId.value,authorityNow.value);
@@ -399,9 +402,9 @@ function editorPath(node:AdminGridNode):string{
           <th v-if="kind==='tip'" scope="col">{{ t('readerTags') }}</th>
           <th v-if="kind==='word'" scope="col">{{ t('gridWordSenses') }}</th>
           <th v-if="kind==='language'" scope="col">{{ t('languageUsagePeriod') }}</th>
-          <th v-if="kind==='periodization'" scope="col">{{ t('readerPeriodZeroCommonYear') }}</th>
+          <th v-if="kind==='periodization'" scope="col">{{ draftTimelineLabel }} ({{ t('readerPeriodZeroLabel') }})</th>
           <template v-if="kind==='event'">
-            <th scope="col">{{ t('readerTimelineLocalYear') }}</th><th scope="col">{{ t('readerCommonYear') }}</th>
+            <th scope="col">{{ t('readerTimelineLocalYear') }}</th><th scope="col">{{ draftTimelineLabel }}</th>
           </template>
           <th v-if="kind!=='word'" scope="col">{{ language==='en'?'Order':'表示順' }}</th>
           <template v-if="kind==='chapter'">

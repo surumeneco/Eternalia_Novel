@@ -41,7 +41,7 @@ export async function observePublicScopedRead(){
       const noun=randomUUID(),language=create('language','language',series,'language public',{wordClasses:JSON.stringify([{id:noun,name:'noun',description:''}])});
       const visibleWord=create('visible-word','word',language,'visible word'),hiddenWord=create('hidden-word','word',language,secret+'word');
       const word=create('word','word',language,'source word',{meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:noun,definition:'meaning',etymologies:[{id:randomUUID(),languageId:language,wordId:visibleWord,note:'visible'},{id:randomUUID(),languageId:language,wordId:hiddenWord,note:'retained'}]}])});
-      const period=create('period','periodization',series,'period',{relativeYears:'-9'}),event=create('event','event',period,'event',{year:'0'});
+      const period=create('period','periodization',series,'period',{relativeYears:'0'}),event=create('event','event',period,'event',{year:'0'});
       const scheduled=create('scheduled','chapter',part,'scheduled public'),deleted=create('deleted','chapter',part,secret+'deleted'),unpublished=create('unpublished','chapter',part,draftMarker+'x'.repeat(20000));
       for(const id of [series,foreign,volume,part,otherVolume,otherPart,chapter,category,newCategory,hiddenCategory,related,hiddenTip,tip,section,language,visibleWord,hiddenWord,word,period,event,scheduled,deleted])publish(id,id===word?base+22:id===tip?base+21:base);
       hide(hiddenCategory);hide(newCategory);hide(hiddenWord);hide(deleted);db=softDeleteNode(db,deleted,node(deleted).revision,base);

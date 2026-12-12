@@ -44,6 +44,15 @@
     "eternalia.author.timeline-year-editor.tce#create-period:1:3:出力.入力保護": {
       "result": "proved"
     },
+    "eternalia.author.timeline-year-editor.tce#create-root:1:1:出力.年と所属表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#create-root:1:2:出力.書込み契約": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#create-root:1:3:出力.入力保護": {
+      "result": "proved"
+    },
     "eternalia.author.timeline-year-editor.tce#edit-event:1:1:出力.年と所属表示": {
       "result": "proved"
     },
@@ -60,6 +69,15 @@
       "result": "proved"
     },
     "eternalia.author.timeline-year-editor.tce#edit-period:1:3:出力.入力保護": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#edit-root:1:1:出力.年と所属表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#edit-root:1:2:出力.書込み契約": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#edit-root:1:3:出力.入力保護": {
       "result": "proved"
     },
     "eternalia.author.timeline-year-editor.tce#invalid:1:1:出力.年と所属表示": {
@@ -105,12 +123,14 @@
       "domain": {
         "type": "enum",
         "values": [
+          "初回基準作成",
+          "基準区分編集",
           "区分新規0",
           "出来事新規負年",
           "区分編集負年",
           "出来事編集0",
           "出来事未設定",
-          "親区分基準未設定",
+          "区分相対年欠損",
           "不正小数",
           "不正範囲",
           "年数のみ未保存"
@@ -444,7 +464,7 @@
             "ref": "入力.条件"
           },
           {
-            "literal": "親区分基準未設定"
+            "literal": "区分相対年欠損"
           }
         ],
         "op": "eq"
@@ -575,6 +595,90 @@
         ],
         "op": "eq"
       }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年と所属表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.書込み契約"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力保護"
+            }
+          ]
+        }
+      ],
+      "id": "create-root",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "初回基準作成"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年と所属表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.書込み契約"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力保護"
+            }
+          ]
+        }
+      ],
+      "id": "edit-root",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準区分編集"
+          }
+        ],
+        "op": "eq"
+      }
     }
   ],
   "schema": "cat-test-model/v2",
@@ -588,17 +692,17 @@
     {
       "id": "eternalia.author.timeline-year-editor",
       "kind": "process",
-      "sha256": "d19a7f0e8ddba32329536fb4d0573389a6b7a64fe91c3a36ba292d9a27452588"
+      "sha256": "5756ebec92c3faf31ce2451c08fe766d0c42a53552316da4c4b17591a34894e1"
     },
     {
       "id": "eternalia.author.timeline-year-editor.pi",
       "kind": "pi",
-      "sha256": "6f50ac551883950b247da740908411796289120893e7dd094c90bef407f755db"
+      "sha256": "49aa73bb72bad668c3be6234ad0455a18713691887e158084637c092891387a8"
     },
     {
       "id": "eternalia.author.timeline-year-editor.tce",
       "kind": "tce",
-      "sha256": "e6121130a9c1eefaeda52b1072d48ff48e6f96f8d1201f1f8f1e23c8f1f22ea2"
+      "sha256": "ec8cb6819e9823962685c3a3129dd5b42e4908e99b30a99a6bca6ad82616c1b1"
     }
   ],
   "source_semantic_map": {
@@ -640,7 +744,7 @@
       {
         "artifact": "eternalia.author.timeline-year-editor.tce",
         "local_coverage": "closed",
-        "outcome_count": 9,
+        "outcome_count": 11,
         "rules": [
           "create-period",
           "create-event",
@@ -650,16 +754,18 @@
           "unknown",
           "invalid",
           "unsafe",
-          "cancel"
+          "cancel",
+          "create-root",
+          "edit-root"
         ]
       }
     ],
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "6f50ac551883950b247da740908411796289120893e7dd094c90bef407f755db",
-    "process": "d19a7f0e8ddba32329536fb4d0573389a6b7a64fe91c3a36ba292d9a27452588",
-    "tce": "e6121130a9c1eefaeda52b1072d48ff48e6f96f8d1201f1f8f1e23c8f1f22ea2"
+    "pi": "49aa73bb72bad668c3be6234ad0455a18713691887e158084637c092891387a8",
+    "process": "5756ebec92c3faf31ce2451c08fe766d0c42a53552316da4c4b17591a34894e1",
+    "tce": "ec8cb6819e9823962685c3a3129dd5b42e4908e99b30a99a6bca6ad82616c1b1"
   },
   "status": "confirmed",
   "triggers": [

@@ -30,7 +30,7 @@ export async function observeEditorContext() {
   const language=await create('language',s,'language',{wordClasses,characters}),language2=await create('language',s,'other-language',{wordClasses:'[]',characters:'[]'});
   const word=await create('word',language,'word',{meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:noun,definition:'語義',etymologies:[]}])}),word2=await create('word',language2,'other-word',{meanings:'[]'});
   const grammar=await create('grammar',language,'grammar');await create('grammar',language2,'other-grammar');
-  const period=await create('periodization',s,'period',{relativeYears:'-19'}),period2=await create('periodization',s,'other-period',{relativeYears:'12'});
+  const period=await create('periodization',s,'period',{relativeYears:'0'}),period2=await create('periodization',s,'other-period',{relativeYears:'12'});
   const event=await create('event',period,'event',{year:'0'});await create('event',period2,'other-event');
   const removed=await create('chapter',part,'deleted');const deleted=await req('/api/admin/nodes/'+removed+'/soft-delete',fixture.authorToken,'POST',{expectedRevision:1});assert.equal(deleted.status,200,deleted.text);
   // Snapshot title/body are different from the draft; the author UI needs the title and published parent, never the published manuscript.
@@ -39,8 +39,8 @@ export async function observeEditorContext() {
   const publishedChapter=publishedRead.json.find(n=>n.id===chapter);assert.ok(publishedChapter?.published);
   const changed=await req('/api/admin/nodes/'+chapter,fixture.authorToken,'PATCH',{expectedRevision:publishedChapter.revision,content:{...rows.get(chapter).content,title:stamp+'-draft-chapter',body:'current chapter first[[page]]second page',pages:['current chapter first','second page']}});assert.equal(changed.status,200,changed.text);
   const before=await req('/api/admin/nodes');assert.equal(before.status,200,before.text);const all=new Map(before.json.map(n=>[n.id,n]));
-  const edits=[['series',s,[s]],['volume',volume,[s,volume]],['part',part,[s,volume,part]],['chapter',chapter,[s,volume,part,chapter]],['category',category,[s,category]],['tip',tip,[s,category,category2,tip,tip2,section]],['tipSection',section,[s,category,tip,section]],['language',language,[s,language,grammar]],['word',word,[s,language,language2,word,word2]],['grammar',grammar,[s,language,grammar]],['periodization',period,[s,period]],['event',event,[s,period,event]]];
-  const creates=[['volume',s,[s]],['part',volume,[s,volume]],['chapter',part,[s,volume,part]],['category',s,[s]],['tip',category,[s,category,category2,tip,tip2]],['tipSection',tip,[s,category,tip]],['language',s,[s]],['word',language,[s,language]],['grammar',language,[s,language]],['periodization',s,[s]],['event',period,[s,period]]];
+  const edits=[['series',s,[s]],['volume',volume,[s,volume]],['part',part,[s,volume,part]],['chapter',chapter,[s,volume,part,chapter]],['category',category,[s,category]],['tip',tip,[s,category,category2,tip,tip2,section]],['tipSection',section,[s,category,tip,section]],['language',language,[s,language,grammar]],['word',word,[s,language,language2,word,word2]],['grammar',grammar,[s,language,grammar]],['periodization',period,[s,period,period2]],['event',event,[s,period,period2,event]]];
+  const creates=[['volume',s,[s]],['part',volume,[s,volume]],['chapter',part,[s,volume,part]],['category',s,[s]],['tip',category,[s,category,category2,tip,tip2]],['tipSection',tip,[s,category,tip]],['language',s,[s]],['word',language,[s,language]],['grammar',language,[s,language]],['periodization',s,[s,period,period2]],['event',period,[s,period,period2]]];
   const url=(mode,kind,id,series=s)=>'/api/admin/editor-context?'+new URLSearchParams({mode,kind,id,seriesId:series});
   const read=(mode,kind,id,series=s,token=fixture.authorToken)=>req(url(mode,kind,id,series),token);
   const cases=await Promise.all([...edits.map(x=>['edit',...x]),...creates.map(x=>['create',...x])].map(async([mode,kind,id,ids])=>({mode,kind,id,ids,r:await read(mode,kind,id)})));
@@ -50,10 +50,11 @@ export async function observeEditorContext() {
   const sameObject=(a,b)=>{try{assert.deepEqual(a,b);return true;}catch{return false;}};
   const expectedKeys=(c,n)=>{
     const parent=c.mode==='create'?c.id:all.get(c.id)?.parentId;
+    if((c.kind==='periodization'||c.kind==='event')&&n.kind==='periodization'&&n.parentId===s)return ['relativeYears','timelineBase'];
     if(n.id!==parent)return [];
     if(c.kind==='word')return c.mode==='edit'?['characters','wordClasses']:['wordClasses'];
     if(c.kind==='tip'&&c.mode==='create')return ['presets'];
-    if(c.kind==='event')return ['relativeYears'];return [];
+    return [];
   };
   const idsOK=c=>isArray(c.r)&&sameSet(c.r.json.map(n=>n.id),c.ids);
   const draftsOK=c=>idsOK(c)&&c.r.json.every(n=>{
