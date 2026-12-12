@@ -5,6 +5,10 @@
     {
       "config": "apps/web/tsconfig.json",
       "compiler": "vue-tsc"
+    },
+    {
+      "config": "packages/contracts/tsconfig.json",
+      "compiler": "tsc"
     }
   ]
 }

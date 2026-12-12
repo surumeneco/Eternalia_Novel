@@ -51,8 +51,14 @@ jobs:
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 850282035f79c5c3b44cc4004f27a1c9dd792c70
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
           npm ci
-          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
-          npx playwright install --with-deps chromium
+          # Keep npm-ci product dependencies untouched; runner-only packages live separately.
+          mkdir -p "$RUNNER_TEMP/cat-runner"
+          npm install --prefix "$RUNNER_TEMP/cat-runner" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          for pkg in playwright vitest; do
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/cat-runner/node_modules/$pkg" "node_modules/$pkg"
+          done
+          node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
       - name: Re-execute canonical selection on integrated source
@@ -101,6 +107,9 @@ jobs:
           done < "$OUT/checks.tsv"
           cp "$D/CAT/Generated/Queue.json" "$OUT/Queue.json"
           cmp "$OUT/prior-queue.json" "$OUT/Queue.json"
+          if [[ "$W" == */eternalia.timeline.reference-integrity/work.json ]]; then
+            python "$C" run --work "$W" --id runtime-concurrent-first --execute
+          fi
           python "$C" obligations --work "$W" --check
           python "$C" conformance --work "$W" --kind implementation-conformance
       - uses: actions/upload-artifact@v4

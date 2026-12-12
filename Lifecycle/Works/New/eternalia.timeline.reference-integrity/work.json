@@ -1764,6 +1764,44 @@
         "eternalia.timeline.reference-integrity CAT symbolic contract > case.concurrent-first"
       ],
       "timeout_seconds": 90
+    },
+    {
+      "id": "runtime-concurrent-first",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/public-path.controller.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/runtime.json",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/dist/app.module.js"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.concurrent-first"
+      ],
+      "timeout_seconds": 90
     }
   ],
   "depends_on": [],
@@ -1778,6 +1816,8 @@
     "obligations": "CAT/Generated/obligations.json",
     "allow_draft": false,
     "binding": "CAT/Binding/driver.json",
-    "tests_output": "CAT/Generated/current.test.ts"
+    "tests_output": "CAT/Generated/current.test.ts",
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/typecheck.json",
+    "runtime_constraints": "@repo:eternalia/Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/runtime.json"
   }
 }
