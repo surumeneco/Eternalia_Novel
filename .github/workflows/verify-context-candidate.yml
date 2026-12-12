@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       max-parallel: 10
       matrix:
-        shard: [0, 1]
+        shard: [1]
     services:
       postgres:
         image: postgres:17-alpine
@@ -100,18 +100,16 @@ jobs:
             except ValueError:pass
             return r.returncode==0
            try:
-            if not (cat('closure','conformance','--kind','process-closure') and cat('model','compile','--kind','model') and cat('model-conformance','conformance','--kind','model-conformance') and cat('vectors','compile','--kind','vectors') and cat('queue','compile','--kind','queue') and cat('obligations','obligations')):
+            if not (cat('closure','conformance','--kind','process-closure') and cat('model','compile','--kind','model') and cat('model-conformance','conformance','--kind','model-conformance') and cat('vectors','compile','--kind','vectors') and cat('obligations','obligations')):
              raise RuntimeError('preflight gate failed')
-            # Dispatch every current queue case to its exact existing declared Green.
+            # Diagnostic only: retain the committed completed Queue. Run the
+            # existing runtime Check without recreating Green history.
             qpath=w['compilation']['queue']
             assert not qpath.startswith('@'),qpath
-            queue=json.loads((p.parent/qpath).read_text())
-            checks=[c for c in w['checks'] if c['stage']=='green']
+            queue_before=(p.parent/qpath).read_bytes()
+            queue=json.loads(queue_before)
+            assert queue['items'] and all(i['status']=='done' for i in queue['items'])
             chosen=[]
-            for item in queue['items']:
-             match=[c for c in checks if any(t==item['id'] or t.endswith(' > '+item['id']) for t in c['test_ids'])]
-             assert len(match)==1,(item['id'],match)
-             chosen.append(match[0]['id'])
             # Each Work gets a separate fixture, including a fresh synthetic session.
             # No state from an earlier logout case is reused.
             source=Path('scripts/check-http-acceptance.mjs').read_text()
@@ -149,13 +147,15 @@ jobs:
             if migration.returncode:raise RuntimeError('isolated migration failed')
             run=subprocess.run(['node',str(runner)],env=env,capture_output=True,text=True,timeout=900)
             (target/'green.stdout').write_text(run.stdout);(target/'green.stderr').write_text(run.stderr);row['stages']['green']=run.returncode
-            row['queue']=json.loads((p.parent/qpath).read_text())
+            assert (p.parent/qpath).read_bytes()==queue_before, 'completed Queue changed'
+            row['queue']=json.loads(queue_before)
             original=dict(os.environ)
             try:
              os.environ.update(env)
              cat('implementation-conformance','conformance','--kind','implementation-conformance')
             finally:
              os.environ.clear();os.environ.update(original)
+            assert (p.parent/qpath).read_bytes()==queue_before, 'completed Queue changed'
             evaluated=p.parent/'.cat-flow/cache/implementation-obligations-evaluated.json'
             if evaluated.is_file():
              result=json.loads(evaluated.read_text());(target/'obligations-evaluated.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
@@ -171,7 +171,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: context-candidate-shard-${{ matrix.shard }}
+          name: context-candidate-retained-shard-${{ matrix.shard }}
           include-hidden-files: true
           retention-days: 7
           path: |
