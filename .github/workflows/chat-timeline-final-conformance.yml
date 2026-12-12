@@ -1,0 +1,115 @@
+name: Timeline final independent CAT verification
+on:
+  push:
+    branches: ['feature/t1-timeline-reference-contracts-20261211']
+    paths:
+      - '.github/workflows/chat-timeline-final-conformance.yml'
+permissions:
+  contents: read
+jobs:
+  verification:
+    strategy:
+      fail-fast: false
+      matrix:
+        work: ['New/eternalia.timeline.reference-integrity', 'InProgress/eternalia.reader.timeline-comparison', 'InProgress/eternalia.reader.timeline-detail', 'InProgress/eternalia.author.timeline-grid', 'InProgress/eternalia.author.timeline-year-editor', 'InProgress/eternalia.author.timeline-home', 'InProgress/eternalia.public.timeline-comparison-empty']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_t1
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_t1" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_t1
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Re-execute canonical selection on integrated source
+        run: |
+          set -euo pipefail
+          W=Lifecycle/Works/${{ matrix.work }}/work.json
+          D="$(dirname "$W")"
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          printf '\n/%s/.cat-flow/\n' "$D" >> .git/info/exclude
+          OUT="$RUNNER_TEMP/timeline-final-result"
+          mkdir -p "$OUT"
+          export W D C OUT HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          start() {
+            node apps/api/dist/main.js >"$OUT/api.log" 2>&1 & API_PID=$!
+            node apps/web/.output/server/index.mjs >"$OUT/web.log" 2>&1 & WEB_PID=$!
+            for i in $(seq 1 60); do
+              if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then return; fi
+              sleep 1
+            done
+            return 1
+          }
+          stop() { kill "${API_PID:-0}" "${WEB_PID:-0}" 2>/dev/null || true; wait "${API_PID:-0}" "${WEB_PID:-0}" 2>/dev/null || true; }
+          trap stop EXIT
+          start
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model --check
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors --check
+          cp "$D/CAT/Generated/Queue.json" "$OUT/prior-queue.json"
+          python "$C" compile --work "$W" --kind queue
+          python - <<'PY' > "$OUT/checks.tsv"
+          import json,os,pathlib
+          w=json.loads(pathlib.Path(os.environ['W']).read_text())
+          q=json.loads((pathlib.Path(os.environ['D'])/'CAT/Generated/Queue.json').read_text())
+          for item in q['items']:
+              assert item['status']!='done'
+              matches=[c['id'] for c in w['checks'] if c['stage']=='green' and any(i.endswith(' > '+item['id']) for i in c['test_ids'])]
+              assert len(matches)==1,(item,matches)
+              print(item['id']+'\t'+matches[0])
+          PY
+          while IFS=$'\t' read -r case_id check_id; do
+            python "$C" compile --work "$W" --kind tests
+            python "$C" run --work "$W" --id "$check_id" --execute
+            python "$C" queue-state --work "$W" --evidence "$D/.cat-flow/evidence/$check_id.json"
+          done < "$OUT/checks.tsv"
+          cp "$D/CAT/Generated/Queue.json" "$OUT/Queue.json"
+          cmp "$OUT/prior-queue.json" "$OUT/Queue.json"
+          python "$C" obligations --work "$W" --check
+          python "$C" conformance --work "$W" --kind implementation-conformance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-cat-${{ strategy.job-index }}
+          path: |
+            Lifecycle/Works/${{ matrix.work }}/.cat-flow/
+            ${{ runner.temp }}/timeline-final-result/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
