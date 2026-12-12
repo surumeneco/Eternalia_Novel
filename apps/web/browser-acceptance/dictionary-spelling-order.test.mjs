@@ -94,6 +94,40 @@ test('LG-07: each public language displays spelling ascending, independent of cr
     assert.deepEqual(await words(), [alpha, zeta]);
     await page.getByLabel('品詞').selectOption('');
     assert.deepEqual(await words(), [alpha, beta, zeta]);
+    // LG-07: POS master order and spelling order are distinct. Verify the
+    // actual published master changes, not just an unchanged list after save.
+    const beforePos=(await nodes()).find(n=>n.id===languageA);
+    assert.ok(beforePos);
+    const originalPos=JSON.parse(beforePos.draft.details.wordClasses);
+    const reversedPos=[...originalPos].reverse();
+    assert.notDeepEqual(reversedPos,originalPos);
+    const beforeWords=(await nodes()).filter(n=>wordIds.slice(0,3).includes(n.id));
+    const readPublishedPos=async()=>{
+      const response=await reader.request.get(base+'/api/public/items/'+languageA);
+      assert.equal(response.status(),200,await response.text());
+      return JSON.parse((await response.json()).content.details.wordClasses);
+    };
+    assert.deepEqual(await readPublishedPos(),originalPos);
+    const posChange=await author.request.patch(base+'/api/admin/nodes/'+languageA,{
+      headers:{Origin:base},data:{expectedRevision:beforePos.revision,content:{
+        ...beforePos.draft,details:{...beforePos.draft.details,wordClasses:JSON.stringify(reversedPos)},
+      }},
+    });
+    assert.equal(posChange.status(),200,await posChange.text());
+    assert.deepEqual(JSON.parse((await nodes()).find(n=>n.id===languageA).draft.details.wordClasses),reversedPos);
+    assert.deepEqual(await readPublishedPos(),originalPos,'draft POS reordering cannot leak');
+    await openLanguage(languageA,languageAName);
+    assert.deepEqual(await words(),[alpha,beta,zeta]);
+    await publish(languageA);
+    assert.deepEqual(await readPublishedPos(),reversedPos,'real published master must have the reversed order');
+    await openLanguage(languageA,languageAName);
+    assert.deepEqual(await words(),[alpha,beta,zeta],'changing only POS master order cannot reorder words');
+    await page.getByLabel('品詞').selectOption('名詞');
+    assert.deepEqual(await words(),[alpha,zeta]);
+    await page.getByLabel('品詞').selectOption('動詞');
+    assert.deepEqual(await words(),[beta]);
+    assert.deepEqual((await nodes()).filter(n=>wordIds.slice(0,3).includes(n.id)),beforeWords,
+      'reordering the POS master cannot change word records or their snapshots');
     await openLanguage(languageB, languageBName);
     assert.deepEqual(await words(), [delta, omega]);
     await page.getByLabel('品詞').selectOption('名詞');
