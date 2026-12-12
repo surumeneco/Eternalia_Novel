@@ -1,0 +1,88 @@
+name: W07 upstream candidate diagnostics
+on:
+  push:
+    branches: [verify/w07-deleted-source-and-interface-20261213]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build exact product source and stage both unmodified CAT versions
+        run: |
+          set -euxo pipefail
+          git switch --detach 0a41b182da8c56441cdcab549f88f9d28ff81093
+          mkdir -p "$RUNNER_TEMP/w07-diagnostic"
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/w07-diagnostic/product.txt"
+          for pair in main:850282035f79c5c3b44cc4004f27a1c9dd792c70 candidate:8a53491c772036f35aa23bc3abdca2ce4e55af08; do
+            label=${pair%%:*}; sha=${pair#*:}
+            git init "$RUNNER_TEMP/cat-$label"
+            git -C "$RUNNER_TEMP/cat-$label" fetch --depth 1 https://github.com/surumeneco/CAT-TDD.git "$sha"
+            git -C "$RUNNER_TEMP/cat-$label" checkout --detach FETCH_HEAD
+            test "$(git -C "$RUNNER_TEMP/cat-$label" rev-parse HEAD)" = "$sha"
+            git -C "$RUNNER_TEMP/cat-$label" rev-parse HEAD HEAD:.cat-system > "$RUNNER_TEMP/w07-diagnostic/cat-$label.txt"
+          done
+          test "$(git -C "$RUNNER_TEMP/cat-main" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm run build
+      - name: Actual C7 export-boundary and T4 deleted-source diagnostics
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/w07-diagnostic"
+          W=Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation
+          for label in main candidate; do
+            inspector="$RUNNER_TEMP/cat-$label/.cat-system/skills/tech-typescript/scripts/cat_typescript_conformance.py"
+            set +e
+            python "$inspector" --repo "$PWD" --binding "$W/CAT/Binding/implementation.json" --process "$W/CAT/Confirmed/Process.md" --pi "$W/CAT/Confirmed/PI.md" > "$OUT/c7-$label.json" 2> "$OUT/c7-$label.stderr"
+            code=$?
+            set -e
+            printf '%s\n' "$code" > "$OUT/c7-$label.exit"
+          done
+          export PYTHONPATH="$RUNNER_TEMP/cat-candidate/.cat-system/scripts"
+          export OUT
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          from cat_project_typecheck import inspect
+          root=Path.cwd()
+          work=root/'Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/work.json'
+          w=json.loads(work.read_text())
+          repo=w['repositories'][0]
+          assert 'base_ref' not in repo
+          base='154cf0d05293253731d02438fb100f4a6e48b156'
+          old='apps/web/app/pages/studio.vue'
+          subprocess.run(['git','merge-base','--is-ancestor',base,'HEAD'],check=True)
+          assert not (root/old).exists()
+          assert subprocess.check_output(['git','--literal-pathspecs','diff','--no-renames','--diff-filter=D','--name-only',base,'HEAD','--',old]).decode().strip()==old
+          assert subprocess.check_output(['git','rev-parse',base+':'+old]).decode().strip()=='264281697f682bd5898f473889198739fd6eae42'
+          binding=work.parent/'CAT/Binding/typecheck.json'
+          out=Path(os.environ['OUT'])
+          for label,declared in [('unchanged',repo),('actual-historical-base',{**repo,'base_ref':base})]:
+              result=inspect(root,binding,repo['production_paths'],w['technologies'],repository=declared)
+              (out/('t4-'+label+'.json')).write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+              print(label,[(x['technology'],x['status'],x.get('reason')) for x in result],flush=True)
+          PY
+          git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src Lifecycle/Works
+          python - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['OUT'])
+          for f in sorted(p.glob('*.json')):
+              v=json.loads(f.read_text())
+              if isinstance(v,dict): print(f.name,v.get('status'),v.get('violations'),v.get('incomplete'))
+              else: print(f.name,[(x['technology'],x['status']) for x in v])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w07-upstream-diagnostic
+          path: ${{ runner.temp }}/w07-diagnostic
+          retention-days: 7
