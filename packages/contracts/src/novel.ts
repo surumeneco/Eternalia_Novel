@@ -537,6 +537,18 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
   const parent = input.parentId ? find(library, input.parentId) : null;
   if (parentKind === null ? parent !== null : parent?.kind !== parentKind) domainError('bad-request', '親子階層が不正です。');
   const content = normalizeContent(input.content, input.kind);
+  if (input.kind === 'periodization' && parent) {
+    const hasPeriod = library.nodes.some(node => node.kind === 'periodization' &&
+      node.parentId === parent.id && node.deletedAt == null);
+    if (!hasPeriod) {
+      const offset = content.details.relativeYears;
+      if (offset !== undefined && offset.trim() !== '' && parseRelativeYear(offset) !== 0) {
+        domainError('bad-request', '基準年代区分の相対年数は0である必要があります。');
+      }
+      content.details.timelineBase = 'true';
+      content.details.relativeYears = '0';
+    }
+  }
   if (input.kind === 'word' && parent) rejectSameLanguageSpelling(library, parent.id, content.title);
   if (input.kind === 'word' && parent) validateWordClassIds(library, parent.id, content);
   if (input.kind === 'word' && parent) {
