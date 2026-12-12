@@ -33,6 +33,16 @@ export function commonTimelineYear(relativeYears: string | undefined, eventYear:
   return Number.isSafeInteger(common) ? common : null;
 }
 
+/** Derive a year in any selected period without rounding or narrowing the
+ * result to the input safe-integer domain. The string is JSON-safe. */
+export function timelineYearIn(relativeYears: string | undefined, eventYear: string | undefined, referenceOffset: string | undefined = '0'): string | null {
+  const offset = parseRelativeYear(relativeYears);
+  const year = parseRelativeYear(eventYear);
+  const reference = parseRelativeYear(referenceOffset);
+  if (offset === null || year === null || reference === null) return null;
+  return String(BigInt(offset) + BigInt(year) - BigInt(reference));
+}
+
 export interface UnifiedTimelineEntry {
   period: { id: string; order: number; content: { title: string } };
   event: RelativeYearEvent;

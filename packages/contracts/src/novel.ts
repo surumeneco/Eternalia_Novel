@@ -10,7 +10,7 @@ import { parseTipTags, parseTipTagIds, parseTipRelationIds } from './tip-links.j
 import { parseLanguageCharacters, parseLanguageWordClasses } from './language-structure.js';
 import { isRegisteredCreateWordPartOfSpeech } from './word-pos-create-policy.js';
 import { publishedWordClassName } from './word-pos-reference.js';
-import { parseRelativeYear, commonTimelineYear } from './timeline.js';
+import { parseRelativeYear, timelineYearIn } from './timeline.js';
 import { hasSameLanguageSpellingCollision } from './spelling-collision.js';
 
 export const kinds = [
@@ -274,7 +274,7 @@ export interface AuthorReferenceDetail extends AuthorReferenceSummary {
   meanings?: WordMeaning[];
   characters?: string;
   wordClasses?: string;
-  years?: {offset:number|null;local:number|null;common:number|null};
+  years?: {offset:number|null;local:number|null;common:string|null;baseId:string;baseTitle:string};
 }
 export interface AuthorReferenceRow {
   id:string; kind:Kind; parentId:string|null; order:number; title:string;
@@ -304,7 +304,7 @@ export function authorReferenceProjection(read:AuthorReferenceRead): {scopeKinds
   const detailKeys:Partial<Record<Kind,string[]>>={};
   if(withText){
     if(targets.includes('word')){detailKeys.word=['meanings'];detailKeys.language=['wordClasses']}
-    if(targets.includes('periodization')||targets.includes('event'))detailKeys.periodization=['relativeYears'];
+    if(targets.includes('periodization')||targets.includes('event'))detailKeys.periodization=['relativeYears','timelineBase'];
     if(targets.includes('event'))detailKeys.event=['year'];
     if(read.mode==='detail'&&read.kind==='language')detailKeys.language=['characters','wordClasses'];
   }
@@ -319,7 +319,8 @@ export function projectAuthorReferenceRows(library:Library,seriesId:string,read:
   const target=read.mode==='detail'?candidates.find(n=>n.id===read.id&&n.kind===read.kind&&scope.has(n.id)):undefined;
   return candidates.filter(n=>scope.has(n.id)&&(read.mode==='search'||
     (read.mode==='labels'?read.ids.includes(n.id):!!target&&(n.id===target.id||n.id===target.parentId||
-      (target.kind==='tip'&&n.kind==='tipSection'&&n.parentId===target.id))))).map(n=>({
+      (target.kind==='tip'&&n.kind==='tipSection'&&n.parentId===target.id)||
+      ((target.kind==='periodization'||target.kind==='event')&&n.kind==='periodization'&&n.draft.details.timelineBase==='true'))))).map(n=>({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,title:n.draft.title,
     body:plan.bodyKinds.includes(n.kind)?n.draft.body:'',
     details:Object.fromEntries((plan.detailKeys[n.kind]??[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]]])),
@@ -331,8 +332,13 @@ function referenceSummary(row:AuthorReferenceRow,byId:Map<string,AuthorReference
   return {id:row.id,kind:row.kind as MaterialReferenceKind,title:row.title,parentLabel:parent&&parent.kind!=='series'?parent.title:''};
 }
 function referenceYears(row:AuthorReferenceRow,byId:Map<string,AuthorReferenceRow>):NonNullable<AuthorReferenceDetail['years']>{
-  if(row.kind==='periodization')return {offset:parseRelativeYear(row.details.relativeYears),local:null,common:null};
-  return {offset:null,local:parseRelativeYear(row.details.year),common:commonTimelineYear(byId.get(row.parentId??'')?.details.relativeYears,row.details.year)};
+  const period=row.kind==='periodization'?row:byId.get(row.parentId??'');
+  const bases=[...byId.values()].filter(n=>n.kind==='periodization'&&n.parentId===period?.parentId&&n.details.timelineBase==='true');
+  if(bases.length!==1||bases[0]!.details.relativeYears!=='0'||!period||parseRelativeYear(period.details.relativeYears)===null)throw new Error('Invalid author chronology');
+  const base=bases[0]!;
+  const identity={baseId:base.id,baseTitle:base.title};
+  if(row.kind==='periodization')return {...identity,offset:parseRelativeYear(row.details.relativeYears),local:null,common:null};
+  return {...identity,offset:null,local:parseRelativeYear(row.details.year),common:timelineYearIn(period.details.relativeYears,row.details.year)};
 }
 function referenceMeanings(row:AuthorReferenceRow,byId:Map<string,AuthorReferenceRow>):WordMeaning[]{
   try{
@@ -353,7 +359,10 @@ export function authorReferenceSummaries(rows:AuthorReferenceRow[],kind:Material
     if(!needle)return true;
     const fields=[n.title,n.body,referenceSummary(n,byId).parentLabel];
     if(n.kind==='word')for(const m of referenceMeanings(n,byId))fields.push(m.definition,m.partOfSpeech??'',...m.etymologies.map(e=>e.note));
-    if(n.kind==='periodization'||n.kind==='event')for(const y of Object.values(referenceYears(n,byId)))if(y!==null)fields.push(String(y));
+    if(n.kind==='periodization'||n.kind==='event'){
+      const years=referenceYears(n,byId);
+      for(const y of [years.offset,years.local,years.common])if(y!==null)fields.push(String(y));
+    }
     if(n.kind==='tip')for(const section of rows)if(section.kind==='tipSection'&&section.parentId===n.id)fields.push(section.title,section.body);
     return referenceMatches(fields,needle);
   }).map(n=>referenceSummary(n,byId)).sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100);
@@ -873,6 +882,40 @@ function publicMeaning(library: PublicReadLibrary, meaning: WordMeaning, now: nu
     }),
   };
 }
+/** Resolve the named base exclusively from effectively public snapshots in
+ * the admitted series. Invalid persisted public data is an internal error,
+ * not a normal empty chronology or a guessed base. */
+function publicTimelineDetails(library: PublicReadLibrary, path: PublicReadNode[], now: number,
+  indexed?: ReadonlyMap<string, PublicReadNode>): Details {
+  const node = path.at(-1);
+  if (!node || (node.kind !== 'periodization' && node.kind !== 'event')) return {};
+  const series = path[0];
+  const period = node.kind === 'periodization' ? node : path.at(-2);
+  if (series?.kind !== 'series' || period?.kind !== 'periodization') throw new Error('Invalid public chronology');
+  const periods = library.nodes.filter(n => n.kind === 'periodization' &&
+    (n.published?.parentId !== undefined ? n.published.parentId : n.parentId) === series.id &&
+    readableReference(library, n.id, 'periodization', now, indexed));
+  const bases = periods.filter(n => n.published?.value.details?.timelineBase === 'true');
+  if (bases.length !== 1 || bases[0]!.published?.value.details?.relativeYears !== '0' ||
+    periods.some(n => parseRelativeYear(n.published?.value.details?.relativeYears) === null) ||
+    !periods.some(n => n.id === period.id)) throw new Error('Invalid public chronology');
+  const base = bases[0]!;
+  const details: Details = { timelineBaseId: base.id, timelineBaseTitle: base.published!.value.title };
+  const offset = period.published!.value.details!.relativeYears;
+  if (node.kind === 'periodization') {
+    details.relativeYears = offset!;
+    details.timelineBaseYear = offset!;
+  } else {
+    const year = node.published!.value.details?.year;
+    if (year !== undefined) details.year = year;
+    if (year?.trim()) {
+      const converted = timelineYearIn(offset, year);
+      if (converted === null) throw new Error('Invalid public chronology');
+      details.timelineBaseYear = converted;
+    }
+  }
+  return details;
+}
 export function toReader(library: PublicReadLibrary, id: string, now: number): ReaderNode | null {
   return projectReader(library, id, now);
 }
@@ -923,10 +966,7 @@ function projectReader(library: PublicReadLibrary, id: string, now: number,
   }
   // Only this period's PUBLIC snapshot offset enters the public chronology;
   // the draft/other series' reference years must never be exposed.
-  if (node.kind === 'periodization' && published.details.relativeYears !== undefined) {
-    details.relativeYears = published.details.relativeYears;
-  }
-  if (node.kind === 'event' && published.details.year !== undefined) details.year = published.details.year;
+  Object.assign(details, publicTimelineDetails(library,path,now,indexed));
   return { id: node.id, kind: node.kind, parentId: node.published.parentId !== undefined ? node.published.parentId : node.parentId,
     order: node.published.order ?? node.order, content: { title: published.title, body: published.body, details,
       ...(node.kind === 'chapter' ? { pages: pagesForChapter({body:published.body,pages:published.pages}) } : {}) },
@@ -1027,8 +1067,9 @@ export function publicScreen(library: PublicReadLibrary, read: PublicScreenRead,
     const snapshot=node.published!;
     if(node.publicSince===null)return [];
     const details:Details={};
-    if(node.kind==='periodization'&&snapshot.value.details?.relativeYears!==undefined)details.relativeYears=snapshot.value.details.relativeYears;
-    if(node.kind==='event'&&snapshot.value.details?.year!==undefined)details.year=snapshot.value.details.year;
+    if(node.kind==='periodization'||node.kind==='event') {
+      Object.assign(details,publicTimelineDetails(library,ancestry(library,id,true,indexed),now,indexed));
+    }
     const metadata:ReaderScreenNode={id,kind:node.kind,parentId:snapshot.parentId!==undefined?snapshot.parentId:node.parentId,
       order:snapshot.order??node.order,publicSince:node.publicSince,publishedAt:snapshot.publishedAt,content:{title:snapshot.value.title,details}};
     if((id===read.targetId&&plan.targetDocument)||plan.documents.includes(node.kind)){

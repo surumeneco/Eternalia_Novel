@@ -25,11 +25,11 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.timeline.reference-integrity CAT symbolic contract", () => {
-  it("case.missing-event", async () => {
-    // TCE: missing-event
+  it("case.concurrent-first", async () => {
+    // TCE: concurrent-first
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.条件":"出来事年欠損"} as Record<string,unknown>
+    const input = {"入力.条件":"初回同時作成"} as Record<string,unknown>
     await driver.prepare(pre, input)
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
