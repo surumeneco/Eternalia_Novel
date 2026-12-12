@@ -215,13 +215,24 @@ test('AC-85/86: mobile overlays contain keyboard focus, block background and res
         assert.equal(await footer.evaluate(el=>el.inert),true,'footer must be inert');
         await page.locator('.page-top-panel a').evaluate(el=>el.focus());
         assert.equal(await main.evaluate(el=>el.contains(document.activeElement)),false);
-        const links=await panel.locator('a[href],button:not([disabled])').count();
-        for(let i=0;i<links+3;i++){
-          await page.keyboard.press('Tab');
-          assert.ok(await page.evaluate(([panel,opener])=>document.querySelector(panel)?.contains(document.activeElement)||document.querySelector(opener)===document.activeElement,[panelSelector,toggleSelector]));
+        // Confirmed mobile-shell-focus requires actual focus circulation, not
+        // merely remaining within the panel. Derive the expected targets from
+        // the rendered native tab stops, independently of the product handler.
+        const controls=[];
+        for(const candidate of await panel.locator('a[href], button, [tabindex]').all()){
+          if(await candidate.isVisible() && await candidate.evaluate(el=>el.tabIndex>=0&&!el.matches(':disabled')&&!el.closest('[inert]'))) controls.push(candidate);
         }
-        await page.keyboard.press('Shift+Tab');
-        assert.ok(await page.evaluate(([panel,opener])=>document.querySelector(panel)?.contains(document.activeElement)||document.querySelector(opener)===document.activeElement,[panelSelector,toggleSelector]));
+        const ring=[toggle,...controls];
+        assert.equal(await (controls[0]??panel).evaluate(el=>el===document.activeElement),true,'opening focuses the first real panel control, or the empty panel');
+        for(const direction of [1,-1]){
+          await toggle.focus();
+          for(let step=1;step<=ring.length;step++){
+            await page.keyboard.press(direction===1?'Tab':'Shift+Tab');
+            const index=(ring.length+direction*step)%ring.length;
+            assert.equal(await ring[index].evaluate(el=>el===document.activeElement),true,
+              JSON.stringify({width,panelSelector,direction,step,index,ringSize:ring.length}));
+          }
+        }
         await page.keyboard.press('Escape');
         await page.waitForFunction(sel=>document.activeElement===document.querySelector(sel),toggleSelector);
         assert.equal(await toggle.getAttribute('aria-expanded'),'false');
@@ -231,8 +242,33 @@ test('AC-85/86: mobile overlays contain keyboard focus, block background and res
         await page.locator('.mobile-menu-backdrop').waitFor();
         await page.touchscreen.tap(toggleSelector==='.nav-toggle'?4:width-4,800);
         await page.waitForFunction(sel=>document.querySelector(sel)?.getAttribute('aria-expanded')==='false',toggleSelector);
+        await page.waitForFunction(sel=>document.querySelector(sel)===document.activeElement,toggleSelector);
         assert.equal(await main.evaluate(el=>el.inert),false);
       }
+      // A switch must keep exactly one panel open and restore the new opener.
+      const navToggle=page.locator('.nav-toggle');
+      const asideToggle=page.locator('.aside-toggle');
+      await navToggle.click();
+      await asideToggle.click();
+      await page.waitForFunction(()=>document.querySelector('.aside-toggle')?.getAttribute('aria-expanded')==='true');
+      assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
+      assert.equal(await main.evaluate(el=>el.inert),true);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>document.activeElement===document.querySelector('.aside-toggle'));
+      // A real responsive transition must close the mobile overlay, not keep
+      // the desktop background inert or force focus to a hidden toggle.
+      await navToggle.click();
+      await page.setViewportSize({width:1280,height:844});
+      await page.waitForFunction(()=>document.querySelector('.nav-toggle')?.getAttribute('aria-expanded')==='false'&&!document.querySelector('main')?.inert);
+      assert.equal(await page.locator('.mobile-menu-backdrop').count(),0);
+      await page.setViewportSize({width,height:844});
+      await navToggle.waitFor();
+      await navToggle.click();
+      const stories='/series/'+fixture.seriesA+'/stories';
+      await page.locator('#global-navigation a[href="'+stories+'"]').click();
+      await page.waitForURL(url=>url.pathname===stories);
+      await page.waitForFunction(()=>document.activeElement===document.querySelector('#main-content')&&!document.querySelector('#main-content')?.inert);
+      assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
       await context.close();
     }
   }finally{await browser.close()}
