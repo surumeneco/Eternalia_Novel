@@ -98,7 +98,7 @@ export function adminGridDetailKeys(kind: Kind, target: Kind): readonly string[]
   if (kind === 'word') return ['meanings'];
   if (kind === 'tip' && target === 'tip') return ['tagIds', 'tags'];
   if (kind === 'language') return target === 'word' ? ['characters','wordClasses'] : target === 'language' ? ['usagePeriod'] : [];
-  if (kind === 'periodization') return ['relativeYears'];
+  if (kind === 'periodization') return ['relativeYears','timelineBase'];
   if (kind === 'event') return ['year'];
   return [];
 }

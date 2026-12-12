@@ -1,27 +1,27 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-grid/.cat-flow/evidence/green-periods.json",
       "id": "case.periods",
       "model_ref": "periods",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.periods"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-grid/.cat-flow/evidence/green-events.json",
       "id": "case.events",
       "model_ref": "events",
       "order": 2,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.events"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-grid/.cat-flow/evidence/green-filter.json",
       "id": "case.filter",
       "model_ref": "filter",
       "order": 3,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.filter"
     }
   ],
