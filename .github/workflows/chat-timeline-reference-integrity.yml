@@ -1,0 +1,226 @@
+name: Timeline reference integrity lifecycle vectors
+on:
+  push:
+    branches: ['feature/t1-timeline-reference-contracts-20261211']
+    paths:
+      - 'Lifecycle/Works/New/eternalia.timeline.reference-integrity/**'
+      - 'packages/contracts/src/novel.ts'
+      - '.github/workflows/chat-timeline-reference-integrity.yml'
+permissions:
+  contents: read
+jobs:
+  current-vector:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_t1
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_t1" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_t1
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_API_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34111
+      API_PORT: '34111'
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare exact CAT and disposable runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          npm ci
+          npm install --no-save --package-lock=false --ignore-scripts vitest@3.2.4
+          npm run db:migrate
+          npm run build:contracts
+          npm run build -w @eternalia/api
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/timeline-reference-fixture.json"
+          echo "HTTP_FIXTURE_FILE=$HTTP_FIXTURE_FILE" >> "$GITHUB_ENV"
+          node scripts/seed-http-acceptance.mjs
+      - name: Run canonical lifecycle vectors with guarded changes
+        run: |
+          set -euo pipefail
+          W=Lifecycle/Works/New/eternalia.timeline.reference-integrity/work.json
+          D="$(dirname "$W")"
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          printf '\n/%s/.cat-flow/\n' "$D" >> .git/info/exclude
+          OUT="$RUNNER_TEMP/timeline-result"
+          mkdir -p "$OUT"
+          export W D C OUT
+          start_api() {
+            node apps/api/dist/main.js > "$RUNNER_TEMP/timeline-api-$1.log" 2>&1 &
+            pid=$!
+            for i in $(seq 1 60); do
+              if curl --silent --fail "$HTTP_API_URL/api/public/series" >/dev/null; then break; fi
+              sleep 1
+            done
+            curl --silent --fail "$HTTP_API_URL/api/public/series" >/dev/null
+          }
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          start_api baseline
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model --check
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors --check
+          git rev-parse HEAD > "$OUT/base-head.txt"
+          for case_id in cross-series root-edit root-marker root-order root-delete last-delete publish-without-base publish-early publish-equal hide-base delay-base hide-secondary draft-snapshot; do
+            export case_id
+            python "$C" compile --work "$W" --kind tests
+            cp "$D/CAT/Generated/current.test.ts" "$OUT/$case_id.test.ts"
+            if [[ "$case_id" == root-edit || "$case_id" == root-marker || "$case_id" == root-delete || "$case_id" == publish-without-base ]]; then
+              python "$C" run --work "$W" --id "red-$case_id" --execute
+              python "$C" handoff --work "$W" --stage red --conditional inconclusive
+              python - <<'PY'
+          import json,os,pathlib,xml.etree.ElementTree as ET
+          d=pathlib.Path(os.environ['D'])/'.cat-flow'
+          case=os.environ['case_id']
+          e=json.loads((d/'evidence'/f'red-{case}.json').read_text())
+          assert e['verdict']=='inconclusive' and e['queue_context']['current_item_id']=='case.'+case
+          xml=ET.parse(d/'reports'/f'red-{case}.xml')
+          out='\n'.join(n.text or '' for n in xml.findall('.//system-out'))
+          lines=[l.split('CAT lifecycle observation ',1)[1] for l in out.splitlines() if 'CAT lifecycle observation ' in l]
+          assert len(lines)==1
+          obs=json.loads(lines[0]); print('Red observation',obs)
+          o=obs['output']
+          assert obs['expectedReject'] is True and o['出力.状態一致'] is False
+          expected={'root-edit':[200],'root-marker':[201,200,200],'root-delete':[200],'publish-without-base':[200]}
+          assert obs['statuses']==expected[case],obs
+          if case!='publish-without-base':
+              assert o['出力.公開一致'] is True and o['出力.非漏出'] is True,obs
+          else:
+              assert o['出力.公開一致'] is False,obs
+          PY
+              python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+              python "$C" handoff --work "$W" --stage implementation
+              python - <<'PY'
+          from pathlib import Path
+          import os
+          p=Path("packages/contracts/src/novel.ts")
+          s=p.read_text()
+          def replace(old,new):
+              global s
+              assert s.count(old)==1,old
+              s=s.replace(old,new,1)
+          case=os.environ['case_id']
+          if case=='root-edit':
+              replace("  item.draft = normalizeContent(content, item.kind);\n",
+          """  const wasTimelineBase = item.draft.details.timelineBase === 'true';
+            item.draft = normalizeContent(content, item.kind);
+            if (item.kind === 'periodization') {
+              const offset = parseRelativeYear(item.draft.details.relativeYears);
+              if (wasTimelineBase) {
+                if (offset !== null && offset !== 0) domainError('bad-request', '基準年代区分の相対年数は変更できません。');
+                item.draft.details.relativeYears = '0';
+              } else {
+                if (offset === null) domainError('bad-request', '基準以外の年代区分には相対年数が必要です。');
+                item.draft.details.relativeYears = String(offset);
+              }
+            }
+          """)
+          elif case=='root-marker':
+              replace("      node.parentId === parent.id && node.deletedAt == null);\n    if (!hasPeriod) {",
+          """      node.parentId === parent.id && node.deletedAt == null);
+              if (content.details.timelineBase !== undefined &&
+                content.details.timelineBase !== (hasPeriod ? undefined : 'true')) {
+                domainError('bad-request', '基準年代区分の識別は変更できません。');
+              }
+              if (!hasPeriod) {""")
+              replace("  const wasTimelineBase = item.draft.details.timelineBase === 'true';\n",
+          "  const previousTimelineBase = item.draft.details.timelineBase;\n  const wasTimelineBase = previousTimelineBase === 'true';\n")
+              replace("  if (item.kind === 'periodization') {\n    const offset = parseRelativeYear(item.draft.details.relativeYears);",
+          """  if (item.kind === 'periodization') {
+              if (item.draft.details.timelineBase !== undefined && item.draft.details.timelineBase !== previousTimelineBase) {
+                domainError('bad-request', '基準年代区分の識別は変更できません。');
+              }
+              if (previousTimelineBase !== undefined) item.draft.details.timelineBase = previousTimelineBase;
+              const offset = parseRelativeYear(item.draft.details.relativeYears);""")
+          elif case=='root-delete':
+              replace("  // Both draft and published ancestry must be free of dependents.\n",
+          """  if (item.kind === 'periodization' && item.draft.details.timelineBase === 'true' &&
+              library.nodes.some(other => other.kind === 'periodization' && other.id !== id &&
+                other.parentId === item.parentId && other.deletedAt == null)) {
+              domainError('bad-request', '他の年代区分が残っている間は基準年代区分を削除できません。');
+            }
+            // Both draft and published ancestry must be free of dependents.
+          """)
+          elif case=='publish-without-base':
+              replace("export function publishNode(library: Library, id: string, expectedRevision: number, now: number): Library {",
+          """/** Validate the period publication schedule in the prospective transaction state.
+           * The stable draft identity selects the base; its published snapshot and
+           * own publication settings must admit every enabled secondary period. */
+          function validateTimelinePublication(library: Library, seriesId: string | null): void {
+            const periods = library.nodes.filter(node => node.kind === 'periodization' &&
+              node.parentId === seriesId && node.deletedAt == null);
+            const bases = periods.filter(node => node.draft.details.timelineBase === 'true');
+            if (bases.length !== 1 || bases[0]!.draft.details.relativeYears !== '0') {
+              domainError('bad-request', '基準年代区分の整合性が不正です。');
+            }
+            const base = bases[0]!;
+            for (const period of periods) {
+              if (!period.isPublic) continue;
+              if (!period.published || period.publicSince === null ||
+                  parseRelativeYear(period.published.value.details.relativeYears) === null ||
+                  (period.published.value.details.timelineBase === 'true') !== (period.id === base.id)) {
+                domainError('bad-request', '年代区分の公開版が不正です。');
+              }
+              if (period.id === base.id) {
+                if (period.published.value.details.relativeYears !== '0') domainError('bad-request', '基準年代区分の公開年数が不正です。');
+              } else if (!base.isPublic || !base.published || base.published.value.details.timelineBase !== 'true' ||
+                  base.published.value.details.relativeYears !== '0' || base.publicSince === null ||
+                  base.publicSince > period.publicSince) {
+                domainError('bad-request', '基準年代区分は他の年代区分と同時か先に公開する必要があります。');
+              }
+            }
+          }
+          export function publishNode(library: Library, id: string, expectedRevision: number, now: number): Library {""")
+              replace("  if (item.publicSince === null) item.publicSince = now;\n  item.updatedAt = now;",
+          "  if (item.publicSince === null) item.publicSince = now;\n  if (item.kind === 'periodization') validateTimelinePublication(next, item.parentId);\n  item.updatedAt = now;")
+              replace("  item.publicSince = isPublic ? (publicSince ?? now) : publicSince;\n  item.revision += 1;",
+          "  item.publicSince = isPublic ? (publicSince ?? now) : publicSince;\n  if (item.kind === 'periodization') validateTimelinePublication(next, item.parentId);\n  item.revision += 1;")
+          else: raise ValueError(case)
+          p.write_text(s)
+          PY
+              python "$C" guard --work "$W" --stage implementation --phase finish
+              kill "$pid"; wait "$pid" || true
+              npm run build:contracts
+              npm run build -w @eternalia/api
+              start_api "$case_id"
+            fi
+            python "$C" run --work "$W" --id "green-$case_id" --execute
+            cp packages/contracts/src/novel.ts "$OUT/$case_id.novel.ts"
+            python "$C" queue-state --work "$W" --evidence "$D/.cat-flow/evidence/green-$case_id.json"
+            cp "$D/CAT/Generated/Queue.json" "$OUT/$case_id.Queue.json"
+            git hash-object "$OUT/$case_id.novel.ts" "$OUT/$case_id.Queue.json" > "$OUT/$case_id.blobs.txt"
+          done
+          python "$C" compile --work "$W" --kind tests
+          cp "$D/CAT/Generated/current.test.ts" "$OUT/current.test.ts"
+          cp "$D/CAT/Generated/Queue.json" "$OUT/Queue.json"
+          cp packages/contracts/src/novel.ts "$OUT/novel.ts"
+          git diff -- packages/contracts/src/novel.ts > "$OUT/production.patch"
+          git hash-object packages/contracts/src/novel.ts "$D/CAT/Generated/Queue.json" "$D/CAT/Generated/current.test.ts" > "$OUT/git-blobs.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timeline-reference-lifecycle-vectors
+          path: |
+            Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/
+            ${{ runner.temp }}/timeline-result/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
