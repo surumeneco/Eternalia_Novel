@@ -155,6 +155,41 @@
         "eternalia.author.admin-series-context-read CAT symbolic contract > case.context.read"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "runtime-admin-series-context-read",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/admin-series-context-read.test.mjs"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json",
+        "apps/web/browser-acceptance/admin-series-context-read.test.mjs",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/dist/app.module.js",
+        "apps/web/package.json"
+      ],
+      "test_ids": [
+        "A-BE01: author series context uses only requested name and preserves authorization",
+        "A-IA03: series management home hides unavailable context and actions, then restores only the requested series"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],

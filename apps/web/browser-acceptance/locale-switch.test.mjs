@@ -83,6 +83,13 @@ test('A-X05: locale dropdown dismisses outside on desktop and mobile', {timeout:
           }
           await opener.click();
           await menu.waitFor({state:'visible'});
+          assert.equal(await page.locator('html').getAttribute('lang'),locale,'opening is not a language change');
+          await opener.click();
+          await menu.waitFor({state:'hidden'});
+          assert.equal(await opener.getAttribute('aria-expanded'),'false');
+          assert.equal(await page.locator('html').getAttribute('lang'),locale,'closing is not a language change');
+          await opener.click();
+          await menu.waitFor({state:'visible'});
           // On narrow screens the dropdown overlays the heading's centre.
           // Click the left edge, outside the dropdown, with normal hit testing.
           await page.getByRole('main').getByRole('heading',{name:'Eternalia',exact:true}).click({position:{x:5,y:5}});
@@ -95,6 +102,30 @@ test('A-X05: locale dropdown dismisses outside on desktop and mobile', {timeout:
           await menu.waitFor({state:'hidden'});
           assert.equal(await opener.evaluate(el=>document.activeElement===el),true);
           assert.equal(await page.locator('html').getAttribute('lang'),locale);
+          const selected=locale==='ja'?'en':'ja';
+          await selectUiLanguage(page,selected);
+          await menu.waitFor({state:'hidden'});
+          await page.waitForFunction(()=>document.activeElement===document.querySelector('button.locale-switch'));
+          assert.equal(await opener.getAttribute('aria-expanded'),'false');
+          assert.equal(await page.locator('html').getAttribute('lang'),selected);
+          if(width===390){
+            for(const selector of ['.nav-toggle','.aside-toggle']){
+              await opener.click();
+              await menu.waitFor({state:'visible'});
+              const drawer=page.locator(selector);
+              await drawer.click();
+              await menu.waitFor({state:'hidden'});
+              assert.equal(await opener.getAttribute('aria-expanded'),'false');
+              assert.equal(await drawer.getAttribute('aria-expanded'),'true');
+              assert.equal(await page.locator('html').getAttribute('lang'),selected);
+              await opener.click();
+              await menu.waitFor({state:'visible'});
+              assert.equal(await drawer.getAttribute('aria-expanded'),'false');
+              assert.equal(await page.locator('main').evaluate(el=>el.inert),false);
+              await page.keyboard.press('Escape');
+              await menu.waitFor({state:'hidden'});
+            }
+          }
         }
       } finally { await page.close(); }
     }

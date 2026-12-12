@@ -202,6 +202,59 @@ test('A-X02: recent sidebar masks stale links during revalidation and supports r
           assert.equal(await aside.getByRole('alert').count(),0);
           assert.equal(await link.isVisible(),false);
           await page.unroute('**/api/public/recent');
+          // Shell focus cycle for the reachable empty and single-item sidebar
+          // states. Reuse this controlled HTTP response fixture; do not alter
+          // product DOM or seed/delete unrelated records to force cardinality.
+          if (variant.width < 1100) {
+            const opener=page.locator('button.aside-toggle');
+            const otherOpener=page.locator('button.nav-toggle');
+            const focused=async target=>assert.equal(await target.evaluate(el=>el===document.activeElement),true);
+            const reopen=async first=>{
+              await page.keyboard.press('Escape');
+              await opener.focus();
+              assert.equal(await opener.getAttribute('aria-expanded'),'false');
+              await opener.press('Space');
+              await page.waitForFunction(()=>document.querySelector('.aside-toggle')?.getAttribute('aria-expanded')==='true');
+              await focused(first);
+              assert.equal(await page.locator('main').evaluate(el=>el.inert),true);
+            };
+            assert.equal(await aside.locator('a[href],button:not([disabled])').count(),0);
+            await reopen(aside);
+            for (const key of ['Tab','Shift+Tab']) {
+              await page.keyboard.press(key);
+              await focused(opener);
+              await otherOpener.focus();
+              await focused(otherOpener);
+              await page.keyboard.press(key);
+              await focused(opener);
+            }
+            await page.route('**/api/public/recent',route=>route.fulfill({
+              status:200,contentType:'application/json',body:JSON.stringify([item]),
+            }));
+            const single=page.waitForResponse(r=>r.url().endsWith('/api/public/recent')&&r.status()===200);
+            await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+            await single;
+            await link.waitFor();
+            assert.equal(await aside.locator('a[href],button:not([disabled])').count(),1);
+            await reopen(link);
+            for (const key of ['Tab','Shift+Tab']) {
+              await page.keyboard.press(key);
+              await focused(opener);
+              await page.keyboard.press(key);
+              await focused(link);
+            }
+            await otherOpener.focus();
+            await focused(otherOpener);
+            await page.keyboard.press('Tab');
+            await focused(opener);
+            await otherOpener.focus();
+            await page.keyboard.press('Shift+Tab');
+            await focused(link);
+            await page.keyboard.press('Escape');
+            await page.waitForFunction(()=>document.activeElement===document.querySelector('.aside-toggle'));
+            assert.equal(await page.locator('main').evaluate(el=>el.inert),false);
+            await page.unroute('**/api/public/recent');
+          }
         } finally { await context.close(); }
       }
     } finally {
