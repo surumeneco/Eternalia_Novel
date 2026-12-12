@@ -32,7 +32,7 @@ jobs:
       API_PORT: '34111'
       NITRO_PORT: '34110'
       NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
-      APP_ORIGIN: http://127.0.0.1:34110
+      APP_ORIGIN: ${{ matrix.work == 'New/eternalia.timeline.reference-integrity' && 'http://127.0.0.1:34111' || 'http://127.0.0.1:34110' }}
       DISCORD_CLIENT_ID: '123456789012345678'
       DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
       DISCORD_AUTHOR_USER_ID: '123456789012345678'
