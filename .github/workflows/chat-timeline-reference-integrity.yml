@@ -57,6 +57,8 @@ jobs:
         run: |
           set -euo pipefail
           W=Lifecycle/Works/New/eternalia.timeline.reference-integrity/work.json
+          # Exclude only canonical local runtime receipts from Git untracked-file snapshots.
+          printf '\n/%s/.cat-flow/\n' "$(dirname "$W")" >> .git/info/exclude
           C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
           node apps/api/dist/main.js > "$RUNNER_TEMP/timeline-api.log" 2>&1 &
           pid=$!
