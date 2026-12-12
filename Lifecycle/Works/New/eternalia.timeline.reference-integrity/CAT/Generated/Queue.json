@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/New/eternalia.timeline.reference-integrity/.cat-flow/evidence/green-initial.json",
       "id": "case.initial",
       "model_ref": "initial",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.initial"
     },
     {
@@ -13,7 +13,7 @@
       "id": "case.second-zero",
       "model_ref": "second-zero",
       "order": 2,
-      "status": "pending",
+      "status": "current",
       "vector_ref": "case.second-zero"
     },
     {
