@@ -60,11 +60,16 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.equal(await choice(referencePeriod).isChecked(),true);
         assert.equal(await page.locator('main').getByText(fixture.prefix + '-visible-event', { exact: true }).count(), 1,
           'existing base period published events remain visible');
+        const initialColumns=await table.locator('thead th a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+        const initialChoices=await filter.locator('.period-options input').count();
+        assert.equal(initialColumns.length,initialChoices);
+        assert.equal(new Set(initialColumns).size,initialChoices);
         await all.uncheck();
         assert.equal(await choice(secondPeriod).isChecked(),false);
         assert.equal(await choice(referencePeriod).isChecked(),false);
         assert.equal(await table.count(),1,'zero selection displays all public periods');
-        assert.equal(await table.locator('thead th a').count(),3);
+        assert.equal(await filter.locator('.period-options input:checked').count(),0);
+        assert.deepEqual(await table.locator('thead th a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),initialColumns);
         await choice(secondPeriod).check();
         assert.deepEqual(await table.locator('thead th a').allTextContents(),[secondPeriodTitle]);
         assert.deepEqual(await table.locator('tbody td a').allTextContents(),[earlierTitle,laterTitle]);
