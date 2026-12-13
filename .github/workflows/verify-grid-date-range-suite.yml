@@ -59,7 +59,14 @@ jobs:
           temp.mkdir(exist_ok=True)
           wp=temp/'work.json'
           binding=str((p/'CAT/Binding/driver.json').relative_to(root))
-          prefix=str((p/'CAT/Generated').relative_to(root))+'/'
+          prefix='apps/web/tests/generated/'
+          # Use a separate test-maintenance binding, preserving the implementation Work binding.
+          binding_path=temp/'CAT/Binding/driver.json'
+          binding_path.parent.mkdir(parents=True,exist_ok=True)
+          suite_binding=json.loads((root/binding).read_text())
+          suite_binding['driver']='../../../../'+str((p/'CAT/Generated/state-driver').relative_to(root))
+          binding_path.write_text(json.dumps(suite_binding,indent=2)+'\n')
+          binding=str(binding_path.relative_to(root))
           generated=prefix+'cat_case_grid_filters_'+hashlib.sha256(b'case.grid.filters').hexdigest()[:12]+'.test.ts'
           manifest='.cat-flow/test-suite-manifest.grid-date-range.json'
           report='.cat-flow/evidence/grid-date-range-suite.json'
@@ -72,6 +79,7 @@ jobs:
           w['work_kind']='test-maintenance'
           w['mode']='implementation'
           w['compilation']={k:absolute(original_comp[k]) for k in ('process','pi','tce','binding')}
+          w['compilation']['binding']='CAT/Binding/driver.json'
           w['compilation'].update(schema='cat-compile/v2',model='CAT/Generated/TestModel.json',vectors='CAT/Generated/TestVectors.json',allow_draft=False)
           r=w['repositories'][0]
           r['production_paths']=[]
@@ -104,7 +112,7 @@ jobs:
           name: grid-range-confirmed-suite
           path: |
             Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters-range-suite/
-            Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/
+            apps/web/tests/generated/cat_case_grid_filters_*.test.ts
             .cat-flow/test-suite-manifest.grid-date-range.json
             .cat-flow/evidence/grid-date-range-suite.json
           include-hidden-files: true
