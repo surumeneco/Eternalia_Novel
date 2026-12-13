@@ -71,15 +71,31 @@ export async function observeGridFilters(){
     const field=page.locator('[data-grid-date-field]');let dateCount=0,invalid=false,oneSided=false,combined=false;
     if(await field.count()===1){
       const from=page.locator('[data-grid-range-start]'),through=page.locator('[data-grid-range-end]');
+      const boundary='2026-01-02T12:04:05',noiseName=prefix+'-chapter-noise',legacyName=prefix+'-chapter-legacy';
+      const matches=async expected=>JSON.stringify((await rowNames()).sort())===JSON.stringify(expected.slice().sort());
+      oneSided=true;
       for(const key of ['created','draft','published','start']){
-        await field.selectOption(key);await from.fill('2026-01-02T12:04:05');await through.fill('2026-01-02T12:04:05');await settle();
-        if((await rowNames()).join('')===names.chapter)dateCount++;
+        await field.selectOption(key);await from.fill(boundary);await through.fill(boundary);await settle();
+        if(await matches([names.chapter]))dateCount++;
+        // Both inclusive one-sided ranges must exclude missing timestamps,
+        // and retain the row exactly at the supplied boundary.
+        await from.fill('');await settle();
+        const endOnly=await matches([names.chapter,noiseName]);
+        await through.fill('');await from.fill(boundary);await settle();
+        const startOnly=await matches(key==='created'?[names.chapter]:[names.chapter,legacyName]);
+        await from.fill('');await settle();
+        const noRange=await matches([names.chapter,noiseName,legacyName]);
+        oneSided&&=endOnly&&startOnly&&noRange;
+        console.log('admin grid one-sided range',JSON.stringify({key,endOnly,startOnly,noRange}));
       }
-      await field.selectOption('created');await from.fill('');await through.fill('2026-01-02T12:04:05');await settle();
-      oneSided=(await rowNames()).length===2&&(await rowNames()).includes(names.chapter)&&(await rowNames()).includes(prefix+'-chapter-noise');
-      await page.locator('main .grid-filters input[type=search]').fill(names.chapter);await settle();combined=(await rowNames()).join('')===names.chapter;
-      await from.fill('2026-01-02T12:04:06');await settle();
-      invalid=await page.locator('[data-grid-range-error]').isVisible()&&(await rowNames()).join('')===names.chapter;
+      await field.selectOption('created');await from.fill(boundary);await settle();
+      const search=page.locator('main .grid-filters input[type=search]');
+      await search.fill(names.chapter);await settle();const included=await matches([names.chapter]);
+      await search.fill(noiseName);await settle();const excluded=await matches([]);
+      combined=included&&excluded;
+      // Invalid dates must not discard the still-valid name constraint.
+      await through.fill('2026-01-02T12:04:04');await settle();
+      invalid=await page.locator('[data-grid-range-error]').isVisible()&&await matches([noiseName]);
     }
     const end=await (await ctx.request.get(base+'/api/admin/nodes')).json();
     assert.deepEqual(end,snapshot);
