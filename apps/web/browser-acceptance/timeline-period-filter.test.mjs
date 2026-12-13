@@ -64,6 +64,34 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         const initialChoices=await filter.locator('.period-options input').count();
         assert.equal(initialColumns.length,initialChoices);
         assert.equal(new Set(initialColumns).size,initialChoices);
+        // A zero-result search is a status, not an expanded empty listbox.
+        // Preserve the committed epoch on Enter/Escape and reopen valid options.
+        const combo=page.locator('#timeline-base-input');
+        assert.equal(await combo.inputValue(),baseTitle);
+        await combo.click();
+        await combo.fill(prefix+'-no-matching-epoch');
+        const noMatch=page.locator('.timeline-base-select [role="status"]');
+        await noMatch.waitFor();
+        assert.ok((await noMatch.innerText()).trim().length>0);
+        assert.equal(await combo.getAttribute('aria-expanded'),'false');
+        assert.equal(await combo.getAttribute('aria-activedescendant'),null);
+        assert.equal(await page.locator('.timeline-base-select').getByRole('listbox').count(),0);
+        await combo.press('Enter');
+        await noMatch.waitFor();
+        await combo.press('Escape');
+        assert.equal(await combo.inputValue(),baseTitle);
+        await combo.click();
+        await combo.fill(secondPeriodTitle);
+        await page.getByRole('option',{name:secondPeriodTitle,exact:true}).waitFor();
+        assert.equal(await combo.getAttribute('aria-expanded'),'true');
+        assert.equal(await noMatch.isVisible(),false);
+        await combo.press('Enter');
+        assert.equal(await combo.inputValue(),secondPeriodTitle);
+        await combo.click();
+        await combo.fill(baseTitle);
+        await page.getByRole('option',{name:baseTitle,exact:true}).waitFor();
+        await combo.press('Enter');
+        assert.equal(await combo.inputValue(),baseTitle);
         await all.uncheck();
         assert.equal(await choice(secondPeriod).isChecked(),false);
         assert.equal(await choice(referencePeriod).isChecked(),false);

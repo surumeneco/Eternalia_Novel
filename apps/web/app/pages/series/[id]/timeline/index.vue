@@ -129,14 +129,14 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
                     <div class="timeline-base-select">
                       <label for="timeline-base-input">{{ t('readerTimelineDisplayBase') }}</label>
                       <input id="timeline-base-input" type="text" role="combobox" aria-autocomplete="list"
-                        :aria-expanded="baseOpen" aria-controls="timeline-base-options"
+                        :aria-expanded="baseOpen&&baseOptions.length>0" :aria-controls="baseOptions.length?'timeline-base-options':undefined"
                         :aria-activedescendant="baseOpen&&baseOptions[activeOption]?baseOptionId(baseOptions[activeOption]!.id):undefined"
                         :value="baseOpen?baseQuery:displayBase.content.title"
                         @focus="openBase" @click="openBase" @input="searchBase(($event.target as HTMLInputElement).value)"
                         @keydown.down.prevent="moveBase(1)" @keydown.up.prevent="moveBase(-1)"
                         @keydown.enter.prevent="commitBase" @keydown.esc.prevent="closeBase" @blur="closeBase" />
-                      <div v-show="baseOpen" id="timeline-base-options" role="listbox" :aria-label="t('readerTimelineDisplayBase')" class="timeline-base-options">
-                        <div v-if="!baseOptions.length" role="status">{{ t('readerTimelineNoBaseMatch') }}</div>
+                      <div v-show="baseOpen&&!baseOptions.length" role="status" class="timeline-base-options">{{ t('readerTimelineNoBaseMatch') }}</div>
+                      <div v-show="baseOpen&&baseOptions.length>0" id="timeline-base-options" role="listbox" :aria-label="t('readerTimelineDisplayBase')" class="timeline-base-options">
                         <div v-for="(candidate,i) in baseOptions" :id="baseOptionId(candidate.id)" :key="candidate.id" role="option"
                           :aria-selected="candidate.id===displayBase.id" :class="{'active-option':i===activeOption}"
                           @mousedown.prevent @click="chooseBase(candidate.id)">{{ candidate.content.title }}</div>
@@ -152,7 +152,7 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
                 <tr v-for="row in comparison.rows" :key="row.year">
                   <th scope="row">{{ localYear(row.year,displayBase) }}</th>
                   <td v-for="period in visiblePeriods" :key="period.id">
-                    <span class="note event-year" :aria-label="t('readerRelativeYear')+' '+localYear(row.year,period)">{{ localYear(row.year,period) }}</span>
+                    <span class="note event-year">{{ localYear(row.year,period) }}</span>
                     <ul v-if="row.cells.get(period.id)?.length" class="event-list">
                       <li v-for="event in row.cells.get(period.id)" :key="event.id">
                         <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
