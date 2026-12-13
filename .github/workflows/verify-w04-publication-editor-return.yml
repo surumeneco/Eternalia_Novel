@@ -1,0 +1,139 @@
+name: W04 publication editor return and locale
+on:
+  push:
+    branches: [verify/w04-publication-editor-return-20261214]
+permissions:
+  contents: read
+jobs:
+  suite:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: eternalia
+          POSTGRES_DB: eternalia_acceptance
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_acceptance" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://eternalia:eternalia@127.0.0.1:5432/eternalia_acceptance
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pin exact product
+        run: |
+          git switch --detach 8dd33599c4165d002d97e4534220ca2d1d0442a4
+          git switch -c verify/w04-publication-editor-return-local
+          test "$(git rev-parse HEAD^{tree})" = d233832ac6ff0e0b91f5cbc15b080bf88b6762dc
+          npm ci
+          npm run build
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/browser-tools/node_modules/.bin/playwright" install chromium
+          for pkg in playwright playwright-core; do
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/browser-tools/node_modules/$pkg" "node_modules/$pkg"
+          done
+          npm run db:migrate
+      - name: Verify publication editor navigation, cancellation and locale without writes
+        run: |
+          mkdir -p artifacts/publication-return
+          cat > apps/web/browser-acceptance/publication-return-local.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile,writeFile} from 'node:fs/promises';
+          import {chromium} from 'playwright';
+          import {selectUiLanguage} from './ui-language.mjs';
+          assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+          assert.notEqual(process.env.NODE_ENV,'production');
+          const base=process.env.HTTP_BASE_URL;assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
+          const f=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
+          const root='/admin/series/'+f.seriesA, publication=root+'/publication';
+          const kinds=[['volume','stories/volumes',f.volume],['part','stories/parts',f.part],['category','settings/categories',f.category],['tip','settings/tips',f.tip],['tipSection','settings/sections',f.section],['language','dictionaries/languages',f.language],['word','dictionaries/words',f.word],['grammar','dictionaries/grammar',f.grammar],['periodization','timeline/periods',f.period],['event','timeline/events',f.event]];
+          const browser=await chromium.launch({headless:true});
+          const results=[];
+          try{
+           for(const width of [390,1280]){
+            const ctx=await browser.newContext({locale:'ja-JP',viewport:{width,height:900}});
+            await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+            const read=async()=>{const r=await ctx.request.get(base+'/api/admin/nodes');assert.equal(r.status(),200);return r.json()};
+            const stable=ns=>JSON.stringify([...ns].sort((a,b)=>a.id.localeCompare(b.id)));
+            const before=await read(),byId=new Map(before.map(x=>[x.id,x]));
+            const page=await ctx.newPage();
+            const requests=[];page.on('request',r=>{if(['POST','PATCH','DELETE','PUT'].includes(r.method())&&/\/api\/admin\/nodes/.test(r.url()))requests.push([r.method(),new URL(r.url()).pathname]);});
+            for(const [kind,path,id] of kinds){
+             try{
+              const editor=root+'/'+path+'/'+id+'/edit';
+              const expected=byId.get(id).draft.title;
+              const title=page.locator('.studio-editor form input[maxlength="150"]').first();
+              await page.goto(base+editor);
+              await title.waitFor();
+              await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+              if(await page.locator('html').getAttribute('lang')!=='ja')await selectUiLanguage(page,'ja');
+              assert.equal(await title.inputValue(),expected);
+              const draft='audit-unsaved-'+kind;
+              await title.fill(draft);
+              await selectUiLanguage(page,'en');
+              assert.equal(await title.inputValue(),draft,'switch locale retains dirty title');
+              const back=page.locator('main .topic-path a[href="'+root+'"]');
+              await back.click();
+              const dialog=page.locator('dialog[open]');
+              await dialog.waitFor();
+              assert.match(await dialog.innerText(),/unsaved changes/i);
+              await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+              await dialog.waitFor({state:'hidden'});
+              assert.equal(new URL(page.url()).pathname,editor);
+              assert.equal(await title.inputValue(),draft,'cancel departure preserves draft');
+              assert.equal(await page.locator('html').getAttribute('lang'),'en');
+              assert.equal(stable(await read()),stable(before),'cancel and locale never mutate data');
+              await back.click();await dialog.waitFor();
+              await dialog.getByRole('button',{name:'Continue',exact:true}).click();
+              await page.waitForURL(base+root);
+              const entry=page.locator('main a[href="'+publication+'"]').first();
+              await entry.click();await page.waitForURL(base+publication);
+              const row=page.locator('.publication-row').filter({has:page.locator('input[type=checkbox][value="'+id+'"]')});
+              await row.waitFor();
+              assert.equal(await row.locator('h2').innerText(),expected);
+              assert.equal(await page.locator('html').getAttribute('lang'),'en');
+              const link=row.locator('.publication-actions a');
+              assert.equal(await link.getAttribute('href'),editor);
+              await link.click();await page.waitForURL(base+editor);await title.waitFor();
+              assert.equal(await title.inputValue(),expected,'confirmed discard returns saved data');
+              assert.equal(await page.locator('html').getAttribute('lang'),'en');
+              assert.equal(stable(await read()),stable(before),'route round trip never mutates data');
+              results.push({kind,width,status:'pass',cancelPreserves:true,localePreserves:true,roundTrip:true,savedUnchanged:true});
+             }catch(e){results.push({kind,width,status:'fail',error:String(e)});throw e;}
+             finally{await writeFile(process.env.AUDIT_REPORT,JSON.stringify({revision:'8dd33599c4165d002d97e4534220ca2d1d0442a4',results,requests},null,2));}
+            }
+            assert.deepEqual(requests,[]);
+            await ctx.close();
+           }
+           assert.equal(results.length,20);assert.ok(results.every(x=>x.status==='pass'));
+           console.log(JSON.stringify(results));
+          } finally{await browser.close();}
+          
+          JS
+          export AUDIT_REPORT="$PWD/artifacts/publication-return/result.json"
+          python - <<'PY'
+          import pathlib,os,subprocess
+          source=pathlib.Path('scripts/check-http-acceptance.mjs').read_text()
+          a=source.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
+          b=source.rindex('} finally {')
+          code="""  await command(['apps/web/browser-acceptance/publication-return-local.mjs']);
+          """
+          runner=pathlib.Path(os.environ['RUNNER_TEMP'])/'publication-return-runner.mjs'
+          runner.write_text(source[:a]+code+source[b:])
+          subprocess.run(['node',str(runner)],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w04-publication-return
+          path: artifacts/publication-return/
+          if-no-files-found: error
