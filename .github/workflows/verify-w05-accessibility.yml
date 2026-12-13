@@ -1,0 +1,151 @@
+name: W05 representative accessibility audit
+on:
+  push:
+    branches: [verify/w05-final-accessibility-20261214]
+permissions:
+  contents: read
+jobs:
+  suite:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: eternalia
+          POSTGRES_DB: eternalia_acceptance
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_acceptance" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://eternalia:eternalia@127.0.0.1:5432/eternalia_acceptance
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pin exact product
+        run: |
+          git switch --detach 8dd33599c4165d002d97e4534220ca2d1d0442a4
+          git switch -c verify/w05-accessibility-local
+          test "$(git rev-parse HEAD^{tree})" = d233832ac6ff0e0b91f5cbc15b080bf88b6762dc
+          npm ci
+          npm run build
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3
+          "$RUNNER_TEMP/browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          for pkg in playwright playwright-core axe-core; do
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/browser-tools/node_modules/$pkg" "node_modules/$pkg"
+          done
+          npm run db:migrate
+      - name: Scan current product (WCAG 2.2 AA tagged axe rules, representative states)
+        run: |
+          mkdir -p artifacts/accessibility
+          cat > apps/web/browser-acceptance/accessibility-local.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile,writeFile} from 'node:fs/promises';
+          import {createRequire} from 'node:module';
+          import {chromium} from 'playwright';
+          const require=createRequire(import.meta.url);
+          assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+          assert.notEqual(process.env.NODE_ENV,'production');
+          const base=process.env.HTTP_BASE_URL;
+          assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
+          const f=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
+          const sr='/series/'+f.seriesA, ar='/admin/series/'+f.seriesA;
+          const reader=[
+           ['home','/','main h1'],['series','/series','main h1'],['series-home',sr,'main h1'],
+           ['stories',sr+'/stories','main h1'],['volume',sr+'/stories/'+f.volume,'main h1'],
+           ['part',sr+'/stories/'+f.volume+'/parts/'+f.part,'main h1'],
+           ['chapter',sr+'/stories/'+f.volume+'/parts/'+f.part+'/chapters/'+f.chapter,'main article'],
+           ['settings',sr+'/settings','main h1'],['category',sr+'/settings/'+f.category,'main h1'],
+           ['tip',sr+'/settings/'+f.category+'/'+f.tip,'main article'],
+           ['tip-section',sr+'/settings/'+f.category+'/'+f.tip+'/sections/'+f.section,'main h1'],
+           ['dictionaries',sr+'/dictionaries','main h1'],['words',sr+'/dictionaries/'+f.language,'main h1'],
+           ['language-details',sr+'/dictionaries/'+f.language+'/details','main article'],
+           ['word',sr+'/dictionaries/'+f.language+'/words/'+f.word,'main article'],
+           ['grammar',sr+'/dictionaries/'+f.language+'/grammar/'+f.grammar,'main h1'],
+           ['timeline',sr+'/timeline','main h1'],['period',sr+'/timeline/periods/'+f.period,'main h1'],
+           ['event',sr+'/timeline/periods/'+f.period+'/events/'+f.event,'main h1'],
+           ['search','/search','main h1'],['login','/login','main h1']
+          ];
+          const groups=[['volume','stories/volumes',f.volume,f.seriesA],['part','stories/parts',f.part,f.volume],['chapter','stories/chapters',f.chapter,f.part],['category','settings/categories',f.category,f.seriesA],['tip','settings/tips',f.tip,f.category],['tipSection','settings/sections',f.section,f.tip],['language','dictionaries/languages',f.language,f.seriesA],['word','dictionaries/words',f.word,f.language],['grammar','dictionaries/grammar',f.grammar,f.language],['periodization','timeline/periods',f.period,f.seriesA],['event','timeline/events',f.event,f.period]];
+          const author=[['admin','/admin','main h1'],['admin-series','/admin/series','main .admin-node-grid'],['admin-series-home',ar,'main .admin-areas'],['series-edit',ar+'/edit','main .studio-editor form'],['series-create','/admin/series/create','main form.create-form'],['series-order','/admin/series/order','main h1'],['classifications','/admin/masters/classifications','main h1'],['publication',ar+'/publication','main .publication-row'],['tags',ar+'/masters/tags','main h1'],['memos',ar+'/memos','main h1'],['order',ar+'/order/chapter/'+f.part,'main .order-list'],['preview',ar+'/stories/chapters/'+f.chapter+'/preview','main article']];
+          for(const [kind,group,id,parent] of groups){
+           author.push([kind+'-grid',ar+'/'+(kind==='language'?'dictionaries':group),'main .admin-node-grid']);
+           author.push([kind+'-edit',ar+'/'+group+'/'+id+'/edit','main .studio-editor form']);
+           author.push([kind+'-create',ar+'/create/'+kind+'/'+parent,'main form.create-form']);
+          }
+          const browser=await chromium.launch({headless:true});
+          const results=[];
+          const tags=['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
+          const report=process.env.AUDIT_REPORT;
+          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'8dd33599c4165d002d97e4534220ca2d1d0442a4',tags,engine:'axe-core 4.10.3',browser:browser.version(),results},null,2));}
+          async function scan(page,scenario,role,width,state='normal',action=null){
+           const [name,path,selector]=scenario;
+           try{
+            const res=await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:20000});
+            assert.equal(res?.status(),200);
+            await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__),{},{timeout:10000});
+            await page.locator(selector).first().waitFor({timeout:10000});
+            assert.equal(new URL(page.url()).pathname,path);
+            await page.evaluate(async()=>{await document.fonts.ready;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);});
+            if(action)await action(page);
+            await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+            const raw=await page.evaluate(tags=>axe.run(document,{runOnly:{type:'tag',values:tags}}),tags);
+            const geometry=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,lang:document.documentElement.lang,h1:document.querySelector('main h1')?.textContent}));
+            const item={name,path,role,width,state,status:'scanned',geometry,raw};
+            results.push(item);
+            console.log(JSON.stringify({name,role,width,state,violations:raw.violations.map(x=>[x.id,x.nodes.length]),incomplete:raw.incomplete.map(x=>[x.id,x.nodes.length]),overflow:geometry.scrollWidth>geometry.width+1}));
+           }catch(e){results.push({name,path,role,width,state,status:'scan-error',error:String(e)});console.error(name,width,state,String(e));}
+           await checkpoint();
+          }
+          try{
+           for(const [role,scenarios] of [['reader',reader],['author',author]]){
+            for(const width of [1280,320]){
+             const ctx=await browser.newContext({locale:'ja-JP',viewport:{width,height:900},reducedMotion:'reduce'});
+             if(role==='author')await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+             const page=await ctx.newPage();
+             const selected=width===1280?scenarios:scenarios.filter(([n])=>['home','chapter','tip','words','language-details','word','timeline','search','login','admin-series','admin-series-home','publication','tags','memos','order','preview','chapter-grid','chapter-edit','tip-edit','word-edit','language-edit','event-edit','chapter-create','word-create'].includes(n));
+             for(const scenario of selected)await scan(page,scenario,role,width);
+             if(role==='reader'&&width===320){
+               for(const [name,sel] of [['main-menu','.nav-toggle'],['updates-menu','.aside-toggle'],['locale-menu','button.locale-switch']]){
+                 await scan(page,reader[2],role,width,name,async p=>{await p.locator(sel).click();await p.waitForFunction(s=>document.querySelector(s)?.getAttribute('aria-expanded')==='true',sel);});
+               }
+             }
+             if(role==='author'&&width===320){
+               const scenario=author.find(x=>x[0]==='chapter-edit');
+               await scan(page,scenario,role,width,'dirty-leave-dialog',async p=>{
+                 const input=p.locator('.studio-editor input[maxlength="150"]').first();await input.fill('audit-unsaved-title');
+                 await p.locator('main nav.topic-path a').last().click();await p.locator('dialog[open]').waitFor();
+               });
+             }
+             await ctx.close();
+            }
+           }
+          } finally{await checkpoint();await browser.close();}
+          console.log(JSON.stringify({scanned:results.filter(x=>x.status==='scanned').length,errors:results.filter(x=>x.status==='scan-error').length}));
+          
+          JS
+          export AUDIT_REPORT="$PWD/artifacts/accessibility/axe-results.json"
+          python - <<'PY'
+          import pathlib,os,subprocess
+          source=pathlib.Path('scripts/check-http-acceptance.mjs').read_text()
+          a=source.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
+          b=source.rindex('} finally {')
+          code="""  await command(['apps/web/browser-acceptance/accessibility-local.mjs']);
+          """
+          runner=pathlib.Path(os.environ['RUNNER_TEMP'])/'accessibility-runner.mjs'
+          runner.write_text(source[:a]+code+source[b:])
+          subprocess.run(['node',str(runner)],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w05-accessibility
+          path: artifacts/accessibility/
+          if-no-files-found: error
