@@ -64,7 +64,11 @@ jobs:
           binding_path=temp/'CAT/Binding/driver.json'
           binding_path.parent.mkdir(parents=True,exist_ok=True)
           suite_binding=json.loads((root/binding).read_text())
-          suite_binding['driver']='../../../../'+str((p/'CAT/Generated/state-driver').relative_to(root))
+          suite_binding['driver']='./grid-date-range-suite-driver.mjs'
+          driver=prefix+'grid-date-range-suite-driver.mjs'
+          driver_path=root/driver
+          assert not driver_path.exists()
+          driver_path.write_text("export {createDriver} from '../../../../"+str((p/'CAT/Generated/state-driver.ts').relative_to(root))+"';\n")
           binding_path.write_text(json.dumps(suite_binding,indent=2)+'\n')
           binding=str(binding_path.relative_to(root))
           generated=prefix+'cat_case_grid_filters_'+hashlib.sha256(b'case.grid.filters').hexdigest()[:12]+'.test.ts'
@@ -83,7 +87,7 @@ jobs:
           w['compilation'].update(schema='cat-compile/v2',model='CAT/Generated/TestModel.json',vectors='CAT/Generated/TestVectors.json',allow_draft=False)
           r=w['repositories'][0]
           r['production_paths']=[]
-          r['test_paths']=[generated,str((p/'CAT/Generated/state-driver.ts').relative_to(root)),'apps/web/browser-acceptance/admin-grid-filters-observer.mjs','scripts/run-cat-vitest-suite-junit.mjs']
+          r['test_paths']=[generated,driver,str((p/'CAT/Generated/state-driver.ts').relative_to(root)),'apps/web/browser-acceptance/admin-grid-filters-observer.mjs','scripts/run-cat-vitest-suite-junit.mjs']
           r['allowed_paths']=r['test_paths']+[manifest,report,str(temp.relative_to(root))+'/**']
           w['checks']=[{'id':'suite','stage':'suite-run','runner':'junit','cwd':'@repo:eternalia','argv':['node','scripts/run-cat-vitest-suite-junit.mjs','--report','{report}','--process',p.name,'--ids','case.grid.filters','--',generated],'test_ids':['case.grid.filters'],'input_paths':r['test_paths']+[binding,'package-lock.json','apps/web/app/components/AdminNodeGrid.vue','apps/web/app/composables/useUiLocale.ts','apps/web/app/composables/ui-messages-en.ts','apps/api/src/postgres-library.service.ts','packages/contracts/src/novel.ts','db/migrations/010_created_at.sql'],'timeout_seconds':420}]
           wp.write_text(json.dumps(w,indent=2)+'\n')
@@ -113,6 +117,7 @@ jobs:
           path: |
             Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters-range-suite/
             apps/web/tests/generated/cat_case_grid_filters_*.test.ts
+            apps/web/tests/generated/grid-date-range-suite-driver.mjs
             .cat-flow/test-suite-manifest.grid-date-range.json
             .cat-flow/evidence/grid-date-range-suite.json
           include-hidden-files: true
