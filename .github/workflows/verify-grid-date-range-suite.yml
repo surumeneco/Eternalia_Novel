@@ -1,0 +1,103 @@
+name: Confirmed grid date range suite
+on:
+  push:
+    branches: [verify/w02-grid-date-range-20261213]
+permissions:
+  contents: read
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: eternalia
+          POSTGRES_DB: eternalia_acceptance
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://eternalia:eternalia@127.0.0.1:5432/eternalia_acceptance
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pin exact product and formal CAT
+        run: |
+          git switch --detach ea17dadd968e918a635adc65a5338b357ffe2b3d
+          git switch -c feature/w02-range-suite-local
+          test "$(git rev-parse HEAD^{tree})" = d233832ac6ff0e0b91f5cbc15b080bf88b6762dc
+          git clone https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
+          git -C "$RUNNER_TEMP/cat" checkout 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          npm ci
+          npm run build
+          npm exec --yes --package=vitest@3.2.4 --package=playwright@1.56.1 -- playwright install --with-deps chromium
+          npm run db:migrate
+      - name: Compile and execute independent Confirmed suite
+        run: |
+          export CAT_SCRIPTS="$RUNNER_TEMP/cat/.cat-system/scripts"
+          export CAT_SUITE="$CAT_SCRIPTS/cat_spec_test_sync.py"
+          python - <<'PY'
+          import json, pathlib, copy, hashlib, os, subprocess
+          root=pathlib.Path.cwd()
+          original=root/'Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/work.json'
+          w=json.loads(original.read_text())
+          p=original.parent
+          temp=p.with_name(p.name+'-range-suite')
+          temp.mkdir(exist_ok=True)
+          wp=temp/'work.json'
+          binding=str((p/'CAT/Binding/driver.json').relative_to(root))
+          prefix=str((p/'CAT/Generated').relative_to(root))+'/'
+          generated=prefix+'cat_case_grid_filters_'+hashlib.sha256(b'case.grid.filters').hexdigest()[:12]+'.test.ts'
+          manifest='.cat-flow/test-suite-manifest.grid-date-range.json'
+          report='.cat-flow/evidence/grid-date-range-suite.json'
+          original_comp=w['compilation']
+          def absolute(s):
+              if s.startswith('@repo:'): return s
+              return '@repo:eternalia/'+str((p/s).relative_to(root))
+          w['id']=p.name+'-range-suite'
+          w['flow']='spec-test-sync'
+          w['work_kind']='test-maintenance'
+          w['mode']='implementation'
+          w['compilation']={k:absolute(original_comp[k]) for k in ('process','pi','tce','binding')}
+          w['compilation'].update(model='CAT/Generated/TestModel.json',vectors='CAT/Generated/TestVectors.json',allow_draft=False)
+          r=w['repositories'][0]
+          r['production_paths']=[]
+          r['test_paths']=[generated,str((p/'CAT/Generated/state-driver.ts').relative_to(root)),'apps/web/browser-acceptance/admin-grid-filters-observer.mjs','scripts/run-cat-vitest-suite-junit.mjs']
+          r['allowed_paths']=r['test_paths']+[manifest,report,str(temp.relative_to(root))+'/**']
+          r['forbidden_paths']=[]
+          w['checks']=[{'id':'suite','stage':'suite-run','runner':'junit','cwd':'@repo:eternalia','argv':['node','scripts/run-cat-vitest-suite-junit.mjs','--report','{report}','--process',p.name,'--ids','case.grid.filters','--',generated],'test_ids':['case.grid.filters'],'input_paths':r['test_paths']+[binding,'package-lock.json'],'timeout_seconds':420}]
+          wp.write_text(json.dumps(w,indent=2)+'\n')
+          print('WORK',wp,flush=True)
+          for args in [['conformance','--kind','process-closure'],['compile','--kind','model'],['conformance','--kind','model'],['compile','--kind','vectors']]:
+              subprocess.run(['python',os.environ['CAT_SCRIPTS']+'/cat_flow.py',*args,'--work',str(wp)],check=True)
+          args=['--work',str(wp),'--repo',str(root),'--repo-revision','ea17dadd968e918a635adc65a5338b357ffe2b3d','--prefix',prefix,'--manifest',manifest,'--report-path',report,'--check-id','suite','--timeout','420']
+          for stage in ('plan','sync','verify'):
+              subprocess.run(['python',os.environ['CAT_SUITE'],stage,*args],check=True)
+          source=(root/'scripts/check-http-acceptance.mjs').read_text()
+          a=source.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
+          b=source.rindex('} finally {')
+          code="""  for (const stage of ['run','report']) {
+            const child=spawn('python3',[process.env.CAT_SUITE,stage,...JSON.parse(process.env.CAT_SUITE_ARGS)],{cwd:process.cwd(),env,stdio:'inherit'});
+            const code=await new Promise((resolve,reject)=>{child.on('error',reject);child.on('exit',resolve);});
+            if(code!==0) throw new Error('CAT suite '+stage+' exit '+code);
+          }
+          """
+          runner=pathlib.Path(os.environ['RUNNER_TEMP'])/'grid-suite-runner.mjs'
+          runner.write_text(source[:a]+code+source[b:])
+          subprocess.run(['node',str(runner)],env=dict(os.environ,CAT_SUITE_ARGS=json.dumps(args)),check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grid-range-confirmed-suite
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters-range-suite/
+            Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/
+            .cat-flow/test-suite-manifest.grid-date-range.json
+            .cat-flow/evidence/grid-date-range-suite.json
+          include-hidden-files: true
