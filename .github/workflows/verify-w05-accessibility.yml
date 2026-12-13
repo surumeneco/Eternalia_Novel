@@ -200,8 +200,8 @@ jobs:
           source=pathlib.Path('scripts/check-http-acceptance.mjs').read_text()
           a=source.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
           b=source.rindex('} finally {')
-          code="""  await command(['--test','apps/web/browser-acceptance/reader-locale.test.mjs','apps/web/browser-acceptance/timeline-period-filter.test.mjs']);
-            await command(['apps/web/browser-acceptance/accessibility-followup-local.mjs']);
+          code="""  await command(['apps/web/browser-acceptance/accessibility-followup-local.mjs']);
+            await command(['--test','apps/web/browser-acceptance/reader-locale.test.mjs','apps/web/browser-acceptance/timeline-period-filter.test.mjs']);
           """
           runner=pathlib.Path(os.environ['RUNNER_TEMP'])/'accessibility-followup-runner.mjs'
           runner.write_text(source[:a]+code+source[b:])
