@@ -18,6 +18,8 @@ jobs:
         options: --health-cmd "pg_isready -U eternalia" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://eternalia:eternalia@127.0.0.1:5432/eternalia_acceptance
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
       CI: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -33,9 +35,15 @@ jobs:
           test "$(git rev-parse HEAD^{tree})" = d233832ac6ff0e0b91f5cbc15b080bf88b6762dc
           git clone https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
           git -C "$RUNNER_TEMP/cat" checkout 850282035f79c5c3b44cc4004f27a1c9dd792c70
+          test "$(git -C "$RUNNER_TEMP/cat" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
           npm ci
           npm run build
-          npm exec --yes --package=vitest@3.2.4 --package=playwright@1.56.1 -- playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          "$RUNNER_TEMP/browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          for pkg in playwright playwright-core vitest; do
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/browser-tools/node_modules/$pkg" "node_modules/$pkg"
+          done
           npm run db:migrate
       - name: Compile and execute independent Confirmed suite
         run: |
@@ -73,7 +81,7 @@ jobs:
           w['checks']=[{'id':'suite','stage':'suite-run','runner':'junit','cwd':'@repo:eternalia','argv':['node','scripts/run-cat-vitest-suite-junit.mjs','--report','{report}','--process',p.name,'--ids','case.grid.filters','--',generated],'test_ids':['case.grid.filters'],'input_paths':r['test_paths']+[binding,'package-lock.json'],'timeout_seconds':420}]
           wp.write_text(json.dumps(w,indent=2)+'\n')
           print('WORK',wp,flush=True)
-          for args in [['conformance','--kind','process-closure'],['compile','--kind','model'],['conformance','--kind','model'],['compile','--kind','vectors']]:
+          for args in [['conformance','--kind','process-closure'],['compile','--kind','model'],['conformance','--kind','model-conformance'],['compile','--kind','vectors']]:
               subprocess.run(['python',os.environ['CAT_SCRIPTS']+'/cat_flow.py',*args,'--work',str(wp)],check=True)
           args=['--work',str(wp),'--repo',str(root),'--repo-revision','ea17dadd968e918a635adc65a5338b357ffe2b3d','--prefix',prefix,'--manifest',manifest,'--report-path',report,'--check-id','suite','--timeout','420']
           for stage in ('plan','sync','verify'):
