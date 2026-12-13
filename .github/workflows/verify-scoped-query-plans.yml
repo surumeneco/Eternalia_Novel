@@ -1,0 +1,185 @@
+name: W05 scoped PostgreSQL read measurement
+on:
+  push:
+    branches: [ 'verify/w05-scoped-query-plans-20261213' ]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_scope_measure
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: disposable-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_scope_measure"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:disposable-ci@127.0.0.1:5432/eternalia_scope_measure
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8dd33599c4165d002d97e4534220ca2d1d0442a4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:contracts && npm run build -w @eternalia/api && npm run db:migrate
+      - name: Measure exact repository queries against two corpus sizes
+        shell: bash
+        run: |
+          mkdir -p artifacts/scoped-query-plans
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {randomUUID} from 'node:crypto';
+          import {createRequire} from 'node:module';
+          import {writeFile} from 'node:fs/promises';
+          import {performance} from 'node:perf_hooks';
+          import pg from 'pg';
+          const require=createRequire(import.meta.url);
+          require('reflect-metadata');
+          const {PostgresLibraryService}=require('./apps/api/dist/postgres-library.service.js');
+          const {Pool,Client}=pg;
+          assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+          assert.notEqual(process.env.NODE_ENV,'production');
+          const url=new URL(process.env.DATABASE_URL);
+          assert.equal(url.hostname,'127.0.0.1');
+          assert.equal(url.pathname,'/eternalia_scope_measure');
+          const pool=new Pool({connectionString:url.href,max:2});
+          const service=new PostgresLibraryService();
+          const now=Date.parse('2026-12-13T00:00:00Z');
+          const past=new Date(now-60000), future=new Date(now+60000);
+          const target={series:randomUUID(),volume:randomUUID(),part:randomUUID(),chapter:randomUUID(),hidden:randomUUID(),scheduled:randomUUID()};
+          const allowed=new Set(Object.values(target));
+          const initial=await pool.query('SELECT count(*)::int AS n FROM content_nodes');
+          assert.equal(initial.rows[0].n,0,'only an empty disposable database may be seeded');
+          const db=await pool.connect();
+          try{
+            await db.query('BEGIN');
+            async function add(id,kind,parent,order,visible=true,when=past){
+              const payload={title:kind+'-'+id,body:'PUBLIC-'+id+'-'+('a'.repeat(8000)),details:{}};
+              const draft={...payload,title:'DRAFT-'+id,body:'PRIVATE-'+id+'-'+('b'.repeat(8000))};
+              await db.query('INSERT INTO content_nodes(id,kind,parent_id,sort_order,draft_content,draft_revision,is_public,public_since,updated_at,draft_updated_at,created_at) VALUES($1,$2,$3,$4,$5,2,$6,$7,$8,$8,$8)',[id,kind,parent,order,draft,visible,when,past]);
+              await db.query('INSERT INTO published_snapshots(node_id,source_draft_revision,snapshot,published_at,parent_id,sort_order) VALUES($1,1,$2,$3,$4,$5)',[id,payload,past,parent,order]);
+            }
+            await add(target.series,'series',null,0);
+            await add(target.volume,'volume',target.series,0);
+            await add(target.part,'part',target.volume,0);
+            await add(target.chapter,'chapter',target.part,0);
+            await add(target.hidden,'chapter',target.part,1,false);
+            await add(target.scheduled,'chapter',target.part,2,true,future);
+            for(let i=3;i<43;i++){const id=randomUUID();allowed.add(id);await add(id,'chapter',target.part,i);}
+            await db.query('COMMIT');
+          }catch(e){await db.query('ROLLBACK');throw e;}finally{db.release();}
+          const original=Client.prototype.query;
+          let capture=null;
+          Client.prototype.query=function(...args){
+            const sql=typeof args[0]==='string'?args[0]:args[0]?.text;
+            const values=Array.isArray(args[1])?args[1]:args[0]?.values??[];
+            const record=capture&&/^\s*(SELECT|WITH)\b/i.test(sql??'')?{sql,values,rows:null,bytes:null}:null;
+            if(record)capture.push(record);
+            function observed(result){if(record&&result?.rows){record.rows=result.rows.length;record.bytes=Buffer.byteLength(JSON.stringify(result.rows));}return result;}
+            if(typeof args.at(-1)==='function'){
+              const cb=args.pop();args.push((err,res)=>{if(!err)observed(res);return cb(err,res);});return original.apply(this,args);
+            }
+            const result=original.apply(this,args);
+            return result?.then?result.then(observed):result;
+          };
+          const scenarios={
+            authorSeries:()=>service.readSeriesName(target.series),
+            authorGrid:()=>service.readAdminGrid('chapter',target.series),
+            authorEditor:()=>service.readAdminEditorContext({mode:'edit',seriesId:target.series,kind:'chapter',id:target.chapter}),
+            authorPublication:()=>service.readAdminManagement(target.series),
+            readerChapter:()=>service.readPublic({mode:'screen',view:'detail',id:target.series,targetId:target.chapter},now),
+            readerPart:()=>service.readPublic({mode:'screen',view:'stories',id:target.series,targetId:target.part},now),
+            readerHidden:()=>service.readPublic({mode:'screen',view:'detail',id:target.series,targetId:target.hidden},now),
+            readerFuture:()=>service.readPublic({mode:'screen',view:'detail',id:target.series,targetId:target.scheduled},now)
+          };
+          const reference={};const results={};
+          const median=values=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
+          async function measure(label){
+            const counts=(await pool.query('SELECT (SELECT count(*)::int FROM content_nodes) AS nodes,(SELECT count(*)::int FROM published_snapshots) AS snapshots')).rows[0];
+            const indexes=(await pool.query("SELECT tablename,indexname,indexdef FROM pg_indexes WHERE schemaname='public' AND tablename IN ('content_nodes','published_snapshots') ORDER BY tablename,indexname")).rows;
+            const result={counts,indexes,scenarios:{}};
+            for(const [name,call] of Object.entries(scenarios)){
+              const times=[];let records, value;
+              for(let i=0;i<6;i++){
+                capture=[];const start=performance.now();
+                try{value=await call();times.push(performance.now()-start);records=capture;}finally{capture=null;}
+              }
+              if(name==='authorSeries'){assert.equal(value,'DRAFT-'+target.series);}
+              else{
+                const rows=Array.isArray(value)?value:value.nodes;
+                assert.ok(rows.every(n=>allowed.has(n.id)),name+' foreign row');
+                if(name==='readerHidden'||name==='readerFuture')assert.equal(rows.length,0);
+                else{
+                  const expected=name==='authorEditor'?4:name.startsWith('reader')?allowed.size-2:allowed.size;
+                  assert.equal(rows.length,expected,name+' expected scope');
+                }
+                if(name.startsWith('reader'))assert.ok(!JSON.stringify(rows).includes('PRIVATE-')&&!JSON.stringify(rows).includes('DRAFT-'),name+' draft exposure');
+                if(name==='authorGrid'||name==='authorPublication')assert.ok(!JSON.stringify(rows).includes('PRIVATE-'),name+' unnecessary body');
+              }
+              if(label==='small')reference[name]=value;else assert.deepEqual(value,reference[name],name+' stable result');
+              assert.ok(records.length>0&&records.every(r=>r.rows!==null),name+' SQL capture');
+              const statements=[];
+              for(const r of records){
+                const explain=await pool.query('EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) '+r.sql,r.values);
+                statements.push({...r,plan:explain.rows[0]['QUERY PLAN'][0]});
+              }
+              result.scenarios[name]={timesMs:times,medianWarmMs:median(times.slice(1)),rows:records.reduce((s,r)=>s+r.rows,0),bytes:records.reduce((s,r)=>s+r.bytes,0),statements};
+            }
+            results[label]=result;
+            console.log(label,counts,JSON.stringify(Object.fromEntries(Object.entries(result.scenarios).map(([k,v])=>[k,{ms:v.medianWarmMs,rows:v.rows,bytes:v.bytes}]))));
+          }
+          try{
+            await pool.query('ANALYZE content_nodes');await pool.query('ANALYZE published_snapshots');
+            await measure('small');
+            // 20 unrelated series, each 500 chapters and their ancestors.
+            // Set-based seed only in this disposable DB. Same target data and query inputs.
+            await pool.query(`
+              WITH roots AS (SELECT gen_random_uuid() AS id,i FROM generate_series(1,20) i),
+              volumes AS (SELECT gen_random_uuid() AS id,id AS parent,i FROM roots),
+              parts AS (SELECT gen_random_uuid() AS id,id AS parent,i FROM volumes),
+              nodes AS (
+                SELECT id,'series'::text AS kind,NULL::uuid AS parent_id,i AS ord FROM roots
+                UNION ALL SELECT id,'volume',parent,0 FROM volumes
+                UNION ALL SELECT id,'part',parent,0 FROM parts
+                UNION ALL SELECT gen_random_uuid(),'chapter',id,j FROM parts CROSS JOIN generate_series(1,500) j
+              ), inserted AS (
+                INSERT INTO content_nodes(id,kind,parent_id,sort_order,draft_content,draft_revision,is_public,public_since,updated_at,draft_updated_at,created_at)
+                SELECT id,kind,parent_id,ord,jsonb_build_object('title','FOREIGN-DRAFT-'||id,'body',repeat(md5(id::text),250),'details','{}'::jsonb),2,true,$1,$1,$1,$1 FROM nodes
+                RETURNING id,kind,parent_id,sort_order
+              )
+              INSERT INTO published_snapshots(node_id,source_draft_revision,snapshot,published_at,parent_id,sort_order)
+              SELECT id,1,jsonb_build_object('title','FOREIGN-PUBLIC-'||id,'body',repeat(md5(id::text),250),'details','{}'::jsonb),$1,parent_id,sort_order FROM inserted
+            `,[past]);
+            await pool.query('ANALYZE content_nodes');await pool.query('ANALYZE published_snapshots');
+            await measure('large');
+            // Compare the concrete missing published-parent access path only.
+            // No schema or source modification leaves the ephemeral service.
+            await pool.query('CREATE INDEX scope_measure_published_parent_idx ON published_snapshots(parent_id)');
+            await pool.query('ANALYZE published_snapshots');
+            await measure('largeWithCandidateIndex');
+            await pool.query('DROP INDEX scope_measure_published_parent_idx');
+            const version=(await pool.query('SELECT version()')).rows[0].version;
+            await writeFile('artifacts/scoped-query-plans/measurement.json',JSON.stringify({targetRevision:'8dd33599c4165d002d97e4534220ca2d1d0442a4',version,targetRows:allowed.size,foreignRows:10060,clock:now,results},null,2));
+          }finally{Client.prototype.query=original;await service.onModuleDestroy();await pool.end();}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scoped-query-plans
+          path: artifacts/scoped-query-plans
+          if-no-files-found: error
+          retention-days: 7
