@@ -72,13 +72,12 @@ jobs:
           w['work_kind']='test-maintenance'
           w['mode']='implementation'
           w['compilation']={k:absolute(original_comp[k]) for k in ('process','pi','tce','binding')}
-          w['compilation'].update(model='CAT/Generated/TestModel.json',vectors='CAT/Generated/TestVectors.json',allow_draft=False)
+          w['compilation'].update(schema='cat-compile/v2',model='CAT/Generated/TestModel.json',vectors='CAT/Generated/TestVectors.json',allow_draft=False)
           r=w['repositories'][0]
           r['production_paths']=[]
           r['test_paths']=[generated,str((p/'CAT/Generated/state-driver.ts').relative_to(root)),'apps/web/browser-acceptance/admin-grid-filters-observer.mjs','scripts/run-cat-vitest-suite-junit.mjs']
           r['allowed_paths']=r['test_paths']+[manifest,report,str(temp.relative_to(root))+'/**']
-          r['forbidden_paths']=[]
-          w['checks']=[{'id':'suite','stage':'suite-run','runner':'junit','cwd':'@repo:eternalia','argv':['node','scripts/run-cat-vitest-suite-junit.mjs','--report','{report}','--process',p.name,'--ids','case.grid.filters','--',generated],'test_ids':['case.grid.filters'],'input_paths':r['test_paths']+[binding,'package-lock.json'],'timeout_seconds':420}]
+          w['checks']=[{'id':'suite','stage':'suite-run','runner':'junit','cwd':'@repo:eternalia','argv':['node','scripts/run-cat-vitest-suite-junit.mjs','--report','{report}','--process',p.name,'--ids','case.grid.filters','--',generated],'test_ids':['case.grid.filters'],'input_paths':r['test_paths']+[binding,'package-lock.json','apps/web/app/components/AdminNodeGrid.vue','apps/web/app/composables/useUiLocale.ts','apps/web/app/composables/ui-messages-en.ts','apps/api/src/postgres-library.service.ts','packages/contracts/src/novel.ts','db/migrations/010_created_at.sql'],'timeout_seconds':420}]
           wp.write_text(json.dumps(w,indent=2)+'\n')
           print('WORK',wp,flush=True)
           for args in [['conformance','--kind','process-closure'],['compile','--kind','model'],['conformance','--kind','model-conformance'],['compile','--kind','vectors']]:
