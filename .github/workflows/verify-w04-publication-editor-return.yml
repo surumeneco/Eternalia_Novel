@@ -1,4 +1,4 @@
-name: W04 publication editor return and locale
+name: W04 chapter-specific publication return
 on:
   push:
     branches: [verify/w04-publication-editor-return-20261214]
@@ -55,7 +55,7 @@ jobs:
           const base=process.env.HTTP_BASE_URL;assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
           const f=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
           const root='/admin/series/'+f.seriesA, publication=root+'/publication';
-          const kinds=[['volume','stories/volumes',f.volume],['part','stories/parts',f.part],['category','settings/categories',f.category],['tip','settings/tips',f.tip],['tipSection','settings/sections',f.section],['language','dictionaries/languages',f.language],['word','dictionaries/words',f.word],['grammar','dictionaries/grammar',f.grammar],['periodization','timeline/periods',f.period],['event','timeline/events',f.event]];
+          const kinds=[['chapter','stories/chapters',f.chapter]];
           const browser=await chromium.launch({headless:true});
           const results=[];
           try{
@@ -66,6 +66,7 @@ jobs:
             const stable=ns=>JSON.stringify([...ns].sort((a,b)=>a.id.localeCompare(b.id)));
             const before=await read(),byId=new Map(before.map(x=>[x.id,x]));
             const page=await ctx.newPage();
+            await page.route('**/api/admin/nodes/'+f.chapter,route=>route.request().method()==='PATCH'?route.abort('failed'):route.continue());
             const requests=[];page.on('request',r=>{if(['POST','PATCH','DELETE','PUT'].includes(r.method())&&/\/api\/admin\/nodes/.test(r.url()))requests.push([r.method(),new URL(r.url()).pathname]);});
             for(const [kind,path,id] of kinds){
              try{
@@ -79,6 +80,8 @@ jobs:
               assert.equal(await title.inputValue(),expected);
               const draft='audit-unsaved-'+kind;
               await title.fill(draft);
+              await page.getByText('自動保存できませんでした。入力は保持されています。再試行してください。').first().waitFor({timeout:15000});
+              assert.ok((await page.evaluate(id=>sessionStorage.getItem('eternalia:chapter-recovery:'+id),f.chapter))?.includes(draft));
               await selectUiLanguage(page,'en');
               assert.equal(await title.inputValue(),draft,'switch locale retains dirty title');
               const back=page.locator('main .topic-path a[href="'+root+'"]');
@@ -105,16 +108,18 @@ jobs:
               assert.equal(await link.getAttribute('href'),editor);
               await link.click();await page.waitForURL(base+editor);await title.waitFor();
               assert.equal(await title.inputValue(),expected,'confirmed discard returns saved data');
+              assert.equal(await page.evaluate(id=>sessionStorage.getItem('eternalia:chapter-recovery:'+id),f.chapter),null);
               assert.equal(await page.locator('html').getAttribute('lang'),'en');
               assert.equal(stable(await read()),stable(before),'route round trip never mutates data');
               results.push({kind,width,status:'pass',cancelPreserves:true,localePreserves:true,roundTrip:true,savedUnchanged:true});
              }catch(e){results.push({kind,width,status:'fail',error:String(e)});throw e;}
              finally{await writeFile(process.env.AUDIT_REPORT,JSON.stringify({revision:'8dd33599c4165d002d97e4534220ca2d1d0442a4',results,requests},null,2));}
             }
-            assert.deepEqual(requests,[]);
+            assert.ok(requests.length>=1,'actual autosave attempt required');
+            assert.ok(requests.every(([method,path])=>method==='PATCH'&&path==='/api/admin/nodes/'+f.chapter),'only intentionally failed autosave attempts');
             await ctx.close();
            }
-           assert.equal(results.length,20);assert.ok(results.every(x=>x.status==='pass'));
+           assert.equal(results.length,2);assert.ok(results.every(x=>x.status==='pass'));
            console.log(JSON.stringify(results));
           } finally{await browser.close();}
           
@@ -134,6 +139,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: w04-publication-return
+          name: w04-chapter-publication-return
           path: artifacts/publication-return/
           if-no-files-found: error
