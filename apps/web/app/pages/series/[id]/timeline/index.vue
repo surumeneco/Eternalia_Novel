@@ -219,6 +219,7 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
 .event-year { display:block; margin-bottom:.25rem; }
 /* Expose the localized year in reading order without adding a repeated visible
  * label to each numeric cell or naming a generic span through ARIA. */
-.timeline-year-accessible { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap; border:0; }
+.timeline-comparison td { position:relative; }
+.timeline-year-accessible { position:absolute; inset-block-start:0; inset-inline-start:0; width:1px; height:1px; padding:0; margin:0; overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap; border:0; }
 .event-overview { margin:0 0 .6rem; font-size:var(--font-size-s); color:var(--color-text-note); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
 </style>
