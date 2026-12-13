@@ -1,0 +1,137 @@
+name: W02 grid parent cardinality verification
+on:
+  push:
+    branches: [verify/w02-grid-parent-cardinality-20261213]
+permissions:
+  contents: read
+jobs:
+  suite:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: eternalia
+          POSTGRES_DB: eternalia_acceptance
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_acceptance" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://eternalia:eternalia@127.0.0.1:5432/eternalia_acceptance
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      NODE_ENV: test
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pin exact product
+        run: |
+          git switch --detach 8dd33599c4165d002d97e4534220ca2d1d0442a4
+          git switch -c verify/w02-cardinality-local
+          test "$(git rev-parse HEAD^{tree})" = d233832ac6ff0e0b91f5cbc15b080bf88b6762dc
+          npm ci
+          npm run build
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          "$RUNNER_TEMP/browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          for pkg in playwright playwright-core vitest; do
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/browser-tools/node_modules/$pkg" "node_modules/$pkg"
+          done
+          npm run db:migrate
+      - name: Verify actual parent cardinality on seven child grids
+        run: |
+          mkdir -p artifacts/cardinality
+          cat > apps/web/browser-acceptance/cardinality-local.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile,writeFile} from 'node:fs/promises';
+          import {randomUUID} from 'node:crypto';
+          import {chromium} from 'playwright';
+          assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+          assert.notEqual(process.env.NODE_ENV,'production');
+          const base=process.env.HTTP_BASE_URL;
+          assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
+          const f=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
+          const paths={volume:'stories/volumes',part:'stories/parts',chapter:'stories/chapters',category:'settings/categories',tip:'settings/tips',tipSection:'settings/sections',language:'dictionaries',word:'dictionaries/words',grammar:'dictionaries/grammar',periodization:'timeline/periods',event:'timeline/events'};
+          const chains={part:['volume'],chapter:['volume','part'],tip:['category'],tipSection:['category','tip'],word:['language'],grammar:['language'],event:['periodization']};
+          const browser=await chromium.launch({headless:true});
+          const results=[];
+          try {
+           const ctx=await browser.newContext({locale:'ja-JP',viewport:{width:1280,height:900}});
+           await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+           const add=async(kind,parentId)=>{
+             const details=kind==='category'?{presets:'[]'}:kind==='periodization'?{relativeYears:'12'}:kind==='event'?{year:'3'}:kind==='word'?{meanings:'[]'}:{};
+             const r=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{kind,parentId,content:{title:'cardinality-'+kind+'-'+randomUUID(),body:'',details}}});
+             assert.equal(r.status(),201,await r.text());return (await r.json()).id;
+           };
+           const page=await ctx.newPage();
+           for(const [kind,chain] of Object.entries(chains)){
+             const sid=await add('series',null),root='/admin/series/'+sid,parentKind=chain.at(-1);
+             const foreign=await add('series',null);let fp=foreign;
+             for(const k of chain)fp=await add(k,fp);
+             await add(kind,fp);
+             const selector='[data-parent-filter="'+parentKind+'"]';
+             const parent=page.locator(selector), create=page.locator('main .grid-create a[href*="/create/"]');
+             const parents=[],children=[];
+             const open=async(count)=>{
+                await page.goto(base+root+'/'+paths[kind]);
+                await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+                await page.waitForFunction(({selector,count})=>document.querySelector(selector)?.options.length===count+1,{selector,count});
+                assert.deepEqual((await parent.locator('option').evaluateAll(os=>os.map(o=>o.value))).filter(Boolean).sort(),parents.slice().sort(),kind+' parent scope');
+             };
+             await open(0);
+             assert.equal(await create.count(),0,kind+' zero');
+             assert.equal(await page.locator('main .grid-create a[href="'+root+'/'+paths[parentKind]+'"]').count(),1,kind+' missing parent route');
+             results.push({kind,parents:0,create:false,parentManagement:true});
+             const chainAdd=async()=>{let p=sid;for(const k of chain)p=await add(k,p);parents.push(p);children.push(await add(kind,p));};
+             await chainAdd();await open(1);
+             const expected=i=>root+'/create/'+kind+'/'+parents[i];
+             await page.waitForFunction(href=>document.querySelector('main .grid-create a[href*="/create/"]')?.getAttribute('href')===href,expected(0));
+             assert.equal(await create.count(),1);
+             assert.equal(await parent.inputValue(),parents[0]);
+             results.push({kind,parents:1,createHref:await create.getAttribute('href')});
+             await chainAdd();await open(2);
+             assert.equal(await parent.inputValue(),'');
+             assert.equal(await create.count(),0,kind+' multiple unselected');
+             assert.equal(await page.locator('main .grid-create p').count(),1);
+             for(let i=0;i<2;i++){
+                await parent.selectOption(parents[i]);
+                await page.waitForFunction(href=>document.querySelector('main .grid-create a[href*="/create/"]')?.getAttribute('href')===href,expected(i));
+                assert.equal(await create.count(),1);
+                const rows=page.locator('main .admin-node-grid tbody tr');
+                await page.waitForFunction(href=>Array.from(document.querySelectorAll('main .admin-node-grid tbody tr a')).some(a=>a.getAttribute('href')===href),root+'/'+paths[kind]+'/'+children[i]+'/edit');
+                assert.equal(await rows.count(),1,kind+' filtered child');
+                assert.equal(await rows.locator('a[href$="/'+children[i]+'/edit"]').count(),1);
+             }
+             await parent.selectOption('');
+             await page.waitForFunction(()=>document.querySelectorAll('main .grid-create a[href*="/create/"]').length===0);
+             results.push({kind,parents:2,unselectedNoCreate:true,selectedBoth:true,isolated:true,reset:true});
+           }
+           await writeFile(process.env.CARDINALITY_REPORT,JSON.stringify({revision:'8dd33599c4165d002d97e4534220ca2d1d0442a4',status:'passed',results},null,2));
+           console.log(JSON.stringify({status:'passed',cases:results.length,results}));
+          } finally {await browser.close();}
+          
+          JS
+          export CARDINALITY_REPORT="$PWD/artifacts/cardinality/result.json"
+          python - <<'PY'
+          import pathlib,os,subprocess
+          source=pathlib.Path('scripts/check-http-acceptance.mjs').read_text()
+          a=source.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
+          b=source.rindex('} finally {')
+          code="""  const child=spawn('node',['apps/web/browser-acceptance/cardinality-local.mjs'],{cwd:process.cwd(),env,stdio:'inherit'});
+            const code=await new Promise((resolve,reject)=>{child.on('error',reject);child.on('exit',resolve);});
+            if(code!==0) throw new Error('cardinality verification exit '+code);
+          """
+          runner=pathlib.Path(os.environ['RUNNER_TEMP'])/'cardinality-runner.mjs'
+          runner.write_text(source[:a]+code+source[b:])
+          subprocess.run(['node',str(runner)],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grid-parent-cardinality
+          path: artifacts/cardinality/
+          if-no-files-found: warn
