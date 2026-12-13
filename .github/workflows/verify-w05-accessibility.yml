@@ -1,4 +1,4 @@
-name: W05 targeted accessibility follow-up
+name: W05 timeline accessibility regression
 on:
   push:
     branches: [verify/w05-final-accessibility-20261214]
@@ -30,9 +30,9 @@ jobs:
           node-version: 22
       - name: Pin exact product
         run: |
-          git switch --detach d6b85181ebda5b703e1950c0b3001afb44f9ebac
+          git switch --detach 46e47423fc35686cdd318bdc80ef40eab5222e66
           git switch -c verify/w05-accessibility-followup-local
-          test "$(git rev-parse HEAD^{tree})" = c22bb269dcc90ac73ac374a2308e34026196bbbe
+          test "$(git rev-parse HEAD^{tree})" = b32319219bfbfd9333852d8b54068f7f9e652fde
           npm ci
           npm run build
           npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3
@@ -60,7 +60,7 @@ jobs:
           const results=[],contrast=[],behavior=[];
           const tags=['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
           const report=process.env.AUDIT_REPORT;
-          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'d6b85181ebda5b703e1950c0b3001afb44f9ebac',engine:'axe-core 4.10.3',browser:browser.version(),results,contrast,behavior},null,2));}
+          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'46e47423fc35686cdd318bdc80ef40eab5222e66',engine:'axe-core 4.10.3',browser:browser.version(),results,contrast,behavior},null,2));}
           async function ready(page,path,selector){
            const r=await page.goto(base+path,{waitUntil:'domcontentloaded'});assert.equal(r?.status(),200);
            await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
@@ -185,6 +185,12 @@ jobs:
             await reader.close();await author.close();
            }
           }finally{await checkpoint();await browser.close();}
+          assert.equal(results.filter(x=>x.status==='scanned').length,26,'all 26 states scanned');
+          assert.equal(results.reduce((n,x)=>n+(x.raw?.violations.length??0),0),0,'no axe violations');
+          assert.equal(contrast.length,372,'all contrast samples');
+          assert.ok(contrast.every(x=>x.status==='pass'),'contrast samples pass');
+          assert.equal(behavior.length,4,'four timeline conditions');
+          assert.ok(behavior.every(x=>x.geometry.pointerReachable&&x.keyboardSelection&&x.escapePreserved),'keyboard/pointer selection');
           console.log(JSON.stringify({scanned:results.filter(x=>x.status==='scanned').length,errors:results.filter(x=>x.status==='scan-error').length,contrast:contrast.reduce((o,x)=>(o[x.status]=(o[x.status]??0)+1,o),{}),behavior}));
           
           JS
