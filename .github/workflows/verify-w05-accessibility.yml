@@ -1,4 +1,4 @@
-name: W05 representative accessibility audit
+name: W05 targeted accessibility follow-up
 on:
   push:
     branches: [verify/w05-final-accessibility-20261214]
@@ -30,9 +30,9 @@ jobs:
           node-version: 22
       - name: Pin exact product
         run: |
-          git switch --detach 8dd33599c4165d002d97e4534220ca2d1d0442a4
-          git switch -c verify/w05-accessibility-local
-          test "$(git rev-parse HEAD^{tree})" = d233832ac6ff0e0b91f5cbc15b080bf88b6762dc
+          git switch --detach d6b85181ebda5b703e1950c0b3001afb44f9ebac
+          git switch -c verify/w05-accessibility-followup-local
+          test "$(git rev-parse HEAD^{tree})" = c22bb269dcc90ac73ac374a2308e34026196bbbe
           npm ci
           npm run build
           npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3
@@ -42,10 +42,10 @@ jobs:
             ln -s "$RUNNER_TEMP/browser-tools/node_modules/$pkg" "node_modules/$pkg"
           done
           npm run db:migrate
-      - name: Scan current product (WCAG 2.2 AA tagged axe rules, representative states)
+      - name: Retest preview and revised timeline; measure incomplete contrast families
         run: |
-          mkdir -p artifacts/accessibility
-          cat > apps/web/browser-acceptance/accessibility-local.mjs <<'JS'
+          mkdir -p artifacts/accessibility-followup
+          cat > apps/web/browser-acceptance/accessibility-followup-local.mjs <<'JS'
           import assert from 'node:assert/strict';
           import {readFile,writeFile} from 'node:fs/promises';
           import {createRequire} from 'node:module';
@@ -53,99 +53,156 @@ jobs:
           const require=createRequire(import.meta.url);
           assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
           assert.notEqual(process.env.NODE_ENV,'production');
-          const base=process.env.HTTP_BASE_URL;
-          assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
+          const base=process.env.HTTP_BASE_URL;assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
           const f=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
           const sr='/series/'+f.seriesA, ar='/admin/series/'+f.seriesA;
-          const reader=[
-           ['home','/','main h1'],['series','/series','main h1'],['series-home',sr,'main h1'],
-           ['stories',sr+'/stories','main h1'],['volume',sr+'/stories/'+f.volume,'main h1'],
-           ['part',sr+'/stories/'+f.volume+'/parts/'+f.part,'main h1'],
-           ['chapter',sr+'/stories/'+f.volume+'/parts/'+f.part+'/chapters/'+f.chapter,'main article'],
-           ['settings',sr+'/settings','main h1'],['category',sr+'/settings/'+f.category,'main h1'],
-           ['tip',sr+'/settings/'+f.category+'/'+f.tip,'main article'],
-           ['tip-section',sr+'/settings/'+f.category+'/'+f.tip+'/sections/'+f.section,'main h1'],
-           ['dictionaries',sr+'/dictionaries','main h1'],['words',sr+'/dictionaries/'+f.language,'main h1'],
-           ['language-details',sr+'/dictionaries/'+f.language+'/details','main article'],
-           ['word',sr+'/dictionaries/'+f.language+'/words/'+f.word,'main article'],
-           ['grammar',sr+'/dictionaries/'+f.language+'/grammar/'+f.grammar,'main h1'],
-           ['timeline',sr+'/timeline','main h1'],['period',sr+'/timeline/periods/'+f.period,'main h1'],
-           ['event',sr+'/timeline/periods/'+f.period+'/events/'+f.event,'main h1'],
-           ['search','/search','main h1'],['login','/login','main h1']
-          ];
-          const groups=[['volume','stories/volumes',f.volume,f.seriesA],['part','stories/parts',f.part,f.volume],['chapter','stories/chapters',f.chapter,f.part],['category','settings/categories',f.category,f.seriesA],['tip','settings/tips',f.tip,f.category],['tipSection','settings/sections',f.section,f.tip],['language','dictionaries/languages',f.language,f.seriesA],['word','dictionaries/words',f.word,f.language],['grammar','dictionaries/grammar',f.grammar,f.language],['periodization','timeline/periods',f.period,f.seriesA],['event','timeline/events',f.event,f.period]];
-          const author=[['admin','/admin','main h1'],['admin-series','/admin/series','main .admin-node-grid'],['admin-series-home',ar,'main .admin-areas'],['series-edit',ar+'/edit','main .studio-editor form'],['series-create','/admin/series/create','main form.create-form'],['series-order','/admin/series/order','main h1'],['classifications','/admin/masters/classifications','main h1'],['publication',ar+'/publication','main .publication-row'],['tags',ar+'/masters/tags','main h1'],['memos',ar+'/memos','main h1'],['order',ar+'/order/chapter/'+f.part,'main .order-list'],['preview',ar+'/stories/chapters/'+f.chapter+'/preview','main article']];
-          for(const [kind,group,id,parent] of groups){
-           author.push([kind+'-grid',ar+'/'+(kind==='language'?'dictionaries':group),'main .admin-node-grid']);
-           author.push([kind+'-edit',ar+'/'+group+'/'+id+'/edit','main .studio-editor form']);
-           author.push([kind+'-create',ar+'/create/'+kind+'/'+parent,'main form.create-form']);
-          }
           const browser=await chromium.launch({headless:true});
-          const results=[];
+          const results=[],contrast=[],behavior=[];
           const tags=['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
           const report=process.env.AUDIT_REPORT;
-          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'8dd33599c4165d002d97e4534220ca2d1d0442a4',tags,engine:'axe-core 4.10.3',browser:browser.version(),results},null,2));}
-          async function scan(page,scenario,role,width,state='normal',action=null){
-           const [name,path,selector]=scenario;
+          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'d6b85181ebda5b703e1950c0b3001afb44f9ebac',engine:'axe-core 4.10.3',browser:browser.version(),results,contrast,behavior},null,2));}
+          async function ready(page,path,selector){
+           const r=await page.goto(base+path,{waitUntil:'domcontentloaded'});assert.equal(r?.status(),200);
+           await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+           await page.locator(selector).first().waitFor();
+           assert.equal(new URL(page.url()).pathname,path);
+           await page.evaluate(async()=>{await document.fonts.ready;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);});
+          }
+          async function scan(page,name,path,width,state='normal'){
            try{
-            const res=await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:20000});
-            assert.equal(res?.status(),200);
-            await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__),{},{timeout:10000});
-            await page.locator(selector).first().waitFor({timeout:10000});
-            assert.equal(new URL(page.url()).pathname,path);
-            await page.evaluate(async()=>{await document.fonts.ready;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);});
-            if(action)await action(page);
-            await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
-            const raw=await page.evaluate(tags=>axe.run(document,{runOnly:{type:'tag',values:tags}}),tags);
-            const geometry=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,lang:document.documentElement.lang,h1:document.querySelector('main h1')?.textContent}));
-            const item={name,path,role,width,state,status:'scanned',geometry,raw};
-            results.push(item);
-            console.log(JSON.stringify({name,role,width,state,violations:raw.violations.map(x=>[x.id,x.nodes.length]),incomplete:raw.incomplete.map(x=>[x.id,x.nodes.length]),overflow:geometry.scrollWidth>geometry.width+1}));
-           }catch(e){results.push({name,path,role,width,state,status:'scan-error',error:String(e)});console.error(name,width,state,String(e));}
+           if(!await page.evaluate(()=>typeof window.axe==='object'))await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+           const raw=await page.evaluate(tags=>axe.run(document,{runOnly:{type:'tag',values:tags}}),tags);
+           const geometry=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
+           results.push({name,path,width,state,status:'scanned',geometry,raw});
+           console.log('scan',name,width,state,JSON.stringify({violations:raw.violations.map(v=>[v.id,v.nodes.length]),incomplete:raw.incomplete.map(v=>[v.id,v.nodes.length]),geometry}));
+           }catch(e){results.push({name,path,width,state,status:'scan-error',error:String(e)});}
+           await checkpoint();
+          }
+          // Measure actual inherited foreground and opaque background. If alpha/image/
+          // layered paint prevents a trustworthy solid-color ratio, retain unknown.
+          async function inspectContrast(page,name,path,width,selector){
+           const loc=page.locator(selector);
+           for(let i=0;i<await loc.count();i++){
+            const el=loc.nth(i);if(!await el.isVisible())continue;
+            await el.scrollIntoViewIfNeeded();
+            const observed=await el.evaluate(node=>{
+              node.scrollIntoView({block:'center',inline:'center'});
+              const style=getComputedStyle(node),color=style.color;
+              let bg=null,reason=null;
+              const rgba=s=>{const m=s.match(/^rgba?\(([^)]+)\)$/);return m?m[1].split(',').map(Number):null;};
+              for(let cur=node;cur;cur=cur.parentElement){
+                const cs=getComputedStyle(cur);
+                if(cs.opacity!=='1'||cs.backgroundImage!=='none'){reason='layered paint';break;}
+                const c=rgba(cs.backgroundColor);
+                if(!c){reason='unparsed background';break;}
+                if(c.length===3||c[3]===1){bg=cs.backgroundColor;break;}
+                if(c[3]!==0){reason='partial alpha';break;}
+              }
+              const fg=rgba(color),back=bg?rgba(bg):null;
+              const L=c=>c.slice(0,3).map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+              const rect=node.getBoundingClientRect();
+              const left=Math.max(0,rect.left),right=Math.min(innerWidth,rect.right),top=Math.max(0,rect.top),bottom=Math.min(innerHeight,rect.bottom);
+              const hit=right>left&&bottom>top?document.elementFromPoint((left+right)/2,(top+bottom)/2):null;
+              const visible=!!hit&&(node===hit||node.contains(hit));
+              const large=parseFloat(style.fontSize)>=24||(parseFloat(style.fontSize)>=18.6667&&Number(style.fontWeight)>=700);
+              let ratio=null;
+              if(fg&&back&&(fg.length===3||fg[3]===1))ratio=(Math.max(L(fg),L(back))+.05)/(Math.min(L(fg),L(back))+.05);
+              return {tag:node.tagName,className:node.className,text:(node.textContent??'').trim().slice(0,100),foreground:color,background:bg,ratio,required:large?3:4.5,visible,reason:reason??(!visible?'center clipped or overlapped':null)};
+            });
+            contrast.push({name,path,width,selector,index:i,...observed,status:observed.ratio===null||!observed.visible?'unresolved':observed.ratio>=observed.required?'pass':'fail'});
+           }
            await checkpoint();
           }
           try{
-           for(const [role,scenarios] of [['reader',reader],['author',author]]){
-            for(const width of [1280,320]){
-             const ctx=await browser.newContext({locale:'ja-JP',viewport:{width,height:900},reducedMotion:'reduce'});
-             if(role==='author')await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
-             const page=await ctx.newPage();
-             const selected=width===1280?scenarios:scenarios.filter(([n])=>['home','chapter','tip','words','language-details','word','timeline','search','login','admin-series','admin-series-home','publication','tags','memos','order','preview','chapter-grid','chapter-edit','tip-edit','word-edit','language-edit','event-edit','chapter-create','word-create'].includes(n));
-             for(const scenario of selected)await scan(page,scenario,role,width);
-             if(role==='reader'&&width===320){
-               for(const [name,sel] of [['main-menu','.nav-toggle'],['updates-menu','.aside-toggle'],['locale-menu','button.locale-switch']]){
-                 await scan(page,reader[2],role,width,name,async p=>{await p.locator(sel).click();await p.waitForFunction(s=>document.querySelector(s)?.getAttribute('aria-expanded')==='true',sel);});
-               }
-             }
-             if(role==='author'&&width===320){
-               const scenario=author.find(x=>x[0]==='chapter-edit');
-               await scan(page,scenario,role,width,'dirty-leave-dialog',async p=>{
-                 const input=p.locator('.studio-editor input[maxlength="150"]').first();await input.fill('audit-unsaved-title');
-                 await p.locator('main nav.topic-path a').last().click();await p.locator('dialog[open]').waitFor();
-               });
-             }
-             await ctx.close();
+           const setup=await browser.newContext();
+           await setup.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+           const request=async(method,path,data)=>{const r=await setup.request.fetch(base+path,{method,headers:{Origin:base},data});assert.ok(r.ok(),method+' '+path+' '+await r.text());return r.json();};
+           const add=async(kind,parentId,title,details={})=>(await request('POST','/api/admin/nodes',{kind,parentId,content:{title,body:'',details}})).id;
+           const publish=async id=>request('POST','/api/admin/nodes/'+id+'/publish',{expectedRevision:(await request('GET','/api/admin/nodes')).find(n=>n.id===id).revision});
+           const b=await add('periodization',f.seriesA,'Audit epoch B',{relativeYears:'100'});
+           await publish(b);
+           const c=await add('periodization',f.seriesA,'Audit epoch C',{relativeYears:'-100'});
+           await publish(c);
+           const empty=await add('series',null,'Audit empty series');
+           const e1=await add('periodization',empty,'Empty epoch A',{relativeYears:'0'});
+           const e2=await add('periodization',empty,'Empty epoch B',{relativeYears:'100'});
+           await publish(empty);await publish(e1);await publish(e2);
+           await setup.close();
+           for(const width of [1280,320]){
+            const reader=await browser.newContext({viewport:{width,height:900},locale:'ja-JP',reducedMotion:'reduce'});
+            const author=await browser.newContext({viewport:{width,height:900},locale:'ja-JP',reducedMotion:'reduce'});
+            await author.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+            const page=await author.newPage(), anon=await reader.newPage();
+            const preview=ar+'/stories/chapters/'+f.chapter+'/preview';
+            try{
+              await ready(page,preview,'main h2');
+              assert.equal(await page.locator('main a[href="'+ar+'/stories/chapters/'+f.chapter+'/edit"]').count()>=1,true);
+              await scan(page,'preview',preview,width);
+            }catch(e){results.push({name:'preview',path:preview,width,status:'scan-error',error:String(e)});}
+            for(const [name,path] of [['timeline',sr+'/timeline'],['empty-timeline','/series/'+empty+'/timeline']]){
+              try{
+                await ready(anon,path,'.timeline-comparison');
+                await scan(anon,name,path,width);
+                const combo=anon.locator('#timeline-base-input');
+                const initial=await combo.inputValue();
+                await combo.focus();
+                await combo.fill(name==='timeline'?'Audit epoch B':'Empty epoch B');
+                await anon.locator('#timeline-base-options [role=option]').waitFor();
+                await scan(anon,name,path,width,'base-listbox-open');
+                const option=anon.locator('#timeline-base-options [role=option]').first();
+                const geometry=await option.evaluate(el=>{
+                  const r=el.getBoundingClientRect(),s=el.closest('.timeline-scroll').getBoundingClientRect();
+                  const x=(Math.max(r.left,s.left,0)+Math.min(r.right,s.right,innerWidth))/2;
+                  const y=(Math.max(r.top,s.top,0)+Math.min(r.bottom,s.bottom,innerHeight))/2;
+                  const hit=document.elementFromPoint(x,y);return {option:[r.x,r.y,r.width,r.height],scroller:[s.x,s.y,s.width,s.height],pointerReachable:!!hit&&(hit===el||el.contains(hit))};
+                });
+                const expected=await option.innerText();
+                await combo.press('Enter');await anon.waitForFunction(v=>document.querySelector('#timeline-base-input')?.value===v,expected);
+                const chosen=await combo.inputValue();
+                await combo.click();await combo.fill('no matching epoch');
+                await scan(anon,name,path,width,'base-no-match');
+                await combo.press('Escape');
+                assert.equal(await combo.inputValue(),chosen);
+                behavior.push({name,path,width,initial,chosen,geometry,keyboardSelection:chosen===expected,escapePreserved:true,emptyRow:await anon.locator('.timeline-empty-row').count()});
+              }catch(e){results.push({name,path,width,status:'scan-error',error:String(e)});}
             }
+            for(const [name,path,selector] of [
+              ['period-grid',ar+'/timeline/periods','.admin-node-grid'],['event-grid',ar+'/timeline/events','.admin-node-grid'],
+              ['period-edit',ar+'/timeline/periods/'+f.period+'/edit','.studio-editor form'],
+              ['event-edit',ar+'/timeline/events/'+f.event+'/edit','.studio-editor form'],
+              ['period-create',ar+'/create/periodization/'+f.seriesA,'form.create-form'],
+              ['event-create',ar+'/create/event/'+f.period,'form.create-form']
+            ])try{await ready(page,path,selector);await scan(page,name,path,width);}catch(e){results.push({name,path,width,status:'scan-error',error:String(e)});}
+            // Incomplete observations from the first scan: shared form input, table cell
+            // and action styles, and breadcrumb under the opened locale menu.
+            for(const [name,path,readySelector,selectors] of [
+              ['chapter-edit',ar+'/stories/chapters/'+f.chapter+'/edit','.studio-editor form',['main textarea']],
+              ['tip-create',ar+'/create/tip/'+f.category,'form.create-form',['main textarea']],
+              ['publication',ar+'/publication','.publication-row',['.publication-row .publication-actions a','.publication-effective-status','.publication-path','.publication-kind','.publication-row td:nth-child(5)','.publication-row td:nth-child(6)','.publication-date p','.schedule-field']],
+              ['admin-series','/admin/series','.admin-node-grid',['.admin-node-grid td','.admin-node-grid th']],
+              ['chapter-grid',ar+'/stories/chapters','.admin-node-grid',['.admin-node-grid td','.admin-node-grid th']]
+            ])try{await ready(page,path,readySelector);for(const selector of selectors)await inspectContrast(page,name,path,width,selector);}catch(e){contrast.push({name,path,width,status:'scan-error',error:String(e)});}
+            await reader.close();await author.close();
            }
-          } finally{await checkpoint();await browser.close();}
-          console.log(JSON.stringify({scanned:results.filter(x=>x.status==='scanned').length,errors:results.filter(x=>x.status==='scan-error').length}));
+          }finally{await checkpoint();await browser.close();}
+          console.log(JSON.stringify({scanned:results.filter(x=>x.status==='scanned').length,errors:results.filter(x=>x.status==='scan-error').length,contrast:contrast.reduce((o,x)=>(o[x.status]=(o[x.status]??0)+1,o),{}),behavior}));
           
           JS
-          export AUDIT_REPORT="$PWD/artifacts/accessibility/axe-results.json"
+          export AUDIT_REPORT="$PWD/artifacts/accessibility-followup/result.json"
           python - <<'PY'
           import pathlib,os,subprocess
           source=pathlib.Path('scripts/check-http-acceptance.mjs').read_text()
           a=source.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
           b=source.rindex('} finally {')
-          code="""  await command(['apps/web/browser-acceptance/accessibility-local.mjs']);
+          code="""  await command(['apps/web/browser-acceptance/accessibility-followup-local.mjs']);
           """
-          runner=pathlib.Path(os.environ['RUNNER_TEMP'])/'accessibility-runner.mjs'
+          runner=pathlib.Path(os.environ['RUNNER_TEMP'])/'accessibility-followup-runner.mjs'
           runner.write_text(source[:a]+code+source[b:])
           subprocess.run(['node',str(runner)],check=True)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: w05-accessibility
-          path: artifacts/accessibility/
+          name: w05-accessibility-followup
+          path: artifacts/accessibility-followup/
           if-no-files-found: error
