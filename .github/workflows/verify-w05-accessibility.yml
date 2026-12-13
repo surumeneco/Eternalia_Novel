@@ -1,4 +1,4 @@
-name: W05 timeline accessibility regression
+name: W05 timeline accessibility and locale regression
 on:
   push:
     branches: [verify/w05-final-accessibility-20261214]
@@ -30,9 +30,9 @@ jobs:
           node-version: 22
       - name: Pin exact product
         run: |
-          git switch --detach 46e47423fc35686cdd318bdc80ef40eab5222e66
+          git switch --detach 8076b90c21b00c142981351af660fd158e325d9a
           git switch -c verify/w05-accessibility-followup-local
-          test "$(git rev-parse HEAD^{tree})" = b32319219bfbfd9333852d8b54068f7f9e652fde
+          test "$(git rev-parse HEAD^{tree})" = 8ad4b88d7a3873cf2b352f16bce9cc9201b02877
           npm ci
           npm run build
           npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3
@@ -60,7 +60,7 @@ jobs:
           const results=[],contrast=[],behavior=[];
           const tags=['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
           const report=process.env.AUDIT_REPORT;
-          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'46e47423fc35686cdd318bdc80ef40eab5222e66',engine:'axe-core 4.10.3',browser:browser.version(),results,contrast,behavior},null,2));}
+          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'8076b90c21b00c142981351af660fd158e325d9a',engine:'axe-core 4.10.3',browser:browser.version(),results,contrast,behavior},null,2));}
           async function ready(page,path,selector){
            const r=await page.goto(base+path,{waitUntil:'domcontentloaded'});assert.equal(r?.status(),200);
            await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
@@ -200,7 +200,8 @@ jobs:
           source=pathlib.Path('scripts/check-http-acceptance.mjs').read_text()
           a=source.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
           b=source.rindex('} finally {')
-          code="""  await command(['apps/web/browser-acceptance/accessibility-followup-local.mjs']);
+          code="""  await command(['--test','apps/web/browser-acceptance/reader-locale.test.mjs','apps/web/browser-acceptance/timeline-period-filter.test.mjs']);
+            await command(['apps/web/browser-acceptance/accessibility-followup-local.mjs']);
           """
           runner=pathlib.Path(os.environ['RUNNER_TEMP'])/'accessibility-followup-runner.mjs'
           runner.write_text(source[:a]+code+source[b:])
