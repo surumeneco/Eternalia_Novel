@@ -48,9 +48,9 @@ jobs:
           cache: npm
       - name: Prepare runtime
         run: |
-          git switch --detach 8076b90c21b00c142981351af660fd158e325d9a
+          git switch --detach 8e5fbf05d3b8b85defed819e4160d5663d3d987c
           git switch -c feature/verify-t4-reader-locale
-          test "$(git rev-parse HEAD^{tree})" = 8ad4b88d7a3873cf2b352f16bce9cc9201b02877
+          test "$(git rev-parse HEAD^{tree})" = 56e39a4c716d3cb3066711a0f9e58c8bedb14d44
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 850282035f79c5c3b44cc4004f27a1c9dd792c70
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
