@@ -44,7 +44,10 @@ test('READER-01/02/03: public series and reader areas localize immediately witho
    assert.ok((await page.locator('.period-filter').innerText()).includes('Period'));
    await page.locator('.period-filter').getByRole('checkbox',{name:'All periods'}).uncheck();
    await page.locator('.period-filter input[value="'+fixture.period+'"]').check();
-   assert.ok((await page.locator('main').innerText()).includes('Relative year 12')||await page.locator('.event-year[aria-label="Relative year 12"]').count()>0);
+   const yearCell=page.locator('.timeline-comparison tbody tr').filter({has:page.getByRole('rowheader',{name:'12',exact:true})}).locator('td').first();
+   assert.equal(await yearCell.locator('.event-year').innerText(),'12');
+   assert.match(await yearCell.ariaSnapshot(),/Relative year 12/,'localized year must be present in the accessibility tree');
+   assert.equal(await yearCell.locator('.event-year[aria-label]').count(),0,'no unsupported accessible name on generic span');
 
    await page.goto(base+'/series/'+fixture.seriesA+'/stories/'+fixture.volume+'/parts/'+fixture.part+'/chapters/'+fixture.chapter);
    const chapterTitle=fixture.prefix+'-chapter-A';

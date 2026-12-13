@@ -152,7 +152,8 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
                 <tr v-for="row in comparison.rows" :key="row.year">
                   <th scope="row">{{ localYear(row.year,displayBase) }}</th>
                   <td v-for="period in visiblePeriods" :key="period.id">
-                    <span class="note event-year">{{ localYear(row.year,period) }}</span>
+                    <span class="timeline-year-accessible">{{ t('readerRelativeYear') }} {{ localYear(row.year,period) }}</span>
+                    <span class="note event-year" aria-hidden="true">{{ localYear(row.year,period) }}</span>
                     <ul v-if="row.cells.get(period.id)?.length" class="event-list">
                       <li v-for="event in row.cells.get(period.id)" :key="event.id">
                         <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
@@ -216,5 +217,8 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
 .event-list li+li { border-top:1px solid var(--color-border-base); }
 .event-list a,.timeline-comparison th a { display:block; padding:.6rem 0; overflow-wrap:anywhere; }
 .event-year { display:block; margin-bottom:.25rem; }
+/* Expose the localized year in reading order without adding a repeated visible
+ * label to each numeric cell or naming a generic span through ARIA. */
+.timeline-year-accessible { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap; border:0; }
 .event-overview { margin:0 0 .6rem; font-size:var(--font-size-s); color:var(--color-text-note); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
 </style>
