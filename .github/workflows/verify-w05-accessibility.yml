@@ -30,9 +30,9 @@ jobs:
           node-version: 22
       - name: Pin exact product
         run: |
-          git switch --detach 8076b90c21b00c142981351af660fd158e325d9a
+          git switch --detach 8e5fbf05d3b8b85defed819e4160d5663d3d987c
           git switch -c verify/w05-accessibility-followup-local
-          test "$(git rev-parse HEAD^{tree})" = 8ad4b88d7a3873cf2b352f16bce9cc9201b02877
+          test "$(git rev-parse HEAD^{tree})" = 56e39a4c716d3cb3066711a0f9e58c8bedb14d44
           npm ci
           npm run build
           npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3
@@ -60,7 +60,7 @@ jobs:
           const results=[],contrast=[],behavior=[];
           const tags=['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
           const report=process.env.AUDIT_REPORT;
-          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'8076b90c21b00c142981351af660fd158e325d9a',engine:'axe-core 4.10.3',browser:browser.version(),results,contrast,behavior},null,2));}
+          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'8e5fbf05d3b8b85defed819e4160d5663d3d987c',engine:'axe-core 4.10.3',browser:browser.version(),results,contrast,behavior},null,2));}
           async function ready(page,path,selector){
            const r=await page.goto(base+path,{waitUntil:'domcontentloaded'});assert.equal(r?.status(),200);
            await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
