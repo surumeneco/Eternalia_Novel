@@ -1081,44 +1081,53 @@ test('related setting links exclude hidden targets from public projection', { ti
     await form.locator('textarea').fill('タグ管理からの復帰で保持する未保存の設定本文');
     await links.locator('.related-add select').selectOption(target);
     const manage=links.getByRole('link',{name:'タグ管理',exact:true});
-    await manage.scrollIntoViewIfNeeded();
-    // Diagnostic-only observation of the existing MT06 assertion.
-    const scrollBefore=await page.evaluate(()=>{
-      const events=[];
-      const snapshot=kind=>events.push({
-        kind, y:window.scrollY, time:performance.now(),
-        focused:document.activeElement?.tagName,
-        open:!!document.querySelector('dialog.tag-management-dialog[open]'),
-        height:document.documentElement.scrollHeight
+    // Repeat only on this diagnostic branch; the original assertion is unchanged.
+    for (let round=0;round<3;round++) {
+      const tagName=round===0?'復帰検証用':`復帰検証用-${round}`;
+      await manage.scrollIntoViewIfNeeded();
+      // Diagnostic-only observation of the existing MT06 assertion.
+      const scrollBefore=await page.evaluate(()=>{
+        window.__mt06Observation?.controller?.abort();
+        const controller=new AbortController();
+        const events=[];
+        const snapshot=kind=>events.push({
+          kind, y:window.scrollY, time:performance.now(),
+          focused:document.activeElement?.tagName,
+          open:!!document.querySelector('dialog.tag-management-dialog[open]'),
+          height:document.documentElement.scrollHeight,
+          viewport:{width:window.innerWidth,height:window.innerHeight},
+          anchorTop:document.querySelector('.tag-picker a')?.getBoundingClientRect().top
+        });
+        window.__mt06Observation={events,snapshot,controller};
+        window.addEventListener('scroll',()=>snapshot('scroll'),{passive:true,signal:controller.signal});
+        document.addEventListener('focusin',()=>snapshot('focus'),{capture:true,signal:controller.signal});
+        document.addEventListener('click',event=>{
+          if(event.target.closest('.tag-picker a'))snapshot('open-click');
+          if(event.target.closest('dialog.tag-management-dialog button'))snapshot('dialog-click');
+        },{capture:true,signal:controller.signal});
+        snapshot('before');
+        return window.scrollY;
       });
-      window.__mt06Observation={events,snapshot};
-      window.addEventListener('scroll',()=>snapshot('scroll'),{passive:true});
-      document.addEventListener('focusin',()=>snapshot('focus'),true);
-      document.addEventListener('click',event=>{
-        if(event.target.closest('.tag-picker a'))snapshot('open-click');
-        if(event.target.closest('dialog.tag-management-dialog button'))snapshot('dialog-click');
-      },true);
-      snapshot('before');
-      return window.scrollY;
-    });
-    await manage.click();
-    const manager=page.locator('dialog.tag-management-dialog[open]');
-    await manager.getByRole('textbox',{name:'新規タググループ'}).fill(prefix);
-    await manager.getByRole('textbox',{name:'新規名称'}).fill('復帰検証用');
-    await manager.getByRole('button',{name:'追加',exact:true}).click();
-    await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
-    await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
-    await manager.waitFor({state:'hidden'});
-    await options.filter({hasText:'復帰検証用'}).waitFor({state:'attached'});
-    assert.equal(page.url(),await adminEditorUrl(page, base, source));
-    assert.equal(await form.locator('input[maxlength="150"]').inputValue(),prefix+'-edited-source');
-    assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
-    assert.equal(await links.locator('.related-add select').inputValue(),target);
-    assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));
-    const scrollAfter=await page.evaluate(()=>window.scrollY);
-    const scrollObservation=await page.evaluate(()=>{window.__mt06Observation.snapshot('assert');return window.__mt06Observation.events;});
-    console.log('MT06 scroll observation',JSON.stringify({before:scrollBefore,after:scrollAfter,events:scrollObservation}));
-    assert.ok(Math.abs(scrollAfter-scrollBefore)<=2,'parent scroll is retained');
+      await manage.click();
+      const manager=page.locator('dialog.tag-management-dialog[open]');
+      await manager.getByRole('textbox',{name:'新規タググループ'}).fill(prefix);
+      await manager.getByRole('textbox',{name:'新規名称'}).fill(tagName);
+      await manager.getByRole('button',{name:'追加',exact:true}).click();
+      await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
+      await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
+      await manager.waitFor({state:'hidden'});
+      await options.filter({hasText:tagName}).waitFor({state:'attached'});
+      assert.equal(page.url(),await adminEditorUrl(page, base, source));
+      assert.equal(await form.locator('input[maxlength="150"]').inputValue(),prefix+'-edited-source');
+      assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
+      assert.equal(await links.locator('.related-add select').inputValue(),target);
+      assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));
+      const scrollAfter=await page.evaluate(()=>window.scrollY);
+      const scrollObservation=await page.evaluate(()=>{window.__mt06Observation.snapshot('assert');return window.__mt06Observation.events;});
+      console.log('MT06 scroll observation',JSON.stringify({round,before:scrollBefore,after:scrollAfter,events:scrollObservation}));
+      assert.ok(Math.abs(scrollAfter-scrollBefore)<=2,'parent scroll is retained');
+    }
+    await page.evaluate(()=>window.__mt06Observation?.controller?.abort());
     const unchanged=(await (await author.request.get(base+'/api/admin/nodes')).json()).find(node=>node.id===source);
     assert.equal(unchanged.draft.title,prefix+'-source');
     assert.equal(unchanged.draft.body,'');
