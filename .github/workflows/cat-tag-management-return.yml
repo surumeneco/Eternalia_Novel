@@ -1,0 +1,115 @@
+name: MT06 guarded scroll repair candidate
+on:
+  push:
+    branches: ['feature/mt06-scroll-fix-guard-20261215']
+permissions:
+  contents: read
+jobs:
+  guarded-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_http
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_http" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BROWSER_ACCEPTANCE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 36ce2cf6388816c66c3c678304ee16bd7511d362
+          path: .cat-runtime
+          persist-credentials: false
+      - name: Verify source and execute canonical implementation handoff
+        run: |
+          set -euo pipefail
+          test "$(git -C .cat-runtime rev-parse HEAD:.cat-system)" = 762a7a5c8e106ac36b3fe5ca8c4a22fce9df0c63
+          W=Lifecycle/Works/InProgress/eternalia.author.tag-management-return/work.json
+          C=.cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" handoff --work "$W" --stage implementation | tee "$RUNNER_TEMP/mt06-handoff.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          h=json.loads((Path(os.environ['RUNNER_TEMP'])/'mt06-handoff.json').read_text())
+          assert h['route_status']=='ready' and h['guard']['status']=='passed',h
+          PY
+      - name: Apply minimal candidate within guarded production scope
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          edits=json.loads("[[\"apps/web/app/components/TagPicker.vue\",\"  resetKey: string | number; loadError?: boolean;\",\"  resetKey: string | number; loadError?: boolean;\\n  refreshCatalog: () => Promise<void>;\"],[\"apps/web/app/components/TagPicker.vue\",\"const emit = defineEmits<{ 'update:modelValue': [value: string[]]; refresh: [] }>();\",\"const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();\"],[\"apps/web/app/components/TagPicker.vue\",\"    dialog.value?.close();\\n    managerOpen.value = false;\\n    emit('refresh');\\n    await nextTick();\",\"    // Keep the parent inert until the asynchronous catalog result has been rendered.\\n    await props.refreshCatalog();\\n    await nextTick();\\n    dialog.value?.close();\\n    managerOpen.value = false;\\n    await nextTick();\"],[\"apps/web/app/components/TagPicker.vue\",\"@click=\\\"emit('refresh')\\\"\",\"@click=\\\"refreshCatalog()\\\"\"],[\"apps/web/app/components/TagPicker.vue\",\"<AdminMasterCatalog ref=\\\"manager\\\" type=\\\"tags\\\" :series-id=\\\"seriesId\\\" />\",\"<AdminMasterCatalog ref=\\\"manager\\\" type=\\\"tags\\\" :series-id=\\\"seriesId\\\" :inert=\\\"closing\\\" />\"],[\"apps/web/app/components/TipLinksEditor.vue\",\"@refresh=\\\"refreshTagCatalog\\\"\",\":refresh-catalog=\\\"refreshTagCatalog\\\"\"],[\"apps/web/app/components/AuthorMemoEditor.vue\",\"@refresh=\\\"refreshTagCatalog\\\"\",\":refresh-catalog=\\\"refreshTagCatalog\\\"\"]]")
+          for path,old,new in edits:
+              p=Path(path)
+              text=p.read_text()
+              assert text.count(old)==1,(path,old)
+              p.write_text(text.replace(old,new),encoding='utf-8')
+          PY
+          W=Lifecycle/Works/InProgress/eternalia.author.tag-management-return/work.json
+          C=.cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" guard --work "$W" --stage implementation --phase finish | tee "$RUNNER_TEMP/mt06-guard.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'mt06-guard.json').read_text())
+          assert r['status']=='passed',r
+          PY
+          git diff --check
+          git diff -- apps/web/app/components/TagPicker.vue apps/web/app/components/TipLinksEditor.vue apps/web/app/components/AuthorMemoEditor.vue > "$RUNNER_TEMP/mt06.patch"
+          git diff --stat
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npx playwright install --with-deps chromium
+      - run: |
+          npm run build
+          npm run typecheck -w @eternalia/web
+          npm run db:migrate
+      - name: Existing generated component contract
+        run: node node_modules/vitest/vitest.mjs run Lifecycle/Works/InProgress/eternalia.author.tag-management-return/CAT/Generated/current.test.ts --testTimeout=60000 --maxWorkers=1 --reporter=junit --outputFile="$RUNNER_TEMP/mt06-component.xml"
+      - name: Actual HTTP and Chromium targeted regression
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          s=Path('scripts/check-http-acceptance.mjs').read_text()
+          start=s.index('  if (process.env.HTTP_CAPACITY_CAT_FLOW)')
+          end=s.index('} finally {',start)
+          selected=[]
+          for name in ['browser-author-series-management','browser']:
+              match=[l for l in s.splitlines() if "['scripts/run-test-junit.mjs', '"+name+"'," in l]
+              assert len(match)==1,match
+              selected.append(match[0])
+          Path(os.environ['RUNNER_TEMP'],'mt06-run.mjs').write_text(s[:start]+'  const failures=[];\n'+'\n'.join(selected)+'\n  if(failures.length) throw Error(JSON.stringify(failures));\n'+s[end:])
+          PY
+          node "$RUNNER_TEMP/mt06-run.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mt06-guarded-candidate
+          path: |
+            ${{ runner.temp }}/mt06-handoff.json
+            ${{ runner.temp }}/mt06-guard.json
+            ${{ runner.temp }}/mt06.patch
+            ${{ runner.temp }}/mt06-component.xml
+            artifacts/alpha-junit
+          retention-days: 7
+          if-no-files-found: warn
