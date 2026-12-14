@@ -1082,7 +1082,25 @@ test('related setting links exclude hidden targets from public projection', { ti
     await links.locator('.related-add select').selectOption(target);
     const manage=links.getByRole('link',{name:'タグ管理',exact:true});
     await manage.scrollIntoViewIfNeeded();
-    const scrollBefore=await page.evaluate(()=>window.scrollY);
+    // Diagnostic-only observation of the existing MT06 assertion.
+    const scrollBefore=await page.evaluate(()=>{
+      const events=[];
+      const snapshot=kind=>events.push({
+        kind, y:window.scrollY, time:performance.now(),
+        focused:document.activeElement?.tagName,
+        open:!!document.querySelector('dialog.tag-management-dialog[open]'),
+        height:document.documentElement.scrollHeight
+      });
+      window.__mt06Observation={events,snapshot};
+      window.addEventListener('scroll',()=>snapshot('scroll'),{passive:true});
+      document.addEventListener('focusin',()=>snapshot('focus'),true);
+      document.addEventListener('click',event=>{
+        if(event.target.closest('.tag-picker a'))snapshot('open-click');
+        if(event.target.closest('dialog.tag-management-dialog button'))snapshot('dialog-click');
+      },true);
+      snapshot('before');
+      return window.scrollY;
+    });
     await manage.click();
     const manager=page.locator('dialog.tag-management-dialog[open]');
     await manager.getByRole('textbox',{name:'新規タググループ'}).fill(prefix);
@@ -1097,7 +1115,10 @@ test('related setting links exclude hidden targets from public projection', { ti
     assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
     assert.equal(await links.locator('.related-add select').inputValue(),target);
     assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));
-    assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,'parent scroll is retained');
+    const scrollAfter=await page.evaluate(()=>window.scrollY);
+    const scrollObservation=await page.evaluate(()=>{window.__mt06Observation.snapshot('assert');return window.__mt06Observation.events;});
+    console.log('MT06 scroll observation',JSON.stringify({before:scrollBefore,after:scrollAfter,events:scrollObservation}));
+    assert.ok(Math.abs(scrollAfter-scrollBefore)<=2,'parent scroll is retained');
     const unchanged=(await (await author.request.get(base+'/api/admin/nodes')).json()).find(node=>node.id===source);
     assert.equal(unchanged.draft.title,prefix+'-source');
     assert.equal(unchanged.draft.body,'');
