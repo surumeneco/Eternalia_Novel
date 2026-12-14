@@ -39,6 +39,9 @@ jobs:
           test "$(git -C .cat-runtime rev-parse HEAD:.cat-system)" = 762a7a5c8e106ac36b3fe5ca8c4a22fce9df0c63
           W=Lifecycle/Works/InProgress/eternalia.author.tag-management-return/work.json
           C=.cat-runtime/.cat-system/scripts/cat_flow.py
+          # The runtime writes its own guard after its repo snapshot. Exclude only that untracked receipt.
+          test -z "$(git ls-files -- 'Lifecycle/Works/InProgress/eternalia.author.tag-management-return/.cat-flow/guards/implementation.json')"
+          printf '%s\n' '/Lifecycle/Works/InProgress/eternalia.author.tag-management-return/.cat-flow/guards/implementation.json' >> .git/info/exclude
           python "$C" handoff --work "$W" --stage implementation | tee "$RUNNER_TEMP/mt06-handoff.json"
           python - <<'PY'
           import json, os
@@ -110,6 +113,7 @@ jobs:
             ${{ runner.temp }}/mt06-guard.json
             ${{ runner.temp }}/mt06.patch
             ${{ runner.temp }}/mt06-component.xml
+            Lifecycle/Works/InProgress/eternalia.author.tag-management-return/.cat-flow/guards/implementation.json
             artifacts/alpha-junit
           retention-days: 7
           if-no-files-found: warn
