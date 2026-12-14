@@ -57,10 +57,10 @@ jobs:
           const f=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
           const sr='/series/'+f.seriesA, ar='/admin/series/'+f.seriesA;
           const browser=await chromium.launch({headless:true});
-          const results=[],contrast=[],behavior=[];
+          const results=[],contrast=[],incompleteContrast=[],behavior=[];
           const tags=['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
           const report=process.env.AUDIT_REPORT;
-          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'8e5fbf05d3b8b85defed819e4160d5663d3d987c',engine:'axe-core 4.10.3',browser:browser.version(),results,contrast,behavior},null,2));}
+          async function checkpoint(){await writeFile(report,JSON.stringify({revision:'8e5fbf05d3b8b85defed819e4160d5663d3d987c',engine:'axe-core 4.10.3',browser:browser.version(),results,contrast,incompleteContrast,behavior},null,2));}
           async function ready(page,path,selector){
            const r=await page.goto(base+path,{waitUntil:'domcontentloaded'});assert.equal(r?.status(),200);
            await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
@@ -74,19 +74,39 @@ jobs:
            const raw=await page.evaluate(tags=>axe.run(document,{runOnly:{type:'tag',values:tags}}),tags);
            const geometry=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
            results.push({name,path,width,state,status:'scanned',geometry,raw});
+           for(const rule of raw.incomplete.filter(r=>r.id==='color-contrast')){
+             for(const node of rule.nodes){
+               const context={name,path,width,state,target:node.target,html:node.html,axeReason:node.any?.[0]?.data?.messageKey??null};
+               try{
+                 if(node.target.length!==1){incompleteContrast.push({...context,status:'unresolved',reason:'nonlocal target'});continue;}
+                 await inspectContrast(page,name,path,width,node.target[0],context);
+               }catch(e){incompleteContrast.push({...context,status:'unresolved',reason:String(e)});}
+             }
+           }
            console.log('scan',name,width,state,JSON.stringify({violations:raw.violations.map(v=>[v.id,v.nodes.length]),incomplete:raw.incomplete.map(v=>[v.id,v.nodes.length]),geometry}));
            }catch(e){results.push({name,path,width,state,status:'scan-error',error:String(e)});}
            await checkpoint();
           }
           // Measure actual inherited foreground and opaque background. If alpha/image/
           // layered paint prevents a trustworthy solid-color ratio, retain unknown.
-          async function inspectContrast(page,name,path,width,selector){
+          async function inspectContrast(page,name,path,width,selector,auditNode=null){
            const loc=page.locator(selector);
-           for(let i=0;i<await loc.count();i++){
-            const el=loc.nth(i);if(!await el.isVisible())continue;
-            await el.scrollIntoViewIfNeeded();
-            const observed=await el.evaluate(node=>{
-              node.scrollIntoView({block:'center',inline:'center'});
+           let indices=Array.from({length:await loc.count()},(_,i)=>i);
+           if(auditNode){
+             const matches=await loc.evaluateAll((nodes,html)=>nodes.map((n,i)=>n.outerHTML===html?i:-1).filter(i=>i>=0),auditNode.html);
+             if(matches.length!==1){incompleteContrast.push({...auditNode,status:'unresolved',reason:'exact axe HTML target is missing or ambiguous',matches:matches.length});return;}
+             indices=matches;
+           }
+           for(const i of indices){
+            const el=loc.nth(i);
+            if(!await el.isVisible()){if(auditNode)incompleteContrast.push({...auditNode,status:'unresolved',reason:'target not visible'});continue;}
+            if(!auditNode)await el.scrollIntoViewIfNeeded();
+            const observed=await el.evaluate((node,targeted)=>{
+              const positions=[];
+              if(targeted)for(let cur=node;cur;cur=cur.parentElement)positions.push([cur,cur.scrollLeft,cur.scrollTop]);
+              const viewportPosition=[scrollX,scrollY];
+              try{
+              node.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
               const style=getComputedStyle(node),color=style.color;
               let bg=null,reason=null;
               const rgba=s=>{const m=s.match(/^rgba?\(([^)]+)\)$/);return m?m[1].split(',').map(Number):null;};
@@ -103,13 +123,26 @@ jobs:
               const rect=node.getBoundingClientRect();
               const left=Math.max(0,rect.left),right=Math.min(innerWidth,rect.right),top=Math.max(0,rect.top),bottom=Math.min(innerHeight,rect.bottom);
               const hit=right>left&&bottom>top?document.elementFromPoint((left+right)/2,(top+bottom)/2):null;
-              const visible=!!hit&&(node===hit||node.contains(hit));
+              let visible=!!hit&&(node===hit||node.contains(hit));
+              let visibleSamples=null;
+              if(targeted){
+                visibleSamples=0;
+                if(right>left&&bottom>top)for(const fx of [.1,.3,.5,.7,.9])for(const fy of [.1,.3,.5,.7,.9]){
+                  const sample=document.elementFromPoint(left+(right-left)*fx,top+(bottom-top)*fy);
+                  if(sample&&(sample===node||node.contains(sample)))visibleSamples++;
+                }
+                visible=visibleSamples>0;
+              }
               const large=parseFloat(style.fontSize)>=24||(parseFloat(style.fontSize)>=18.6667&&Number(style.fontWeight)>=700);
               let ratio=null;
               if(fg&&back&&(fg.length===3||fg[3]===1))ratio=(Math.max(L(fg),L(back))+.05)/(Math.min(L(fg),L(back))+.05);
-              return {tag:node.tagName,className:node.className,text:(node.textContent??'').trim().slice(0,100),foreground:color,background:bg,ratio,required:large?3:4.5,visible,reason:reason??(!visible?'center clipped or overlapped':null)};
-            });
-            contrast.push({name,path,width,selector,index:i,...observed,status:observed.ratio===null||!observed.visible?'unresolved':observed.ratio>=observed.required?'pass':'fail'});
+              return {tag:node.tagName,className:node.className,text:(node.textContent??'').trim().slice(0,100),foreground:color,background:bg,ratio,required:large?3:4.5,visible,visibleSamples,reason:reason??(!visible?'clipped or overlapped':null)};
+              }finally{
+                if(targeted){for(const [cur,x,y] of positions)cur.scrollTo({left:x,top:y,behavior:'instant'});window.scrollTo({left:viewportPosition[0],top:viewportPosition[1],behavior:'instant'});}
+              }
+            },Boolean(auditNode));
+            const record={name,path,width,selector,index:i,...observed,status:observed.ratio===null||!observed.visible?'unresolved':observed.ratio>=observed.required?'pass':'fail'};
+            if(auditNode)incompleteContrast.push({...auditNode,...record});else contrast.push(record);
            }
            await checkpoint();
           }
@@ -189,6 +222,10 @@ jobs:
           assert.equal(results.reduce((n,x)=>n+(x.raw?.violations.length??0),0),0,'no axe violations');
           assert.equal(contrast.length,372,'all contrast samples');
           assert.ok(contrast.every(x=>x.status==='pass'),'contrast samples pass');
+          const incompleteCount=results.reduce((n,x)=>n+(x.raw?.incomplete.filter(r=>r.id==='color-contrast').reduce((m,r)=>m+r.nodes.length,0)??0),0);
+          assert.equal(incompleteContrast.length,incompleteCount,'every incomplete color-contrast node accounted for');
+          assert.ok(incompleteContrast.every(x=>x.status!=='fail'),'no measured contrast failure among previously indeterminate nodes');
+          console.log('incomplete color contrast',JSON.stringify(incompleteContrast.map(x=>({name:x.name,width:x.width,state:x.state,target:x.target,axeReason:x.axeReason,ratio:x.ratio,visibleSamples:x.visibleSamples,status:x.status,reason:x.reason}))));
           assert.equal(behavior.length,4,'four timeline conditions');
           assert.ok(behavior.every(x=>x.geometry.pointerReachable&&x.keyboardSelection&&x.escapePreserved),'keyboard/pointer selection');
           console.log(JSON.stringify({scanned:results.filter(x=>x.status==='scanned').length,errors:results.filter(x=>x.status==='scan-error').length,contrast:contrast.reduce((o,x)=>(o[x.status]=(o[x.status]??0)+1,o),{}),behavior}));
