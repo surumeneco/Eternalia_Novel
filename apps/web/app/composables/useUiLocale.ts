@@ -317,6 +317,7 @@ export const uiMessages = {
     presetName: "項目名",
     presetBody: "テンプレート本文",
     presetDelete: "削除",
+    presetLimit: "設定項目のプリセットは最大30件です。",
     tipLinksAria: "設定のタグと関連",
     tipTags: "タグ",
     tipTagName: "タグ名（カンマ区切り）",
