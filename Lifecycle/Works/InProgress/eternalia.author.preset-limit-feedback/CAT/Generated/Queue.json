@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.limit",
+      "model_ref": "limit",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.limit"
+    }
+  ],
+  "model_sha256": "ae07fb197db002480a9aa2385b8b9398b274e2976d019fc462eadfe193b8bac8",
+  "process": "eternalia.author.preset-limit-feedback",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "208ad438f5499fe846add10514fcbbbc15b6767ba2fc2fb65d5b8b017f6ca18a"
+}

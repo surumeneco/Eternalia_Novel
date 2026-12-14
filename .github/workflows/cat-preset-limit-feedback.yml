@@ -1,0 +1,85 @@
+name: CAT preset limit feedback
+on:
+  push:
+    branches: ['feature/w05-preset-limit-feedback-20261214']
+permissions:
+  contents: read
+jobs:
+  red:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_test
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://eternalia:test@127.0.0.1:5432/eternalia_test
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      HTTP_FIXTURE_FILE: /tmp/preset-limit-fixture.json
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-client-secret
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install exact CAT runtime
+        run: |
+          git clone https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat"
+          git -C "$RUNNER_TEMP/cat" checkout --detach 36ce2cf6388816c66c3c678304ee16bd7511d362
+          test "$(git -C "$RUNNER_TEMP/cat" rev-parse HEAD:.cat-system)" = 762a7a5c8e106ac36b3fe5ca8c4a22fce9df0c63
+      - name: Install product and test tools
+        run: |
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/test-tools" --no-save --package-lock=false vitest@3.2.4 playwright@1.56.1
+          ln -s "$RUNNER_TEMP/test-tools/node_modules/vitest" node_modules/vitest
+          ln -s "$RUNNER_TEMP/test-tools/node_modules/playwright" node_modules/playwright
+          node "$RUNNER_TEMP/test-tools/node_modules/playwright/cli.js" install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Canonical pre-implementation Gates and actual Red
+        run: |
+          W=Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/work.json
+          C="$RUNNER_TEMP/cat/.cat-system/scripts/cat_flow.py"
+          printf '\n/%s/.cat-flow/\n' "$(dirname "$W")" >> .git/info/exclude
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model --check
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors --check
+          python "$C" compile --work "$W" --kind queue --check
+          python "$C" compile --work "$W" --kind tests --check
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js > /tmp/preset-limit-api.log 2>&1 & API_PID=$!
+          node apps/web/.output/server/index.mjs > /tmp/preset-limit-web.log 2>&1 & WEB_PID=$!
+          trap 'kill "$API_PID" "$WEB_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL" >/dev/null; then break; fi; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL" >/dev/null
+          python "$C" run --work "$W" --id red-limit --execute
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preset-limit-red
+          include-hidden-files: true
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/.cat-flow/
+            /tmp/preset-limit-api.log
+            /tmp/preset-limit-web.log
