@@ -1,4 +1,4 @@
-name: CAT preset limit feedback
+name: CAT preset limit feedback guarded candidate
 on:
   push:
     branches: ['feature/w05-preset-limit-feedback-20261214']
@@ -74,12 +74,63 @@ jobs:
           for i in $(seq 1 60); do if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL" >/dev/null; then break; fi; sleep 1; done
           curl -fsS "$HTTP_BASE_URL" >/dev/null
           python "$C" run --work "$W" --id red-limit --execute
+          python "$C" handoff --work "$W" --stage red --conditional inconclusive > "$RUNNER_TEMP/red-handoff.json"
+          python - <<'PY'
+          import json, pathlib, re, os, xml.etree.ElementTree as ET
+          d=pathlib.Path('Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/.cat-flow')
+          e=json.loads((d/'evidence/red-limit.json').read_text())
+          assert e['verdict']=='inconclusive' and e['exit_code']==1
+          t=ET.parse(d/'reports/red-limit.xml').getroot()
+          case=t.find('.//testcase')
+          assert case is not None and case.find('failure').attrib['type']=='AssertionError'
+          assert 'expected false to be true' in case.find('failure').attrib['message']
+          records=json.loads(re.search(r'preset limit observations (\[.*\])',case.findtext('system-out')).group(1))
+          assert records==[{'width':320,'locale':'ja','limit':False,'removed':True,'restored':False,'preserved':True},{'width':1280,'locale':'en','limit':False,'removed':True,'restored':False,'preserved':True}]
+          pathlib.Path(os.environ['RUNNER_TEMP'],'red-reason-review.json').write_text(json.dumps({'interpretation':'Expected missing reason at initial and restored capacity in both locales; successful deletion and input preservation exclude setup or persistence failure. Original machine verdict remains inconclusive.','observed':records,'source_report_sha256':e['junit_sha256']},ensure_ascii=False,indent=2))
+          PY
+          python "$C" guard --work "$W" --stage red --conditional inconclusive --phase finish
+          kill "$API_PID" "$WEB_PID" 2>/dev/null || true
+          wait "$API_PID" "$WEB_PID" 2>/dev/null || true
+          python "$C" handoff --work "$W" --stage implementation > "$RUNNER_TEMP/implementation-handoff.json"
+          python - <<'PY'
+          from pathlib import Path
+          changes = {
+            'apps/web/app/components/CategoryPresetEditor.vue': (
+              '      <ol ref="list" class="preset-list">',
+              '      <p v-if="rows.length >= 30" class="note">{{ t(\'presetLimit\') }}</p>\n      <ol ref="list" class="preset-list">'),
+            'apps/web/app/composables/useUiLocale.ts': (
+              '    presetDelete: "削除",',
+              '    presetDelete: "削除",\n    presetLimit: "設定項目のプリセットは最大30件です。",'),
+            'apps/web/app/composables/ui-messages-en.ts': (
+              '  "presetDelete": "Delete",',
+              '  "presetDelete": "Delete",\n  "presetLimit": "A category can contain up to 30 section presets.",'),
+          }
+          for path,(old,new) in changes.items():
+              p=Path(path);s=p.read_text();assert s.count(old)==1 and 'presetLimit' not in s,path
+              p.write_text(s.replace(old,new))
+          PY
+          python "$C" guard --work "$W" --stage implementation --phase finish
+          git diff -- apps/web/app/components/CategoryPresetEditor.vue apps/web/app/composables/useUiLocale.ts apps/web/app/composables/ui-messages-en.ts > "$RUNNER_TEMP/preset-limit.patch"
+          npm run build
+          node apps/api/dist/main.js > /tmp/preset-limit-api.log 2>&1 & API_PID=$!
+          node apps/web/.output/server/index.mjs > /tmp/preset-limit-web.log 2>&1 & WEB_PID=$!
+          for i in $(seq 1 60); do if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL" >/dev/null; then break; fi; sleep 1; done
+          curl -fsS "$HTTP_BASE_URL" >/dev/null
+          python "$C" run --work "$W" --id green-limit --execute
+          python "$C" queue-state --work "$W" --evidence "$(dirname "$W")/.cat-flow/evidence/green-limit.json"
+          python "$C" obligations --work "$W" --check
+          python "$C" conformance --work "$W" --kind implementation-conformance
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: preset-limit-red
+          name: preset-limit-guarded-green
           include-hidden-files: true
           path: |
             Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/.cat-flow/
             /tmp/preset-limit-api.log
             /tmp/preset-limit-web.log
+            ${{ runner.temp }}/red-handoff.json
+            ${{ runner.temp }}/red-reason-review.json
+            ${{ runner.temp }}/implementation-handoff.json
+            ${{ runner.temp }}/preset-limit.patch
+            Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/Queue.json
