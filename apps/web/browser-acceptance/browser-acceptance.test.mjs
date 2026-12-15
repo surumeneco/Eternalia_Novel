@@ -1081,9 +1081,15 @@ test('related setting links exclude hidden targets from public projection', { ti
     await form.locator('textarea').fill('タグ管理からの復帰で保持する未保存の設定本文');
     await links.locator('.related-add select').selectOption(target);
     const manage=links.getByRole('link',{name:'タグ管理',exact:true});
-    await manage.scrollIntoViewIfNeeded();
-    const scrollBefore=await page.evaluate(()=>window.scrollY);
+    // The page uses smooth scrolling. Observe the actual activation boundary,
+    // after Playwright's actionability scrolling, not a preceding transient frame.
+    await manage.evaluate(element=>element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+    await manage.evaluate(element=>element.addEventListener('click',()=>{
+      window.__tagReturnActivationScroll={x:window.scrollX,y:window.scrollY};
+    },{capture:true,once:true}));
     await manage.click();
+    const scrollBefore=await page.evaluate(()=>window.__tagReturnActivationScroll);
+    assert.ok(scrollBefore && Number.isFinite(scrollBefore.x) && Number.isFinite(scrollBefore.y),'actual tag management activation observed');
     const manager=page.locator('dialog.tag-management-dialog[open]');
     await manager.getByRole('textbox',{name:'新規タググループ'}).fill(prefix);
     await manager.getByRole('textbox',{name:'新規名称'}).fill('復帰検証用');
@@ -1097,7 +1103,16 @@ test('related setting links exclude hidden targets from public projection', { ti
     assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
     assert.equal(await links.locator('.related-add select').inputValue(),target);
     assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));
-    assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,'parent scroll is retained');
+    // The modal is gone before all of the parent's restoration work necessarily
+    // settles. The opener focus and the next rendered frames delimit that work.
+    await manage.evaluate(element=>new Promise(resolve=>{
+      requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(document.activeElement===element)));
+    }));
+    const scrollAfter=await page.evaluate(()=>({x:window.scrollX,y:window.scrollY,
+      width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,
+      viewportWidth:window.innerWidth,viewportHeight:window.innerHeight}));
+    assert.ok(Math.abs(scrollAfter.x-scrollBefore.x)<=2&&Math.abs(scrollAfter.y-scrollBefore.y)<=2,
+      'parent scroll is retained: '+JSON.stringify({before:scrollBefore,after:scrollAfter}));
     const unchanged=(await (await author.request.get(base+'/api/admin/nodes')).json()).find(node=>node.id===source);
     assert.equal(unchanged.draft.title,prefix+'-source');
     assert.equal(unchanged.draft.body,'');
