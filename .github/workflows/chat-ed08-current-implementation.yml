@@ -1,4 +1,4 @@
-name: ED08 current implementation canonical revalidation
+name: ED08 deletion-aware typecheck candidate diagnosis
 on:
   push:
     branches: ['feature/ed08-current-implementation-revalidation-20261215']
@@ -6,102 +6,63 @@ on:
 permissions:
   contents: read
 jobs:
-  ed08:
+  typecheck:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: eternalia_http
-          POSTGRES_USER: eternalia
-          POSTGRES_PASSWORD: ci-temp-password
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U eternalia -d eternalia_http"
-          --health-interval 5s --health-timeout 3s --health-retries 12
-    env:
-      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
-      NODE_ENV: test
-      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
-      HTTP_BROWSER_ACCEPTANCE: '1'
-      HTTP_WEB_PORT: '34110'
-      HTTP_API_PORT: '34111'
-      HTTP_BASE_URL: http://127.0.0.1:34110
-      HTTP_API_URL: http://127.0.0.1:34111
-      API_PORT: '34111'
-      NITRO_PORT: '34110'
-      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
-      APP_ORIGIN: http://127.0.0.1:34110
-      DISCORD_CLIENT_ID: '123456789012345678'
-      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
-      DISCORD_AUTHOR_USER_ID: '123456789012345678'
-      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 276a6d5c5fca8b1afb152272428c46d7c2e36de7
+          ref: a584fb8cef159e3a1baf9f735e43815e8e8f352a
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: surumeneco/CAT-TDD
-          ref: 36ce2cf6388816c66c3c678304ee16bd7511d362
-          path: cat-runtime
+          ref: 253e5717d155e73cd9a19f4dccbbdf04b8ff9a97
+          path: cat-candidate
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-      - name: Prepare actual HTTP/browser environment
+      - name: Verify exact candidate and real deleted path
         run: |
-          test "$(git rev-parse HEAD)" = 276a6d5c5fca8b1afb152272428c46d7c2e36de7
-          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = 762a7a5c8e106ac36b3fe5ca8c4a22fce9df0c63
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a584fb8cef159e3a1baf9f735e43815e8e8f352a
+          test "$(git -C cat-candidate rev-parse HEAD:.cat-system)" = d68d429390397f0823f20273c4a0e476d78473a6
+          git merge-base --is-ancestor aafcfb5a9e8ac643eb8cf9052697b9bde462773e HEAD
+          test "$(git rev-parse aafcfb5a9e8ac643eb8cf9052697b9bde462773e:apps/web/app/pages/studio.vue)" = 90f9890f7303bd95a474a56f1e9fe498d725ed9b
+          test ! -e apps/web/app/pages/studio.vue
+          git diff --no-renames --diff-filter=D --name-only aafcfb5a9e8ac643eb8cf9052697b9bde462773e HEAD -- apps/web/app/pages/studio.vue
           npm ci
-          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
-          npx playwright install --with-deps chromium
-          npm run build
-          npm run db:migrate
-      - name: Revalidate actual current ED08 implementation
+          npm run build:contracts
+          npm run typecheck -w @eternalia/web
+      - name: Run upstream develop inspector only (not a released CAT Gate)
         shell: bash
         run: |
           set -euo pipefail
-          git switch -c feature/ed08-current-revalidation-local
-          mkdir -p artifacts/scoped
-          W=Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/work.json
-          Q=Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/Queue.json
-          C=cat-runtime/.cat-system/scripts/cat_flow.py
-          python3 "$C" validate --work "$W"
-          python3 "$C" conformance --work "$W" --kind process-closure
-          python3 "$C" compile --work "$W" --kind model
-          python3 "$C" conformance --work "$W" --kind model-conformance
-          python3 "$C" compile --work "$W" --kind vectors
-          python3 "$C" compile --work "$W" --kind queue
-          python3 "$C" obligations --work "$W"
-          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/ed08-fixture.json"
-          node scripts/seed-http-acceptance.mjs
-          node apps/api/dist/main.js >artifacts/scoped/api.log 2>&1 & API_PID=$!
-          node apps/web/.output/server/index.mjs >artifacts/scoped/web.log 2>&1 & WEB_PID=$!
-          trap 'kill "$API_PID" "$WEB_PID" 2>/dev/null || true' EXIT
-          curl --fail --silent --retry 60 --retry-delay 1 --retry-connrefused "$HTTP_API_URL/api/health" >/dev/null
-          curl --fail --silent --retry 60 --retry-delay 1 --retry-connrefused "$HTTP_BASE_URL/" >/dev/null
-          for n in $(seq 1 21); do
-            id="$(python3 -c 'import json,sys; q=json.load(open(sys.argv[1])); c=[x for x in q["items"] if x["status"]=="current"]; assert len(c)==1; print(c[0]["vector_ref"])' "$Q")"
-            check="green-${id#case.}"
-            python3 "$C" compile --work "$W" --kind tests
-            python3 "$C" run --work "$W" --id "$check" --execute
-            python3 "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/$check.json"
-          done
-          python3 -c 'import json,sys; q=json.load(open(sys.argv[1])); assert len(q["items"])==21; assert all(x["status"]=="done" for x in q["items"]); print("CURRENT_QUEUE_DONE",len(q["items"]))' "$Q"
-          python3 "$C" conformance --work "$W" --kind implementation-conformance
-          python3 -c 'import json; from pathlib import Path; p=Path("Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/.cat-flow/cache/implementation-obligations-evaluated.json"); print(json.dumps(json.loads(p.read_text()),ensure_ascii=False,indent=2) if p.is_file() else "no evaluated obligation file")'
+          mkdir -p artifacts/candidate-typecheck
+          PYTHONPATH=cat-candidate/.cat-system/scripts python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from cat_project_typecheck import inspect
+          work=Path("Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/work.json")
+          w=json.loads(work.read_text(encoding="utf-8"))
+          repo=w["repositories"][0]
+          result=inspect(Path.cwd(),work.parent/w["compilation"]["technology_constraints"],repo["production_paths"],w["technologies"],repository=repo)
+          Path("artifacts/candidate-typecheck/result.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          for x in result:
+              print(json.dumps({k:v for k,v in x.items() if k not in ("observed_input_sha256","project_checks")},ensure_ascii=False))
+              for p in x.get("project_checks",[]):
+                  print(json.dumps({k:v for k,v in p.items() if k!="observed_input_sha256"},ensure_ascii=False))
+          assert {x["technology"] for x in result}=={"TypeScript","Vue"}
+          assert all(x["status"]=="passed" for x in result)
+          assert all(x.get("removed_sources",{}).get("paths",{}).get("apps/web/app/pages/studio.vue")=="90f9890f7303bd95a474a56f1e9fe498d725ed9b" for x in result)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ed08-current-implementation-receipts
-          include-hidden-files: true
-          if-no-files-found: error
+          name: ed08-deletion-typecheck-candidate
+          path: artifacts/candidate-typecheck/
           retention-days: 7
-          path: |
-            Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/.cat-flow/
-            Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/
-            artifacts/scoped/
+          if-no-files-found: warn
