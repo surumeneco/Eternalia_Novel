@@ -109,3 +109,100 @@ test('LG-08: rename collision transfers all meanings without saving either word;
     assert.deepEqual(await node(full),fullBefore);
   } finally { await browser.close(); }
 });
+
+// LG-08: the existing Confirmed Process explicitly requires preservation when
+// the source changes after submission. Exercise the real rejected mutation,
+// delaying only delivery of its actual 409 to the browser.
+test('LG-08: edits made while duplicate create or rename is in flight are retained', { timeout: 90_000 }, async () => {
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB, '1');
+  assert.ok(base?.startsWith('http://127.0.0.1:'));
+  const { openFixture } = await import('../tests/generated/reader-contract-driver.mjs');
+  const { browser, author, anon, create, get, publish, ready } = await openFixture();
+  try {
+    const prefix = 'handoff-inflight-' + randomUUID();
+    const series = await create('series', null, prefix);
+    const noun = randomUUID();
+    const language = await create('language', series, prefix + '-language', '', {
+      wordClasses: JSON.stringify([{ id: noun, name: '名詞', description: '' }]),
+    });
+    const meaning = definition => ({ id: randomUUID(), partOfSpeechId: noun, definition, etymologies: [] });
+    const target = await create('word', language, prefix + '-target', '', { meanings: JSON.stringify([meaning('target')]) });
+    const source = await create('word', language, prefix + '-source', '', { meanings: JSON.stringify([meaning('source')]) });
+    for (const id of [series, language, target, source]) await publish(id);
+    const before = await Promise.all([get(source), get(target)]);
+    const publicBefore = await Promise.all([source, target].map(async id => {
+      const response = await anon.request.get(base + '/api/public/items/' + id);
+      assert.equal(response.status(), 200);
+      return response.json();
+    }));
+    for (const entry of ['create', 'rename']) {
+      const creating = entry === 'create';
+      const sourcePath = creating ? '/admin/series/' + series + '/create/word/' + language
+        : '/admin/series/' + series + '/dictionaries/words/' + source + '/edit';
+      const mutationPath = '/api/admin/nodes' + (creating ? '' : '/' + source);
+      const method = creating ? 'POST' : 'PATCH';
+      const page = await author.newPage();
+      let release;
+      const held = new Promise(resolve => { release = resolve; });
+      let received;
+      const receipt = new Promise(resolve => { received = resolve; });
+      const writes = [];
+      try {
+        await page.goto(base + sourcePath);
+        await ready(page);
+        const title = page.getByRole('textbox', { name: creating ? 'タイトル' : '名称・見出し', exact: true });
+        const definition = creating ? page.getByRole('textbox', { name: '新しい意味・説明' })
+          : page.locator('.word-meaning').first().getByRole('textbox', { name: '意味・説明' });
+        const pos = creating ? page.getByRole('combobox', { name: '新しい意味の品詞' }) : null;
+        await title.fill(prefix + '-target');
+        if (pos) await pos.selectOption(noun);
+        await definition.fill('送信時の意味');
+        page.on('request', request => {
+          const url = new URL(request.url());
+          if (url.origin === base && url.pathname.startsWith('/api/admin/') && !['GET','HEAD','OPTIONS'].includes(request.method()))
+            writes.push({ path: url.pathname, method: request.method() });
+        });
+        await page.route(url => url.pathname === mutationPath, async route => {
+          if (route.request().method() !== method) return route.continue();
+          try {
+            const response = await route.fetch();
+            const problem = await response.json();
+            received({ status: response.status(), problem });
+            await held;
+            await route.fulfill({ response });
+          } catch (error) {
+            received({ error: String(error) });
+            await route.abort().catch(() => {});
+          }
+        });
+        await page.getByRole('button', { name: creating ? '作成' : '下書きを保存', exact: true }).click();
+        const rejection = await Promise.race([receipt, new Promise(resolve => {
+          const timer = setTimeout(() => resolve({ error: 'mutation did not reach server' }), 10000);
+          timer.unref();
+        })]);
+        assert.equal(rejection.error, undefined);
+        assert.equal(rejection.status, 409);
+        assert.equal(rejection.problem.code, 'duplicate-spelling');
+        assert.equal(rejection.problem.existingWordId, target);
+        await definition.fill('応答待ちの間に追記した意味');
+        release();
+        const alert = page.getByRole('alert').filter({ hasText: '送信後に入力が変更されたか、意味以外の未保存変更があります。元の入力を保持しています。' });
+        await alert.waitFor({ timeout: 10000 });
+        assert.equal(new URL(page.url()).pathname, sourcePath);
+        assert.equal(await title.inputValue(), prefix + '-target');
+        assert.equal(await definition.inputValue(), '応答待ちの間に追記した意味');
+        if (pos) assert.equal(await pos.inputValue(), noun);
+        assert.deepEqual(writes, [{ path: mutationPath, method }]);
+        assert.deepEqual(await Promise.all([get(source), get(target)]), before);
+        assert.deepEqual(await Promise.all([source, target].map(async id => {
+          const response = await anon.request.get(base + '/api/public/items/' + id);
+          assert.equal(response.status(), 200);
+          return response.json();
+        })), publicBefore);
+      } finally {
+        release();
+        await page.close();
+      }
+    }
+  } finally { await browser.close(); }
+});
