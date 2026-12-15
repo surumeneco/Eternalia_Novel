@@ -93,3 +93,79 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
     await anonymous.close();
   }finally{await browser.close();}
 });
+
+// CM-12 / AC-58: existing memo at narrow width, failed catalog refresh after returning from actual management.
+test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags through refresh failure', {timeout:90000},async()=>{
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {browser,author,create,request,ready}=await openFixture();
+  try{
+    const mark='memo-return-'+randomUUID().slice(0,8);
+    const series=await create('series',null,mark);
+    const root='/admin/series/'+series+'/memos',memoApi='/api'+root,tagApi='/api/admin/series/'+series+'/masters/tags';
+    const tags=[];
+    for(const name of ['甲','乙','丙','丁']){
+      tags.push(await request('POST',tagApi,{group:mark,name,order:tags.length}));
+    }
+    const memo=await request('POST',memoApi,{title:mark,body:'保存済み本文',tags:tags.slice(0,3).map(t=>t.id)});
+    const before=await request('GET',memoApi+'/'+memo.id);
+    const page=await author.newPage();
+    await page.setViewportSize({width:320,height:740});
+    await page.goto(base+root);await ready(page);
+    await page.locator('.memo-list button').filter({hasText:mark}).click();
+    const editor=page.locator('.memo-editor'),picker=editor.locator('.tag-picker');
+    const title=editor.locator('input[maxlength="150"]'),body=editor.locator('textarea');
+    const select=picker.locator('select'),options=()=>select.locator('option').evaluateAll(xs=>xs.filter(x=>x.value).map(x=>x.value));
+    const selected=()=>picker.locator('.tag-list li span').allTextContents();
+    await select.locator('option[value="'+tags[3].id+'"]').waitFor({state:'attached'});
+    assert.deepEqual(await selected(),['甲','乙','丙']);
+    await title.fill(mark+'-edited');await body.fill('未保存の本文');
+    await picker.getByRole('button',{name:'乙を削除',exact:true}).click();
+    await select.selectOption(tags[1].id);
+    await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+    assert.deepEqual(await selected(),['甲','丙','乙']);
+    const candidateBefore=await options();
+    const manage=picker.getByRole('link',{name:'タグ管理',exact:true});
+    await manage.scrollIntoViewIfNeeded();
+    const scrollBefore=await page.evaluate(()=>window.scrollY);
+    await manage.click();
+    const dialog=page.locator('dialog.tag-management-dialog[open]');
+    await dialog.getByRole('textbox',{name:'新規タググループ'}).fill(mark);
+    await dialog.getByRole('textbox',{name:'新規名称'}).fill('戊');
+    await dialog.getByRole('button',{name:'追加',exact:true}).click();
+    await dialog.getByText('項目を追加しました。',{exact:true}).waitFor();
+    const created=(await request('GET',tagApi)).find(t=>t.name==='戊');assert.ok(created);
+    let reads=0;
+    await page.route(url=>url.pathname===tagApi,route=>{
+      if(route.request().method()!=='GET')return route.continue();
+      reads++;
+      return route.fulfill({status:503,contentType:'application/json',body:'{"message":"catalog refresh unavailable"}'});
+    });
+    await dialog.getByRole('button',{name:'編集に戻る',exact:true}).click();
+    await dialog.waitFor({state:'hidden'});
+    await picker.getByText('タグマスタを取得できません。',{exact:true}).waitFor();
+    assert.ok(reads>0,'actual return refresh was attempted');
+    assert.equal(new URL(page.url()).pathname,root);
+    assert.equal(await title.inputValue(),mark+'-edited');
+    assert.equal(await body.inputValue(),'未保存の本文');
+    assert.deepEqual(await selected(),['甲','丙','乙']);
+    assert.deepEqual(await options(),candidateBefore);
+    const scrollAfter=await page.evaluate(()=>window.scrollY);
+    console.log('MT06 narrow memo return',JSON.stringify({before:scrollBefore,after:scrollAfter,width:320,reads}));
+    assert.ok(Math.abs(scrollAfter-scrollBefore)<=2,'parent scroll is retained');
+    assert.deepEqual(await request('GET',memoApi+'/'+memo.id),before);
+    await page.unrouteAll({behavior:'wait'});
+    await picker.getByRole('button',{name:'再読込',exact:true}).click();
+    await select.locator('option[value="'+created.id+'"]').waitFor({state:'attached'});
+    assert.deepEqual(await selected(),['甲','丙','乙']);
+    assert.equal(await picker.getByText('タグマスタを取得できません。',{exact:true}).count(),0);
+    assert.equal(await title.inputValue(),mark+'-edited');
+    assert.equal(await body.inputValue(),'未保存の本文');
+    await editor.getByRole('button',{name:'保存',exact:true}).click();
+    await page.getByText('メモを保存しました。',{exact:true}).waitFor();
+    const saved=await request('GET',memoApi+'/'+memo.id);
+    assert.equal(saved.revision,before.revision+1);
+    assert.equal(saved.title,mark+'-edited');assert.equal(saved.body,'未保存の本文');
+    assert.deepEqual(saved.tags,[tags[0].id,tags[2].id,tags[1].id]);
+  }finally{await browser.close();}
+});

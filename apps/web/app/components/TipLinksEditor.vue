@@ -107,7 +107,7 @@ function removeRelated(id: string) {
   <section class="tip-links-editor" :aria-label="t('tipLinksAria')">
     <h3>{{ t('tipTags') }}</h3>
     <TagPicker :model-value="tagIds" :catalog="tagCatalog" :series-id="seriesId"
-      :reset-key="contextId" :load-error="tagLoadError" @update:model-value="changeTags" @refresh="refreshTagCatalog" />
+      :reset-key="contextId" :load-error="tagLoadError" @update:model-value="changeTags" :refresh-catalog="refreshTagCatalog" />
     <slot name="sections" />
     <h3>{{ t('tipRelated') }}</h3>
     <div class="related-add">

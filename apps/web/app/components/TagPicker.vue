@@ -4,8 +4,9 @@ interface TagEntry { id: string; group: string; name: string; order: number; ser
 const props = defineProps<{
   modelValue: string[]; catalog: TagEntry[]; seriesId?: string;
   resetKey: string | number; loadError?: boolean;
+  refreshCatalog: () => Promise<void>;
 }>();
-const emit = defineEmits<{ 'update:modelValue': [value: string[]]; refresh: [] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();
 const { t, language } = useUiLocale();
 const text = (ja: string, en: string) => language.value === 'en' ? en : ja;
 const search = ref('');
@@ -45,9 +46,11 @@ async function requestClose() {
   closing.value = true;
   try {
     if (manager.value && !await manager.value.confirmLeaving()) return;
+    // Keep the parent inert until the asynchronous catalog result has been rendered.
+    await props.refreshCatalog();
+    await nextTick();
     dialog.value?.close();
     managerOpen.value = false;
-    emit('refresh');
     await nextTick();
     opener?.focus({preventScroll:true});
     window.scrollTo({left:scrollX, top:scrollY, behavior:'instant'});
@@ -68,7 +71,7 @@ async function requestClose() {
         </select>
       </label>
       <button type="button" class="inline-action" :disabled="!canAdd" @click="addTag">{{ text('タグを追加','Add tag') }}</button>
-      <button type="button" class="inline-action" :disabled="!seriesId" @click="emit('refresh')">{{ t('studioReload') }}</button>
+      <button type="button" class="inline-action" :disabled="!seriesId" @click="refreshCatalog()">{{ t('studioReload') }}</button>
     </div>
     <p v-if="loadError" role="alert" class="error-text">{{ text('タグマスタを取得できません。','Could not load tag catalog.') }}</p>
     <p v-else-if="!catalog.length" class="note">{{ text('選択できるタグがありません。','No tags are available.') }}</p>
@@ -90,7 +93,7 @@ async function requestClose() {
           <button type="button" class="inline-action" :disabled="closing" autofocus @click="requestClose">{{ text('編集に戻る','Return to editor') }}</button>
         </div>
         <Suspense>
-          <AdminMasterCatalog ref="manager" type="tags" :series-id="seriesId" />
+          <AdminMasterCatalog ref="manager" type="tags" :series-id="seriesId" :inert="closing" />
           <template #fallback><p role="status">{{ t('loading') }}</p></template>
         </Suspense>
       </dialog>
