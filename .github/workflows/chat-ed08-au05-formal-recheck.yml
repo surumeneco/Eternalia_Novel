@@ -1,0 +1,180 @@
+name: ED08 and AU05 scoped canonical revalidation
+on:
+  push:
+    branches: ['feature/chat-ed08-au05-formal-recheck-20261215']
+    paths: ['.github/workflows/chat-ed08-au05-formal-recheck.yml']
+permissions:
+  contents: read
+jobs:
+  ed08:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_http
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_http"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BROWSER_ACCEPTANCE: '1'
+      HTTP_WEB_PORT: '34110'
+      HTTP_API_PORT: '34111'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6ebeda1eaa8aa20c87d0b285b4232a988ec7bd4b
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 36ce2cf6388816c66c3c678304ee16bd7511d362
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare actual HTTP/browser environment
+        run: |
+          test "$(git rev-parse HEAD)" = 6ebeda1eaa8aa20c87d0b285b4232a988ec7bd4b
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = 762a7a5c8e106ac36b3fe5ca8c4a22fce9df0c63
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Run canonical ED08 suite on actual services
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/scoped
+          W=Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff-test-sync/work.json
+          R=cat-runtime/.cat-system/scripts
+          python3 "$R/cat_flow.py" conformance --work "$W" --kind process-closure
+          python3 "$R/cat_flow.py" compile --work "$W" --kind model
+          python3 "$R/cat_flow.py" conformance --work "$W" --kind model-conformance
+          python3 "$R/cat_flow.py" compile --work "$W" --kind vectors
+          suite() { python3 "$R/cat_spec_test_sync.py" "$1" --work "$W" --repo . --repo-revision 6ebeda1eaa8aa20c87d0b285b4232a988ec7bd4b --prefix apps/web/tests/generated/ --manifest .cat-flow/test-suite-manifest.duplicate-handoff.json --report-path .cat-flow/evidence/duplicate-handoff-suite.json --check-id suite; }
+          suite plan
+          suite sync
+          suite verify
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/ed08-fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js >artifacts/scoped/api.log 2>&1 & API_PID=$!
+          node apps/web/.output/server/index.mjs >artifacts/scoped/web.log 2>&1 & WEB_PID=$!
+          trap 'kill "$API_PID" "$WEB_PID" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 60 --retry-delay 1 --retry-connrefused "$HTTP_API_URL/api/health" >/dev/null
+          curl --fail --silent --retry 60 --retry-delay 1 --retry-connrefused "$HTTP_BASE_URL/" >/dev/null
+          set +e
+          suite run
+          status=$?
+          suite report
+          report_status=$?
+          set -e
+          test "$status" = 0
+          test "$report_status" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ed08-current-suite-receipts
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff-test-sync/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff-test-sync/CAT/Generated/
+            .cat-flow/test-suite-manifest.duplicate-handoff.json
+            .cat-flow/evidence/duplicate-handoff-suite.json
+            artifacts/scoped/
+  au05:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_preview"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8f4fd6700c8c4ee23aed674cdbfde7e72131bdb1
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select exact accepted develop source in isolated feature checkout
+        run: |
+          test "$(git rev-parse HEAD)" = 8f4fd6700c8c4ee23aed674cdbfde7e72131bdb1
+          git switch -c feature/au05-revalidation-local
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 36ce2cf6388816c66c3c678304ee16bd7511d362
+          path: cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare actual database and API
+        run: |
+          test "$(git -C cat-runtime rev-parse HEAD:.cat-system)" = 762a7a5c8e106ac36b3fe5ca8c4a22fce9df0c63
+          npm ci
+          npm install --no-save --package-lock=false vitest@3.2.4
+          npm run build:contracts
+          npm run build -w @eternalia/api
+          npm run db:migrate
+      - name: Revalidate AU05 current obligations and execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          W=Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/work.json
+          C=cat-runtime/.cat-system/scripts/cat_flow.py
+          python3 "$C" validate --work "$W"
+          python3 "$C" conformance --work "$W" --kind process-closure
+          python3 "$C" compile --work "$W" --kind model
+          python3 "$C" conformance --work "$W" --kind model-conformance
+          python3 "$C" compile --work "$W" --kind vectors
+          python3 "$C" compile --work "$W" --kind queue
+          python3 "$C" compile --work "$W" --kind tests
+          python3 "$C" obligations --work "$W"
+          python3 "$C" run --work "$W" --id green-auth-attempt-audit --execute
+          python3 "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-auth-attempt-audit.json"
+          python3 "$C" run --work "$W" --id runtime-auth-attempt-audit --execute
+          python3 "$C" conformance --work "$W" --kind implementation-conformance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: au05-current-formal-receipts
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/
