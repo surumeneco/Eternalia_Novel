@@ -314,6 +314,7 @@ export const enUiMessages = {
   "presetName": "Section name",
   "presetBody": "Template text",
   "presetDelete": "Delete",
+  "presetLimit": "A category can contain up to 30 section presets.",
   "tipLinksAria": "Tags and related settings",
   "tipTags": "Tags",
   "tipTagName": "Tag names (comma-separated)",
