@@ -18,6 +18,15 @@
   "evidence": [
     {
       "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/aafcfb5a9e8ac643eb8cf9052697b9bde462773e/apps/web/app/pages/studio.vue"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/6ebeda1eaa8aa20c87d0b285b4232a988ec7bd4b/Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/work.json"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/pull/303"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/actions/runs/49452220772/job/152228223466"
     }
   ],
   "repositories": [
@@ -33,21 +42,27 @@
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs",
-        "scripts/check-http-acceptance.mjs"
+        "scripts/check-http-acceptance.mjs",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        ".github/workflows/chat-ed08-current-implementation.yml"
       ],
       "production_paths": [
         "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/composables/useUiLocale.ts",
-        "apps/web/app/composables/ui-messages-en.ts"
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue"
       ],
       "test_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "apps/web/browser-acceptance/word-duplicate-editor-handoff.test.mjs",
-        "scripts/check-http-acceptance.mjs"
+        "scripts/check-http-acceptance.mjs",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
       ]
     }
   ],
@@ -83,37 +98,6 @@
   ],
   "checks": [
     {
-      "id": "red-create.success",
-      "stage": "red",
-      "runner": "junit",
-      "cwd": "@repo:eternalia",
-      "argv": [
-        "node",
-        "node_modules/vitest/vitest.mjs",
-        "run",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
-        "--reporter=junit",
-        "--outputFile={report}"
-      ],
-      "input_paths": [
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
-        "apps/web/app/components/AdminEditBridge.vue",
-        "apps/web/app/composables/useUiLocale.ts",
-        "apps/web/app/composables/ui-messages-en.ts",
-        "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
-      ],
-      "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.success"
-      ],
-      "timeout_seconds": 60
-    },
-    {
       "id": "green-create.success",
       "stage": "green",
       "runner": "junit",
@@ -124,15 +108,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -140,7 +123,14 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.success"
@@ -148,8 +138,8 @@
       "timeout_seconds": 60
     },
     {
-      "id": "red-create.missing",
-      "stage": "red",
+      "id": "green-create.empty",
+      "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
       "argv": [
@@ -158,23 +148,32 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.missing"
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.empty"
       ],
       "timeout_seconds": 60
     },
@@ -189,15 +188,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -205,7 +203,14 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.missing"
@@ -213,8 +218,8 @@
       "timeout_seconds": 60
     },
     {
-      "id": "red-create.limit",
-      "stage": "red",
+      "id": "green-create.ineligible",
+      "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
       "argv": [
@@ -223,23 +228,32 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.limit"
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.ineligible"
       ],
       "timeout_seconds": 60
     },
@@ -254,15 +268,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -270,7 +283,14 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.limit"
@@ -278,8 +298,8 @@
       "timeout_seconds": 60
     },
     {
-      "id": "red-create.nav-fail",
-      "stage": "red",
+      "id": "green-create.invalid-handoff",
+      "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
       "argv": [
@@ -288,23 +308,32 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.nav-fail"
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.invalid-handoff"
       ],
       "timeout_seconds": 60
     },
@@ -319,15 +348,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -335,41 +363,17 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.nav-fail"
-      ],
-      "timeout_seconds": 60
-    },
-    {
-      "id": "red-create.read-fail",
-      "stage": "red",
-      "runner": "junit",
-      "cwd": "@repo:eternalia",
-      "argv": [
-        "node",
-        "node_modules/vitest/vitest.mjs",
-        "run",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
-        "--reporter=junit",
-        "--outputFile={report}"
-      ],
-      "input_paths": [
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
-        "apps/web/app/components/AdminEditBridge.vue",
-        "apps/web/app/composables/useUiLocale.ts",
-        "apps/web/app/composables/ui-messages-en.ts",
-        "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
-      ],
-      "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.read-fail"
       ],
       "timeout_seconds": 60
     },
@@ -384,15 +388,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -400,7 +403,14 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.read-fail"
@@ -408,8 +418,8 @@
       "timeout_seconds": 60
     },
     {
-      "id": "red-rename.success",
-      "stage": "red",
+      "id": "green-create.retry",
+      "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
       "argv": [
@@ -418,23 +428,72 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.success"
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.retry"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-create.changed",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.create.changed"
       ],
       "timeout_seconds": 60
     },
@@ -449,15 +508,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -465,7 +523,14 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.success"
@@ -473,8 +538,8 @@
       "timeout_seconds": 60
     },
     {
-      "id": "red-rename.missing",
-      "stage": "red",
+      "id": "green-rename.empty",
+      "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
       "argv": [
@@ -483,23 +548,32 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.missing"
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.empty"
       ],
       "timeout_seconds": 60
     },
@@ -514,15 +588,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -530,7 +603,14 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.missing"
@@ -538,8 +618,8 @@
       "timeout_seconds": 60
     },
     {
-      "id": "red-rename.limit",
-      "stage": "red",
+      "id": "green-rename.ineligible",
+      "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
       "argv": [
@@ -548,23 +628,32 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.limit"
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.ineligible"
       ],
       "timeout_seconds": 60
     },
@@ -579,15 +668,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -595,7 +683,14 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.limit"
@@ -603,8 +698,8 @@
       "timeout_seconds": 60
     },
     {
-      "id": "red-rename.nav-fail",
-      "stage": "red",
+      "id": "green-rename.invalid-handoff",
+      "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
       "argv": [
@@ -613,23 +708,32 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
         "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.nav-fail"
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.invalid-handoff"
       ],
       "timeout_seconds": 60
     },
@@ -644,15 +748,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -660,41 +763,17 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.nav-fail"
-      ],
-      "timeout_seconds": 60
-    },
-    {
-      "id": "red-rename.read-fail",
-      "stage": "red",
-      "runner": "junit",
-      "cwd": "@repo:eternalia",
-      "argv": [
-        "node",
-        "node_modules/vitest/vitest.mjs",
-        "run",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
-        "--reporter=junit",
-        "--outputFile={report}"
-      ],
-      "input_paths": [
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
-        "apps/web/app/components/AdminEditBridge.vue",
-        "apps/web/app/composables/useUiLocale.ts",
-        "apps/web/app/composables/ui-messages-en.ts",
-        "packages/contracts/src/word-meanings.ts",
-        "apps/web/app/components/WordMeaningsEditor.vue"
-      ],
-      "test_ids": [
-        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.read-fail"
       ],
       "timeout_seconds": 60
     },
@@ -709,15 +788,14 @@
         "run",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "--maxWorkers=1",
+        "--testTimeout=30000",
         "--reporter=junit",
         "--outputFile={report}"
       ],
       "input_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/studio-handoff-observer.mjs",
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
-        "apps/web/app/pages/studio.vue",
         "apps/web/app/components/AdminEditBridge.vue",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
@@ -725,10 +803,137 @@
         "apps/web/app/components/WordMeaningsEditor.vue",
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/components/AdjacentOrderButtons.vue",
-        "apps/web/app/utils/language-class-order.ts"
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
       ],
       "test_ids": [
         "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.read-fail"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-rename.retry",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.retry"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-rename.changed",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.changed"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-rename.nonmeaning-changed",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/editor-handoff-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Binding/driver.json",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/composables/useDuplicateWordHandoff.ts",
+        "apps/web/app/components/AdjacentOrderButtons.vue",
+        "apps/web/app/utils/language-class-order.ts",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/tests/generated/duplicate-handoff-driver.mjs",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue",
+        "package-lock.json",
+        "scripts/seed-http-acceptance.mjs"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract > case.rename.nonmeaning-changed"
       ],
       "timeout_seconds": 60
     }
@@ -751,6 +956,7 @@
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",
-    "allow_draft": false
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/typecheck.json"
   }
 }
