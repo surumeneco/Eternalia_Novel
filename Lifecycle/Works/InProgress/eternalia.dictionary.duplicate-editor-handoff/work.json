@@ -46,7 +46,9 @@
         "apps/web/app/components/AuthorNodeEditor.vue",
         "apps/web/tests/generated/duplicate-handoff-driver.mjs",
         "apps/web/tests/generated/reader-contract-driver.mjs",
-        ".github/workflows/chat-ed08-current-implementation.yml"
+        ".github/workflows/chat-ed08-current-implementation.yml",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue"
       ],
       "production_paths": [
         "apps/web/app/pages/studio.vue",
@@ -54,7 +56,9 @@
         "apps/web/app/composables/useDuplicateWordHandoff.ts",
         "apps/web/app/composables/useUiLocale.ts",
         "apps/web/app/composables/ui-messages-en.ts",
-        "apps/web/app/components/AuthorNodeEditor.vue"
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/[id]/dictionaries/words/[wordId]/edit.vue"
       ],
       "test_paths": [
         "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff/CAT/Generated/current.test.ts",
@@ -63,7 +67,8 @@
         "scripts/check-http-acceptance.mjs",
         "apps/web/tests/generated/duplicate-handoff-driver.mjs",
         "apps/web/tests/generated/reader-contract-driver.mjs"
-      ]
+      ],
+      "base_ref": "aafcfb5a9e8ac643eb8cf9052697b9bde462773e"
     }
   ],
   "scope": {
