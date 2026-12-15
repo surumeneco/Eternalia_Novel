@@ -13,6 +13,9 @@
     },
     {
       "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view"
     }
   ],
   "evidence": [
@@ -73,7 +76,7 @@
   },
   "specification": {
     "status": "confirmed",
-    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "decision_ref": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view",
     "artifact_refs": [
       "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Confirmed/Process.md",
       "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Confirmed/PI.md",

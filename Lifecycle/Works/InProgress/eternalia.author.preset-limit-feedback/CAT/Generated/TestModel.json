@@ -1,0 +1,272 @@
+{
+  "coverage_checks": {
+    "上限表示確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.preset-limit-feedback.tce#limit:1:1:出力.上限理由": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#limit:1:2:出力.削除後の解除": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#limit:1:3:出力.再追加の理由": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#limit:1:4:出力.既存入力保持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "プリセット上限と解除"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.上限理由",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.削除後の解除",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.再追加の理由",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.既存入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.preset-limit-feedback.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.preset-limit-feedback.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.preset-limit-feedback.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "observe",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi",
+      "trigger": "上限表示確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.preset-limit-feedback",
+  "process_interfaces": [
+    "eternalia.author.preset-limit-feedback.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.上限理由"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.削除後の解除"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.再追加の理由"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.既存入力保持"
+            }
+          ]
+        }
+      ],
+      "id": "limit",
+      "source_artifact": "eternalia.author.preset-limit-feedback.tce",
+      "trigger": "上限表示確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "プリセット上限と解除"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.preset-limit-feedback",
+    "eternalia.author.preset-limit-feedback.pi",
+    "eternalia.author.preset-limit-feedback.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.preset-limit-feedback",
+      "kind": "process",
+      "sha256": "348a2fdcf114a4a12fe5c632d640592380012cc223241e7744a76ef0d17ff54e"
+    },
+    {
+      "id": "eternalia.author.preset-limit-feedback.pi",
+      "kind": "pi",
+      "sha256": "b13431b6b54f1528619ba98881713ec3f785042c2f6af85c7367f5e6969b8ecf"
+    },
+    {
+      "id": "eternalia.author.preset-limit-feedback.tce",
+      "kind": "tce",
+      "sha256": "d6e55b21143b8bcb2c4930a13df286d9ce8d071a995bbc62e91d2b055cfc9f80"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.preset-limit-feedback.pi",
+      "artifacts": [
+        "eternalia.author.preset-limit-feedback.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.上限理由",
+        "出力.削除後の解除",
+        "出力.再追加の理由",
+        "出力.既存入力保持"
+      ],
+      "operations": [
+        "observe"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.preset-limit-feedback",
+      "interfaces": [
+        "eternalia.author.preset-limit-feedback.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "上限表示確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.preset-limit-feedback.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "limit"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "b13431b6b54f1528619ba98881713ec3f785042c2f6af85c7367f5e6969b8ecf",
+    "process": "348a2fdcf114a4a12fe5c632d640592380012cc223241e7744a76ef0d17ff54e",
+    "tce": "d6e55b21143b8bcb2c4930a13df286d9ce8d071a995bbc62e91d2b055cfc9f80"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "上限表示確認",
+      "origin": "eternalia.author.preset-limit-feedback.pi/observe"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

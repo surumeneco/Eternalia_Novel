@@ -100,7 +100,7 @@ const publicSelection = (fullContent = 'p.snapshot') => `
       CASE WHEN n.kind='language' THEN jsonb_build_object('details',
         CASE WHEN p.snapshot->'details' ? 'wordClasses' THEN jsonb_build_object('wordClasses',p.snapshot->'details'->'wordClasses')
         ELSE '{}'::jsonb END)
-      WHEN n.kind='periodization' THEN jsonb_build_object('details',jsonb_strip_nulls(jsonb_build_object('relativeYears',p.snapshot->'details'->'relativeYears')))
+      WHEN n.kind='periodization' THEN jsonb_build_object('details',jsonb_strip_nulls(jsonb_build_object('relativeYears',p.snapshot->'details'->'relativeYears','timelineBase',p.snapshot->'details'->'timelineBase')))
       WHEN n.kind='event' THEN jsonb_build_object('details',jsonb_strip_nulls(jsonb_build_object('year',p.snapshot->'details'->'year')))
       ELSE '{}'::jsonb END END AS snapshot
   FROM scope s JOIN content_nodes n ON n.id=s.id
@@ -217,6 +217,22 @@ export class PostgresLibraryService implements OnModuleDestroy {
           )`;
         nodes=await readPublicRows(client,scope,[read.mode==='tree'?read.id:null,instant,read.mode]);
       }
+      // A timeline detail or recent event may require a sibling base not
+      // otherwise in the read plan. Load only public period metadata in
+      // the already admitted series, inside the same read snapshot.
+      const timelineSeries = [...new Set(nodes.filter(n=>n.kind==='periodization')
+        .map(n=>n.published?.parentId??n.parentId).filter((id):id is string=>id!==null))];
+      if(timelineSeries.length && read.mode!=='tree' && !(read.mode==='screen'&&read.view==='timeline')){
+        const periodScope=`
+          WITH scope(id,full_content) AS (
+            SELECT n.id,false FROM content_nodes n JOIN published_snapshots p ON p.node_id=n.id
+            WHERE n.kind='periodization' AND p.parent_id=ANY($1::uuid[]) AND ${publicGate}
+          )`;
+        const present=new Set(nodes.map(n=>n.id));
+        for(const period of await readPublicRows(client,periodScope,[timelineSeries,instant])){
+          if(!present.has(period.id)){nodes.push(period);present.add(period.id);}
+        }
+      }
       const refs=publishedReferenceIds(read.mode==='screen'?(read.view==='detail'?nodes.filter(node=>node.id===read.targetId):[]):nodes);
       if(refs.length){
         const present=new Set(nodes.map(n=>n.id));
@@ -293,6 +309,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
         SELECT id FROM chain WHERE EXISTS(SELECT 1 FROM valid)
         UNION SELECT id FROM published_chain WHERE EXISTS(
           SELECT 1 FROM published_chain WHERE id=$2::uuid AND kind='series' AND next_parent IS NULL)
+        UNION SELECT id FROM content_nodes WHERE kind='periodization' AND parent_id=$2::uuid AND deleted_at IS NULL
+          AND $5 IN ('periodization','event') AND EXISTS(SELECT 1 FROM valid)
         UNION SELECT id FROM candidate_parents
         UNION SELECT n.id FROM content_nodes n JOIN candidate_parents c ON n.parent_id=c.id
           WHERE n.deleted_at IS NULL AND (($5='tip' AND n.kind='tip') OR ($5='word' AND n.kind='word'))
@@ -304,6 +322,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
         CASE WHEN $4='edit' AND n.id=$1::uuid THEN n.draft_content ELSE jsonb_build_object(
           'title',n.draft_content->>'title','details',
           CASE WHEN n.id=(SELECT id FROM chain WHERE depth=CASE WHEN $4='edit' THEN 2 ELSE 1 END)
+            OR ($5 IN ('periodization','event') AND n.kind='periodization' AND n.parent_id=$2::uuid)
             THEN COALESCE((SELECT jsonb_object_agg(key,n.draft_content->'details'->key)
               FROM unnest($6::text[]) AS keys(key) WHERE n.draft_content->'details' ? key),'{}'::jsonb)
             ELSE '{}'::jsonb END) END AS draft,
@@ -466,7 +485,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
       FROM scope s JOIN content_nodes n ON n.id=s.id
       WHERE $7='search' OR ($7='labels' AND n.id=ANY($8::uuid[])) OR
         ($7='detail' AND EXISTS(SELECT 1 FROM target t WHERE n.id=t.id OR n.id=t.parent_id OR
-          (t.kind='tip' AND n.kind='tipSection' AND n.parent_id=t.id)))
+          (t.kind='tip' AND n.kind='tipSection' AND n.parent_id=t.id) OR
+          (t.kind IN ('periodization','event') AND n.kind='periodization' AND n.draft_content->'details'->>'timelineBase'='true'))) 
       ORDER BY n.sort_order,n.id
     `,[seriesId,plan.scopeKinds,plan.bodyKinds,JSON.stringify(plan.detailKeys),read.mode==='detail'?read.id:null,read.kind,read.mode,labels]);
     return result.rows.map(n=>({id:n.id,kind:n.kind,parentId:n.parent_id,order:Number(n.sort_order),title:n.title,

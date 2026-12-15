@@ -41,7 +41,7 @@ export async function observeReaderScreenContext(){
     library=publishNode(library,ids.tip,node(ids.tip).revision,past);
     const pos=randomUUID();add('language','language','world',{wordClasses:JSON.stringify([{id:pos,name:'noun',description:''}]),usagePeriod:'old era'});
     add('word','word','language',{meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:pos,definition:'reader-meaning',etymologies:[]}])});add('grammar','grammar','language');
-    add('period','periodization','world',{relativeYears:'-9'});add('event','event','period',{year:'12'});
+    add('period','periodization','world',{relativeYears:'0'});add('event','event','period',{year:'12'});
     add('hidden-category','category','world');add('hidden-tip','tip','hidden-category',{},true);
     library=setVisibility(library,ids['hidden-category'],node(ids['hidden-category']).revision,false,null,past);
     add('scheduled','chapter','part');library=setVisibility(library,ids.scheduled,node(ids.scheduled).revision,true,now+600000,past);
@@ -99,7 +99,7 @@ export async function observeReaderScreenContext(){
         if(n.kind==='periodization'&&prior.details.relativeYears!==content.details.relativeYears)return false;
         if(n.kind==='event'&&prior.details.year!==content.details.year)return false;
         if(n.kind==='language'&&'body' in content&&prior.details.usagePeriod!==content.details.usagePeriod)return false;
-        return Object.keys(content.details).every(k=>['tags','usagePeriod','characters','meanings','relativeYears','year'].includes(k)&&content.details[k]===prior.details[k]);
+        return Object.keys(content.details).every(k=>['tags','usagePeriod','characters','meanings','relativeYears','year','timelineBaseId','timelineBaseTitle','timelineBaseYear'].includes(k)&&content.details[k]===prior.details[k]);
       });
       const rowIds=sorted(rows.map(n=>n.id));const rowBodies=sorted(rows.filter(n=>typeof n.snapshot?.body==='string').map(n=>n.id));
       const sqlOk=same(rowIds,sorted([...labels,...extra].map(l=>ids[l])))&&same(rowBodies,bodySet)&&rows.every(n=>!('draft_content' in n)&&!('draft_revision' in n));
@@ -143,12 +143,12 @@ async function observeTimelineOverview(){
     const s=await create('series',null,prefix,prefix+'-not-needed-series-body');
     const a=await create('periodization',s,prefix+'-era-a',prefix+'-not-needed-period-body',{relativeYears:'0'});
     const b=await create('periodization',s,prefix+'-era-b','',{relativeYears:'10'});
-    const u=await create('periodization',s,prefix+'-unknown-era','',{});
+    const u=await create('periodization',s,prefix+'-unknown-era','',{relativeYears:'0'});
     const h=await create('periodization',s,prefix+'-hidden-era','',{relativeYears:'0'});
     const x=await create('event',a,prefix+'-event-a',full,{year:'0'});
     const empty=await create('event',a,prefix+'-empty','',{year:'0'});
     const y=await create('event',b,prefix+'-event-b',short,{year:'-10'});
-    const z=await create('event',u,prefix+'-event-u',undated,{year:'3'});
+    const z=await create('event',u,prefix+'-event-u',undated,{});
     const hidden=await create('event',h,prefix+'-hidden',prefix+'-HIDDEN-OVERVIEW',{year:'0'});
     const draftOnly=await create('event',a,prefix+'-draft-only',prefix+'-DRAFT-ONLY',{year:'0'});
     for(const id of [s,a,b,u,h,x,empty,y,z,hidden])await publish(id);
@@ -158,7 +158,7 @@ async function observeTimelineOverview(){
     const nodes=await response.json(),byId=new Map(nodes.map(n=>[n.id,n]));
     const eventIds=[x,empty,y,z],expectIds=[s,a,b,u,...eventIds];
     const projection=same(sorted(nodes.map(n=>n.id)),sorted(expectIds))&&same(sorted(nodes.filter(n=>typeof n.content.body==='string').map(n=>n.id)),sorted(eventIds))&&
-      [[x,full,'0'],[empty,'','0'],[y,short,'-10'],[z,undated,'3']].every(([id,body,year])=>byId.get(id)?.content.body===body&&byId.get(id)?.content.details.year===year);
+      [[x,full,'0'],[empty,'','0'],[y,short,'-10'],[z,undated,undefined]].every(([id,body,year])=>byId.get(id)?.content.body===body&&byId.get(id)?.content.details.year===year);
     const detail=await anon.request.get(base+'/api/public/items/'+x);assert.equal(detail.status(),200);
     const fullDetail=(await detail.json()).content;
     const page=await anon.newPage(),url=base+'/series/'+s+'/timeline';
@@ -176,7 +176,7 @@ async function observeTimelineOverview(){
       const brief=typeof long==='string'&&long.startsWith(prefix+' 古王国 ')&&long.endsWith('…')&&!long.includes('《')&&!long.includes('LONG-TAIL')&&[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(long)].length<=151&&shortText===short&&unknownText===undated&&await summary(empty).count()===0;
       const lineLimit=await summary(x).count()===1&&await summary(x).evaluate(el=>getComputedStyle(el).webkitLineClamp==='3');
       const row=table.getByRole('row').filter({has:page.getByRole('rowheader',{name:'0',exact:true})});
-      const yearOk=await row.count()===1&&same(await row.locator('td .event-year').allTextContents(),['0','-10','—'])&&
+      const yearOk=await row.count()===1&&same(await row.locator('td .event-year').allTextContents(),['0','-10','0'])&&
         await row.locator('a[href$="/events/'+x+'"]').count()===1&&await row.locator('a[href$="/events/'+empty+'"]').count()===1&&await row.locator('a[href$="/events/'+y+'"]').count()===1&&
         await unplaced.locator('a[href$="/events/'+z+'"]').count()===1;
       checks.push({width,brief,lineLimit,yearOk,layout:dimensions.page<=dimensions.viewport+1&&(width!==320||dimensions.scroll>dimensions.client),long,shortText,unknownText});

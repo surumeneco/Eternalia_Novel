@@ -17,6 +17,7 @@ export async function observeReferenceDomains(){
   await create('word',language,mark+'-word','',{meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:pos,definition:'meaning '+mark,etymologies:[]}])});
   const period=await create('periodization',f.seriesA,mark+'-period','',{relativeYears:'100'});
   await create('event',period,mark+'-event','event body '+mark,{year});
+  await create('periodization',f.seriesB,mark+'-foreign-base','',{relativeYears:'0'});
   const foreignPeriod=await create('periodization',f.seriesB,mark+'-foreign-period','',{relativeYears:'100'});
   await create('event',foreignPeriod,mark+'-foreign-event','event body '+mark,{year});
   const foreignLang=await create('language',f.seriesB,mark+'-foreign-language','',{wordClasses:JSON.stringify([{id:foreignPos,name:mark+'-noun',description:''}])});

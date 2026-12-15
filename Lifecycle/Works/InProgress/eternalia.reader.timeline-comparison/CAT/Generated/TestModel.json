@@ -17,6 +17,87 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
+    "eternalia.reader.timeline-comparison.tce#all-off:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:12:出力.配置一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:1:出力.列数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:2:出力.行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:3:出力.換算済件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:4:出力.未換算件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:5:出力.空行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:6:出力.全件操作ON": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:7:出力.個別ON件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:8:出力.表示基準一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-off:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:12:出力.配置一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:1:出力.列数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:2:出力.行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:3:出力.換算済件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:4:出力.未換算件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:5:出力.空行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:6:出力.全件操作ON": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:7:出力.個別ON件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:8:出力.表示基準一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all-on:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#all:1:12:出力.配置一致": {
+      "result": "proved"
+    },
     "eternalia.reader.timeline-comparison.tce#all:1:1:出力.列数": {
       "result": "proved"
     },
@@ -29,19 +110,136 @@
     "eternalia.reader.timeline-comparison.tce#all:1:4:出力.未換算件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#all:1:5:出力.選択要求": {
+    "eternalia.reader.timeline-comparison.tce#all:1:5:出力.空行数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#all:1:6:出力.公開区分なし": {
+    "eternalia.reader.timeline-comparison.tce#all:1:6:出力.全件操作ON": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#all:1:7:出力.出来事なし": {
+    "eternalia.reader.timeline-comparison.tce#all:1:7:出力.個別ON件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#all:1:8:出力.取得失敗": {
+    "eternalia.reader.timeline-comparison.tce#all:1:8:出力.表示基準一致": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#all:1:9:出力.配置一致": {
+    "eternalia.reader.timeline-comparison.tce#all:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:12:出力.配置一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:1:出力.列数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:2:出力.行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:3:出力.換算済件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:4:出力.未換算件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:5:出力.空行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:6:出力.全件操作ON": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:7:出力.個別ON件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:8:出力.表示基準一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-cancel:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:12:出力.配置一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:1:出力.列数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:2:出力.行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:3:出力.換算済件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:4:出力.未換算件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:5:出力.空行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:6:出力.全件操作ON": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:7:出力.個別ON件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:8:出力.表示基準一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-change:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:12:出力.配置一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:1:出力.列数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:2:出力.行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:3:出力.換算済件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:4:出力.未換算件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:5:出力.空行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:6:出力.全件操作ON": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:7:出力.個別ON件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:8:出力.表示基準一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#base-outside:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#error:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#error:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#error:1:12:出力.配置一致": {
       "result": "proved"
     },
     "eternalia.reader.timeline-comparison.tce#error:1:1:出力.列数": {
@@ -56,19 +254,136 @@
     "eternalia.reader.timeline-comparison.tce#error:1:4:出力.未換算件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#error:1:5:出力.選択要求": {
+    "eternalia.reader.timeline-comparison.tce#error:1:5:出力.空行数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#error:1:6:出力.公開区分なし": {
+    "eternalia.reader.timeline-comparison.tce#error:1:6:出力.全件操作ON": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#error:1:7:出力.出来事なし": {
+    "eternalia.reader.timeline-comparison.tce#error:1:7:出力.個別ON件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#error:1:8:出力.取得失敗": {
+    "eternalia.reader.timeline-comparison.tce#error:1:8:出力.表示基準一致": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#error:1:9:出力.配置一致": {
+    "eternalia.reader.timeline-comparison.tce#error:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:12:出力.配置一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:1:出力.列数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:2:出力.行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:3:出力.換算済件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:4:出力.未換算件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:5:出力.空行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:6:出力.全件操作ON": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:7:出力.個別ON件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:8:出力.表示基準一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-all-on:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:12:出力.配置一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:1:出力.列数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:2:出力.行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:3:出力.換算済件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:4:出力.未換算件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:5:出力.空行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:6:出力.全件操作ON": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:7:出力.個別ON件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:8:出力.表示基準一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-off:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:12:出力.配置一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:1:出力.列数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:2:出力.行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:3:出力.換算済件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:4:出力.未換算件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:5:出力.空行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:6:出力.全件操作ON": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:7:出力.個別ON件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:8:出力.表示基準一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#individual-from-on:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#no-event:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#no-event:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#no-event:1:12:出力.配置一致": {
       "result": "proved"
     },
     "eternalia.reader.timeline-comparison.tce#no-event:1:1:出力.列数": {
@@ -83,19 +398,28 @@
     "eternalia.reader.timeline-comparison.tce#no-event:1:4:出力.未換算件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-event:1:5:出力.選択要求": {
+    "eternalia.reader.timeline-comparison.tce#no-event:1:5:出力.空行数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-event:1:6:出力.公開区分なし": {
+    "eternalia.reader.timeline-comparison.tce#no-event:1:6:出力.全件操作ON": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-event:1:7:出力.出来事なし": {
+    "eternalia.reader.timeline-comparison.tce#no-event:1:7:出力.個別ON件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-event:1:8:出力.取得失敗": {
+    "eternalia.reader.timeline-comparison.tce#no-event:1:8:出力.表示基準一致": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-event:1:9:出力.配置一致": {
+    "eternalia.reader.timeline-comparison.tce#no-event:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#no-period:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#no-period:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#no-period:1:12:出力.配置一致": {
       "result": "proved"
     },
     "eternalia.reader.timeline-comparison.tce#no-period:1:1:出力.列数": {
@@ -110,19 +434,28 @@
     "eternalia.reader.timeline-comparison.tce#no-period:1:4:出力.未換算件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-period:1:5:出力.選択要求": {
+    "eternalia.reader.timeline-comparison.tce#no-period:1:5:出力.空行数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-period:1:6:出力.公開区分なし": {
+    "eternalia.reader.timeline-comparison.tce#no-period:1:6:出力.全件操作ON": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-period:1:7:出力.出来事なし": {
+    "eternalia.reader.timeline-comparison.tce#no-period:1:7:出力.個別ON件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-period:1:8:出力.取得失敗": {
+    "eternalia.reader.timeline-comparison.tce#no-period:1:8:出力.表示基準一致": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#no-period:1:9:出力.配置一致": {
+    "eternalia.reader.timeline-comparison.tce#no-period:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#none:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#none:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#none:1:12:出力.配置一致": {
       "result": "proved"
     },
     "eternalia.reader.timeline-comparison.tce#none:1:1:出力.列数": {
@@ -137,19 +470,28 @@
     "eternalia.reader.timeline-comparison.tce#none:1:4:出力.未換算件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#none:1:5:出力.選択要求": {
+    "eternalia.reader.timeline-comparison.tce#none:1:5:出力.空行数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#none:1:6:出力.公開区分なし": {
+    "eternalia.reader.timeline-comparison.tce#none:1:6:出力.全件操作ON": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#none:1:7:出力.出来事なし": {
+    "eternalia.reader.timeline-comparison.tce#none:1:7:出力.個別ON件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#none:1:8:出力.取得失敗": {
+    "eternalia.reader.timeline-comparison.tce#none:1:8:出力.表示基準一致": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#none:1:9:出力.配置一致": {
+    "eternalia.reader.timeline-comparison.tce#none:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#pair:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#pair:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#pair:1:12:出力.配置一致": {
       "result": "proved"
     },
     "eternalia.reader.timeline-comparison.tce#pair:1:1:出力.列数": {
@@ -164,19 +506,28 @@
     "eternalia.reader.timeline-comparison.tce#pair:1:4:出力.未換算件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#pair:1:5:出力.選択要求": {
+    "eternalia.reader.timeline-comparison.tce#pair:1:5:出力.空行数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#pair:1:6:出力.公開区分なし": {
+    "eternalia.reader.timeline-comparison.tce#pair:1:6:出力.全件操作ON": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#pair:1:7:出力.出来事なし": {
+    "eternalia.reader.timeline-comparison.tce#pair:1:7:出力.個別ON件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#pair:1:8:出力.取得失敗": {
+    "eternalia.reader.timeline-comparison.tce#pair:1:8:出力.表示基準一致": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#pair:1:9:出力.配置一致": {
+    "eternalia.reader.timeline-comparison.tce#pair:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#single:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#single:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#single:1:12:出力.配置一致": {
       "result": "proved"
     },
     "eternalia.reader.timeline-comparison.tce#single:1:1:出力.列数": {
@@ -191,19 +542,55 @@
     "eternalia.reader.timeline-comparison.tce#single:1:4:出力.未換算件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#single:1:5:出力.選択要求": {
+    "eternalia.reader.timeline-comparison.tce#single:1:5:出力.空行数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#single:1:6:出力.公開区分なし": {
+    "eternalia.reader.timeline-comparison.tce#single:1:6:出力.全件操作ON": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#single:1:7:出力.出来事なし": {
+    "eternalia.reader.timeline-comparison.tce#single:1:7:出力.個別ON件数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#single:1:8:出力.取得失敗": {
+    "eternalia.reader.timeline-comparison.tce#single:1:8:出力.表示基準一致": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-comparison.tce#single:1:9:出力.配置一致": {
+    "eternalia.reader.timeline-comparison.tce#single:1:9:出力.公開区分なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:10:出力.出来事なし": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:11:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:12:出力.配置一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:1:出力.列数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:2:出力.行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:3:出力.換算済件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:4:出力.未換算件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:5:出力.空行数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:6:出力.全件操作ON": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:7:出力.個別ON件数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:8:出力.表示基準一致": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-comparison.tce#undated-only:1:9:出力.公開区分なし": {
       "result": "proved"
     }
   },
@@ -216,10 +603,19 @@
           "全区分",
           "二つ",
           "単一区分",
-          "選択なし",
+          "全個別未選択",
           "公開区分なし",
           "出来事なし",
-          "取得失敗"
+          "取得失敗",
+          "表示基準変更",
+          "全件OFF",
+          "全件ON",
+          "個別変更後全件ON",
+          "個別変更後全件OFF",
+          "個別全選択後全件OFF",
+          "比較列外の表示基準",
+          "表示基準選択取消",
+          "未配置のみ"
         ]
       },
       "id": "入力.条件",
@@ -270,9 +666,39 @@
     {
       "direction": "send",
       "domain": {
+        "type": "integer"
+      },
+      "id": "出力.空行数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.timeline-comparison.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
         "type": "boolean"
       },
-      "id": "出力.選択要求",
+      "id": "出力.全件操作ON",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.timeline-comparison.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.個別ON件数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.timeline-comparison.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.表示基準一致",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.reader.timeline-comparison.pi"
@@ -378,27 +804,45 @@
             },
             {
               "expr": {
-                "literal": 4
+                "literal": 5
               },
               "target": "出力.行数"
             },
             {
               "expr": {
-                "literal": 6
+                "literal": 7
               },
               "target": "出力.換算済件数"
             },
             {
               "expr": {
-                "literal": 1
+                "literal": 0
               },
               "target": "出力.未換算件数"
             },
             {
               "expr": {
-                "literal": false
+                "literal": 0
               },
-              "target": "出力.選択要求"
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
             },
             {
               "expr": {
@@ -474,9 +918,27 @@
             },
             {
               "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
                 "literal": false
               },
-              "target": "出力.選択要求"
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
             },
             {
               "expr": {
@@ -552,9 +1014,27 @@
             },
             {
               "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
                 "literal": false
               },
-              "target": "出力.選択要求"
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
             },
             {
               "expr": {
@@ -606,19 +1086,19 @@
           "write": [
             {
               "expr": {
-                "literal": 0
+                "literal": 4
               },
               "target": "出力.列数"
             },
             {
               "expr": {
-                "literal": 0
+                "literal": 5
               },
               "target": "出力.行数"
             },
             {
               "expr": {
-                "literal": 0
+                "literal": 7
               },
               "target": "出力.換算済件数"
             },
@@ -630,9 +1110,27 @@
             },
             {
               "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
                 "literal": true
               },
-              "target": "出力.選択要求"
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
             },
             {
               "expr": {
@@ -670,7 +1168,7 @@
             "ref": "入力.条件"
           },
           {
-            "literal": "選択なし"
+            "literal": "全個別未選択"
           }
         ],
         "op": "eq"
@@ -708,9 +1206,27 @@
             },
             {
               "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
                 "literal": false
               },
-              "target": "出力.選択要求"
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.表示基準一致"
             },
             {
               "expr": {
@@ -786,9 +1302,27 @@
             },
             {
               "expr": {
-                "literal": false
+                "literal": 1
               },
-              "target": "出力.選択要求"
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
             },
             {
               "expr": {
@@ -864,9 +1398,27 @@
             },
             {
               "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
                 "literal": false
               },
-              "target": "出力.選択要求"
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.表示基準一致"
             },
             {
               "expr": {
@@ -909,6 +1461,870 @@
         ],
         "op": "eq"
       }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.列数"
+            },
+            {
+              "expr": {
+                "literal": 5
+              },
+              "target": "出力.行数"
+            },
+            {
+              "expr": {
+                "literal": 7
+              },
+              "target": "出力.換算済件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.未換算件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.公開区分なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.出来事なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.配置一致"
+            }
+          ]
+        }
+      ],
+      "id": "base-change",
+      "source_artifact": "eternalia.reader.timeline-comparison.tce",
+      "trigger": "年表比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "表示基準変更"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.列数"
+            },
+            {
+              "expr": {
+                "literal": 5
+              },
+              "target": "出力.行数"
+            },
+            {
+              "expr": {
+                "literal": 7
+              },
+              "target": "出力.換算済件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.未換算件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.公開区分なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.出来事なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.配置一致"
+            }
+          ]
+        }
+      ],
+      "id": "all-off",
+      "source_artifact": "eternalia.reader.timeline-comparison.tce",
+      "trigger": "年表比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "全件OFF"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.列数"
+            },
+            {
+              "expr": {
+                "literal": 5
+              },
+              "target": "出力.行数"
+            },
+            {
+              "expr": {
+                "literal": 7
+              },
+              "target": "出力.換算済件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.未換算件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.公開区分なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.出来事なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.配置一致"
+            }
+          ]
+        }
+      ],
+      "id": "all-on",
+      "source_artifact": "eternalia.reader.timeline-comparison.tce",
+      "trigger": "年表比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "全件ON"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 3
+              },
+              "target": "出力.列数"
+            },
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.行数"
+            },
+            {
+              "expr": {
+                "literal": 5
+              },
+              "target": "出力.換算済件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.未換算件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 3
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.公開区分なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.出来事なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.配置一致"
+            }
+          ]
+        }
+      ],
+      "id": "individual-from-on",
+      "source_artifact": "eternalia.reader.timeline-comparison.tce",
+      "trigger": "年表比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "個別変更後全件ON"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.列数"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.行数"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.換算済件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.未換算件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.公開区分なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.出来事なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.配置一致"
+            }
+          ]
+        }
+      ],
+      "id": "individual-from-off",
+      "source_artifact": "eternalia.reader.timeline-comparison.tce",
+      "trigger": "年表比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "個別変更後全件OFF"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.列数"
+            },
+            {
+              "expr": {
+                "literal": 5
+              },
+              "target": "出力.行数"
+            },
+            {
+              "expr": {
+                "literal": 7
+              },
+              "target": "出力.換算済件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.未換算件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.公開区分なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.出来事なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.配置一致"
+            }
+          ]
+        }
+      ],
+      "id": "individual-all-on",
+      "source_artifact": "eternalia.reader.timeline-comparison.tce",
+      "trigger": "年表比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "個別全選択後全件OFF"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.列数"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.行数"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.換算済件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.未換算件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.公開区分なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.出来事なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.配置一致"
+            }
+          ]
+        }
+      ],
+      "id": "base-outside",
+      "source_artifact": "eternalia.reader.timeline-comparison.tce",
+      "trigger": "年表比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "比較列外の表示基準"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.列数"
+            },
+            {
+              "expr": {
+                "literal": 5
+              },
+              "target": "出力.行数"
+            },
+            {
+              "expr": {
+                "literal": 7
+              },
+              "target": "出力.換算済件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.未換算件数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.公開区分なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.出来事なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.配置一致"
+            }
+          ]
+        }
+      ],
+      "id": "base-cancel",
+      "source_artifact": "eternalia.reader.timeline-comparison.tce",
+      "trigger": "年表比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "表示基準選択取消"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.列数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.行数"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.換算済件数"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.未換算件数"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.空行数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全件操作ON"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.個別ON件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表示基準一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.公開区分なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.出来事なし"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.配置一致"
+            }
+          ]
+        }
+      ],
+      "id": "undated-only",
+      "source_artifact": "eternalia.reader.timeline-comparison.tce",
+      "trigger": "年表比較",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "未配置のみ"
+          }
+        ],
+        "op": "eq"
+      }
     }
   ],
   "schema": "cat-test-model/v2",
@@ -922,17 +2338,17 @@
     {
       "id": "eternalia.reader.timeline-comparison",
       "kind": "process",
-      "sha256": "6dc54910d7d685623d6068d48e661306fa3b3b6ef4874e5ed2637d8595a2427f"
+      "sha256": "c8f4f5cbf6fb9be38a4fbaf7cf2d24729a79dce969322939d8c2c7b8d19b72be"
     },
     {
       "id": "eternalia.reader.timeline-comparison.pi",
       "kind": "pi",
-      "sha256": "6f519ca4d77f0049b574bbc406f24488670dc62d4ee96f992d1d89f581ad8715"
+      "sha256": "826fa5baaac9cbb5c96b5600e434ad25db37e599e9a4b4a5c3b014976f23df12"
     },
     {
       "id": "eternalia.reader.timeline-comparison.tce",
       "kind": "tce",
-      "sha256": "f657163c088c3c5beada24513dd40b5b5d9ab25c52fdf3dd04b33feb923aef99"
+      "sha256": "1e52d11490538859edc2b8ae0f57f75ca62289e4c268f28ce9ae3196f4b08b8f"
     }
   ],
   "source_semantic_map": {
@@ -954,7 +2370,10 @@
         "出力.行数",
         "出力.換算済件数",
         "出力.未換算件数",
-        "出力.選択要求",
+        "出力.空行数",
+        "出力.全件操作ON",
+        "出力.個別ON件数",
+        "出力.表示基準一致",
         "出力.公開区分なし",
         "出力.出来事なし",
         "出力.取得失敗",
@@ -980,7 +2399,7 @@
       {
         "artifact": "eternalia.reader.timeline-comparison.tce",
         "local_coverage": "closed",
-        "outcome_count": 7,
+        "outcome_count": 16,
         "rules": [
           "all",
           "pair",
@@ -988,16 +2407,25 @@
           "none",
           "no-period",
           "no-event",
-          "error"
+          "error",
+          "base-change",
+          "all-off",
+          "all-on",
+          "individual-from-on",
+          "individual-from-off",
+          "individual-all-on",
+          "base-outside",
+          "base-cancel",
+          "undated-only"
         ]
       }
     ],
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "6f519ca4d77f0049b574bbc406f24488670dc62d4ee96f992d1d89f581ad8715",
-    "process": "6dc54910d7d685623d6068d48e661306fa3b3b6ef4874e5ed2637d8595a2427f",
-    "tce": "f657163c088c3c5beada24513dd40b5b5d9ab25c52fdf3dd04b33feb923aef99"
+    "pi": "826fa5baaac9cbb5c96b5600e434ad25db37e599e9a4b4a5c3b014976f23df12",
+    "process": "c8f4f5cbf6fb9be38a4fbaf7cf2d24729a79dce969322939d8c2c7b8d19b72be",
+    "tce": "1e52d11490538859edc2b8ae0f57f75ca62289e4c268f28ce9ae3196f4b08b8f"
   },
   "status": "confirmed",
   "triggers": [

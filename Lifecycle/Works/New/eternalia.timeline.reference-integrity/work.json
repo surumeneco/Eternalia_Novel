@@ -1,0 +1,1823 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.timeline.reference-integrity",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/5",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/1f40e90df2c0f11d55950f0cdc92cf54ab2e72f4"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/**",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/public-path.controller.ts",
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "packages/contracts/exploratory/timeline.test.mjs",
+        "packages/contracts/exploratory/timeline-integer-year.test.mjs",
+        "apps/api/http-acceptance/timeline-reference-integrity.test.mjs"
+      ],
+      "production_paths": [
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/public-path.controller.ts",
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_paths": [
+        "packages/contracts/exploratory/timeline.test.mjs",
+        "packages/contracts/exploratory/timeline-integer-year.test.mjs",
+        "apps/api/http-acceptance/timeline-reference-integrity.test.mjs",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.timeline.reference-integrity"
+    ],
+    "changed_ids": [
+      "timeline.base-identity",
+      "timeline.offset-integrity",
+      "timeline.exact-conversion",
+      "timeline.base-public-admission",
+      "timeline.named-projection",
+      "timeline.reference-years"
+    ],
+    "preserved_ids": [
+      "publication.snapshot-separation",
+      "timeline.single-series",
+      "timeline.integer-input",
+      "timeline.visibility",
+      "author.reference-domain-isolation"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view",
+    "artifact_refs": [
+      "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Node",
+    "NestJS",
+    "PostgreSQL",
+    "Vitest"
+  ],
+  "checks": [
+    {
+      "id": "red-initial",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.initial"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-initial",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.initial"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-second-zero",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.second-zero"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-second-zero",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.second-zero"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-offsets",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offsets"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-offsets",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offsets"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-first-invalid",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.first-invalid"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-first-invalid",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.first-invalid"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-offset-missing",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-missing"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-offset-missing",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-missing"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-offset-fraction",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-fraction"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-offset-fraction",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-fraction"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-offset-range",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-range"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-offset-range",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-range"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-cross-series",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.cross-series"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-cross-series",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.cross-series"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-root-edit",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-edit"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-root-edit",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-edit"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-root-marker",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-marker"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-root-marker",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-marker"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-root-order",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-order"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-root-order",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-order"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-root-delete",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-delete"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-root-delete",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-delete"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-last-delete",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.last-delete"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-last-delete",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.last-delete"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-publish-without-base",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-without-base"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-publish-without-base",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-without-base"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-publish-early",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-early"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-publish-early",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-early"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-publish-equal",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-equal"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-publish-equal",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-equal"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-hide-base",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-base"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-hide-base",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-base"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-delay-base",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.delay-base"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-delay-base",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.delay-base"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-hide-secondary",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-secondary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-hide-secondary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-secondary"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-draft-snapshot",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.draft-snapshot"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-draft-snapshot",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.draft-snapshot"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-missing-event",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.missing-event"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-missing-event",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.missing-event"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-exact-extreme",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.exact-extreme"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-exact-extreme",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.exact-extreme"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-public-empty",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.public-empty"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-public-empty",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.public-empty"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-invalid-projection",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.invalid-projection"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-invalid-projection",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.invalid-projection"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-private-target",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.private-target"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-private-target",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.private-target"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-reference-detail",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.reference-detail"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-reference-detail",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.reference-detail"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "red-concurrent-first",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.concurrent-first"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "green-concurrent-first",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.concurrent-first"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "runtime-concurrent-first",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/public-path.controller.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/runtime.json",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/dist/app.module.js"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.concurrent-first"
+      ],
+      "timeout_seconds": 90
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "tce": "CAT/Confirmed/TCE.md",
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/typecheck.json",
+    "runtime_constraints": "@repo:eternalia/Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/runtime.json"
+  }
+}

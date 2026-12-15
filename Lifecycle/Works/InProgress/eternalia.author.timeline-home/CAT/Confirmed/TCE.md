@@ -5,14 +5,15 @@ cat_version: '0.3'
 status: confirmed
 process: eternalia.author.timeline-home
 source_refs:
+  - https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
   - https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
-base_revision: e8944f590fc6d6a9cf54e4d807dd20db1f098b66
+base_revision: 1f40e90df2c0f11d55950f0cdc92cf54ab2e72f4
 semantic_contract: markdown-v2
 language: ja
 refs: ["eternalia.author.timeline-home.pi"]
-decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
+decision_ref: https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view
 ---
 # TCE: 年表管理の観測断面
 

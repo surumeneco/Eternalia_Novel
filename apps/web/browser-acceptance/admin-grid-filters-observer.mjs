@@ -23,7 +23,7 @@ export async function observeGridFilters(){
     const parentKind={series:null,volume:'series',part:'volume',chapter:'part',category:'series',tip:'category',tipSection:'tip',language:'series',word:'language',grammar:'language',periodization:'series',event:'periodization'};
     for(const kind of Object.keys(paths)){
       const parent=parentKind[kind]===null?null:ids[parentKind[kind]];
-      const details=kind==='category'?{presets:'[]'}:kind==='periodization'?{relativeYears:'12'}:kind==='event'?{year:'3'}:{};
+      const details=kind==='category'?{presets:'[]'}:kind==='periodization'?{relativeYears:'0'}:kind==='event'?{year:'3'}:{};
       ids[kind]=await add(kind,parent,'target',details);names[kind]=prefix+'-'+kind+'-target';
       noise[kind]=await add(kind,parent,'noise',details);
     }

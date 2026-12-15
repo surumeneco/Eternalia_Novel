@@ -87,6 +87,9 @@
     },
     {
       "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view"
     }
   ],
   "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
@@ -136,7 +139,7 @@
   },
   "specification": {
     "status": "confirmed",
-    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "decision_ref": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view",
     "artifact_refs": [
       "Lifecycle/Works/InProgress/eternalia.author.timeline-home/CAT/Confirmed/Process.md",
       "Lifecycle/Works/InProgress/eternalia.author.timeline-home/CAT/Confirmed/PI.md",

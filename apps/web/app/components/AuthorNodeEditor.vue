@@ -540,6 +540,12 @@ function timelineParent(parentId:string|null|undefined){
 }
 const createEventPeriod=computed(()=>timelineParent(createParentId.value));
 const editEventPeriod=computed(()=>timelineParent(selected.value?.parentId));
+const timelinePeriods=computed(()=>nodes.value.filter(n=>n.kind==='periodization'&&n.parentId===selectedSeriesId.value));
+const timelineBase=computed(()=>timelinePeriods.value.find(n=>n.draft.details.timelineBase==='true'));
+const createFixedBase=computed(()=>createKind.value==='periodization'&&timelinePeriods.value.length===0);
+const editFixedBase=computed(()=>selected.value?.kind==='periodization'&&selected.value.draft.details.timelineBase==='true');
+const createBaseTitle=computed(()=>createFixedBase.value?createTitle.value:timelineBase.value?.draft.title);
+const editBaseTitle=computed(()=>editFixedBase.value?form.title:timelineBase.value?.draft.title);
 function owningSeriesId(nodeId: string | null): string | null {
   const visited = new Set<string>();
   let node = nodeId ? byId.value.get(nodeId) : undefined;
@@ -948,7 +954,7 @@ async function openCreate(parentId: string | null, preferredKind: ReaderKind) {
 async function createItem() {
   if (!validateTitle()) return;
   const yearKey=timelineYearKey(createKind.value);
-  if(yearKey && invalidTimelineYear(createTimelineYear.value)){rejectTimelineYear();return;}
+  if(yearKey && !createFixedBase.value && (invalidTimelineYear(createTimelineYear.value)||(createKind.value==='periodization'&&!createTimelineYear.value.trim()))){rejectTimelineYear();return;}
   if (!await validateCreatePos()) return;
   const attempt = {
     partOfSpeechId: createWordPartOfSpeech.value.trim(),
@@ -973,7 +979,7 @@ async function createItem() {
                 ? JSON.stringify([{id:crypto.randomUUID(),...attempt,etymologies:[]}]) : '[]' } :
               createKind.value === 'language' ? {characters:'[]',wordClasses:'[]',usagePeriod:createUsagePeriod.value} :
               createKind.value === 'tip' ? {tagIds:createTipTags.value,relatedTipIds:createTipRelatedIds.value} :
-              yearKey ? {[yearKey]:createTimelineYear.value} : {},
+              yearKey ? {[yearKey]:createFixedBase.value?'0':createTimelineYear.value} : {},
           },
         },
       });
@@ -1007,7 +1013,7 @@ async function saveDraft() {
   let node = selected.value;
   if (!node || autosavingChapter.value || !validateTitle()) return;
   const yearKey=timelineYearKey(node.kind);
-  if(yearKey && invalidTimelineYear(form.details[yearKey])){rejectTimelineYear();return;}
+  if(yearKey && !editFixedBase.value && (invalidTimelineYear(form.details[yearKey])||(node.kind==='periodization'&&!form.details[yearKey]?.trim()))){rejectTimelineYear();return;}
   if (node.kind === 'language' && languageStructureField.value && !await languageStructureField.value.validateRequiredFields()) {
     errorText.value = ''; statusText.value = ''; return;
   }
@@ -1131,11 +1137,11 @@ async function softDeleteSelected() {
               <p v-for="parent in createContextParents" :key="parent.id" class="create-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <p v-if="(createKind==='tip'||createKind==='tipSection') && createSettingParent" class="tip-create-parent note">{{ kinds[createSettingParent.kind] }}：{{ createSettingParent.draft.title }}</p>
               <TimelineYearEditor ref="timelineYearField" v-if="createKind==='event'" kind="event" v-model="createTimelineYear"
-                :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" />
+                :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" :base-title="createBaseTitle" />
               <label>{{ titleLabel }}<input ref="titleField" v-model="createTitle" maxlength="150" required
                 :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined" @invalid.prevent="validateTitle()" /></label>
               <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
-              <TimelineYearEditor ref="timelineYearField" v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" />
+              <TimelineYearEditor ref="timelineYearField" v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" :base-title="createBaseTitle" :fixed-base="createFixedBase" />
               <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" maxlength="10000" /></label>
               <label v-if="createBodyLabel">{{ t(createBodyLabel) }}
                 <textarea v-model="createBody" rows="5" maxlength="100000" />
@@ -1204,12 +1210,12 @@ async function softDeleteSelected() {
               </div>
               <form @submit.prevent="saveDraft">
                 <TimelineYearEditor ref="timelineYearField" v-if="selected.kind==='event'" kind="event" v-model="form.details.year"
-                  :period-title="editEventPeriod?.draft.title" :offset="editEventPeriod?.draft.details.relativeYears" />
+                  :period-title="editEventPeriod?.draft.title" :offset="editEventPeriod?.draft.details.relativeYears" :base-title="editBaseTitle" />
                 <label>{{ titleLabel }}<input ref="titleField" v-model="form.title" maxlength="150" required
                   :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined" @invalid.prevent="validateTitle()" /></label>
                 <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
                 <label v-if="selected.kind==='language'">{{ t('languageUsagePeriod') }}<input v-model="form.details.usagePeriod" maxlength="10000" /></label>
-                <TimelineYearEditor ref="timelineYearField" v-if="selected.kind==='periodization'" kind="periodization" v-model="form.details.relativeYears" />
+                <TimelineYearEditor ref="timelineYearField" v-if="selected.kind==='periodization'" kind="periodization" v-model="form.details.relativeYears" :base-title="editBaseTitle" :fixed-base="editFixedBase" />
                 <ul v-if="selected.kind === 'word' && spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
                 </ul>

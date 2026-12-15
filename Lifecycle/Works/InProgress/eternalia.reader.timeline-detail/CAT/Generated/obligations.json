@@ -101,6 +101,12 @@
       "rule_id": "wrong-route",
       "semantic_role": "source-to-model-frame-correspondence",
       "source_ref": "eternalia.reader.timeline-detail.tce#wrong-route:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "transport-error",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-detail.tce#transport-error:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -108,9 +114,9 @@
   "process": "eternalia.reader.timeline-detail",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.reader.timeline-detail": "e01c7ba3c98be18b5145deef3e58af2ece2442dfa4a34f19ca5e29724feb621d",
-    "eternalia.reader.timeline-detail.pi": "932bf38e69b18703bedff88d5bd1258f13c8d4300c65b7d88e2df48cdd118368",
-    "eternalia.reader.timeline-detail.tce": "841e267e51c07635bbb24f96eceee701e50bf593a245b143d556ea517dc7620e"
+    "eternalia.reader.timeline-detail": "37ffb7298e46557dfcfc7684bac1a643d28ae8cf677c2a02d8f11c9f42b6dc5c",
+    "eternalia.reader.timeline-detail.pi": "9be003e2050607e326304246e6d13638b5c2603255644edf065109081511fee4",
+    "eternalia.reader.timeline-detail.tce": "ac782c3bd31c23ef9220aebc518fda464a11c8acbec0b29fb9852a257affcbf6"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

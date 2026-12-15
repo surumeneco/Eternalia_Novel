@@ -10,7 +10,7 @@ import { parseTipTags, parseTipTagIds, parseTipRelationIds } from './tip-links.j
 import { parseLanguageCharacters, parseLanguageWordClasses } from './language-structure.js';
 import { isRegisteredCreateWordPartOfSpeech } from './word-pos-create-policy.js';
 import { publishedWordClassName } from './word-pos-reference.js';
-import { parseRelativeYear, commonTimelineYear } from './timeline.js';
+import { parseRelativeYear, timelineYearIn } from './timeline.js';
 import { hasSameLanguageSpellingCollision } from './spelling-collision.js';
 
 export const kinds = [
@@ -98,7 +98,7 @@ export function adminGridDetailKeys(kind: Kind, target: Kind): readonly string[]
   if (kind === 'word') return ['meanings'];
   if (kind === 'tip' && target === 'tip') return ['tagIds', 'tags'];
   if (kind === 'language') return target === 'word' ? ['characters','wordClasses'] : target === 'language' ? ['usagePeriod'] : [];
-  if (kind === 'periodization') return ['relativeYears'];
+  if (kind === 'periodization') return ['relativeYears','timelineBase'];
   if (kind === 'event') return ['year'];
   return [];
 }
@@ -150,7 +150,7 @@ export function adminEditorAnchorKinds(read: AdminEditorRead): Kind[] {
 export function adminEditorContextDetailKeys(read: AdminEditorRead): readonly string[] {
   if (read.kind==='word') return read.mode==='edit' ? ['characters','wordClasses'] : ['wordClasses'];
   if (read.kind==='tip' && read.mode==='create') return ['presets'];
-  if (read.kind==='event') return ['relativeYears'];
+  if (read.kind==='event'||read.kind==='periodization') return ['relativeYears','timelineBase'];
   return [];
 }
 
@@ -184,11 +184,13 @@ export function projectAdminEditorContext(library: Library, read: AdminEditorRea
   }
   const childKind = read.mode==='edit'?(read.kind==='tip'?'tipSection':read.kind==='language'?'grammar':null):null;
   if (childKind) for (const n of active) if(n.kind===childKind&&n.parentId===read.id) scope.add(n.id);
+  const timelineContext=read.kind==='periodization'||read.kind==='event';
+  if(timelineContext) for(const n of active) if(n.kind==='periodization'&&n.parentId===read.seriesId)scope.add(n.id);
   const detailId = read.mode==='create'?read.id:anchor.parentId;
   return active.filter(n=>scope.has(n.id)).map(n=>({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,isPublic:n.isPublic,publicSince:n.publicSince,
     draft:read.mode==='edit'&&n.id===read.id?n.draft:{title:n.draft.title,details:Object.fromEntries(
-      (n.id===detailId?adminEditorContextDetailKeys(read):[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]] as const]))},
+      (n.id===detailId||(timelineContext&&n.kind==='periodization'&&n.parentId===read.seriesId)?adminEditorContextDetailKeys(read):[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]] as const]))},
     published:n.published?{value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt}:null,
   }));
 }
@@ -274,7 +276,7 @@ export interface AuthorReferenceDetail extends AuthorReferenceSummary {
   meanings?: WordMeaning[];
   characters?: string;
   wordClasses?: string;
-  years?: {offset:number|null;local:number|null;common:number|null};
+  years?: {offset:number|null;local:number|null;common:string|null;baseId:string;baseTitle:string};
 }
 export interface AuthorReferenceRow {
   id:string; kind:Kind; parentId:string|null; order:number; title:string;
@@ -304,7 +306,7 @@ export function authorReferenceProjection(read:AuthorReferenceRead): {scopeKinds
   const detailKeys:Partial<Record<Kind,string[]>>={};
   if(withText){
     if(targets.includes('word')){detailKeys.word=['meanings'];detailKeys.language=['wordClasses']}
-    if(targets.includes('periodization')||targets.includes('event'))detailKeys.periodization=['relativeYears'];
+    if(targets.includes('periodization')||targets.includes('event'))detailKeys.periodization=['relativeYears','timelineBase'];
     if(targets.includes('event'))detailKeys.event=['year'];
     if(read.mode==='detail'&&read.kind==='language')detailKeys.language=['characters','wordClasses'];
   }
@@ -319,7 +321,8 @@ export function projectAuthorReferenceRows(library:Library,seriesId:string,read:
   const target=read.mode==='detail'?candidates.find(n=>n.id===read.id&&n.kind===read.kind&&scope.has(n.id)):undefined;
   return candidates.filter(n=>scope.has(n.id)&&(read.mode==='search'||
     (read.mode==='labels'?read.ids.includes(n.id):!!target&&(n.id===target.id||n.id===target.parentId||
-      (target.kind==='tip'&&n.kind==='tipSection'&&n.parentId===target.id))))).map(n=>({
+      (target.kind==='tip'&&n.kind==='tipSection'&&n.parentId===target.id)||
+      ((target.kind==='periodization'||target.kind==='event')&&n.kind==='periodization'&&n.draft.details.timelineBase==='true'))))).map(n=>({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,title:n.draft.title,
     body:plan.bodyKinds.includes(n.kind)?n.draft.body:'',
     details:Object.fromEntries((plan.detailKeys[n.kind]??[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]]])),
@@ -331,8 +334,13 @@ function referenceSummary(row:AuthorReferenceRow,byId:Map<string,AuthorReference
   return {id:row.id,kind:row.kind as MaterialReferenceKind,title:row.title,parentLabel:parent&&parent.kind!=='series'?parent.title:''};
 }
 function referenceYears(row:AuthorReferenceRow,byId:Map<string,AuthorReferenceRow>):NonNullable<AuthorReferenceDetail['years']>{
-  if(row.kind==='periodization')return {offset:parseRelativeYear(row.details.relativeYears),local:null,common:null};
-  return {offset:null,local:parseRelativeYear(row.details.year),common:commonTimelineYear(byId.get(row.parentId??'')?.details.relativeYears,row.details.year)};
+  const period=row.kind==='periodization'?row:byId.get(row.parentId??'');
+  const bases=[...byId.values()].filter(n=>n.kind==='periodization'&&n.parentId===period?.parentId&&n.details.timelineBase==='true');
+  if(bases.length!==1||bases[0]!.details.relativeYears!=='0'||!period||parseRelativeYear(period.details.relativeYears)===null)throw new Error('Invalid author chronology');
+  const base=bases[0]!;
+  const identity={baseId:base.id,baseTitle:base.title};
+  if(row.kind==='periodization')return {...identity,offset:parseRelativeYear(row.details.relativeYears),local:null,common:null};
+  return {...identity,offset:null,local:parseRelativeYear(row.details.year),common:timelineYearIn(period.details.relativeYears,row.details.year)};
 }
 function referenceMeanings(row:AuthorReferenceRow,byId:Map<string,AuthorReferenceRow>):WordMeaning[]{
   try{
@@ -353,7 +361,10 @@ export function authorReferenceSummaries(rows:AuthorReferenceRow[],kind:Material
     if(!needle)return true;
     const fields=[n.title,n.body,referenceSummary(n,byId).parentLabel];
     if(n.kind==='word')for(const m of referenceMeanings(n,byId))fields.push(m.definition,m.partOfSpeech??'',...m.etymologies.map(e=>e.note));
-    if(n.kind==='periodization'||n.kind==='event')for(const y of Object.values(referenceYears(n,byId)))if(y!==null)fields.push(String(y));
+    if(n.kind==='periodization'||n.kind==='event'){
+      const years=referenceYears(n,byId);
+      for(const y of [years.offset,years.local,years.common])if(y!==null)fields.push(String(y));
+    }
     if(n.kind==='tip')for(const section of rows)if(section.kind==='tipSection'&&section.parentId===n.id)fields.push(section.title,section.body);
     return referenceMatches(fields,needle);
   }).map(n=>referenceSummary(n,byId)).sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100);
@@ -537,6 +548,26 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
   const parent = input.parentId ? find(library, input.parentId) : null;
   if (parentKind === null ? parent !== null : parent?.kind !== parentKind) domainError('bad-request', '親子階層が不正です。');
   const content = normalizeContent(input.content, input.kind);
+  if (input.kind === 'periodization' && parent) {
+    const hasPeriod = library.nodes.some(node => node.kind === 'periodization' &&
+      node.parentId === parent.id && node.deletedAt == null);
+    if (content.details.timelineBase !== undefined &&
+      content.details.timelineBase !== (hasPeriod ? undefined : 'true')) {
+      domainError('bad-request', '基準年代区分の識別は変更できません。');
+    }
+    if (!hasPeriod) {
+      const offset = content.details.relativeYears;
+      if (offset !== undefined && offset.trim() !== '' && parseRelativeYear(offset) !== 0) {
+        domainError('bad-request', '基準年代区分の相対年数は0である必要があります。');
+      }
+      content.details.timelineBase = 'true';
+      content.details.relativeYears = '0';
+    } else {
+      const offset = parseRelativeYear(content.details.relativeYears);
+      if (offset === null) domainError('bad-request', '基準以外の年代区分には相対年数が必要です。');
+      content.details.relativeYears = String(offset);
+    }
+  }
   if (input.kind === 'word' && parent) rejectSameLanguageSpelling(library, parent.id, content.title);
   if (input.kind === 'word' && parent) validateWordClassIds(library, parent.id, content);
   if (input.kind === 'word' && parent) {
@@ -593,7 +624,23 @@ export function editNode(library: Library, id: string, expectedRevision: number,
   const next = clone(library);
   const item = find(next, id);
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== item.revision) domainError('conflict', '他の編集により更新されています。');
+  const previousTimelineBase = item.draft.details.timelineBase;
+  const wasTimelineBase = previousTimelineBase === 'true';
   item.draft = normalizeContent(content, item.kind);
+  if (item.kind === 'periodization') {
+    if (item.draft.details.timelineBase !== undefined && item.draft.details.timelineBase !== previousTimelineBase) {
+      domainError('bad-request', '基準年代区分の識別は変更できません。');
+    }
+    if (previousTimelineBase !== undefined) item.draft.details.timelineBase = previousTimelineBase;
+    const offset = parseRelativeYear(item.draft.details.relativeYears);
+    if (wasTimelineBase) {
+      if (offset !== null && offset !== 0) domainError('bad-request', '基準年代区分の相対年数は変更できません。');
+      item.draft.details.relativeYears = '0';
+    } else {
+      if (offset === null) domainError('bad-request', '基準以外の年代区分には相対年数が必要です。');
+      item.draft.details.relativeYears = String(offset);
+    }
+  }
   if (item.kind === 'word' && item.parentId) rejectSameLanguageSpelling(next, item.parentId, item.draft.title, id);
   if (item.kind === 'language') {
     validateLanguageStructure(item.draft);
@@ -642,6 +689,11 @@ export function softDeleteNode(library: Library, id: string, expectedRevision: n
   }
   if (!canSoftDeleteOwnState(item)) {
     domainError('bad-request', '未公開・予約なし、または自身が非公開の対象のみ削除できます。');
+  }
+  if (item.kind === 'periodization' && item.draft.details.timelineBase === 'true' &&
+    library.nodes.some(other => other.kind === 'periodization' && other.id !== id &&
+      other.parentId === item.parentId && other.deletedAt == null)) {
+    domainError('bad-request', '他の年代区分が残っている間は基準年代区分を削除できません。');
   }
   // Both draft and published ancestry must be free of dependents.
   for (const other of library.nodes) {
@@ -718,6 +770,33 @@ function capturePublishedSnapshot(next: Library, item: NovelNode, now: number): 
   if (item.kind === 'word') captureEtymologySpellings(next, value, now);
   item.published = { value, sourceRevision: item.revision, publishedAt: now, parentId: item.parentId, order: item.order };
 }
+/** Validate the period publication schedule in the prospective transaction state.
+ * The stable draft identity selects the base; its published snapshot and
+ * own publication settings must admit every enabled secondary period. */
+function validateTimelinePublication(library: Library, seriesId: string | null): void {
+  const periods = library.nodes.filter(node => node.kind === 'periodization' &&
+    node.parentId === seriesId && node.deletedAt == null);
+  const bases = periods.filter(node => node.draft.details.timelineBase === 'true');
+  if (bases.length !== 1 || bases[0]!.draft.details.relativeYears !== '0') {
+    domainError('bad-request', '基準年代区分の整合性が不正です。');
+  }
+  const base = bases[0]!;
+  for (const period of periods) {
+    if (!period.isPublic) continue;
+    if (!period.published || period.publicSince === null ||
+        parseRelativeYear(period.published.value.details.relativeYears) === null ||
+        (period.published.value.details.timelineBase === 'true') !== (period.id === base.id)) {
+      domainError('bad-request', '年代区分の公開版が不正です。');
+    }
+    if (period.id === base.id) {
+      if (period.published.value.details.relativeYears !== '0') domainError('bad-request', '基準年代区分の公開年数が不正です。');
+    } else if (!base.isPublic || !base.published || base.published.value.details.timelineBase !== 'true' ||
+        base.published.value.details.relativeYears !== '0' || base.publicSince === null ||
+        base.publicSince > period.publicSince) {
+      domainError('bad-request', '基準年代区分は他の年代区分と同時か先に公開する必要があります。');
+    }
+  }
+}
 export function publishNode(library: Library, id: string, expectedRevision: number, now: number): Library {
   const next = clone(library);
   const item = find(next, id);
@@ -727,6 +806,7 @@ export function publishNode(library: Library, id: string, expectedRevision: numb
   // Other kinds retain their established publish-to-visible behavior.
   if (item.kind !== 'word') item.isPublic = true;
   if (item.publicSince === null) item.publicSince = now;
+  if (item.kind === 'periodization') validateTimelinePublication(next, item.parentId);
   item.updatedAt = now;
   return next;
 }
@@ -742,6 +822,7 @@ export function setVisibility(library: Library, id: string, expectedRevision: nu
   if (isPublic && !item.isPublic) capturePublishedSnapshot(next, item, now);
   item.isPublic = isPublic;
   item.publicSince = isPublic ? (publicSince ?? now) : publicSince;
+  if (item.kind === 'periodization') validateTimelinePublication(next, item.parentId);
   item.revision += 1;
   item.updatedAt = now;
   return next;
@@ -803,6 +884,40 @@ function publicMeaning(library: PublicReadLibrary, meaning: WordMeaning, now: nu
     }),
   };
 }
+/** Resolve the named base exclusively from effectively public snapshots in
+ * the admitted series. Invalid persisted public data is an internal error,
+ * not a normal empty chronology or a guessed base. */
+function publicTimelineDetails(library: PublicReadLibrary, path: PublicReadNode[], now: number,
+  indexed?: ReadonlyMap<string, PublicReadNode>): Details {
+  const node = path.at(-1);
+  if (!node || (node.kind !== 'periodization' && node.kind !== 'event')) return {};
+  const series = path[0];
+  const period = node.kind === 'periodization' ? node : path.at(-2);
+  if (series?.kind !== 'series' || period?.kind !== 'periodization') throw new Error('Invalid public chronology');
+  const periods = library.nodes.filter(n => n.kind === 'periodization' &&
+    (n.published?.parentId !== undefined ? n.published.parentId : n.parentId) === series.id &&
+    readableReference(library, n.id, 'periodization', now, indexed));
+  const bases = periods.filter(n => n.published?.value.details?.timelineBase === 'true');
+  if (bases.length !== 1 || bases[0]!.published?.value.details?.relativeYears !== '0' ||
+    periods.some(n => parseRelativeYear(n.published?.value.details?.relativeYears) === null) ||
+    !periods.some(n => n.id === period.id)) throw new Error('Invalid public chronology');
+  const base = bases[0]!;
+  const details: Details = { timelineBaseId: base.id, timelineBaseTitle: base.published!.value.title };
+  const offset = period.published!.value.details!.relativeYears;
+  if (node.kind === 'periodization') {
+    details.relativeYears = offset!;
+    details.timelineBaseYear = offset!;
+  } else {
+    const year = node.published!.value.details?.year;
+    if (year !== undefined) details.year = year;
+    if (year?.trim()) {
+      const converted = timelineYearIn(offset, year);
+      if (converted === null) throw new Error('Invalid public chronology');
+      details.timelineBaseYear = converted;
+    }
+  }
+  return details;
+}
 export function toReader(library: PublicReadLibrary, id: string, now: number): ReaderNode | null {
   return projectReader(library, id, now);
 }
@@ -853,10 +968,7 @@ function projectReader(library: PublicReadLibrary, id: string, now: number,
   }
   // Only this period's PUBLIC snapshot offset enters the public chronology;
   // the draft/other series' reference years must never be exposed.
-  if (node.kind === 'periodization' && published.details.relativeYears !== undefined) {
-    details.relativeYears = published.details.relativeYears;
-  }
-  if (node.kind === 'event' && published.details.year !== undefined) details.year = published.details.year;
+  Object.assign(details, publicTimelineDetails(library,path,now,indexed));
   return { id: node.id, kind: node.kind, parentId: node.published.parentId !== undefined ? node.published.parentId : node.parentId,
     order: node.published.order ?? node.order, content: { title: published.title, body: published.body, details,
       ...(node.kind === 'chapter' ? { pages: pagesForChapter({body:published.body,pages:published.pages}) } : {}) },
@@ -957,8 +1069,9 @@ export function publicScreen(library: PublicReadLibrary, read: PublicScreenRead,
     const snapshot=node.published!;
     if(node.publicSince===null)return [];
     const details:Details={};
-    if(node.kind==='periodization'&&snapshot.value.details?.relativeYears!==undefined)details.relativeYears=snapshot.value.details.relativeYears;
-    if(node.kind==='event'&&snapshot.value.details?.year!==undefined)details.year=snapshot.value.details.year;
+    if(node.kind==='periodization'||node.kind==='event') {
+      Object.assign(details,publicTimelineDetails(library,ancestry(library,id,true,indexed),now,indexed));
+    }
     const metadata:ReaderScreenNode={id,kind:node.kind,parentId:snapshot.parentId!==undefined?snapshot.parentId:node.parentId,
       order:snapshot.order??node.order,publicSince:node.publicSince,publishedAt:snapshot.publishedAt,content:{title:snapshot.value.title,details}};
     if((id===read.targetId&&plan.targetDocument)||plan.documents.includes(node.kind)){

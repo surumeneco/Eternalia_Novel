@@ -119,6 +119,18 @@
       "rule_id": "cancel",
       "semantic_role": "source-to-model-frame-correspondence",
       "source_ref": "eternalia.author.timeline-year-editor.tce#cancel:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "create-root",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.timeline-year-editor.tce#create-root:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "edit-root",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.timeline-year-editor.tce#edit-root:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -126,9 +138,9 @@
   "process": "eternalia.author.timeline-year-editor",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.author.timeline-year-editor": "d19a7f0e8ddba32329536fb4d0573389a6b7a64fe91c3a36ba292d9a27452588",
-    "eternalia.author.timeline-year-editor.pi": "6f50ac551883950b247da740908411796289120893e7dd094c90bef407f755db",
-    "eternalia.author.timeline-year-editor.tce": "e6121130a9c1eefaeda52b1072d48ff48e6f96f8d1201f1f8f1e23c8f1f22ea2"
+    "eternalia.author.timeline-year-editor": "5756ebec92c3faf31ce2451c08fe766d0c42a53552316da4c4b17591a34894e1",
+    "eternalia.author.timeline-year-editor.pi": "49aa73bb72bad668c3be6234ad0455a18713691887e158084637c092891387a8",
+    "eternalia.author.timeline-year-editor.tce": "ec8cb6819e9823962685c3a3129dd5b42e4908e99b30a99a6bca6ad82616c1b1"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

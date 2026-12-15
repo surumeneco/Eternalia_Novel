@@ -5,13 +5,14 @@ id: eternalia.author.timeline-grid.pi
 status: confirmed
 process: eternalia.author.timeline-grid
 source_refs:
+  - https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 refs: []
-base_revision: ae518937418af4b964659934af5cdafb86631710
+base_revision: 1f40e90df2c0f11d55950f0cdc92cf54ab2e72f4
 semantic_contract: markdown-v2
 language: ja
-decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
+decision_ref: https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view
 ---
 # PI: 年表グリッドの表示観測
 
@@ -37,3 +38,5 @@ decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/
 ## 制約
 | 式 |
 | --- |
+
+年列の観測は同一シリーズの下書き基準年代区分名・換算年を含み、擬似的な共通年名称を表示しないことを確認する。

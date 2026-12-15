@@ -1,0 +1,252 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.observe",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.timeline.reference-integrity.pi#observe",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.timeline.reference-integrity",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.timeline.reference-integrity",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.nestjs",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:NestJS",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:NestJS",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.node",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Node",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Node",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.postgresql",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:PostgreSQL",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:PostgreSQL",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "initial",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#initial:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "second-zero",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#second-zero:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "offsets",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#offsets:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "first-invalid",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#first-invalid:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "offset-missing",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#offset-missing:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "offset-fraction",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#offset-fraction:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "offset-range",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#offset-range:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "cross-series",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#cross-series:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "root-edit",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#root-edit:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "root-marker",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#root-marker:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "root-order",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#root-order:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "root-delete",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#root-delete:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "last-delete",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#last-delete:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "publish-without-base",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#publish-without-base:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "publish-early",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#publish-early:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "publish-equal",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#publish-equal:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "hide-base",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#hide-base:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "delay-base",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#delay-base:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "hide-secondary",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#hide-secondary:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "draft-snapshot",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#draft-snapshot:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "missing-event",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#missing-event:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "exact-extreme",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#exact-extreme:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "public-empty",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#public-empty:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "invalid-projection",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#invalid-projection:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "private-target",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#private-target:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "reference-detail",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#reference-detail:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "concurrent-first",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.timeline.reference-integrity.tce#concurrent-first:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.timeline.reference-integrity",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.timeline.reference-integrity": "ddb0f4ea297bb706045be1e62947e82ed8aee052aadd2bc209432d9d6c8460e7",
+    "eternalia.timeline.reference-integrity.pi": "a8451ee29de37d468179fe84e72a6e656b28ff8188950ee6fbb5df492d06f762",
+    "eternalia.timeline.reference-integrity.tce": "3da86cd89792d35ae29545f83727b71edf477a2539c813a7544cea65c2bf9111"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}
