@@ -257,7 +257,7 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
         assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,'parent scroll retained: '+mode);
         assert.deepEqual(parentWrites,[]);
         assert.deepEqual(await get(tip),before);
-        assert.ok(!(await request('GET','/api/admin/nodes')).some(n=>n.draft.title===mark+'-create'));
+        if(creating)assert.ok(!(await request('GET','/api/admin/nodes')).some(n=>n.draft.title===mark+'-create'));
         await page.unrouteAll({behavior:'wait'});
         await picker.getByRole('button',{name:'再読込',exact:true}).click();
         await select.locator('option[value="'+added.id+'"]').waitFor({state:'attached'});
