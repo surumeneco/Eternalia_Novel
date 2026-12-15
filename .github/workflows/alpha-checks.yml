@@ -91,6 +91,17 @@ jobs:
             --exclude '**/cat_case_rename_nav_fail_e2810053f4bd.test.ts' \
             --exclude '**/cat_case_rename_read_fail_ba830b1f55dd.test.ts' \
             --exclude '**/cat_case_rename_success_44afd72a0a4d.test.ts' \
+            --exclude '**/cat_case_create_changed_53fa4846dbac.test.ts' \
+            --exclude '**/cat_case_create_empty_ab8e24baea6d.test.ts' \
+            --exclude '**/cat_case_create_ineligible_f45df3a4108f.test.ts' \
+            --exclude '**/cat_case_create_invalid_handoff_731c0c4279f6.test.ts' \
+            --exclude '**/cat_case_create_retry_7f6e80930383.test.ts' \
+            --exclude '**/cat_case_rename_changed_4c0d1a2edaa4.test.ts' \
+            --exclude '**/cat_case_rename_empty_8ef5eba72d50.test.ts' \
+            --exclude '**/cat_case_rename_ineligible_4e52bbe93f6b.test.ts' \
+            --exclude '**/cat_case_rename_invalid_handoff_845a72f61ed4.test.ts' \
+            --exclude '**/cat_case_rename_nonmeaning_changed_d85ab988c4d3.test.ts' \
+            --exclude '**/cat_case_rename_retry_32e8138243e8.test.ts' \
             --exclude '**/cat_case_context_open_0d725f2c3a5c.test.ts'
       - name: Verify canonical-create CAT JUnit adapter
         run: |
