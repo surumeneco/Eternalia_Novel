@@ -292,3 +292,62 @@ test('LG-08: secondary recovery navigation failure retains the source until retr
     }
   }finally{await browser.close();}
 });
+
+// The 409 is real; a concurrent author action removes the draft-only
+// collision before the editor fetches the target. Never transfer into the
+// now differently spelled word or automatically replay the failed write.
+test('LG-08: collision resolved after 409 stops handoff and retains the input', {timeout:90_000},async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {browser,author,create,get,request,ready}=await openFixture();
+  try{
+    const mark='handoff-cleared-'+randomUUID().slice(0,8);
+    const series=await create('series',null,mark),noun=randomUUID();
+    const language=await create('language',series,mark+'-language','',{wordClasses:JSON.stringify([{id:noun,name:'名詞',description:''}])});
+    const meaning=definition=>({id:randomUUID(),partOfSpeechId:noun,definition,etymologies:[]});
+    const source=await create('word',language,mark+'-source','',{meanings:JSON.stringify([meaning('source')])});
+    const sourceBefore=await get(source);
+    for(const entry of ['create','rename']){
+      const creating=entry==='create',spelling=mark+'-'+entry;
+      const target=await create('word',language,spelling,'',{meanings:JSON.stringify([meaning('target')])});
+      const original=await get(target);assert.equal(original.published,null);
+      const path=creating?'/admin/series/'+series+'/create/word/'+language:'/admin/series/'+series+'/dictionaries/words/'+source+'/edit';
+      const mutationPath='/api/admin/nodes'+(creating?'':'/'+source),method=creating?'POST':'PATCH';
+      const page=await author.newPage();
+      let release,receive;
+      const held=new Promise(resolve=>{release=resolve;});
+      const receipt=new Promise(resolve=>{receive=resolve;});
+      try{
+        await page.goto(base+path);await ready(page);
+        const title=page.getByRole('textbox',{name:creating?'タイトル':'名称・見出し',exact:true});
+        const definition=creating?page.getByRole('textbox',{name:'新しい意味・説明'}):page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'});
+        if(creating)await page.getByRole('combobox',{name:'新しい意味の品詞'}).selectOption(noun);
+        await title.fill(spelling);await definition.fill('保持対象 '+entry);
+        const writes=[];
+        page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push({path:u.pathname,method:r.method()});});
+        await page.route(u=>u.pathname===mutationPath,async route=>{
+          if(route.request().method()!==method)return route.continue();
+          try{
+            const response=await route.fetch();
+            receive({status:response.status(),problem:await response.json()});
+            await held;await route.fulfill({response});
+          }catch(error){receive({error:String(error)});await route.abort().catch(()=>{});}
+        });
+        await page.getByRole('button',{name:creating?'作成':'下書きを保存',exact:true}).click();
+        const rejection=await Promise.race([receipt,new Promise(resolve=>{
+          const timer=setTimeout(()=>resolve({error:'mutation did not reach server'}),10000);timer.unref();
+        })]);
+        assert.equal(rejection.error,undefined);assert.equal(rejection.status,409);
+        assert.equal(rejection.problem.code,'duplicate-spelling');assert.equal(rejection.problem.existingWordId,target);
+        await request('PATCH','/api/admin/nodes/'+target,{expectedRevision:original.revision,content:{...original.draft,title:spelling+'-changed'}});
+        const changed=await get(target);assert.equal(changed.draft.title,spelling+'-changed');
+        release();
+        await page.getByRole('alert').filter({hasText:'同じスペルの既存単語を確認できません。元の入力を保持しています。'}).waitFor({timeout:12000});
+        assert.equal(new URL(page.url()).pathname,path);
+        assert.equal(await title.inputValue(),spelling);assert.equal(await definition.inputValue(),'保持対象 '+entry);
+        assert.deepEqual(writes,[{path:mutationPath,method}]);
+        assert.deepEqual(await get(source),sourceBefore);assert.deepEqual(await get(target),changed);
+        assert.ok(!(await request('GET','/api/admin/nodes')).some(n=>n.parentId===language&&n.draft.title===spelling));
+      }finally{release();await page.close();}
+    }
+  }finally{await browser.close();}
+});
