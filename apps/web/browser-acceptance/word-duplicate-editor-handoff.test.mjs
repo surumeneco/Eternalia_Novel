@@ -206,3 +206,148 @@ test('LG-08: edits made while duplicate create or rename is in flight are retain
     }
   } finally { await browser.close(); }
 });
+
+// LG-08 / ED08: a failed target reload must not destroy the source buffer
+// even when the first attempt to navigate back to that source also fails.
+test('LG-08: secondary recovery navigation failure retains the source until retry', {timeout:90_000},async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {browser,author,anon,create,get,publish,ready}=await openFixture();
+  try{
+    const mark='handoff-recovery-'+randomUUID().slice(0,8);
+    const series=await create('series',null,mark);
+    const noun=randomUUID();
+    const language=await create('language',series,mark+'-language','',{wordClasses:JSON.stringify([{id:noun,name:'名詞',description:''}])});
+    const meaning=definition=>({id:randomUUID(),partOfSpeechId:noun,definition,etymologies:[]});
+    const target=await create('word',language,mark+'-target','',{meanings:JSON.stringify([meaning('target')])});
+    const source=await create('word',language,mark+'-source','',{meanings:JSON.stringify([meaning('source')])});
+    for(const id of [series,language,target,source])await publish(id);
+    const before=await Promise.all([get(source),get(target)]);
+    const publicState=async()=>Promise.all([source,target].map(async id=>{
+      const response=await anon.request.get(base+'/api/public/items/'+id);
+      assert.equal(response.status(),200);return response.json();
+    }));
+    const publicBefore=await publicState();
+    const targetPath='/admin/series/'+series+'/dictionaries/words/'+target+'/edit';
+    for(const entry of ['create','rename']){
+      const creating=entry==='create';
+      const sourcePath=creating?'/admin/series/'+series+'/create/word/'+language:'/admin/series/'+series+'/dictionaries/words/'+source+'/edit';
+      const mutationPath='/api/admin/nodes'+(creating?'':'/'+source),method=creating?'POST':'PATCH';
+      const page=await author.newPage();
+      try{
+        await page.goto(base+sourcePath);await ready(page);
+        const title=page.getByRole('textbox',{name:creating?'タイトル':'名称・見出し',exact:true});
+        const definition=creating?page.getByRole('textbox',{name:'新しい意味・説明'}):page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'});
+        const pos=creating?page.getByRole('combobox',{name:'新しい意味の品詞'}):null;
+        await title.fill(mark+'-target');
+        if(pos)await pos.selectOption(noun);
+        await definition.fill('二重障害でも保持する意味 '+entry);
+        const writes=[];
+        page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push({path:u.pathname,method:r.method()});});
+        let reads=0,failedReads=0;
+        await page.route(u=>u.pathname==='/api/admin/editor-context'&&u.searchParams.get('mode')==='edit'&&u.searchParams.get('id')===target,async route=>{
+          reads++;
+          if(reads===1)return route.continue();
+          failedReads++;
+          return route.fulfill({status:503,json:{message:'injected target reload failure'}});
+        });
+        await page.evaluate(({sourcePath,targetPath})=>{
+          const router=document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$router;
+          window.catBlockSourceReturn=true;window.catBlockedSourceReturnCount=0;
+          router.beforeEach((to,from)=>{
+            if(window.catBlockSourceReturn&&from.path===targetPath&&to.path===sourcePath){
+              window.catBlockedSourceReturnCount++;return false;
+            }
+          });
+        },{sourcePath,targetPath});
+        const mutation=page.waitForResponse(r=>r.request().method()===method&&new URL(r.url()).pathname===mutationPath);
+        await page.getByRole('button',{name:creating?'作成':'下書きを保存',exact:true}).click();
+        const rejection=await mutation;assert.equal(rejection.status(),409);
+        const problem=await rejection.json();assert.equal(problem.code,'duplicate-spelling');assert.equal(problem.existingWordId,target);
+        await page.waitForURL(u=>u.pathname===targetPath);
+        const retry=page.getByRole('button',{name:'元の入力へ戻る・再取得',exact:true});
+        await retry.waitFor({timeout:12000});
+        await page.waitForFunction(()=>window.catBlockedSourceReturnCount===1);
+        assert.ok(failedReads>0);
+        assert.equal(new URL(page.url()).pathname,targetPath);
+        assert.equal(await page.getByText('既存単語の編集に移りました',{exact:false}).count(),0);
+        assert.deepEqual(writes,[{path:mutationPath,method}]);
+        assert.deepEqual(await Promise.all([get(source),get(target)]),before);
+        await page.evaluate(()=>{window.catBlockSourceReturn=false;});
+        await retry.click();
+        await page.waitForURL(u=>u.pathname===sourcePath);
+        await page.waitForFunction(({titleText,definitionText,creating})=>{
+          const form=document.querySelector(creating?'form.create-form':'.studio-editor form');
+          return Array.from(form?.querySelectorAll('input')??[]).some(x=>x.value===titleText)&&
+            Array.from(form?.querySelectorAll('textarea')??[]).some(x=>x.value===definitionText);
+        },{titleText:mark+'-target',definitionText:'二重障害でも保持する意味 '+entry,creating},{timeout:12000});
+        assert.equal(await title.inputValue(),mark+'-target');
+        assert.equal(await definition.inputValue(),'二重障害でも保持する意味 '+entry);
+        if(pos)assert.equal(await pos.inputValue(),noun);
+        await page.getByRole('alert').filter({hasText:'元の入力を保持しています'}).waitFor();
+        assert.equal(await retry.count(),0);
+        assert.deepEqual(writes,[{path:mutationPath,method}]);
+        assert.deepEqual(await Promise.all([get(source),get(target)]),before);
+        assert.deepEqual(await publicState(),publicBefore);
+      }finally{await page.close();}
+    }
+  }finally{await browser.close();}
+});
+
+// The 409 is real; a concurrent author action removes the draft-only
+// collision before the editor fetches the target. Never transfer into the
+// now differently spelled word or automatically replay the failed write.
+test('LG-08: collision resolved after 409 stops handoff and retains the input', {timeout:90_000},async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {browser,author,create,get,request,ready}=await openFixture();
+  try{
+    const mark='handoff-cleared-'+randomUUID().slice(0,8);
+    const series=await create('series',null,mark),noun=randomUUID();
+    const language=await create('language',series,mark+'-language','',{wordClasses:JSON.stringify([{id:noun,name:'名詞',description:''}])});
+    const meaning=definition=>({id:randomUUID(),partOfSpeechId:noun,definition,etymologies:[]});
+    const source=await create('word',language,mark+'-source','',{meanings:JSON.stringify([meaning('source')])});
+    const sourceBefore=await get(source);
+    for(const entry of ['create','rename']){
+      const creating=entry==='create',spelling=mark+'-'+entry;
+      const target=await create('word',language,spelling,'',{meanings:JSON.stringify([meaning('target')])});
+      const original=await get(target);assert.equal(original.published,null);
+      const path=creating?'/admin/series/'+series+'/create/word/'+language:'/admin/series/'+series+'/dictionaries/words/'+source+'/edit';
+      const mutationPath='/api/admin/nodes'+(creating?'':'/'+source),method=creating?'POST':'PATCH';
+      const page=await author.newPage();
+      let release,receive;
+      const held=new Promise(resolve=>{release=resolve;});
+      const receipt=new Promise(resolve=>{receive=resolve;});
+      try{
+        await page.goto(base+path);await ready(page);
+        const title=page.getByRole('textbox',{name:creating?'タイトル':'名称・見出し',exact:true});
+        const definition=creating?page.getByRole('textbox',{name:'新しい意味・説明'}):page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'});
+        if(creating)await page.getByRole('combobox',{name:'新しい意味の品詞'}).selectOption(noun);
+        await title.fill(spelling);await definition.fill('保持対象 '+entry);
+        const writes=[];
+        page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push({path:u.pathname,method:r.method()});});
+        await page.route(u=>u.pathname===mutationPath,async route=>{
+          if(route.request().method()!==method)return route.continue();
+          try{
+            const response=await route.fetch();
+            receive({status:response.status(),problem:await response.json()});
+            await held;await route.fulfill({response});
+          }catch(error){receive({error:String(error)});await route.abort().catch(()=>{});}
+        });
+        await page.getByRole('button',{name:creating?'作成':'下書きを保存',exact:true}).click();
+        const rejection=await Promise.race([receipt,new Promise(resolve=>{
+          const timer=setTimeout(()=>resolve({error:'mutation did not reach server'}),10000);timer.unref();
+        })]);
+        assert.equal(rejection.error,undefined);assert.equal(rejection.status,409);
+        assert.equal(rejection.problem.code,'duplicate-spelling');assert.equal(rejection.problem.existingWordId,target);
+        await request('PATCH','/api/admin/nodes/'+target,{expectedRevision:original.revision,content:{...original.draft,title:spelling+'-changed'}});
+        const changed=await get(target);assert.equal(changed.draft.title,spelling+'-changed');
+        release();
+        await page.getByRole('alert').filter({hasText:'同じスペルの既存単語を確認できません。元の入力を保持しています。'}).waitFor({timeout:12000});
+        assert.equal(new URL(page.url()).pathname,path);
+        assert.equal(await title.inputValue(),spelling);assert.equal(await definition.inputValue(),'保持対象 '+entry);
+        assert.deepEqual(writes,[{path:mutationPath,method}]);
+        assert.deepEqual(await get(source),sourceBefore);assert.deepEqual(await get(target),changed);
+        assert.ok(!(await request('GET','/api/admin/nodes')).some(n=>n.parentId===language&&n.draft.title===spelling));
+      }finally{release();await page.close();}
+    }
+  }finally{await browser.close();}
+});
