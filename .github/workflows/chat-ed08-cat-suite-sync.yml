@@ -1,0 +1,73 @@
+name: ED08 canonical suite synchronization (feature validation)
+
+on:
+  push:
+    branches: [feature/ed08-handoff-guard-coverage-20261215]
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: 36ce2cf6388816c66c3c678304ee16bd7511d362
+          path: cat-tdd-runtime
+          persist-credentials: false
+      - name: Verify runtime and generate the actual checkout's suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C cat-tdd-runtime rev-parse HEAD)" = 36ce2cf6388816c66c3c678304ee16bd7511d362
+          test "$(git -C cat-tdd-runtime rev-parse HEAD:.cat-system)" = 762a7a5c8e106ac36b3fe5ca8c4a22fce9df0c63
+          node --check apps/web/tests/generated/duplicate-handoff-driver.mjs
+          cat_runtime=cat-tdd-runtime/.cat-system/scripts
+          work=Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff-test-sync/work.json
+          python3 "$cat_runtime/cat_flow.py" conformance --work "$work" --kind process-closure
+          python3 "$cat_runtime/cat_flow.py" compile --work "$work" --kind model
+          python3 "$cat_runtime/cat_flow.py" conformance --work "$work" --kind model-conformance
+          python3 "$cat_runtime/cat_flow.py" compile --work "$work" --kind vectors
+          head="$(git rev-parse HEAD)"
+          for phase in plan sync verify; do
+            python3 "$cat_runtime/cat_spec_test_sync.py" "$phase" --work "$work" --repo . --repo-revision "$head" --prefix apps/web/tests/generated/ --manifest .cat-flow/test-suite-manifest.duplicate-handoff.json
+          done
+      - name: Upload canonical generated suite and Gate evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: ed08-canonical-suite
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            .cat-flow/test-suite-manifest.duplicate-handoff.json
+            Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff-test-sync/CAT/Generated/TestModel.json
+            Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff-test-sync/CAT/Generated/Vectors.json
+            Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff-test-sync/.cat-flow/conformance/*.json
+            Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-editor-handoff-test-sync/.cat-flow/cache/*.json
+            apps/web/tests/generated/cat_case_create_success_534e815f89da.test.ts
+            apps/web/tests/generated/cat_case_create_empty_ab8e24baea6d.test.ts
+            apps/web/tests/generated/cat_case_create_missing_d4905289e742.test.ts
+            apps/web/tests/generated/cat_case_create_ineligible_f45df3a4108f.test.ts
+            apps/web/tests/generated/cat_case_create_limit_2ecc1f67bd77.test.ts
+            apps/web/tests/generated/cat_case_create_invalid_handoff_731c0c4279f6.test.ts
+            apps/web/tests/generated/cat_case_create_nav_fail_5f5ae66d391d.test.ts
+            apps/web/tests/generated/cat_case_create_read_fail_2d127b2d2908.test.ts
+            apps/web/tests/generated/cat_case_create_retry_7f6e80930383.test.ts
+            apps/web/tests/generated/cat_case_create_changed_53fa4846dbac.test.ts
+            apps/web/tests/generated/cat_case_rename_success_44afd72a0a4d.test.ts
+            apps/web/tests/generated/cat_case_rename_empty_8ef5eba72d50.test.ts
+            apps/web/tests/generated/cat_case_rename_missing_39f91020cb91.test.ts
+            apps/web/tests/generated/cat_case_rename_ineligible_4e52bbe93f6b.test.ts
+            apps/web/tests/generated/cat_case_rename_limit_d50ca2b81f8e.test.ts
+            apps/web/tests/generated/cat_case_rename_invalid_handoff_845a72f61ed4.test.ts
+            apps/web/tests/generated/cat_case_rename_nav_fail_e2810053f4bd.test.ts
+            apps/web/tests/generated/cat_case_rename_read_fail_ba830b1f55dd.test.ts
+            apps/web/tests/generated/cat_case_rename_retry_32e8138243e8.test.ts
+            apps/web/tests/generated/cat_case_rename_changed_4c0d1a2edaa4.test.ts
+            apps/web/tests/generated/cat_case_rename_nonmeaning_changed_d85ab988c4d3.test.ts
