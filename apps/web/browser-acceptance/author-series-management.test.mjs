@@ -169,3 +169,115 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     assert.deepEqual(saved.tags,[tags[0].id,tags[2].id,tags[1].id]);
   }finally{await browser.close();}
 });
+
+// CM-12/ST-04/AC-48: full-app Tip creation and editing use the same ordered
+// selection and management return contract. Preserve all parent inputs even
+// if the actual catalog GET fails; only an explicit create/save may write.
+test('MT06: Tip create and edit retain ordered tags and draft through failed management refresh', {timeout:120_000},async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {browser,author,anon,create,request,get,publish,ready}=await openFixture();
+  try{
+    const mark='tip-return-'+randomUUID().slice(0,8);
+    const series=await create('series',null,mark);
+    const category=await create('category',series,mark+'-category');
+    const other=await create('series',null,mark+'-foreign');
+    const tagApi='/api/admin/series/'+series+'/masters/tags';
+    const tags=[];
+    for(const name of ['甲','乙','丙','丁'])tags.push(await request('POST',tagApi,{group:mark,name,order:tags.length}));
+    const foreign=await request('POST','/api/admin/series/'+other+'/masters/tags',{group:mark,name:'別シリーズ',order:0});
+    const related=await create('tip',category,mark+'-related');
+    const tip=await create('tip',category,mark+'-saved','保存済み本文',{tagIds:JSON.stringify(tags.slice(0,3).map(t=>t.id)),relatedTipIds:'[]'});
+    for(const id of [series,category,tip])await publish(id);
+    const before=await get(tip);
+    const publicBefore=await anon.request.get(base+'/api/public/items/'+tip);
+    assert.equal(publicBefore.status(),200);
+    const published=await publicBefore.json();
+    for(const mode of ['create','edit']){
+      const creating=mode==='create';
+      const root='/admin/series/'+series;
+      const path=creating?root+'/create/tip/'+category:root+'/settings/tips/'+tip+'/edit';
+      const page=await author.newPage();
+      try{
+        await page.setViewportSize({width:320,height:740});
+        await page.goto(base+path);await ready(page);
+        const form=page.locator(creating?'form.create-form':'.studio-editor form');
+        const title=form.locator('input[maxlength="150"]');
+        const body=form.locator('textarea[maxlength="100000"]');
+        const picker=form.locator('.tag-picker');
+        const select=picker.getByRole('combobox',{name:'タグを選択'});
+        const options=()=>select.locator('option').evaluateAll(xs=>xs.filter(x=>x.value).map(x=>x.value));
+        const selected=()=>picker.locator('.tag-list li span').allTextContents();
+        await select.locator('option[value="'+tags[3].id+'"]').waitFor({state:'attached'});
+        assert.ok(!(await options()).includes(foreign.id));
+        await title.fill(mark+'-'+mode);await body.fill('未保存の本文 '+mode);
+        if(creating){
+          for(const t of tags.slice(0,3)){await select.selectOption(t.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();}
+        }
+        assert.deepEqual(await selected(),['甲','乙','丙']);
+        await picker.getByRole('button',{name:'乙を削除',exact:true}).click();
+        await select.selectOption(tags[1].id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        assert.deepEqual(await selected(),['甲','丙','乙']);
+        const relation=form.locator('.related-add select');
+        await relation.selectOption(related);
+        await form.locator('.related-add button').click();
+        const retained=async()=>{
+          assert.equal(new URL(page.url()).pathname,path);
+          assert.equal(await title.inputValue(),mark+'-'+mode);
+          assert.equal(await body.inputValue(),'未保存の本文 '+mode);
+          assert.deepEqual(await selected(),['甲','丙','乙']);
+          assert.deepEqual(await form.locator('.related-list .related-label span').allTextContents(),[mark+'-related']);
+        };
+        const candidates=await options(),manage=picker.getByRole('link',{name:'タグ管理',exact:true});
+        assert.equal(await manage.getAttribute('href'),root+'/masters/tags');
+        await manage.scrollIntoViewIfNeeded();
+        const scrollBefore=await page.evaluate(()=>window.scrollY);
+        const parentWrites=[];
+        page.on('request',r=>{
+          if(new URL(r.url()).pathname.startsWith('/api/admin/nodes')&&!['GET','HEAD','OPTIONS'].includes(r.method()))parentWrites.push(r.method());
+        });
+        await manage.click();
+        const dialog=page.locator('dialog.tag-management-dialog[open]');
+        const newName='追加-'+mode;
+        await dialog.getByRole('textbox',{name:'新規タググループ'}).fill(mark);
+        await dialog.getByRole('textbox',{name:'新規名称'}).fill(newName);
+        await dialog.getByRole('button',{name:'追加',exact:true}).click();
+        await dialog.getByText('項目を追加しました。',{exact:true}).waitFor();
+        const added=(await request('GET',tagApi)).find(t=>t.name===newName);assert.ok(added);
+        let reads=0;
+        await page.route(url=>url.pathname===tagApi,route=>{
+          if(route.request().method()!=='GET')return route.continue();
+          reads++;
+          return route.fulfill({status:503,json:{message:'catalog refresh unavailable'}});
+        });
+        await dialog.getByRole('button',{name:'編集に戻る',exact:true}).click();
+        await dialog.waitFor({state:'hidden'});
+        await picker.getByText('タグマスタを取得できません。',{exact:true}).waitFor();
+        assert.ok(reads>0);
+        await retained();assert.deepEqual(await options(),candidates);
+        assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,'parent scroll retained: '+mode);
+        assert.deepEqual(parentWrites,[]);
+        assert.deepEqual(await get(tip),before);
+        if(creating)assert.ok(!(await request('GET','/api/admin/nodes')).some(n=>n.draft.title===mark+'-create'));
+        await page.unrouteAll({behavior:'wait'});
+        await picker.getByRole('button',{name:'再読込',exact:true}).click();
+        await select.locator('option[value="'+added.id+'"]').waitFor({state:'attached'});
+        assert.equal(await picker.getByText('タグマスタを取得できません。',{exact:true}).count(),0);
+        await retained();
+        await select.selectOption(added.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        const savedTitle=mark+'-'+mode;
+        const mutation=page.waitForResponse(r=>r.request().method()===(creating?'POST':'PATCH')&&new URL(r.url()).pathname==='/api/admin/nodes'+(creating?'':'/'+tip));
+        await form.getByRole('button',{name:creating?'作成':'下書きを保存',exact:true}).click();
+        const result=await mutation;assert.equal(result.status(),creating?201:200);
+        const saved=creating?(await request('GET','/api/admin/nodes')).find(n=>n.draft.title===savedTitle):await get(tip);
+        assert.ok(saved);assert.equal(saved.parentId,category);
+        assert.equal(saved.draft.title,savedTitle);assert.equal(saved.draft.body,'未保存の本文 '+mode);
+        assert.deepEqual(JSON.parse(saved.draft.details.tagIds),[tags[0].id,tags[2].id,tags[1].id,added.id]);
+        assert.deepEqual(JSON.parse(saved.draft.details.relatedTipIds),[related]);
+        if(creating){assert.equal(saved.published,null);assert.deepEqual(await get(tip),before);}
+        else assert.equal(saved.revision,before.revision+1);
+        const response=await anon.request.get(base+'/api/public/items/'+tip);
+        assert.equal(response.status(),200);assert.deepEqual(await response.json(),published);
+      }finally{await page.close();}
+    }
+  }finally{await browser.close();}
+});
