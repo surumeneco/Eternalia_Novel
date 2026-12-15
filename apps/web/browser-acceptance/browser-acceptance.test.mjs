@@ -1103,11 +1103,9 @@ test('related setting links exclude hidden targets from public projection', { ti
     assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
     assert.equal(await links.locator('.related-add select').inputValue(),target);
     assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));
-    // The modal is gone before all of the parent's restoration work necessarily
-    // settles. The opener focus and the next rendered frames delimit that work.
-    await manage.evaluate(element=>new Promise(resolve=>{
-      requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(document.activeElement===element)));
-    }));
+    // Observe the restored viewport after the parent has rendered the new
+    // catalog and the dialog has been removed; do not change the tolerance.
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const scrollAfter=await page.evaluate(()=>({x:window.scrollX,y:window.scrollY,
       width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,
       viewportWidth:window.innerWidth,viewportHeight:window.innerHeight}));
