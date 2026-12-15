@@ -1,7 +1,7 @@
 {
   "coverage_checks": {
     "同綴拒否": {
-      "excluded_by_pi_constraints": false,
+      "excluded_by_pi_constraints": true,
       "guard_refs": [
         "入力.条件",
         "入力.経路"
@@ -18,6 +18,78 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.changed:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.changed:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.changed:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.changed:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.changed:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.changed:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.empty:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.empty:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.empty:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.empty:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.empty:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.empty:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.ineligible:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.ineligible:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.ineligible:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.ineligible:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.ineligible:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.ineligible:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.invalid-handoff:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.invalid-handoff:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.invalid-handoff:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.invalid-handoff:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.invalid-handoff:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.invalid-handoff:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.limit:1:1:出力.画面": {
       "result": "proved"
     },
@@ -30,7 +102,10 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.limit:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#create.limit:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.limit:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.limit:1:6:出力.追加書込なし": {
       "result": "proved"
     },
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.missing:1:1:出力.画面": {
@@ -45,7 +120,10 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.missing:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#create.missing:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.missing:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.missing:1:6:出力.追加書込なし": {
       "result": "proved"
     },
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.nav-fail:1:1:出力.画面": {
@@ -60,7 +138,10 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.nav-fail:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#create.nav-fail:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.nav-fail:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.nav-fail:1:6:出力.追加書込なし": {
       "result": "proved"
     },
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.read-fail:1:1:出力.画面": {
@@ -75,7 +156,31 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.read-fail:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#create.read-fail:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.read-fail:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.read-fail:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.retry:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.retry:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.retry:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.retry:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.retry:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.retry:1:6:出力.復旧操作提示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.retry:1:7:出力.追加書込なし": {
       "result": "proved"
     },
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.success:1:1:出力.画面": {
@@ -90,7 +195,82 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#create.success:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#create.success:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.success:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#create.success:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.changed:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.changed:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.changed:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.changed:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.changed:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.changed:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.empty:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.empty:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.empty:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.empty:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.empty:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.empty:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.ineligible:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.ineligible:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.ineligible:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.ineligible:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.ineligible:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.ineligible:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.invalid-handoff:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.invalid-handoff:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.invalid-handoff:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.invalid-handoff:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.invalid-handoff:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.invalid-handoff:1:6:出力.追加書込なし": {
       "result": "proved"
     },
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.limit:1:1:出力.画面": {
@@ -105,7 +285,10 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.limit:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.limit:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.limit:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.limit:1:6:出力.追加書込なし": {
       "result": "proved"
     },
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.missing:1:1:出力.画面": {
@@ -120,7 +303,10 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.missing:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.missing:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.missing:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.missing:1:6:出力.追加書込なし": {
       "result": "proved"
     },
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nav-fail:1:1:出力.画面": {
@@ -135,7 +321,28 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nav-fail:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nav-fail:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nav-fail:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nav-fail:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nonmeaning-changed:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nonmeaning-changed:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nonmeaning-changed:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nonmeaning-changed:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nonmeaning-changed:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.nonmeaning-changed:1:6:出力.追加書込なし": {
       "result": "proved"
     },
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.read-fail:1:1:出力.画面": {
@@ -150,7 +357,31 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.read-fail:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.read-fail:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.read-fail:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.read-fail:1:6:出力.追加書込なし": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.retry:1:1:出力.画面": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.retry:1:2:出力.意味内容一致": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.retry:1:3:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.retry:1:4:出力.成功表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.retry:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.retry:1:6:出力.復旧操作提示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.retry:1:7:出力.追加書込なし": {
       "result": "proved"
     },
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.success:1:1:出力.画面": {
@@ -165,7 +396,10 @@
     "eternalia.dictionary.duplicate-editor-handoff.tce#rename.success:1:4:出力.成功表示": {
       "result": "proved"
     },
-    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.success:1:5:出力.追加書込なし": {
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.success:1:5:出力.失敗表示": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.duplicate-editor-handoff.tce#rename.success:1:6:出力.追加書込なし": {
       "result": "proved"
     }
   },
@@ -190,10 +424,16 @@
         "type": "enum",
         "values": [
           "成立",
+          "空意味",
           "対象欠落",
+          "対象不適格",
           "上限超過",
+          "構造参照不正",
           "遷移拒否",
-          "再取得失敗"
+          "再取得失敗",
+          "復旧拒否後再試行",
+          "送信後変更",
+          "意味外変更"
         ]
       },
       "id": "入力.条件",
@@ -251,6 +491,26 @@
       "domain": {
         "type": "boolean"
       },
+      "id": "出力.失敗表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.duplicate-editor-handoff.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.復旧操作提示",
+      "presence": "optional",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.duplicate-editor-handoff.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
       "id": "出力.追加書込なし",
       "presence": "required",
       "role": "output",
@@ -286,12 +546,90 @@
     "direction": "bidirectional",
     "peer": "eternalia.dictionary.author-edit"
   },
-  "pi_constraint_scopes": [],
-  "pi_constraints": [],
+  "pi_constraint_scopes": [
+    {
+      "expr": {
+        "args": [
+          {
+            "args": [
+              {
+                "args": [
+                  {
+                    "ref": "入力.経路"
+                  },
+                  {
+                    "literal": "新規"
+                  }
+                ],
+                "op": "eq"
+              },
+              {
+                "args": [
+                  {
+                    "ref": "入力.条件"
+                  },
+                  {
+                    "literal": "意味外変更"
+                  }
+                ],
+                "op": "eq"
+              }
+            ],
+            "op": "and"
+          }
+        ],
+        "op": "not"
+      },
+      "source_pi": "eternalia.dictionary.duplicate-editor-handoff.pi",
+      "triggers": [
+        "同綴拒否"
+      ]
+    }
+  ],
+  "pi_constraints": [
+    {
+      "args": [
+        {
+          "args": [
+            {
+              "args": [
+                {
+                  "ref": "入力.経路"
+                },
+                {
+                  "literal": "新規"
+                }
+              ],
+              "op": "eq"
+            },
+            {
+              "args": [
+                {
+                  "ref": "入力.条件"
+                },
+                {
+                  "literal": "意味外変更"
+                }
+              ],
+              "op": "eq"
+            }
+          ],
+          "op": "and"
+        }
+      ],
+      "op": "not"
+    }
+  ],
   "pi_operations": [
     {
       "direction": "accept",
       "id": "handle",
+      "source_pi": "eternalia.dictionary.duplicate-editor-handoff.pi",
+      "trigger": "同綴拒否"
+    },
+    {
+      "direction": "provide",
+      "id": "handoff-result",
       "source_pi": "eternalia.dictionary.duplicate-editor-handoff.pi",
       "trigger": "同綴拒否"
     }
@@ -306,7 +644,9 @@
     {
       "allowed": [
         {
-          "absent_outputs": [],
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
           "unchanged": [],
           "write": [
             {
@@ -332,6 +672,12 @@
                 "literal": true
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -376,7 +722,87 @@
     {
       "allowed": [
         {
-          "absent_outputs": [],
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "衝突先"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "create.empty",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "新規"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "空意味"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
           "unchanged": [],
           "write": [
             {
@@ -402,6 +828,12 @@
                 "literal": false
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -446,7 +878,9 @@
     {
       "allowed": [
         {
-          "absent_outputs": [],
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
           "unchanged": [],
           "write": [
             {
@@ -472,6 +906,90 @@
                 "literal": false
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "create.ineligible",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "新規"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "対象不適格"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "元入力"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -516,7 +1034,9 @@
     {
       "allowed": [
         {
-          "absent_outputs": [],
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
           "unchanged": [],
           "write": [
             {
@@ -542,6 +1062,90 @@
                 "literal": false
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "create.invalid-handoff",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "新規"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "構造参照不正"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "元入力"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -586,7 +1190,9 @@
     {
       "allowed": [
         {
-          "absent_outputs": [],
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
           "unchanged": [],
           "write": [
             {
@@ -612,6 +1218,12 @@
                 "literal": false
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -661,6 +1273,168 @@
           "write": [
             {
               "expr": {
+                "literal": "元入力"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.復旧操作提示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "create.retry",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "新規"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "復旧拒否後再試行"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "元入力"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "create.changed",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "新規"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "送信後変更"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
                 "literal": "衝突先"
               },
               "target": "出力.画面"
@@ -682,6 +1456,12 @@
                 "literal": true
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -726,7 +1506,87 @@
     {
       "allowed": [
         {
-          "absent_outputs": [],
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "衝突先"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "rename.empty",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "改名"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "空意味"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
           "unchanged": [],
           "write": [
             {
@@ -752,6 +1612,12 @@
                 "literal": false
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -796,7 +1662,9 @@
     {
       "allowed": [
         {
-          "absent_outputs": [],
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
           "unchanged": [],
           "write": [
             {
@@ -822,6 +1690,90 @@
                 "literal": false
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "rename.ineligible",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "改名"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "対象不適格"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "元入力"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -866,7 +1818,9 @@
     {
       "allowed": [
         {
-          "absent_outputs": [],
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
           "unchanged": [],
           "write": [
             {
@@ -892,6 +1846,90 @@
                 "literal": false
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "rename.invalid-handoff",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "改名"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "構造参照不正"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "元入力"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -936,7 +1974,9 @@
     {
       "allowed": [
         {
-          "absent_outputs": [],
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
           "unchanged": [],
           "write": [
             {
@@ -962,6 +2002,12 @@
                 "literal": false
               },
               "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
             },
             {
               "expr": {
@@ -1002,6 +2048,244 @@
         ],
         "op": "and"
       }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "元入力"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.復旧操作提示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "rename.retry",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "改名"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "復旧拒否後再試行"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "元入力"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "rename.changed",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "改名"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "送信後変更"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [
+            "出力.復旧操作提示"
+          ],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "元入力"
+              },
+              "target": "出力.画面"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.意味内容一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.成功表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.失敗表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加書込なし"
+            }
+          ]
+        }
+      ],
+      "id": "rename.nonmeaning-changed",
+      "source_artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
+      "trigger": "同綴拒否",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.経路"
+              },
+              {
+                "literal": "改名"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.条件"
+              },
+              {
+                "literal": "意味外変更"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
     }
   ],
   "schema": "cat-test-model/v2",
@@ -1015,17 +2299,17 @@
     {
       "id": "eternalia.dictionary.duplicate-editor-handoff",
       "kind": "process",
-      "sha256": "d5fe2dedd6e431152915f42ada23df052aeb22793849d510ec895700c4dc4991"
+      "sha256": "23d224b3286bb45fafeb6a3ec01f20f3d54833254ed2c244aea589357b60db1c"
     },
     {
       "id": "eternalia.dictionary.duplicate-editor-handoff.pi",
       "kind": "pi",
-      "sha256": "fe559087ab0b59bd5e05d2ac8ba14a3a27e0fcd13e7cdb9a386b16e5c1fafb14"
+      "sha256": "d55a10b6594ebe6fc7c7ef5597aab406815d171291fbc1ded25eaa47bebb7e61"
     },
     {
       "id": "eternalia.dictionary.duplicate-editor-handoff.tce",
       "kind": "tce",
-      "sha256": "f54bb66d32069f07b2fd73e2639a57bbee89f0a414f38bde00c8413187c5abce"
+      "sha256": "a1f7005e4741bfbb206c8101d303f5b9c346d2da4b2a5a3e1662874dda2268cc"
     }
   ],
   "source_semantic_map": {
@@ -1040,7 +2324,7 @@
       "artifacts": [
         "eternalia.dictionary.duplicate-editor-handoff.pi"
       ],
-      "constraint_count": 0,
+      "constraint_count": 1,
       "fields": [
         "入力.経路",
         "入力.条件",
@@ -1048,10 +2332,13 @@
         "出力.意味内容一致",
         "出力.元入力保持",
         "出力.成功表示",
+        "出力.失敗表示",
+        "出力.復旧操作提示",
         "出力.追加書込なし"
       ],
       "operations": [
-        "handle"
+        "handle",
+        "handoff-result"
       ]
     },
     "process": {
@@ -1070,27 +2357,38 @@
       {
         "artifact": "eternalia.dictionary.duplicate-editor-handoff.tce",
         "local_coverage": "closed",
-        "outcome_count": 10,
+        "outcome_count": 21,
         "rules": [
           "create.success",
+          "create.empty",
           "create.missing",
+          "create.ineligible",
           "create.limit",
+          "create.invalid-handoff",
           "create.nav-fail",
           "create.read-fail",
+          "create.retry",
+          "create.changed",
           "rename.success",
+          "rename.empty",
           "rename.missing",
+          "rename.ineligible",
           "rename.limit",
+          "rename.invalid-handoff",
           "rename.nav-fail",
-          "rename.read-fail"
+          "rename.read-fail",
+          "rename.retry",
+          "rename.changed",
+          "rename.nonmeaning-changed"
         ]
       }
     ],
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "fe559087ab0b59bd5e05d2ac8ba14a3a27e0fcd13e7cdb9a386b16e5c1fafb14",
-    "process": "d5fe2dedd6e431152915f42ada23df052aeb22793849d510ec895700c4dc4991",
-    "tce": "f54bb66d32069f07b2fd73e2639a57bbee89f0a414f38bde00c8413187c5abce"
+    "pi": "d55a10b6594ebe6fc7c7ef5597aab406815d171291fbc1ded25eaa47bebb7e61",
+    "process": "23d224b3286bb45fafeb6a3ec01f20f3d54833254ed2c244aea589357b60db1c",
+    "tce": "a1f7005e4741bfbb206c8101d303f5b9c346d2da4b2a5a3e1662874dda2268cc"
   },
   "status": "confirmed",
   "triggers": [

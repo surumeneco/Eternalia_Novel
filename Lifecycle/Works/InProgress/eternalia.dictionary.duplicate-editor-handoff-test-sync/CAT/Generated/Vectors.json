@@ -6,6 +6,17 @@
         "入力.条件": "成立",
         "入力.経路": "新規"
       },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.create.empty",
+      "input": {
+        "入力.条件": "空意味",
+        "入力.経路": "新規"
+      },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     },
@@ -15,6 +26,17 @@
         "入力.条件": "対象欠落",
         "入力.経路": "新規"
       },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.create.ineligible",
+      "input": {
+        "入力.条件": "対象不適格",
+        "入力.経路": "新規"
+      },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     },
@@ -24,6 +46,17 @@
         "入力.条件": "上限超過",
         "入力.経路": "新規"
       },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.create.invalid-handoff",
+      "input": {
+        "入力.条件": "構造参照不正",
+        "入力.経路": "新規"
+      },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     },
@@ -33,6 +66,7 @@
         "入力.条件": "遷移拒否",
         "入力.経路": "新規"
       },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     },
@@ -42,6 +76,27 @@
         "入力.条件": "再取得失敗",
         "入力.経路": "新規"
       },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.create.retry",
+      "input": {
+        "入力.条件": "復旧拒否後再試行",
+        "入力.経路": "新規"
+      },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.create.changed",
+      "input": {
+        "入力.条件": "送信後変更",
+        "入力.経路": "新規"
+      },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     },
@@ -51,6 +106,17 @@
         "入力.条件": "成立",
         "入力.経路": "改名"
       },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.empty",
+      "input": {
+        "入力.条件": "空意味",
+        "入力.経路": "改名"
+      },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     },
@@ -60,6 +126,17 @@
         "入力.条件": "対象欠落",
         "入力.経路": "改名"
       },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.ineligible",
+      "input": {
+        "入力.条件": "対象不適格",
+        "入力.経路": "改名"
+      },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     },
@@ -69,6 +146,17 @@
         "入力.条件": "上限超過",
         "入力.経路": "改名"
       },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.invalid-handoff",
+      "input": {
+        "入力.条件": "構造参照不正",
+        "入力.経路": "改名"
+      },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     },
@@ -78,6 +166,7 @@
         "入力.条件": "遷移拒否",
         "入力.経路": "改名"
       },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     },
@@ -87,6 +176,37 @@
         "入力.条件": "再取得失敗",
         "入力.経路": "改名"
       },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.retry",
+      "input": {
+        "入力.条件": "復旧拒否後再試行",
+        "入力.経路": "改名"
+      },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.changed",
+      "input": {
+        "入力.条件": "送信後変更",
+        "入力.経路": "改名"
+      },
+      "output_operation": "handoff-result",
+      "state": {},
+      "trigger": "同綴拒否"
+    },
+    {
+      "id": "case.rename.nonmeaning-changed",
+      "input": {
+        "入力.条件": "意味外変更",
+        "入力.経路": "改名"
+      },
+      "output_operation": "handoff-result",
       "state": {},
       "trigger": "同綴拒否"
     }
