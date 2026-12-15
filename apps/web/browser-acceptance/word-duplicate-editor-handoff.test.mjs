@@ -351,3 +351,79 @@ test('LG-08: collision resolved after 409 stops handoff and retains the input', 
     }
   }finally{await browser.close();}
 });
+
+// LG-08: a real collision is not permission to transfer to an ineligible
+// target or accept malformed/foreign references from its subsequent read.
+// Only the read response is fault-injected; both persisted words are real.
+test('LG-08: incompatible target scope or meaning data rejects handoff without writes', {timeout:120_000},async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {browser,author,anon,create,get,request,publish,ready}=await openFixture();
+  try{
+    const mark='handoff-invalid-'+randomUUID().slice(0,8);
+    const series=await create('series',null,mark),otherSeries=await create('series',null,mark+'-other');
+    const noun=randomUUID(),otherNoun=randomUUID();
+    const language=await create('language',series,mark+'-lang','',{wordClasses:JSON.stringify([{id:noun,name:'名詞',description:''}])});
+    const otherLanguage=await create('language',series,mark+'-other-lang','',{wordClasses:JSON.stringify([{id:otherNoun,name:'名詞',description:''}])});
+    const foreignLanguage=await create('language',otherSeries,mark+'-foreign-lang','',{wordClasses:JSON.stringify([{id:otherNoun,name:'名詞',description:''}])});
+    const meaning=(definition,pos=noun)=>({id:randomUUID(),partOfSpeechId:pos,definition,etymologies:[]});
+    const foreignWord=await create('word',foreignLanguage,mark+'-foreign','',{meanings:JSON.stringify([meaning('foreign',otherNoun)])});
+    const target=await create('word',language,mark+'-target','',{meanings:JSON.stringify([meaning('target')])});
+    const source=await create('word',language,mark+'-source','',{meanings:JSON.stringify([meaning('source')])});
+    for(const id of [series,language,target,source])await publish(id);
+    const before=await Promise.all([get(source),get(target)]);
+    const publicState=async()=>Promise.all([source,target].map(async id=>{
+      const response=await anon.request.get(base+'/api/public/items/'+id);
+      assert.equal(response.status(),200);return response.json();
+    }));
+    const publishedBefore=await publicState();
+    const conditions=['wrong-language','wrong-series','malformed-meanings','unknown-pos','foreign-origin'];
+    for(const entry of ['create','rename'])for(const condition of conditions){
+      const creating=entry==='create',path=creating?'/admin/series/'+series+'/create/word/'+language:'/admin/series/'+series+'/dictionaries/words/'+source+'/edit';
+      const mutationPath='/api/admin/nodes'+(creating?'':'/'+source),method=creating?'POST':'PATCH';
+      const page=await author.newPage();
+      try{
+        await page.goto(base+path);await ready(page);
+        const title=page.getByRole('textbox',{name:creating?'タイトル':'名称・見出し',exact:true});
+        const definition=creating?page.getByRole('textbox',{name:'新しい意味・説明'}):page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'});
+        const pos=creating?page.getByRole('combobox',{name:'新しい意味の品詞'}):null;
+        if(pos)await pos.selectOption(noun);
+        const input='保持 '+entry+' '+condition;
+        await title.fill(mark+'-target');await definition.fill(input);
+        const writes=[];
+        page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push({path:u.pathname,method:r.method()});});
+        let faults=0;
+        await page.route(u=>u.pathname==='/api/admin/editor-context'&&u.searchParams.get('mode')==='edit'&&u.searchParams.get('id')===target,async route=>{
+          const response=await route.fetch();assert.ok(response.ok());
+          const rows=await response.json();assert.ok(rows.some(n=>n.id===target));assert.ok(rows.some(n=>n.id===language));
+          const altered=rows.map(n=>{
+            if(condition==='wrong-series'&&n.id===language)return {...n,parentId:otherSeries};
+            if(n.id!==target)return n;
+            if(condition==='wrong-language')return {...n,parentId:otherLanguage};
+            if(condition==='wrong-series')return n;
+            const values=JSON.parse(n.draft.details.meanings);
+            if(condition==='unknown-pos')values[0].partOfSpeechId=otherNoun;
+            if(condition==='foreign-origin')values[0].etymologies=[{id:randomUUID(),languageId:foreignLanguage,wordId:foreignWord,note:'foreign origin'}];
+            return {...n,draft:{...n.draft,details:{...n.draft.details,meanings:condition==='malformed-meanings'?'[':JSON.stringify(values)}}};
+          });
+          faults++;await route.fulfill({response,json:altered});
+        });
+        const mutation=page.waitForResponse(r=>r.request().method()===method&&new URL(r.url()).pathname===mutationPath);
+        await page.getByRole('button',{name:creating?'作成':'下書きを保存',exact:true}).click();
+        const rejected=await mutation;assert.equal(rejected.status(),409);
+        const problem=await rejected.json();assert.equal(problem.code,'duplicate-spelling');assert.equal(problem.existingWordId,target);
+        const scopeFailure=condition==='wrong-language'||condition==='wrong-series';
+        const message=scopeFailure?'同じスペルの既存単語を確認できません。元の入力を保持しています。再取得してください。':'品詞・意味・語源の入力または参照が不正なため、引継ぎできません。元の入力を保持しています。';
+        await page.getByRole('alert').filter({hasText:message}).waitFor({timeout:12000});
+        assert.equal(faults,1,entry+' '+condition);
+        assert.equal(new URL(page.url()).pathname,path);
+        assert.equal(await title.inputValue(),mark+'-target');assert.equal(await definition.inputValue(),input);
+        if(pos)assert.equal(await pos.inputValue(),noun);
+        assert.deepEqual(writes,[{path:mutationPath,method}]);
+        assert.deepEqual(await Promise.all([get(source),get(target)]),before);
+        assert.deepEqual(await publicState(),publishedBefore);
+        const sameLanguage=(await request('GET','/api/admin/nodes')).filter(n=>n.parentId===language&&n.kind==='word').map(n=>n.id).sort();
+        assert.deepEqual(sameLanguage,[source,target].sort());
+      }finally{await page.close();}
+    }
+  }finally{await browser.close();}
+});
