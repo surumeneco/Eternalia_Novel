@@ -80,7 +80,8 @@
     "artifact_refs": [
       "Lifecycle/CAT/Draft/eternalia.author.tag-picker/Process.md",
       "Lifecycle/CAT/Draft/eternalia.author.tag-picker/PI.md",
-      "Lifecycle/CAT/Draft/eternalia.author.tag-picker/TCE.md"
+      "Lifecycle/CAT/Draft/eternalia.author.tag-picker/TCE.md",
+      "Lifecycle/CAT/Draft/eternalia.author.tag-picker/DomainRule.md"
     ]
   },
   "technologies": [
