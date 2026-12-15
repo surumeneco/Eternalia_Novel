@@ -233,7 +233,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
               <label>{{ t('studioTitleLabel') }} <input v-model="title" maxlength="150" required /></label>
               <label>{{ t('memoBody') }} <textarea v-model="body" rows="14" maxlength="100000" /></label>
               <TagPicker v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
-                :reset-key="tagPickerGeneration" :load-error="tagLoadError" @refresh="refreshTagCatalog" />
+                :reset-key="tagPickerGeneration" :load-error="tagLoadError" :refresh-catalog="refreshTagCatalog" />
               <button type="submit" class="inline-action action-primary" :disabled="busy || loading">{{ t('memoSave') }}</button>
               <button v-if="selected && !newMemo" type="button" class="inline-action action-danger" :disabled="busy || loading" @click="removeMemo"><i class="bi bi-trash" aria-hidden="true" />{{ localized('メモを削除','Delete note') }}</button>
             </form>
