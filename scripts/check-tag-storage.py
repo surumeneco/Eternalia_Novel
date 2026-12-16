@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from xml.etree import ElementTree as ET
 
 work = Path("Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage")
 manifest = work / "work.json"
@@ -51,10 +52,17 @@ def main():
     if not changed:
         raise SystemExit("No production delta yet. Inspect the storage Red report before implementation.")
     reports = list((work / ".cat-flow").rglob("*.xml"))
-    report, = [r.read_text() for r in reports if "case.storage" in r.read_text()]
+    report, = [ET.parse(r) for r in reports if "case.storage" in r.read_text()]
+    case, = report.findall(".//testcase")
+    failure = case.find("failure")
+    if case.get("name") != "eternalia.author.tip-tag-storage CAT symbolic contract > case.storage" or (
+        failure is None or not failure.get("message", "").startswith("expected false to be true")
+    ):
+        raise SystemExit("Unexpected failure, no implementation permitted")
+    observations = case.findtext("system-out") or ""
     for count, result in [(256, 'ordered'), (257, 'rejected'), (1024, 'rejected')]:
         row = json.dumps(dict(count=count, created=result, edited=result), separators=(',', ':'))
-        if 'CM-12 storage ' + row not in report or 'expected false to be true' not in report:
+        if 'CM-12 storage ' + row not in observations:
             raise SystemExit("Unrecognized storage Red. Inspect the named test and concrete failing counts.")
     stage("guard", "--stage", "implementation", "--phase", "start")
     subprocess.run(["git", "restore", "--source=HEAD", "--worktree", "--", *paths], check=True)

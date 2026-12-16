@@ -397,7 +397,8 @@ function normalizeContent(raw: unknown, kind: Kind): Content {
       // enforce semantic counts, per-field lengths, and references. Keep a
       // separate finite serialized-size ceiling (including JSON escaping).
       const structured = (kind === 'language' && (key === 'characters' || key === 'wordClasses')) ||
-        (kind === 'word' && key === 'meanings') || (kind === 'category' && key === 'presets');
+        (kind === 'word' && key === 'meanings') || (kind === 'category' && key === 'presets') ||
+        (kind === 'tip' && key === 'tagIds');
       details[key] = bounded(val, structured ? 4_000_000 : 10000);
     }
   }
