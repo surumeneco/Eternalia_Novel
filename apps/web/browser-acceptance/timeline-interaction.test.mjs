@@ -81,6 +81,7 @@ test('AC-42/68 keyboard navigation keeps the active period and focused links vis
         const report = { width, options: [], links: [] };
         results.push(report);
         report.pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        const initial = await combo.inputValue();
         await combo.click();
         await page.locator('[role="option"]').last().waitFor();
         assert.equal(await page.locator('[role="option"]').count(), count);
@@ -90,6 +91,19 @@ test('AC-42/68 keyboard navigation keeps the active period and focused links vis
           report.options.push(await combo.evaluate(selectedOption));
         }
         await page.screenshot({ path: output + '/options-' + width + '.png' });
+        report.returnOptions = [];
+        for (let i = count - 2; i >= 0; i--) {
+          await combo.press('ArrowUp');
+          await settled(page);
+          const option = await combo.evaluate(selectedOption);
+          assert.equal(option.label, report.options[i].label);
+          report.returnOptions.push(option);
+        }
+        await combo.press('Escape');
+        assert.equal(await combo.inputValue(), initial);
+        await combo.click();
+        await combo.fill(report.options.at(-1).label);
+        assert.equal(await page.locator('[role="option"]').count(), 1);
         await combo.press('Enter');
         report.committed = await combo.inputValue();
         assert.equal(report.committed, report.options.at(-1).label);
@@ -106,18 +120,27 @@ test('AC-42/68 keyboard navigation keeps the active period and focused links vis
           report.links.push(link);
         }
         assert.equal(new Set(report.links.map(item => item.label)).size, links);
+        report.returnLinks = [];
+        for (let i = links - 2; i >= 0; i--) {
+          await page.keyboard.press('Shift+Tab');
+          await settled(page);
+          const link = await page.evaluate(focusedLink);
+          assert.equal(link.label, report.links[i].label);
+          report.returnLinks.push(link);
+        }
+        assert.equal(await combo.inputValue(), report.committed);
       } finally {
         await context.close();
       }
     }
     for (const row of results) {
-      const missingOptions = row.options.filter(o => !o.focused || !o.inList || !o.centerVisible).length;
-      const hiddenLinks = row.links.filter(a => !a.visible).length;
+      const missingOptions = [...row.options, ...row.returnOptions].filter(o => !o.focused || !o.inList || !o.centerVisible).length;
+      const hiddenLinks = [...row.links, ...row.returnLinks].filter(a => !a.visible).length;
       console.log({ width: row.width, missingOptions, hiddenLinks, pageOverflow: row.pageOverflow });
     }
     assert.ok(results.every(row => row.pageOverflow <= 1 &&
-      row.options.every(o => o.focused && o.inList && o.centerVisible) &&
-      row.links.every(a => a.visible)), 'A focused timeline target is hidden or the page overflows');
+      [...row.options, ...row.returnOptions].every(o => o.focused && o.inList && o.centerVisible) &&
+      [...row.links, ...row.returnLinks].every(a => a.visible)), 'A focused timeline target is hidden or the page overflows');
   } finally {
     await browser.close();
     await writeFile(output + '/measurements.json', JSON.stringify({
