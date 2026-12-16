@@ -1,0 +1,33 @@
+name: Verify project source ea595e1a
+on:
+  push:
+    branches: ['infra/eternalia-source-ea595e1a-20261216']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ea595e1a8b5bf7a76603653e04afb2fe3144644b
+          persist-credentials: false
+      - name: Pin revision and archive tracked files
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ea595e1a8b5bf7a76603653e04afb2fe3144644b
+          test "$(git rev-parse HEAD^{tree})" = 4fd94587b9923d49479c99de53ef991fea75e631
+          git archive --format=tar.gz -o "$RUNNER_TEMP/source.tar.gz" HEAD
+          cd "$RUNNER_TEMP"
+          sha256sum source.tar.gz > source.sha256
+          printf '%s\n' '{"repository":"surumeneco/Eternalia_Novel","commit":"ea595e1a8b5bf7a76603653e04afb2fe3144644b","tree":"4fd94587b9923d49479c99de53ef991fea75e631"}' > manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-ea595e1a
+          path: |
+            ${{ runner.temp }}/source.tar.gz
+            ${{ runner.temp }}/source.sha256
+            ${{ runner.temp }}/manifest.json
+          if-no-files-found: error
+          retention-days: 1
