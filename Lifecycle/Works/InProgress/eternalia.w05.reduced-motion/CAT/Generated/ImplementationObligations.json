@@ -11,6 +11,15 @@
       "status": "not-run"
     },
     {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.reduced-motion",
+      "status": "not-run"
+    },
+    {
       "category": "capability",
       "id": "capability.closed-set",
       "limitation": "verification has not yet established this obligation",
@@ -44,15 +53,6 @@
       "method": "technology-skill:Vitest",
       "reason": "verification evidence not collected",
       "source_ref": "technology:Vitest",
-      "status": "not-run"
-    },
-    {
-      "category": "implementation-constraint",
-      "id": "implementation-constraint.web-accessibility",
-      "limitation": "verification has not yet established this obligation",
-      "method": "technology-skill:Web Accessibility",
-      "reason": "verification evidence not collected",
-      "source_ref": "technology:Web Accessibility",
       "status": "not-run"
     }
   ],

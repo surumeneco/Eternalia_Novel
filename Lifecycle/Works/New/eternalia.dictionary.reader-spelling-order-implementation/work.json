@@ -69,7 +69,8 @@
   "technologies": [
     "TypeScript",
     "Vue",
-    "Vitest"
+    "Vitest",
+    "Playwright"
   ],
   "checks": [
     {
@@ -99,7 +100,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-left",
+      "id": "verify-green-left",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -151,7 +152,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-equal",
+      "id": "verify-green-equal",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -203,7 +204,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-right",
+      "id": "verify-green-right",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -227,6 +228,60 @@
         "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.right"
       ],
       "timeout_seconds": 60
+    },
+    {
+      "id": "browser-spelling-order",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/dictionary-spelling-order.test.mjs"
+      ],
+      "input_paths": [
+        "apps/web/browser-acceptance/dictionary-spelling-order.test.mjs",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/utils/dictionary-order.ts",
+        "scripts/seed-http-acceptance.mjs",
+        "package-lock.json"
+      ],
+      "test_ids": [
+        "LG-07: each public language displays spelling ascending, independent of creation order and POS filter"
+      ],
+      "timeout_seconds": 150
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/reader-order-driver.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.left",
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.equal",
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.right"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -243,7 +298,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

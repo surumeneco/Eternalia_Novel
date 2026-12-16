@@ -114,7 +114,7 @@
       "timeout_seconds": 120
     },
     {
-      "id": "green-row",
+      "id": "verify-green-row",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -140,6 +140,34 @@
         "eternalia.author.publication-row-edit CAT symbolic contract > case.row.save-other"
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/admin/series/[id]/publication/index.vue",
+        "apps/web/browser-acceptance/row-buffer-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Generated/row-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Binding/driver.json",
+        "apps/web/app/components/AdminPublicationPage.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-row-edit CAT symbolic contract > case.row.save-other"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -150,7 +178,7 @@
     "tce": "@workspace/Lifecycle/CAT/Confirmed/eternalia.author.publication-row-edit/TCE.md",
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "allow_draft": false,
     "allow_partial": false,
     "binding": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w04.publication-row-buffer/CAT/Binding/driver.json",
