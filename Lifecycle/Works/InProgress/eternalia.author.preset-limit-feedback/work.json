@@ -116,7 +116,7 @@
       "timeout_seconds": 240
     },
     {
-      "id": "green-limit",
+      "id": "verify-green-limit",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -143,6 +143,35 @@
         "eternalia.author.preset-limit-feedback CAT symbolic contract > case.limit"
       ],
       "timeout_seconds": 240
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.limit"
+      ],
+      "timeout_seconds": 360
     }
   ],
   "depends_on": [],
@@ -159,7 +188,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

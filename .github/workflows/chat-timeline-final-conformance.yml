@@ -1,9 +1,7 @@
 name: Timeline final independent CAT verification
 on:
   push:
-    branches: ['feature/t1-timeline-reference-contracts-20261211']
-    paths:
-      - '.github/workflows/chat-timeline-final-conformance.yml'
+    branches: ['feature/t1-timeline-reference-contracts-20261211', 'feature/t4-cat-acceptance-20261216']
 permissions:
   contents: read
 jobs:
@@ -42,6 +40,7 @@ jobs:
         with:
           # CAT source-deletion checks must reach the declared pre-deletion base_ref.
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -49,8 +48,8 @@ jobs:
       - name: Prepare runtime
         run: |
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
-          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 850282035f79c5c3b44cc4004f27a1c9dd792c70
-          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = a947cdd00fe1185da2483b4cade76f8e4d5ff922
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 8898ae6da08419a76a19ae297347870a4a30ba84
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = c1a966e74c59335fae08b9eb1f2283c7a2b930e3
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
           mkdir -p "$RUNNER_TEMP/cat-runner"
@@ -62,64 +61,32 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Re-execute canonical selection on integrated source
+      - name: Run the complete selection and require implementation conformance
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
         run: |
           set -euo pipefail
-          W=Lifecycle/Works/${{ matrix.work }}/work.json
-          D="$(dirname "$W")"
-          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
-          printf '\n/%s/.cat-flow/\n' "$D" >> .git/info/exclude
-          OUT="$RUNNER_TEMP/timeline-final-result"
-          mkdir -p "$OUT"
-          export W D C OUT HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          printf '\n/%s/.cat-flow/\n' "$WORK_DIR" >> .git/info/exclude
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
           node scripts/seed-http-acceptance.mjs
-          start() {
-            node apps/api/dist/main.js >"$OUT/api.log" 2>&1 & API_PID=$!
-            node apps/web/.output/server/index.mjs >"$OUT/web.log" 2>&1 & WEB_PID=$!
-            for i in $(seq 1 60); do
-              if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then return; fi
-              sleep 1
-            done
-            return 1
-          }
-          stop() { kill "${API_PID:-0}" "${WEB_PID:-0}" 2>/dev/null || true; wait "${API_PID:-0}" "${WEB_PID:-0}" 2>/dev/null || true; }
-          trap stop EXIT
-          start
-          python "$C" conformance --work "$W" --kind process-closure
-          python "$C" compile --work "$W" --kind model --check
-          python "$C" conformance --work "$W" --kind model-conformance
-          python "$C" compile --work "$W" --kind vectors --check
-          cp "$D/CAT/Generated/Queue.json" "$OUT/prior-queue.json"
-          python "$C" compile --work "$W" --kind queue
-          python - <<'PY' > "$OUT/checks.tsv"
-          import json,os,pathlib
-          w=json.loads(pathlib.Path(os.environ['W']).read_text())
-          q=json.loads((pathlib.Path(os.environ['D'])/'CAT/Generated/Queue.json').read_text())
-          for item in q['items']:
-              assert item['status']!='done'
-              matches=[c['id'] for c in w['checks'] if c['stage']=='green' and any(i.endswith(' > '+item['id']) for i in c['test_ids'])]
-              assert len(matches)==1,(item,matches)
-              print(item['id']+'\t'+matches[0])
-          PY
-          while IFS=$'\t' read -r case_id check_id; do
-            python "$C" compile --work "$W" --kind tests
-            python "$C" run --work "$W" --id "$check_id" --execute
-            python "$C" queue-state --work "$W" --evidence "$D/.cat-flow/evidence/$check_id.json"
-          done < "$OUT/checks.tsv"
-          cp "$D/CAT/Generated/Queue.json" "$OUT/Queue.json"
-          cmp "$OUT/prior-queue.json" "$OUT/Queue.json"
-          if [[ "$W" == */eternalia.timeline.reference-integrity/work.json ]]; then
-            python "$C" run --work "$W" --id runtime-concurrent-first --execute
-          fi
-          python "$C" obligations --work "$W" --check
-          python "$C" conformance --work "$W" --kind implementation-conformance
+          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python scripts/verify-cat-implementation.py "$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py" "$WORK_DIR/work.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-cat-${{ strategy.job-index }}
+          name: timeline-cat-${{ strategy.job-index }}
           path: |
             Lifecycle/Works/${{ matrix.work }}/.cat-flow/
-            ${{ runner.temp }}/timeline-final-result/
+            Lifecycle/Works/${{ matrix.work }}/CAT/Generated/VerificationQueue.json
+            Lifecycle/Works/${{ matrix.work }}/CAT/Generated/current.test.ts
           include-hidden-files: true
-          retention-days: 7
-          if-no-files-found: warn
+          retention-days: 30
+          if-no-files-found: error

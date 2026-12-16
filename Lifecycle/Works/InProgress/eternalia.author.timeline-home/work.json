@@ -35,7 +35,7 @@
       "timeout_seconds": 120
     },
     {
-      "id": "green-home",
+      "id": "verify-green-home",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -67,6 +67,40 @@
         "eternalia.author.timeline-home CAT symbolic contract > case.home"
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-home/CAT/Generated/current.test.ts",
+        "--testTimeout=60000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/admin/series/[id]/timeline/index.vue",
+        "apps/web/app/pages/admin/series/[id]/timeline/periods/index.vue",
+        "apps/web/app/pages/admin/series/[id]/timeline/events/index.vue",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-home/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-home/CAT/Generated/timeline-home-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-home/CAT/Generated/timeline-home-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-home/CAT/Binding/driver.json",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/utils/admin-node-route.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-home CAT symbolic contract > case.home"
+      ],
+      "timeout_seconds": 360
     }
   ],
   "entry": "confirmed-spec",
@@ -168,7 +202,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

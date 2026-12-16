@@ -137,7 +137,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-create-period",
+      "id": "verify-green-create-period",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -210,7 +210,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-create-event",
+      "id": "verify-green-create-event",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -283,7 +283,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-edit-period",
+      "id": "verify-green-edit-period",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -356,7 +356,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-edit-event",
+      "id": "verify-green-edit-event",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -429,7 +429,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-unset",
+      "id": "verify-green-unset",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -502,7 +502,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-unknown",
+      "id": "verify-green-unknown",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -575,7 +575,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-invalid",
+      "id": "verify-green-invalid",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -648,7 +648,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-unsafe",
+      "id": "verify-green-unsafe",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -721,7 +721,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-cancel",
+      "id": "verify-green-cancel",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -829,7 +829,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-create-root",
+      "id": "verify-green-create-root",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -867,7 +867,7 @@
       "timeout_seconds": 150
     },
     {
-      "id": "green-edit-root",
+      "id": "verify-green-edit-root",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -903,6 +903,54 @@
         "eternalia.author.timeline-year-editor CAT symbolic contract > case.edit-root"
       ],
       "timeout_seconds": 150
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "--testTimeout=120000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/CAT/Binding/driver.json",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "apps/web/app/components/TimelineYearEditor.vue",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AuthorReferencePanel.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.create-period",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.create-event",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.edit-period",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.edit-event",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.unset",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.unknown",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.invalid",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.unsafe",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.cancel",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.create-root",
+        "eternalia.author.timeline-year-editor CAT symbolic contract > case.edit-root"
+      ],
+      "timeout_seconds": 660
     }
   ],
   "depends_on": [],
@@ -919,7 +967,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

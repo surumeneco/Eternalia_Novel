@@ -120,7 +120,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-all",
+      "id": "verify-green-all",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -182,7 +182,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-pair",
+      "id": "verify-green-pair",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -244,7 +244,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-single",
+      "id": "verify-green-single",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -306,7 +306,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-none",
+      "id": "verify-green-none",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -368,7 +368,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-no-period",
+      "id": "verify-green-no-period",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -430,7 +430,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-no-event",
+      "id": "verify-green-no-event",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -492,7 +492,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-error",
+      "id": "verify-green-error",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -554,7 +554,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-base-change",
+      "id": "verify-green-base-change",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -616,7 +616,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-all-off",
+      "id": "verify-green-all-off",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -678,7 +678,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-all-on",
+      "id": "verify-green-all-on",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -740,7 +740,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-individual-from-on",
+      "id": "verify-green-individual-from-on",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -802,7 +802,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-individual-from-off",
+      "id": "verify-green-individual-from-off",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -864,7 +864,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-individual-all-on",
+      "id": "verify-green-individual-all-on",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -926,7 +926,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-base-outside",
+      "id": "verify-green-base-outside",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -988,7 +988,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-base-cancel",
+      "id": "verify-green-base-cancel",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1050,7 +1050,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-undated-only",
+      "id": "verify-green-undated-only",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1079,6 +1079,52 @@
         "eternalia.reader.timeline-comparison CAT symbolic contract > case.undated-only"
       ],
       "timeout_seconds": 90
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/CAT/Generated/timeline-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/CAT/Generated/timeline-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/CAT/Binding/driver.json",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/public-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.all",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.pair",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.single",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.none",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.no-period",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.no-event",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.error",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.base-change",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.all-off",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.all-on",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.individual-from-on",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.individual-from-off",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.individual-all-on",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.base-outside",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.base-cancel",
+        "eternalia.reader.timeline-comparison CAT symbolic contract > case.undated-only"
+      ],
+      "timeout_seconds": 960
     }
   ],
   "depends_on": [],
@@ -1095,7 +1141,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

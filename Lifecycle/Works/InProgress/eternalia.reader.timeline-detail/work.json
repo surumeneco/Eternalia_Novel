@@ -114,7 +114,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-period",
+      "id": "verify-green-period",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -176,7 +176,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-period-unknown",
+      "id": "verify-green-period-unknown",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -238,7 +238,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-event-negative",
+      "id": "verify-green-event-negative",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -300,7 +300,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-event-zero",
+      "id": "verify-green-event-zero",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -362,7 +362,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-event-unplaced",
+      "id": "verify-green-event-unplaced",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -424,7 +424,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-wrong-route",
+      "id": "verify-green-wrong-route",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -486,7 +486,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-transport-error",
+      "id": "verify-green-transport-error",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -515,6 +515,43 @@
         "eternalia.reader.timeline-detail CAT symbolic contract > case.transport-error"
       ],
       "timeout_seconds": 60
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/detail-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Generated/detail-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/CAT/Binding/driver.json",
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/public-node-route.ts"
+      ],
+      "test_ids": [
+        "eternalia.reader.timeline-detail CAT symbolic contract > case.period",
+        "eternalia.reader.timeline-detail CAT symbolic contract > case.period-unknown",
+        "eternalia.reader.timeline-detail CAT symbolic contract > case.event-negative",
+        "eternalia.reader.timeline-detail CAT symbolic contract > case.event-zero",
+        "eternalia.reader.timeline-detail CAT symbolic contract > case.event-unplaced",
+        "eternalia.reader.timeline-detail CAT symbolic contract > case.wrong-route",
+        "eternalia.reader.timeline-detail CAT symbolic contract > case.transport-error"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -531,7 +568,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",
