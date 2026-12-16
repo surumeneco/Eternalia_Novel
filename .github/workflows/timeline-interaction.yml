@@ -6,6 +6,10 @@ permissions:
   contents: read
 jobs:
   interaction:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [original, proposal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -20,6 +24,7 @@ jobs:
     env:
       DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_t1
       NODE_ENV: test
+      TIMELINE_INTERACTION_MODE: ${{ matrix.mode }}
       HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
       HTTP_BASE_URL: http://127.0.0.1:34110
       HTTP_API_URL: http://127.0.0.1:34111
@@ -64,7 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: timeline-interaction
+          name: timeline-interaction-${{ matrix.mode }}
           path: artifacts/timeline-interaction
           retention-days: 30
           if-no-files-found: error

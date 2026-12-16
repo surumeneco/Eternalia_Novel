@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { openFixture } from '../tests/generated/reader-contract-driver.mjs';
 
+import { showTimelineLink, showTimelineOption, installTimelineTrial } from './timeline-interaction-proposal.mjs';
+
+const trial = process.env.TIMELINE_INTERACTION_MODE === 'proposal';
 const output = 'artifacts/timeline-interaction';
 
 async function settled(page) {
@@ -71,6 +74,10 @@ test('AC-42/68 keyboard navigation keeps the active period and focused links vis
         const region = page.locator('.timeline-scroll');
         const combo = region.getByRole('combobox');
         await combo.waitFor();
+        if (trial) {
+          await page.evaluate('(' + installTimelineTrial.toString() + ')(' +
+            showTimelineOption.toString() + ',' + showTimelineLink.toString() + ')');
+        }
         const report = { width, options: [], links: [] };
         results.push(report);
         report.pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -114,7 +121,7 @@ test('AC-42/68 keyboard navigation keeps the active period and focused links vis
   } finally {
     await browser.close();
     await writeFile(output + '/measurements.json', JSON.stringify({
-      commit: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, results,
+      mode: trial ? 'proposal' : 'original', commit: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, results,
     }, null, 2));
   }
 });

@@ -1,0 +1,80 @@
+{
+  "checks": [],
+  "entry": "bug",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/actions/runs/49784365910"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/dc20ff3521feb21fbb6dc79d97b3a72ad9725b0b/apps/web/browser-acceptance/timeline-interaction.test.mjs"
+    }
+  ],
+  "id": "eternalia.reader.timeline-keyboard",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/5",
+  "mode": "shadow",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.reader.timeline-keyboard"
+    ],
+    "changed_ids": [
+      "A-RD12",
+      "A-DS11",
+      "R-13"
+    ],
+    "preserved_ids": [
+      "TL-03",
+      "TL-04",
+      "AC-42",
+      "AC-68",
+      "DS-05"
+    ]
+  },
+  "specification": {
+    "status": "draft",
+    "decision_ref": null,
+    "artifact_refs": [
+      "Lifecycle/CAT/Draft/eternalia.reader.timeline-keyboard/Process.md",
+      "Lifecycle/CAT/Draft/eternalia.reader.timeline-keyboard/PI.md",
+      "Lifecycle/CAT/Draft/eternalia.reader.timeline-keyboard/TCE.md",
+      "Lifecycle/CAT/Draft/eternalia.reader.timeline-keyboard/DomainSpec.md"
+    ]
+  },
+  "technologies": [],
+  "flow": "issue-work",
+  "work_kind": "specification",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "@workspace/Lifecycle/CAT/Draft/eternalia.reader.timeline-keyboard/Process.md",
+    "pi": "@workspace/Lifecycle/CAT/Draft/eternalia.reader.timeline-keyboard/PI.md",
+    "tce": "@workspace/Lifecycle/CAT/Draft/eternalia.reader.timeline-keyboard/TCE.md",
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "allow_draft": true,
+    "domain_specs": [
+      "@workspace/Lifecycle/CAT/Draft/eternalia.reader.timeline-keyboard/DomainSpec.md"
+    ]
+  },
+  "acceptance": [
+    "公開年表のキーボード移動を表す操作と、DOMの可視性の検査条件を分離する。",
+    "矢印キーによる候補移動とリンクへの焦点移動が選択確定や資料の書込みを伴わないことを確認する。"
+  ]
+}
