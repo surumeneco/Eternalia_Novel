@@ -1,6 +1,6 @@
 --- a/apps/web/app/pages/series/[id]/timeline/index.vue
 +++ b/apps/web/app/pages/series/[id]/timeline/index.vue
-@@ -36,6 +36,82 @@
+@@ -36,6 +36,86 @@
  function moveBase(delta:number){const wasOpen=baseOpen.value;openBase();if(wasOpen&&baseOptions.value.length)activeOption.value=(activeOption.value+delta+baseOptions.value.length)%baseOptions.value.length;}
  function chooseBase(id:string){selectedBaseId.value=id;closeBase();}
  function commitBase(){if(baseOpen.value&&baseOptions.value[activeOption.value])chooseBase(baseOptions.value[activeOption.value]!.id);}
@@ -40,7 +40,9 @@
 +  if (!panel || !active) return;
 +  const row = active.getBoundingClientRect();
 +  const start = panel.getBoundingClientRect().top + panel.clientTop;
-+  const delta = row.top < start ? row.top - start : Math.max(0, row.bottom - start - panel.clientHeight);
++  const delta = row.height > panel.clientHeight
++    ? row.top - start + (row.height - panel.clientHeight) / 2
++    : row.top < start ? row.top - start : Math.max(0, row.bottom - start - panel.clientHeight);
 +  if (delta) panel.scrollBy({ top: delta, behavior: 'instant' });
 +}
 +watch(basePanel, (panel, _, cleanup) => {
@@ -50,7 +52,9 @@
 +  exposeOption();
 +  const view = window.visualViewport;
 +  const resize = () => { placePanel(); exposeOption(); };
-+  const scroll = (event: Event) => { if (event.target !== panel) placePanel(); };
++  // Reflow and page movement change the available height. Scrolling the
++  // list itself must stay free so people can browse by touch.
++  const scroll = (event: Event) => { if (event.target !== panel) resize(); };
 +  window.addEventListener('resize', resize);
 +  window.addEventListener('scroll', scroll, true);
 +  view?.addEventListener('resize', resize);
@@ -83,7 +87,7 @@
  function setAll(checked:boolean){allControl.value=checked;selectedPeriodIds.value=checked?null:[];}
  watch(seriesId,()=>{setAll(true);selectedBaseId.value=null;closeBase();});
  const visibleIds = computed(() => new Set(visiblePeriods.value.map(period => period.id)));
-@@ -121,22 +197,25 @@
+@@ -121,22 +201,25 @@
              <h2 class="section-heading">{{ t('readerTimelineComparison') }}</h2>
              <p class="note">{{ t('readerTimelineComparisonNote') }}</p>
              <p v-if="!comparison.rows.length" role="status">{{ t(comparison.unplaced.length?'readerNoComparableTimelineEvents':'readerNoTimelineEvents') }}</p>
@@ -114,7 +118,7 @@
                          <div v-for="(candidate,i) in baseOptions" :id="baseOptionId(candidate.id)" :key="candidate.id" role="option"
                            :aria-selected="candidate.id===displayBase.id" :class="{'active-option':i===activeOption}"
                            @mousedown.prevent @click="chooseBase(candidate.id)">{{ candidate.content.title }}</div>
-@@ -201,7 +280,8 @@
+@@ -201,7 +284,8 @@
  .timeline-base-select { position:relative; min-width:0; }
  .timeline-base-select label { display:block; font-size:var(--font-size-s); }
  .timeline-base-select input { width:100%; min-width:0; box-sizing:border-box; }

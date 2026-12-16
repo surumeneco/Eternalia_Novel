@@ -191,6 +191,7 @@ test('R19 preview: long names, short empty table, search, touch, wrapping, resiz
     await settled(page);
     const narrow = await input.evaluate(selectedOption);
     rows.push({ width:320, height:480, ...narrow });
+    await page.screenshot({ path:output+'/narrow-after-resize.png' });
     assert.ok(narrow.centerVisible);
     await input.fill('一致する区分なし');
     await page.locator('.timeline-base-select [role=status]').waitFor();
