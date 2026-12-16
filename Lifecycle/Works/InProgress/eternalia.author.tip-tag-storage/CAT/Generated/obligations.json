@@ -1,0 +1,78 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.operate",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.tip-tag-storage.pi#operate",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.tip-tag-storage",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.tip-tag-storage",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.tip-tag-storage",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "storage",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.tip-tag-storage.tce#storage:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.author.tip-tag-storage",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.author.tip-tag-storage": "5cd976dd2cc660cea8e5e4c0f19432a3c0289a298e9f80636db77b03dcb2f284",
+    "eternalia.author.tip-tag-storage.pi": "54459266e8497b6ca523ecba309ee4f50c4461dc9903da9c76b86b77baf51809",
+    "eternalia.author.tip-tag-storage.tce": "76eb11758fb24f0b04b9ef8eb4a2f40662d7419bb17b50e337e1662e8a4062f3"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

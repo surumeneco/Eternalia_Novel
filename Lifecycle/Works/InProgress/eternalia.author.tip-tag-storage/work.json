@@ -1,0 +1,221 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.author.tip-tag-storage",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "mode": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/7158816b07e440432b1490359ab86dc45bcb886a/packages/contracts/src/novel.ts"
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.tip-tag-storage"
+    ],
+    "changed_ids": [
+      "CM-12",
+      "A-MT06",
+      "AC-48"
+    ],
+    "preserved_ids": [
+      "ST-04",
+      "ST-05",
+      "PB-18"
+    ]
+  },
+  "checks": [
+    {
+      "id": "red-storage",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/current.test.ts",
+        "--testTimeout=150000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/storage-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Binding/driver.json",
+        "packages/contracts/src/index.ts",
+        "packages/contracts/src/language-structure.ts",
+        "packages/contracts/src/manuscript-pages.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts",
+        "packages/contracts/src/publication.ts",
+        "packages/contracts/src/reorder.ts",
+        "packages/contracts/src/spelling-collision.ts",
+        "packages/contracts/src/spelling-diagnostics.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/tip-links.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/word-pos-create-policy.ts",
+        "packages/contracts/src/word-pos-reference.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.tip-tag-storage CAT symbolic contract > case.storage"
+      ],
+      "timeout_seconds": 210
+    },
+    {
+      "id": "green-storage",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/current.test.ts",
+        "--testTimeout=150000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/storage-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Binding/driver.json",
+        "packages/contracts/src/index.ts",
+        "packages/contracts/src/language-structure.ts",
+        "packages/contracts/src/manuscript-pages.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts",
+        "packages/contracts/src/publication.ts",
+        "packages/contracts/src/reorder.ts",
+        "packages/contracts/src/spelling-collision.ts",
+        "packages/contracts/src/spelling-diagnostics.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/tip-links.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/word-pos-create-policy.ts",
+        "packages/contracts/src/word-pos-reference.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.tip-tag-storage CAT symbolic contract > case.storage"
+      ],
+      "timeout_seconds": 210
+    },
+    {
+      "id": "regression-storage",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/current.test.ts",
+        "--testTimeout=150000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/storage-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Binding/driver.json",
+        "packages/contracts/src/index.ts",
+        "packages/contracts/src/language-structure.ts",
+        "packages/contracts/src/manuscript-pages.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/public-path.ts",
+        "packages/contracts/src/publication.ts",
+        "packages/contracts/src/reorder.ts",
+        "packages/contracts/src/spelling-collision.ts",
+        "packages/contracts/src/spelling-diagnostics.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/tip-links.ts",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/word-pos-create-policy.ts",
+        "packages/contracts/src/word-pos-reference.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.tip-tag-storage CAT symbolic contract > case.storage"
+      ],
+      "timeout_seconds": 210
+    }
+  ],
+  "depends_on": [],
+  "technologies": [
+    "TypeScript",
+    "Vitest"
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "base_ref": "7158816b07e440432b1490359ab86dc45bcb886a",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/**",
+        "packages/contracts/src/novel.ts",
+        ".github/workflows/cat-tag-storage.yml",
+        "scripts/check-tag-storage.py"
+      ],
+      "production_paths": [
+        "packages/contracts/src/novel.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/storage-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Binding/driver.json"
+      ],
+      "test_support_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Generated/storage-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Binding/driver.json"
+      ]
+    }
+  ],
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "acceptance": [
+    "有効なタグID列を選択順で設定の作成・更新時に保持し、タグ固有の件数上限で拒否しない。",
+    "重複IDと不正なIDの拒否を維持する。"
+  ],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.author.tip-tag-storage/CAT/Binding/typecheck.json"
+  }
+}
