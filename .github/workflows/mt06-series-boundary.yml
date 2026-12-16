@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -42,16 +42,29 @@ jobs:
           cache: npm
       - name: Prepare runtime
         run: |
-          test "$(git rev-parse HEAD^)" = 7158816b07e440432b1490359ab86dc45bcb886a
-          git diff --exit-code HEAD^ HEAD -- apps packages db
+          set -euo pipefail
+          commit='4d189925e7a142f65e801eb6e157be94cb394705'
+          test "$(git rev-parse "$commit^{commit}")" = "$commit"
+          mkdir -p "$RUNNER_TEMP/candidate"
+          git archive "$commit" | tar -x -C "$RUNNER_TEMP/candidate"
+          test ! -e "$RUNNER_TEMP/candidate/verification/series-boundary.test.mjs"
+          install -D verification/series-boundary.test.mjs "$RUNNER_TEMP/candidate/verification/series-boundary.test.mjs"
+          cd "$RUNNER_TEMP/candidate"
+          echo "Candidate $(git --git-dir="$GITHUB_WORKSPACE/.git" rev-parse "$commit^{tree}") $commit"
           npm ci
-          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          mkdir -p "$RUNNER_TEMP/browser-tools"
+          npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          for pkg in playwright vitest; do
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/browser-tools/node_modules/$pkg" "node_modules/$pkg"
+          done
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
       - name: Check both tag editors, API rejection, publication, and recovery
         run: |
           set -euo pipefail
+          cd "$RUNNER_TEMP/candidate"
           export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
           node scripts/seed-http-acceptance.mjs
           node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
@@ -69,6 +82,6 @@ jobs:
         if: always()
         with:
           name: series-boundary-observations
-          path: artifacts/mt06
+          path: ${{ runner.temp }}/candidate/artifacts/mt06
           retention-days: 30
           if-no-files-found: error

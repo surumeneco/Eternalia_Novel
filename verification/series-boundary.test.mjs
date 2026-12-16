@@ -30,7 +30,7 @@ test('Ordered 64-tag writes survive retrieval. Invalid writes are atomic. Recove
     const category=await create('category',series,mark+'-cat');
     const foreign=await tag(await create('series',null,mark+'-other'),'other-series');
     const tags=[];
-    for (let i=0;i<65;i++) tags.push(await tag(series,'資料'+String(i).padStart(2,'0')));
+    for (let i=0;i<259;i++) tags.push(await tag(series,'資料'+String(i).padStart(3,'0')));
     const ordered=tags.slice(0,64).reverse(), ids=ordered.map(t=>t.id), labels=ordered.map(t=>t.name);
     const root='/admin/series/'+series, tagApi='/api'+root+'/masters/tags', memoApi='/api'+root+'/memos';
     const tip=await create('tip',category,mark+'-tip','original',{tagIds:JSON.stringify(ids)});
@@ -60,6 +60,48 @@ test('Ordered 64-tag writes survive retrieval. Invalid writes are atomic. Recove
       assert.deepEqual(await (await anon.request.get(publicURL)).json(),publicBefore);
     }
     console.log('64 ordered IDs, 64 published names, 8 rejected writes with unchanged data');
+    const many=tags.slice(0,257).reverse(), manyIds=many.map(t=>t.id);
+    assert.ok(JSON.stringify(manyIds).length > 10000);
+    const bulkTip=await create('tip',category,mark+'-bulk','large',{tagIds:JSON.stringify(manyIds)});
+    await publish(bulkTip);
+    const original=await get(bulkTip);
+    assert.deepEqual(JSON.parse(original.draft.details.tagIds),manyIds);
+    const viewURL=base+'/api/public/items/'+bulkTip;
+    const published=async()=> (await (await anon.request.get(viewURL)).json()).content.details;
+    const snapshot=await published();
+    assert.deepEqual(JSON.parse(snapshot.tags),many.map(t=>t.name));
+    assert.ok(!('tagIds' in snapshot));
+    const moved=[...many.slice(1),many[0],tags[257]], movedIds=moved.map(t=>t.id);
+    await request('PATCH','/api/admin/nodes/'+bulkTip,{expectedRevision:original.revision,
+      content:{title:mark+'-reordered',body:'new',details:{tagIds:JSON.stringify(movedIds)}}});
+    assert.deepEqual(JSON.parse((await get(bulkTip)).draft.details.tagIds),movedIds);
+    assert.deepEqual(await published(),snapshot);
+    await publish(bulkTip);
+    assert.deepEqual(JSON.parse((await published()).tags),moved.map(t=>t.name));
+    const bulkMemo=await request('POST',memoApi,{title:'private-'+randomUUID(),body:'memo',tags:manyIds});
+    const bulkMemoPath=memoApi+'/'+bulkMemo.id;
+    assert.deepEqual((await request('GET',bulkMemoPath)).tags,manyIds);
+    await request('PATCH',bulkMemoPath,{expectedRevision:bulkMemo.revision,title:'renamed',body:'still-private',tags:movedIds});
+    assert.deepEqual((await request('GET',bulkMemoPath)).tags,movedIds);
+    assert.equal((await anon.request.get(base+bulkMemoPath)).status(),401);
+    const page=await author.newPage();
+    try {
+      await page.setViewportSize({width:390,height:844});
+      await page.goto(base+root+'/settings/tips/'+bulkTip+'/edit');
+      await ready(page);
+      const form=page.locator('.studio-editor form'), picker=form.locator('.tag-picker');
+      const select=picker.locator('select'), rest=tags[258];
+      await select.locator('option[value="'+rest.id+'"]').waitFor({state:'attached'});
+      assert.deepEqual(await picker.locator('.tag-list li span').allTextContents(),moved.map(t=>t.name));
+      await select.selectOption(rest.id);
+      await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+      const saved=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/admin/nodes/'+bulkTip && r.request().method()==='PATCH');
+      await form.getByRole('button',{name:'下書きを保存',exact:true}).click();
+      assert.equal((await saved).status(),200);
+      assert.deepEqual(JSON.parse((await get(bulkTip)).draft.details.tagIds),[...movedIds,rest.id]);
+      assert.deepEqual(JSON.parse((await published()).tags),moved.map(t=>t.name));
+      console.log('257 tags created, 258 reordered and republished, 259 saved through UI, memo separate');
+    } finally {await page.close();}
     for (const what of ['tip-edit','tip-create','memo']) {
       const page=await author.newPage();
       page.setDefaultTimeout(13000);
