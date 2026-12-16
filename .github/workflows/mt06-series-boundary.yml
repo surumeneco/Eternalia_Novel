@@ -1,0 +1,74 @@
+name: MT06 series boundaries and recovery
+on:
+  push:
+    branches: ['verification/mt06-series-boundary-20261216']
+permissions:
+  contents: read
+jobs:
+  interaction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_t1
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_t1" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_t1
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare runtime
+        run: |
+          test "$(git rev-parse HEAD^)" = 7158816b07e440432b1490359ab86dc45bcb886a
+          git diff --exit-code HEAD^ HEAD -- apps packages db
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Check both tag editors, API rejection, publication, and recovery
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          mkdir -p artifacts/mt06
+          node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=artifacts/mt06/boundary.xml verification/series-boundary.test.mjs apps/web/browser-acceptance/author-series-management.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: series-boundary-observations
+          path: artifacts/mt06
+          retention-days: 30
+          if-no-files-found: error
