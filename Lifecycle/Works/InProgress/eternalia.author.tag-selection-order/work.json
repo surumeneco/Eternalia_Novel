@@ -1,0 +1,220 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.author.tag-selection-order",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "mode": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/pull/333"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/ea595e1a8b5bf7a76603653e04afb2fe3144644b/apps/web/app/components/TagPicker.vue"
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.tag-selection-order"
+    ],
+    "changed_ids": [
+      "CM-12",
+      "A-MT06",
+      "AC-48",
+      "AC-58"
+    ],
+    "preserved_ids": [
+      "CM-02",
+      "U23",
+      "U27",
+      "ST-04",
+      "ST-05"
+    ]
+  },
+  "checks": [
+    {
+      "id": "red-selection",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/current.test.ts",
+        "--testTimeout=150000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/api/src/author-memos.service.ts",
+        "packages/contracts/src/tip-links.ts",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.tag-selection-order CAT symbolic contract > case.shared"
+      ],
+      "timeout_seconds": 210
+    },
+    {
+      "id": "green-selection",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/current.test.ts",
+        "--testTimeout=150000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/api/src/author-memos.service.ts",
+        "packages/contracts/src/tip-links.ts",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.tag-selection-order CAT symbolic contract > case.shared"
+      ],
+      "timeout_seconds": 210
+    },
+    {
+      "id": "regression-selection",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/current.test.ts",
+        "--testTimeout=150000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Binding/driver.json",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/api/src/author-memos.service.ts",
+        "packages/contracts/src/tip-links.ts",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/api/src/postgres-library.service.ts",
+        "packages/contracts/src/novel.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.tag-selection-order CAT symbolic contract > case.shared"
+      ],
+      "timeout_seconds": 210
+    }
+  ],
+  "depends_on": [],
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "base_ref": "ea595e1a8b5bf7a76603653e04afb2fe3144644b",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/**",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/api/src/author-memos.service.ts",
+        "packages/contracts/src/tip-links.ts",
+        ".github/workflows/cat-tag-selection.yml",
+        "scripts/check-tag-selection.py"
+      ],
+      "production_paths": [
+        "apps/web/app/components/TagPicker.vue",
+        "apps/api/src/author-memos.service.ts",
+        "packages/contracts/src/tip-links.ts"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Binding/driver.json"
+      ],
+      "test_support_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Generated/selection-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Binding/driver.json"
+      ]
+    }
+  ],
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "acceptance": [
+    "設定とメモで同じシリーズのタグを件数制限なく選び、追加・解除・保存・再表示でIDの順序を維持する。",
+    "既存の重複・越境制御と公開版の境界、関連設定の件数制約を維持する。"
+  ],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.author.tag-selection-order/CAT/Binding/typecheck.json"
+  }
+}
