@@ -1766,7 +1766,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "runtime-concurrent-first",
+      "id": "runtime-reference-integrity",
       "stage": "implementation-conformance",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1796,12 +1796,40 @@
         "package.json",
         "package-lock.json",
         "apps/api/package.json",
-        "apps/api/dist/app.module.js"
+        "apps/api/dist/app.module.js",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
       ],
       "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.initial",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.second-zero",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offsets",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.first-invalid",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-missing",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-fraction",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-range",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.cross-series",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-edit",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-marker",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-order",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-delete",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.last-delete",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-without-base",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-early",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-equal",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-base",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.delay-base",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-secondary",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.draft-snapshot",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.missing-event",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.exact-extreme",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.public-empty",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.invalid-projection",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.private-target",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.reference-detail",
         "eternalia.timeline.reference-integrity CAT symbolic contract > case.concurrent-first"
       ],
-      "timeout_seconds": 90
+      "timeout_seconds": 1620
     },
     {
       "id": "regression-all",
