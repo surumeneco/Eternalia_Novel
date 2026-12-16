@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.audit.attempts",
+      "input": {
+        "入力.断面": "認証七試行"
+      },
+      "state": {},
+      "trigger": "認証試行"
+    }
+  ],
+  "process": "eternalia.auth.attempt-audit",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

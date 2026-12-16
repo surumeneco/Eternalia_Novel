@@ -1,0 +1,392 @@
+{
+  "coverage_checks": {
+    "読者画面取得": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.public.reader-screen-context.tce#screen.context:1:10:出力.年表公開境界": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#screen.context:1:1:出力.画面取得件数": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#screen.context:1:2:出力.対象文書とメタデータ": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#screen.context:1:3:出力.実SQL取得範囲": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#screen.context:1:4:出力.公開境界": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#screen.context:1:5:出力.画面内容維持": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#screen.context:1:6:出力.全件取得除去": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#screen.context:1:7:出力.年表公開概要": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#screen.context:1:8:出力.年表短文表示": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#screen.context:1:9:出力.年表比較維持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "正規読者画面"
+        ]
+      },
+      "id": "入力.断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.画面取得件数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.対象文書とメタデータ",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.実SQL取得範囲",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開境界",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.画面内容維持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.全件取得除去",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.年表公開概要",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.年表短文表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.年表比較維持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.年表公開境界",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.public.reader-screen-context.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.public.reader-screen-context.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.public.reader-screen-context.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.reader"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "observe",
+      "source_pi": "eternalia.public.reader-screen-context.pi",
+      "trigger": "読者画面取得"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.public.reader-screen-context",
+  "process_interfaces": [
+    "eternalia.public.reader-screen-context.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 17
+              },
+              "target": "出力.画面取得件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.対象文書とメタデータ"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.実SQL取得範囲"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開境界"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.画面内容維持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全件取得除去"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表公開概要"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表短文表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表比較維持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.年表公開境界"
+            }
+          ]
+        }
+      ],
+      "id": "screen.context",
+      "source_artifact": "eternalia.public.reader-screen-context.tce",
+      "trigger": "読者画面取得",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.断面"
+          },
+          {
+            "literal": "正規読者画面"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.public.reader-screen-context",
+    "eternalia.public.reader-screen-context.pi",
+    "eternalia.public.reader-screen-context.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.public.reader-screen-context",
+      "kind": "process",
+      "sha256": "96c33dd521ff23e6d4d6965fc280bcba74a0f0e20f736f9ee6e760cd4eeba12d"
+    },
+    {
+      "id": "eternalia.public.reader-screen-context.pi",
+      "kind": "pi",
+      "sha256": "bee267d613017ac141e19e47fe3aa1c3f41977333b6dab9507f9e72f26b78a2e"
+    },
+    {
+      "id": "eternalia.public.reader-screen-context.tce",
+      "kind": "tce",
+      "sha256": "42bf0430b065dfe50b7f0deb90af09eab63b3e93053bbabd20d8b75141d4c338"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.public.reader-screen-context.pi",
+      "artifacts": [
+        "eternalia.public.reader-screen-context.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.断面",
+        "出力.画面取得件数",
+        "出力.対象文書とメタデータ",
+        "出力.実SQL取得範囲",
+        "出力.公開境界",
+        "出力.画面内容維持",
+        "出力.全件取得除去",
+        "出力.年表公開概要",
+        "出力.年表短文表示",
+        "出力.年表比較維持",
+        "出力.年表公開境界"
+      ],
+      "operations": [
+        "observe"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.public.reader-screen-context",
+      "interfaces": [
+        "eternalia.public.reader-screen-context.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "読者画面取得"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.public.reader-screen-context.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "screen.context"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "bee267d613017ac141e19e47fe3aa1c3f41977333b6dab9507f9e72f26b78a2e",
+    "process": "96c33dd521ff23e6d4d6965fc280bcba74a0f0e20f736f9ee6e760cd4eeba12d",
+    "tce": "42bf0430b065dfe50b7f0deb90af09eab63b3e93053bbabd20d8b75141d4c338"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "読者画面取得",
+      "origin": "eternalia.public.reader-screen-context.pi/observe"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

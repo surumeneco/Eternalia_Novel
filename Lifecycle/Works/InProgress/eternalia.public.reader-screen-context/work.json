@@ -142,7 +142,7 @@
       "timeout_seconds": 420
     },
     {
-      "id": "green-reader-screen-context",
+      "id": "verify-green-reader-screen-context",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -217,6 +217,42 @@
         "reader screens retrieve only the required public context"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "regression-reader-screen-context",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/public-series.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/components/ReaderDomainDetail.vue",
+        "apps/web/app/pages/series/[id]/index.vue",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/utils/public-node-route.ts",
+        "apps/web/app/utils/chapter-navigation.ts",
+        "apps/web/app/types/reader.ts",
+        "apps/web/browser-acceptance/reader-screen-context-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.reader-screen-context/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.reader-screen-context CAT symbolic contract > case.screen.context"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -233,7 +269,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.screen.context",
+      "input": {
+        "入力.断面": "正規読者画面"
+      },
+      "state": {},
+      "trigger": "読者画面取得"
+    }
+  ],
+  "process": "eternalia.public.reader-screen-context",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

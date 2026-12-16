@@ -125,7 +125,7 @@
       "timeout_seconds": 420
     },
     {
-      "id": "green-context",
+      "id": "verify-green-context",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -190,6 +190,38 @@
         "A-IA03: series management home hides unavailable context and actions, then restores only the requested series"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "regression-admin-series-context",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.context.read"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -206,7 +238,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

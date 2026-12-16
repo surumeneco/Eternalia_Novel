@@ -1,0 +1,105 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.observe",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.auth.attempt-audit.pi#observe",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.auth.attempt-audit",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.auth.attempt-audit",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.auth.attempt-audit",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.nestjs",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:NestJS",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:NestJS",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.node",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Node",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Node",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.postgresql",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:PostgreSQL",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:PostgreSQL",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "audit.attempts",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.auth.attempt-audit.tce#audit.attempts:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.auth.attempt-audit",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.auth.attempt-audit": "3f51c139b35221a8a9ced8e1427b2418e398e0e05a75f0bef0b406081f881d8a",
+    "eternalia.auth.attempt-audit.pi": "56e995ae877ce9b100b634dbe7a140f494a5e3818b847c1e7b9dd63c5c6998b3",
+    "eternalia.auth.attempt-audit.tce": "cac32036b2341ad6b028f2542757d28fa85ad67b20d2abf2d0fd904446b8e135"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

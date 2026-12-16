@@ -1,0 +1,272 @@
+{
+  "coverage_checks": {
+    "認証試行": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.auth.attempt-audit.tce#audit.attempts:1:1:出力.認証動作維持": {
+      "result": "proved"
+    },
+    "eternalia.auth.attempt-audit.tce#audit.attempts:1:2:出力.記録件数": {
+      "result": "proved"
+    },
+    "eternalia.auth.attempt-audit.tce#audit.attempts:1:3:出力.相関と最小記録": {
+      "result": "proved"
+    },
+    "eternalia.auth.attempt-audit.tce#audit.attempts:1:4:出力.秘密値非記録": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "認証七試行"
+        ]
+      },
+      "id": "入力.断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.auth.attempt-audit.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.認証動作維持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.auth.attempt-audit.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.記録件数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.auth.attempt-audit.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.相関と最小記録",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.auth.attempt-audit.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.秘密値非記録",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.auth.attempt-audit.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.auth.attempt-audit.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.auth.attempt-audit.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.auth.attempt-audit.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.auth"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.auth"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "observe",
+      "source_pi": "eternalia.auth.attempt-audit.pi",
+      "trigger": "認証試行"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.auth.attempt-audit",
+  "process_interfaces": [
+    "eternalia.auth.attempt-audit.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.認証動作維持"
+            },
+            {
+              "expr": {
+                "literal": 7
+              },
+              "target": "出力.記録件数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.相関と最小記録"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.秘密値非記録"
+            }
+          ]
+        }
+      ],
+      "id": "audit.attempts",
+      "source_artifact": "eternalia.auth.attempt-audit.tce",
+      "trigger": "認証試行",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.断面"
+          },
+          {
+            "literal": "認証七試行"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.auth.attempt-audit",
+    "eternalia.auth.attempt-audit.pi",
+    "eternalia.auth.attempt-audit.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.auth.attempt-audit",
+      "kind": "process",
+      "sha256": "3f51c139b35221a8a9ced8e1427b2418e398e0e05a75f0bef0b406081f881d8a"
+    },
+    {
+      "id": "eternalia.auth.attempt-audit.pi",
+      "kind": "pi",
+      "sha256": "56e995ae877ce9b100b634dbe7a140f494a5e3818b847c1e7b9dd63c5c6998b3"
+    },
+    {
+      "id": "eternalia.auth.attempt-audit.tce",
+      "kind": "tce",
+      "sha256": "cac32036b2341ad6b028f2542757d28fa85ad67b20d2abf2d0fd904446b8e135"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.auth.attempt-audit.pi",
+      "artifacts": [
+        "eternalia.auth.attempt-audit.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.断面",
+        "出力.認証動作維持",
+        "出力.記録件数",
+        "出力.相関と最小記録",
+        "出力.秘密値非記録"
+      ],
+      "operations": [
+        "observe"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.auth.attempt-audit",
+      "interfaces": [
+        "eternalia.auth.attempt-audit.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "認証試行"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.auth.attempt-audit.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "audit.attempts"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "56e995ae877ce9b100b634dbe7a140f494a5e3818b847c1e7b9dd63c5c6998b3",
+    "process": "3f51c139b35221a8a9ced8e1427b2418e398e0e05a75f0bef0b406081f881d8a",
+    "tce": "cac32036b2341ad6b028f2542757d28fa85ad67b20d2abf2d0fd904446b8e135"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "認証試行",
+      "origin": "eternalia.auth.attempt-audit.pi/observe"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

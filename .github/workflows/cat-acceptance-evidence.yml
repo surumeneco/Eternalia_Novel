@@ -1,0 +1,95 @@
+name: CAT verification for handoff, audit and screen queries
+on:
+  push:
+    branches: ['feature/w07-cat-evidence-20261216']
+permissions:
+  contents: read
+jobs:
+  verification:
+    strategy:
+      fail-fast: false
+      matrix:
+        work: ['eternalia.auth.attempt-audit', 'eternalia.author.admin-series-context-read', 'eternalia.dictionary.duplicate-editor-handoff', 'eternalia.public.reader-screen-context']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_preview
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_preview" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_preview
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BROWSER_ACCEPTANCE: '1'
+      HTTP_WEB_PORT: '34110'
+      HTTP_API_PORT: '34111'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # CAT source-deletion checks must reach the declared pre-deletion base_ref.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 8898ae6da08419a76a19ae297347870a4a30ba84
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = c1a966e74c59335fae08b9eb1f2283c7a2b930e3
+          npm ci
+          # Keep npm-ci product dependencies untouched; runner-only packages live separately.
+          mkdir -p "$RUNNER_TEMP/cat-runner"
+          npm install --prefix "$RUNNER_TEMP/cat-runner" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          for pkg in playwright vitest; do
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/cat-runner/node_modules/$pkg" "node_modules/$pkg"
+          done
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Run the complete selection and require implementation conformance
+        env:
+          WORK_DIR: Lifecycle/Works/InProgress/${{ matrix.work }}
+        run: |
+          set -euo pipefail
+          printf '\n/%s/.cat-flow/\n' "$WORK_DIR" >> .git/info/exclude
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python scripts/verify-cat-implementation.py "$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py" "$WORK_DIR/work.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-${{ matrix.work }}
+          path: |
+            Lifecycle/Works/InProgress/${{ matrix.work }}/.cat-flow/
+            Lifecycle/Works/InProgress/${{ matrix.work }}/CAT/Generated/VerificationQueue.json
+            Lifecycle/Works/InProgress/${{ matrix.work }}/CAT/Generated/current.test.ts
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error

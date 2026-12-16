@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.context.read",
+      "input": {
+        "入力.断面": "文脈取得"
+      },
+      "state": {},
+      "trigger": "文脈取得"
+    }
+  ],
+  "process": "eternalia.author.admin-series-context-read",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
