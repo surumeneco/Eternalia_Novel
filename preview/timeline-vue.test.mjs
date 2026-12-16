@@ -230,3 +230,78 @@ test('R19 preview: long names, short empty table, search, touch, wrapping, resiz
     await writeFile(output+'/long-names.json', JSON.stringify({commit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,rows}, null,2));
   }
 });
+
+test('R19 preview: 36 periods, 200% text, accessible focus and two-way traversal', { timeout: 120000 }, async () => {
+  await mkdir(output, { recursive: true });
+  const { base, browser, create, publish, ready } = await openFixture();
+  const report = { commit:process.env.GITHUB_SHA, run:process.env.GITHUB_RUN_ID,
+    options:[], links:[], errors:[] };
+  try {
+    const series = await create('series',null,'区分数と文字拡大の確認');
+    await publish(series);
+    for (let i=0; i<36; ++i) {
+      await publish(await create('periodization',series,'時代'+String(i+1).padStart(2,'0'),'',{ relativeYears:String(i) }));
+    }
+    const ctx = await browser.newContext({locale:'ja-JP', reducedMotion:'reduce', viewport:{width:640,height:450}});
+    const page = await ctx.newPage();
+    page.on('pageerror',e=>report.errors.push(String(e)));
+    await page.goto(base+'/series/'+series+'/timeline');
+    await ready(page);
+    const region = page.locator('.timeline-scroll'), combo = region.getByRole('combobox');
+    await combo.waitFor();
+    const rootFont = () => page.locator('html').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+    report.initialFont=await rootFont();
+    // Text-size stress test only. No layout or selection helpers in page context.
+    await page.addStyleTag({content:'html {font-size:'+2*report.initialFont+'px !important}'});
+    await settled(page);
+    report.font=await rootFont();
+    assert.equal(report.font,2*report.initialFont);
+    report.pageOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+    const labels=await region.locator('thead a').allTextContents();
+    assert.equal(labels.length,36);
+    const before=await combo.inputValue();
+    await combo.click();
+    const list=region.getByRole('listbox');
+    await list.waitFor();
+    assert.equal(await list.getByRole('option').count(),36);
+    assert.equal(await list.getAttribute('id'),await combo.getAttribute('aria-controls'));
+    assert.equal(await combo.getAttribute('aria-expanded'),'true');
+    report.control=await combo.ariaSnapshot();
+    report.list=await list.ariaSnapshot();
+    const committed=list.getByRole('option',{selected:true});
+    for(let i=0;i<labels.length;++i) {
+      if(i) await combo.press('ArrowDown');
+      await settled(page);
+      const item=await combo.evaluate(selectedOption);
+      report.options.push(item);
+      assert.ok(item.centerVisible && item.focused && item.inList);
+      assert.equal(item.label,labels[i]);
+      assert.equal(await committed.textContent(),before);
+    }
+    await page.screenshot({path:output+'/text-200.png'});
+    await combo.press('Escape');
+    assert.equal(await combo.inputValue(),before);
+    assert.equal(await combo.getAttribute('aria-controls'),null);
+    assert.equal(await combo.getAttribute('aria-activedescendant'),null);
+    assert.equal(await combo.getAttribute('aria-expanded'),'false');
+    const route=labels.concat(labels.slice(0,-1).reverse());
+    for(let i=0; i<route.length; ++i) {
+      await page.keyboard.press(i<labels.length?'Tab':'Shift+Tab');
+      await settled(page);
+      const link=await page.evaluate(focusedLink);
+      report.links.push(link);
+      assert.equal(link.label,route[i]);
+      assert.ok(link.visible);
+    }
+    await page.keyboard.press('Shift+Tab');
+    await settled(page);
+    assert.ok(await combo.evaluate(el=>el===document.activeElement));
+    await combo.press('Escape');
+    assert.equal(await combo.inputValue(),before);
+    assert.equal(report.errors.length,0);
+    await ctx.close();
+  } finally {
+    await browser.close();
+    await writeFile(output+'/zoom.json',JSON.stringify(report,null,2));
+  }
+});
