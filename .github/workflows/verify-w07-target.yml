@@ -1,4 +1,4 @@
-name: Verify PR 340 tree and historical route boundaries
+name: W06 integrated develop fc5c016f
 on:
   push:
     branches: [infra/chat-novel-w07-246177-7e9608]
@@ -6,69 +6,251 @@ on:
 permissions:
   contents: read
 jobs:
-  scope:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {"kind":"candidate","ref":"fc5c016ffba5a3b980160eef624d9f1f5fcf210a"}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_t1
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_t1" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_t1
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BROWSER_ACCEPTANCE: '1'
+      HTTP_WEB_PORT: '34110'
+      HTTP_API_PORT: '34111'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 05d697cbcca1d1e479a550e4cd2e243f73556406
+          ref: fc5c016ffba5a3b980160eef624d9f1f5fcf210a
           fetch-depth: 0
           persist-credentials: false
-      - name: Check Git identities and collect paths per parent
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Same checks with disposable services
+        env:
+          KIND: ${{ matrix.kind }}
+          REVISION: ${{ matrix.ref }}
         run: |
           set -euo pipefail
+          git switch --detach "$REVISION"
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          D="$RUNNER_TEMP/review"
+          mkdir -p "$D"
+          test "$(git rev-parse HEAD^1)" = 590bc2a4f970be198a42c78d55fc264569af4795
+          test "$(git rev-parse HEAD^2)" = 05d697cbcca1d1e479a550e4cd2e243f73556406
           test "$(git rev-parse HEAD^{tree})" = 522bf90e134e29c069aaa2a7e7dc0d5cce418f07
-          base=590bc2a4f970be198a42c78d55fc264569af4795
-          mkdir -p "$RUNNER_TEMP/w07"
-          out="$RUNNER_TEMP/w07"
-          test "$(git rev-parse HEAD)" = 05d697cbcca1d1e479a550e4cd2e243f73556406
-          test "$(git rev-parse origin/develop)" = "$base"
-          git merge-base --is-ancestor "$base" HEAD
-          git merge-tree --write-tree "$base" HEAD > "$out/integration.txt"
-          test "$(cat "$out/integration.txt")" = "$(git rev-parse HEAD^{tree})"
-          git -c core.quotepath=false diff --no-renames --name-status "$base"...HEAD > "$out/pr.tsv"
-          git -c core.quotepath=false log --format='%H %P %s' --diff-merges=first-parent --no-renames --name-status "$base"..HEAD > "$out/units.txt"
-          git rev-list --merges "$base"..HEAD | while read revision; do
-            git cat-file commit "$revision" > "$out/$revision.txt"
-            git show --cc --name-only --pretty='format:%H' "$revision" >> "$out/combined.txt"
-            echo >> "$out/combined.txt"
+          git diff --exit-code 05d697cbcca1d1e479a550e4cd2e243f73556406 HEAD
+          git diff --name-status --no-renames 590bc2a4f970be198a42c78d55fc264569af4795...fc5c016ffba5a3b980160eef624d9f1f5fcf210a > "$D/pr.tsv"
+          git log --no-merges --no-renames --name-status --format='%H %P %s' 590bc2a4f970be198a42c78d55fc264569af4795..fc5c016ffba5a3b980160eef624d9f1f5fcf210a > "$D/units.txt"
+          git cat-file commit HEAD > "$D/head.txt"
+          git rev-parse HEAD HEAD^1 HEAD^2 HEAD^{tree} > "$D/parents.txt"
+          git status --short > "$D/checkout.txt"
+          test ! -s "$D/checkout.txt"
+          sha256sum docs/alpha-manual-acceptance.md docs/alpha-ac-traceability.md > "$D/documents.txt"
+          export RESULT="$D/observed.json"
+          npm ci
+          # Keep npm-ci product dependencies untouched; runner-only packages live separately.
+          mkdir -p "$RUNNER_TEMP/cat-runner"
+          npm install --prefix "$RUNNER_TEMP/cat-runner" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          for pkg in playwright vitest playwright-core; do
+            if [[ "$pkg" == playwright-core && -e "node_modules/$pkg" ]]; then continue; fi
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/cat-runner/node_modules/$pkg" "node_modules/$pkg"
           done
-          git diff --check "$base"...HEAD > "$out/whitespace.txt" || test "$?" = 2
-          python - "$out" <<'CHECK'
-          import json, hashlib, subprocess, sys
-          from pathlib import Path
-          def run(*args):
-              return subprocess.check_output(['git',*args]).decode().strip()
-          pairs = {
-              "author.series-management-ui": ("fa389aaa", "studio/memos.vue"),
-              "w04.publication-row-buffer": ("c0f09bdf", "studio/publication.vue"),
-              "author.timeline-year-editor": ("154cf0d0", "studio.vue"),
-              "dictionary.duplicate-editor-handoff": ("aafcfb5a", "studio.vue")
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run build
+          npm run check:ac-traceability
+          npm run db:migrate
+          git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src db
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          export FIRST_API_PID="$api" FIRST_WEB_PID="$web"
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          cat > cross.mjs <<'CROSS'
+          import { openFixture } from './apps/web/tests/generated/reader-contract-driver.mjs';
+          import { observePresetLimitFeedback } from './apps/web/browser-acceptance/preset-limit-feedback-observer.mjs';
+          import { writeFile } from 'node:fs/promises';
+          import { randomUUID } from 'node:crypto';
+          import assert from 'node:assert/strict';
+          
+          const { base, browser, author, anon, request, create, publish, tag, ready, get } = await openFixture();
+          const api = '/api/admin/nodes';
+          const url = id => '/api/public/items/' + id;
+          const emit = (method, path, data) => author.request.fetch(base + path, {method, headers:{ Origin:base }, data});
+          const status = async (method, path, data) => (await emit(method, path, data)).status();
+          const pub = async id => {
+            const res = await anon.request.get(base + url(id));
+            assert.equal(res.status(), 200);
+            return (await res.json()).content;
+          };
+          const result = {};
+          const put = async (name, fn) => {
+            try { result[name] = await fn(); }
+            catch (e) { result[name] = { error: e.name, code:e.code || 'exception' }; console.log(name, e.name, e.code); }
+          };
+          try {
+            const sid = await create('series', null, 'local-' + randomUUID());
+            await publish(sid);
+            const epoch = await create('periodization', sid, '基準暦');
+            const second = await create('periodization', sid, '第二暦', '', {relativeYears:'-5'});
+            const hidden = await create('periodization', sid, '非公開の区分', '', {relativeYears:'25'});
+            const child = await create('event', second, '始まり', '', {year:'6'});
+            await put('earlyPublish', async () => status('POST',api+'/'+second+'/publish',{expectedRevision:(await get(second)).revision}));
+            await publish(epoch);
+            await publish(second);
+            await publish(child);
+            await put('public',async()=>{
+              const detail = await pub(child);
+              const route='/api/public/series/'+sid+'/screen/timeline/'+sid;
+              const screen = await anon.request.get(base+route);
+              assert.equal(screen.status(),200);
+              const source=await screen.text();
+              return [detail.details.timelineBaseId===epoch,detail.details.timelineBaseTitle==='基準暦',detail.details.timelineBaseYear==='1',
+                 !source.includes(hidden)&&!source.includes('非公開の区分'),(await anon.request.get(base+url(hidden))).status()===404];
+            });
+            await put('input', async()=>{
+              const page=await anon.newPage();
+              page.setDefaultTimeout(5000);
+              await page.goto(base+'/series/'+sid+'/timeline');
+              await ready(page);
+              const input=page.locator('#timeline-base-input');
+              if (!await input.count()) return 'absent';
+              const row=page.locator('.timeline-comparison tbody th').first();
+              await input.click();
+              await input.fill('第二暦');
+              await input.press('Enter');
+              const committed=await row.innerText();
+              await input.click();
+              await input.fill('基準暦');
+              await input.fill('');
+              await input.press('Enter');
+              const cleared=await row.innerText();
+              await input.click();
+              await input.fill('第二暦');
+              await input.press('Enter');
+              await input.click();
+              await input.fill('基準暦');
+              const ignored=await input.evaluate(el=>['ArrowDown','ArrowUp','Enter','Escape'].map(key=>
+                el.dispatchEvent(new KeyboardEvent('keydown',{key,isComposing:true,bubbles:true,cancelable:true}))));
+              const composing=await row.innerText();
+              const open=await input.getAttribute('aria-expanded');
+              await input.press('Enter');
+              return {committed,cleared,ignored,composing,open,final:await row.innerText()};
+            });
+            await put('touch', async()=>{
+              const context=await browser.newContext({locale:'ja-JP', viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+              try {
+                const page=await context.newPage();
+                page.setDefaultTimeout(5000);
+                await page.goto(base+'/series/'+sid+'/timeline');
+                await ready(page);
+                const input=page.locator('#timeline-base-input');
+                if (!await input.count()) return 'absent';
+                const year=page.locator('.timeline-comparison tbody th').first();
+                const before=await year.innerText();
+                await input.tap();
+                await page.getByRole('option',{name:'第二暦'}).tap();
+                await page.waitForFunction(()=>document.querySelector('#timeline-base-input')?.value==='第二暦');
+                const after=await year.innerText();
+                await input.tap();
+                await page.getByRole('option',{name:'基準暦'}).tap();
+                return [before,after,await year.innerText(),await input.inputValue(),await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)];
+              } finally {await context.close();}
+            });
+            await put('missingOffset',async()=>status('POST',api,{kind:'periodization',parentId:sid,content:{title:'欠損',body:'',details:{}}}));
+            await put('preset',async()=>observePresetLimitFeedback());
+            const other = await create('series',null,'別作品');
+            const foreign = await tag(other,'他作品タグ');
+            const category=await create('category',sid,'カテゴリ');
+            await publish(category);
+            const entries=[];
+            for (let i=0;i<31;i++) entries.unshift(await tag(sid, 'c'+String(i).padStart(2,'0')));
+            const ids=entries.map(t=>t.id);
+            const memoRoute='/api/admin/series/'+sid+'/memos';
+            for (const kind of ['tip','memo']) {
+              const path=kind==='tip'?api:memoRoute;
+              const body=tags=>kind==='tip'?{kind,parentId:category,content:{title:kind,body:'',details:{tagIds:JSON.stringify(tags)}}}:{title:kind,body:'original',tags};
+              const invalid=async arr=>status('POST',path,body(arr));
+              await put(kind,async()=>{
+                const res=await emit('POST',path,body(ids));
+                const out={status:res.status(),duplicate:await invalid([...ids,ids[0].toUpperCase()]),foreign:await invalid([...ids,foreign.id])};
+                if(!res.ok()) return out;
+                const {id}=await res.json();
+                const read=async()=>kind==='tip'?get(id):request('GET',path+'/'+id);
+                const original=await read();
+                const order=record=>kind==='tip'?JSON.parse(record.draft.details.tagIds):record.tags;
+                assert.deepEqual(order(original),ids);
+                const update=tags=>kind==='tip'?{expectedRevision:original.revision,content:body(tags).content}:{expectedRevision:original.revision,...body(tags)};
+                const editRoute=path+'/'+id;
+                out.refused=await status('PATCH',editRoute,update([...ids,foreign.id]));
+                assert.deepEqual(await read(),original);
+                const fresh=ids.slice(1).concat(ids[0]);
+                out.saved=await status('PATCH',editRoute,update(fresh));
+                assert.deepEqual(order(await read()),fresh);
+                if(kind==='tip'){
+                  await publish(id);
+                  const details=(await pub(id)).details;
+                  assert.deepEqual(JSON.parse(details.tags),entries.slice(1).concat(entries[0]).map(t=>t.name));
+                  assert.ok(!('tagIds' in details));
+                }else assert.equal((await anon.request.get(base+url(id))).status(),404);
+                return out;
+              });
+            }
+          } finally {
+            await browser.close();
+            await writeFile(process.env.RESULT, JSON.stringify(result,null,2));
+            console.log(JSON.stringify(result));
           }
-          checked={}
-          for work,(prefix,relative) in pairs.items():
-              manifest,=Path('Lifecycle/Works').glob('*/eternalia.'+work+'/work.json')
-              spec=json.loads(manifest.read_bytes())
-              repo=spec['repositories'][0]
-              ref=repo['base_ref']
-              path='apps/web/app/pages/'+relative
-              assert ref.startswith(prefix) and path in repo['production_paths']
-              assert not Path(path).exists()
-              subprocess.run(['git','merge-base','--is-ancestor',ref,'HEAD'],check=True)
-              before=run('rev-parse',ref+':'+path)
-              diff=run('diff','--name-status',ref,'HEAD','--',path)
-              assert diff=='D\t'+path, diff
-              raw=spec['compilation']['technology_constraints']
-              config_path=Path(raw.split('/',1)[1]) if raw.startswith(('@repo:eternalia/','@workspace/')) else manifest.parent/raw.removeprefix('@work/')
-              config=json.loads(config_path.read_bytes())['projects']
-              assert any(p['config']=='apps/web/tsconfig.json' and p['compiler']=='vue-tsc' for p in config)
-              checked[work]=dict(base=ref,original_blob=before,deleted=path,projects=config)
-          Path(sys.argv[1],'prior-routes.json').write_text(json.dumps(checked,indent=2))
-          CHECK
+          if (process.env.KIND==='candidate') {
+            assert.deepEqual(result.input,{committed:'6',cleared:'6',ignored:[true,true,true,true],composing:'6',open:'true',final:'1'});
+            assert.equal(result.earlyPublish,400);
+            assert.equal(result.missingOffset,400);
+            assert.ok(result.public.every(Boolean));
+            assert.ok(Object.values(result.preset).every(v=>v===true));
+            for(const k of ['tip','memo'])assert.deepEqual(result[k],{status:201,duplicate:400,foreign:400,refused:400,saved:200});
+            assert.deepEqual(result.touch,['1','6','1','基準暦',true]);
+          }
+          CROSS
+          node cross.mjs
+          git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src db docs
+          git status --short -uno > "$D/after.txt"
+          test ! -s "$D/after.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: verified-review
-          path: ${{ runner.temp }}/w07
-          retention-days: 7
+          name: review-develop
+          path: ${{ runner.temp }}/review
           if-no-files-found: error
