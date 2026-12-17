@@ -93,7 +93,7 @@
   "process": "eternalia.author.master-delete-target",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.author.master-delete-target": "cb116a2388cfea8a92207e55078183442e4a570311397a8d23007ea38a1df6f5",
+    "eternalia.author.master-delete-target": "25d3f29da57519edd0e3172e7b693436b20ca0f8b714b906dc7a58b2ee2a7bea",
     "eternalia.author.master-delete-target.pi": "676224205ff3c9d141bb26e10560eb2d1e353aa936cd438c52a5e192703af7d3",
     "eternalia.author.master-delete-target.tce": "a129c78f1d9a6f20f9ee0447b76dd8f9c5c3a347e7d2fffebd07f1fe6aa8912c"
   },

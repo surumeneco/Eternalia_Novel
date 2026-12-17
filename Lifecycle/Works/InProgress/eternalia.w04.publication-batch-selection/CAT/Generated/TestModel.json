@@ -337,7 +337,7 @@
     {
       "id": "eternalia.author.publication-batch-selection",
       "kind": "process",
-      "sha256": "b0444a6e5e03b0333b84bb4ddb0e11b23a1a95985a20117bb74c4cf5aacb1848"
+      "sha256": "5447b5396e707c5c7f8c812c6a4f21e0bb83e7cb3cec184cf71e6ec399a40b02"
     },
     {
       "id": "eternalia.author.publication-batch-selection.pi",
@@ -402,7 +402,7 @@
   },
   "source_sha256": {
     "pi": "b72cd4f41c31d099c606b8af6305dbfebce902a29823008242f9677b69e5aa81",
-    "process": "b0444a6e5e03b0333b84bb4ddb0e11b23a1a95985a20117bb74c4cf5aacb1848",
+    "process": "5447b5396e707c5c7f8c812c6a4f21e0bb83e7cb3cec184cf71e6ec399a40b02",
     "tce": "e46843c580b43d8c861850f4e0ef2bb485a529e48b7a581e7390594b3739f166"
   },
   "status": "confirmed",

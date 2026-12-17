@@ -93,7 +93,7 @@
   "process": "eternalia.author.publication-row-edit",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.author.publication-row-edit": "9cdc6b0f66d1832c41a67e8935ebc99b3ce2b8a4e2b6a635965a56036147a2fb",
+    "eternalia.author.publication-row-edit": "c68a6edf0870215135016e4d2386c40ba5dae1d1ead610af3c4a18e91c6aa2d2",
     "eternalia.author.publication-row-edit.pi": "6a81140d0a61d7728d5d72bc217da022555fea0327485ba94d397283b7b22621",
     "eternalia.author.publication-row-edit.tce": "d99efc9abaf6de0b767807ab8d2b452886a055365369ac2113eb8586d93149a2"
   },

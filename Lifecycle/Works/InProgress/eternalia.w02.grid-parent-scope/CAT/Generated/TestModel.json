@@ -292,7 +292,7 @@
     {
       "id": "eternalia.author.grid-parent-scope",
       "kind": "process",
-      "sha256": "a77bdb86240b59ffda4b0f206a606bb90fb49cac012ee9c5f0eb675f309f7ee1"
+      "sha256": "6585bfe763fdd2cfd0aea79813492ecb76db556dff3fa21bddd2cb4f82954fdd"
     },
     {
       "id": "eternalia.author.grid-parent-scope.pi",
@@ -356,7 +356,7 @@
   },
   "source_sha256": {
     "pi": "972c6c041752eadbff38b174703945acdde56754ba61c83edebac30a2f17560e",
-    "process": "a77bdb86240b59ffda4b0f206a606bb90fb49cac012ee9c5f0eb675f309f7ee1",
+    "process": "6585bfe763fdd2cfd0aea79813492ecb76db556dff3fa21bddd2cb4f82954fdd",
     "tce": "8634efb6f4fd10c91b487acd9af90ff245e0d6303fbd1960f70942a7f554f5f8"
   },
   "status": "confirmed",

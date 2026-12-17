@@ -117,7 +117,7 @@
   "process": "eternalia.reader.domain-list",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.reader.domain-list": "3418230f07fb77f20a5738a7d90645bfa70f4ee90f5b2db4d575fc97cf841f69",
+    "eternalia.reader.domain-list": "209564b2603031a82e4749a4e349e106d4a0f240d9b8db12a524957620b5956d",
     "eternalia.reader.domain-list.pi": "656c673058c09399b40eb988933d148b445360d42deff6242c79e14c2a8861eb",
     "eternalia.reader.domain-list.tce": "69827992ec5b1a36017808d3ed9ea7b22368f8b5a86db0d96a6d0b9df82dccc9"
   },

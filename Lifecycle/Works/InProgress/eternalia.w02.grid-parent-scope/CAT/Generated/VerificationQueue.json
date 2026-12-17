@@ -33,7 +33,7 @@
       "vector_ref": "case.language"
     }
   ],
-  "model_sha256": "af198f0c936c320da87c749376dbae0c2876d5c8c7ef1a7367e806e0cce91baf",
+  "model_sha256": "cf33171f9105b32920cd6565b725836173d74eec54168724af5f6b06cca0328d",
   "process": "eternalia.author.grid-parent-scope",
   "schema": "cat-tdd-queue/v1",
   "vectors_sha256": "61a6aeb7f8efb64cbde332474aafc140ad7f9c1c47a59e80fa38aa22168f7f37"
