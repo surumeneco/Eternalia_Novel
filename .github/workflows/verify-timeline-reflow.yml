@@ -184,20 +184,64 @@ jobs:
               return v
           execute('red-option',red=True)
 
-          with services():
-              subprocess.run(['node','--input-type=module','-e',"""
-          import { openFixture } from './apps/web/tests/generated/reader-contract-driver.mjs';
-          const {base,browser,ready,f} = await openFixture();
-          const context=await browser.newContext({viewport:{width:320,height:640}, locale:'ja-JP'});
-          const tab=await context.newPage();
-          const cdp=await context.newCDPSession(tab);
-          await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});
-          await tab.goto(base+'/series/'+f.seriesA+'/timeline');
-          await ready(tab);
-          await tab.screenshot({path:'artifacts/reflow/top.png'});
-          console.log(await tab.evaluate(()=>[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1&&!el.closest('.timeline-scroll')).map(el=>[el.localName,el.className,Math.round(el.getBoundingClientRect().right)]).slice(0,20)));
-          await browser.close();
-          """],check=True)
+          def replace_one(path,old,new):
+              data=path.read_text()
+              assert data.count(old)==1,(path,old)
+              path.write_text(data.replace(old,new))
+
+          def implement(check,edit):
+              cat('handoff','--stage','implementation')
+              edit()
+              cat('guard','--stage','implementation','--phase','finish')
+              subprocess.run(['npm','run','build','-w','@eternalia/web'],check=True)
+              step=execute('green-'+check)
+              cat('queue-state','--evidence',step['evidence'])
+
+          def header():
+              replace_one(layout,'</style>',"""/* When the initial text size grows, keep all three controls inside the
+             viewport. The brand gets its own row without reducing text size. */
+          @media (width < 20em) and (max-width: 1100px) {
+            .header-inner {
+              display: grid;
+              grid-template-columns: repeat(3, minmax(0, 1fr));
+              justify-items: center;
+              padding: 0;
+              gap: 0;
+            }
+            .brand { grid-area: 1 / 1 / 2 / -1; line-height: 1.2; overflow-wrap: anywhere; }
+            .header-actions { display: contents; }
+            .icon-button { width: clamp(44px, 25vw, 2.7rem); height: max(44px, 2rem); padding: 0; line-height: 1; margin: 0; }
+            .language-dropdown { left: 50%; right: auto; transform: translateX(-50%); width: min(10rem, 100vw - 1rem); min-width: 0; }
+          }
+          </style>""")
+
+          def timeline():
+              replace_one(page,'.timeline-scroll { max-width:100%;','.timeline-scroll { container-type:inline-size; max-width:100%;')
+              replace_one(page,'.timeline-comparison .common-year-column { width:9rem; }',"""/* Leave room for a focused link even when the sticky column would be
+             wider than the reader panel at the user's preferred text size. */
+          .timeline-comparison .common-year-column { width:min(9rem, 48cqi); }
+          @container (width < 18.75rem) {
+            .timeline-comparison tr > th:first-child,
+            .timeline-comparison .timeline-base-select input { padding-inline:3cqi; }
+          }""")
+
+          implement('option',header)
+          cat('compile','--kind','tests')
+          execute('red-link',red=True)
+          implement('link',timeline)
+          cat('compile','--kind','regression')
+          execute('regression-all')
+          cat('obligations','--check')
+          for p in (layout,page):
+              (out/p.name).write_bytes(p.read_bytes())
+          subprocess.run(['git','diff','--check','--',str(layout),':(literal)'+str(page)],check=True)
+          result=cat('conformance','--kind','implementation-conformance',allow=True)
+          if result.get('verdict') not in ['passed','inconclusive']:raise SystemExit(str(result)[:520])
+          state=cat('status',allow=True)
+          assert state['gates']['implementation-conformance']['status']==result['verdict'], state['gates']['implementation-conformance']
+          assert state['checks']['regression-all']['status']=='passed'
+          print('Verified actual evaluation',result['verdict'],flush=True)
+          if result['verdict']!='passed':raise SystemExit(2)
           PY
           python "$RUNNER_TEMP/reflow.py"
       - uses: actions/upload-artifact@v4
