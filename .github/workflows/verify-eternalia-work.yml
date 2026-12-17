@@ -1,0 +1,196 @@
+name: Verify candidate CAT selection
+on:
+  push:
+    branches: [infra/chat-eternalia-integration-20261217]
+    paths: [.github/workflows/verify-eternalia-work.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    name: ${{ matrix.work }}
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        include:
+          - {"work":"InProgress/eternalia.author.preset-limit-feedback","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":0}
+          - {"work":"InProgress/eternalia.author.timeline-grid","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":1}
+          - {"work":"InProgress/eternalia.author.timeline-home","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":2}
+          - {"work":"InProgress/eternalia.author.timeline-year-editor","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":3}
+          - {"work":"InProgress/eternalia.public.timeline-comparison-empty","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":4}
+          - {"work":"InProgress/eternalia.reader.timeline-comparison","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":5}
+          - {"work":"InProgress/eternalia.reader.timeline-detail","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":6}
+          - {"work":"New/eternalia.timeline.reference-integrity","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":7}
+          - {"work":"InProgress/eternalia.auth.attempt-audit","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":8}
+          - {"work":"InProgress/eternalia.author.admin-series-context-read","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":9}
+          - {"work":"InProgress/eternalia.dictionary.duplicate-editor-handoff","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":10}
+          - {"work":"InProgress/eternalia.public.reader-screen-context","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":11}
+          - {"work":"InProgress/eternalia.author.series-management-ui","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":12}
+          - {"work":"InProgress/eternalia.author.tag-catalog-scope","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":13}
+          - {"work":"InProgress/eternalia.author.tag-management-return","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":14}
+          - {"work":"InProgress/eternalia.w04.publication-row-buffer","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":15}
+          - {"work":"InProgress/eternalia.w05.reduced-motion","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":16}
+          - {"work":"New/eternalia.dictionary.reader-spelling-order-implementation","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":17}
+          - {"work":"InProgress/eternalia.reader.timeline-keyboard","setup":"01380f160a3b09d314eaaf1619bc1b2b8d81adae","db":"eternalia_t1","i":18}
+          - {"work":"InProgress/eternalia.author.tag-selection-order","setup":"01380f160a3b09d314eaaf1619bc1b2b8d81adae","db":"eternalia_t1","i":19}
+          - {"work":"InProgress/eternalia.author.tip-tag-storage","setup":"01380f160a3b09d314eaaf1619bc1b2b8d81adae","db":"eternalia_t1","i":20}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ${{ matrix.db }}
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d ${{ matrix.db }}" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/${{ matrix.db }}
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BROWSER_ACCEPTANCE: '1'
+      HTTP_WEB_PORT: '34110'
+      HTTP_API_PORT: '34111'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: ${{ matrix.i == 7 && 'http://127.0.0.1:34111' || 'http://127.0.0.1:34110' }}
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # CAT source-deletion checks must reach the declared pre-deletion base_ref.
+          ref: 01380f160a3b09d314eaaf1619bc1b2b8d81adae
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
+          test "$(git rev-parse HEAD)" = 01380f160a3b09d314eaaf1619bc1b2b8d81adae
+          test "$(git rev-parse HEAD^{tree})" = 682949d8233ecfa880d1b682319cabb098ccad33
+          npm ci
+          # Keep npm-ci product dependencies untouched; runner-only packages live separately.
+          mkdir -p "$RUNNER_TEMP/cat-runner"
+          npm install --prefix "$RUNNER_TEMP/cat-runner" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          for pkg in playwright vitest playwright-core; do
+            if [[ "$pkg" == playwright-core && -e "node_modules/$pkg" ]]; then continue; fi
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/cat-runner/node_modules/$pkg" "node_modules/$pkg"
+          done
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Check production revision and reuse only scoped verification bindings
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+          SETUP: ${{ matrix.setup }}
+        run: |
+          set -euo pipefail
+          W="$WORK_DIR/work.json"
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          git diff --exit-code HEAD -- apps/api/src apps/web/app packages/contracts/src db
+          printf '\n/%s/.cat-flow/\n' "$WORK_DIR" >> .git/info/exclude
+          git show 38c0b4c237081e437ae64c4bd7fe63466818819a:scripts/verify-cat-implementation.py > "$RUNNER_TEMP/verify.py"
+          test "$(git hash-object "$RUNNER_TEMP/verify.py")" = ce9ac7b9ce72c14c49a26da6eb1d924e3fb1b5c6
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess, os, json
+          folder = Path(os.environ['WORK_DIR'])
+          manifest = folder / 'work.json'
+          ref = os.environ['SETUP']
+          def get(path):
+              return subprocess.check_output(['git','show',ref+':'+str(path)])
+          original = json.loads(manifest.read_bytes())
+          raw = get(manifest)
+          w = json.loads(raw)
+          for prop in ['id','flow','work_kind','entry','specification','scope']:
+              assert w[prop] == original[prop], prop
+          for prop in ['process','pi','tce','common_rule','domain_spec']:
+              assert w['compilation'].get(prop) == original['compilation'].get(prop), prop
+          assert w['specification']['status']=='confirmed' and not w['compilation']['allow_draft']
+          assert w['id'] == folder.name
+          subprocess.run(['git','diff','--exit-code',ref,'HEAD','--',str(folder/'CAT/Confirmed')],check=True)
+          # Reuse existing explicit bindings for deleted-source type checks and test integration.
+          extras={
+            'eternalia.timeline.reference-integrity':['Binding/runtime.json'],
+            'eternalia.dictionary.duplicate-editor-handoff':['Binding/driver.json','Binding/typecheck.json','Generated/editor-handoff-driver.ts'],
+            'eternalia.author.series-management-ui':['Binding/typecheck.json'],
+            'eternalia.dictionary.reader-spelling-order-implementation':['Binding/implementation.json']
+          }
+          for name in extras.get(folder.name,[]):
+              p=folder/'CAT'/name
+              p.write_bytes(get(p))
+          assert len([c for c in w['checks'] if c['stage']=='regression']) == 1
+          if w['compilation']['queue']=='CAT/Generated/Queue.json':
+              assert raw==manifest.read_bytes()
+              w['compilation']['queue']='CAT/Generated/VerificationQueue.json'
+              for c in w['checks']:
+                  if c['stage']=='green':
+                      c['id']='verify-'+c['id']
+              raw=(json.dumps(w,ensure_ascii=False,indent=2)+'\n').encode()
+          assert w['compilation']['queue']=='CAT/Generated/VerificationQueue.json'
+          assert not (folder/w['compilation']['queue']).exists()
+          manifest.write_bytes(raw)
+          PY
+          python "$C" status --work "$W" > "$WORK_DIR/before-run.json"
+          python "$C" validate --work "$W"
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" obligations --work "$W"
+          git diff --exit-code HEAD -- "$WORK_DIR/CAT/Confirmed" "$WORK_DIR/CAT/Generated/Queue.json"
+      - name: Verify Green receipts, full regression and implementation conformance
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          python "$RUNNER_TEMP/verify.py" "$C" "$WORK_DIR/work.json"
+      - name: Verify unchanged product, CAT sources and original Queue
+        if: always()
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+        run: |
+          set -eu
+          git diff --exit-code HEAD -- apps/api/src apps/web/app packages/contracts/src db "$WORK_DIR/CAT/Confirmed" "$WORK_DIR/CAT/Generated/Queue.json"
+          git show -s --format='%H %T' HEAD
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          python "$C" status --work "$WORK_DIR/work.json" > "$WORK_DIR/after-run.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-work-${{ matrix.i }}
+          path: |
+            Lifecycle/Works/${{ matrix.work }}/.cat-flow/
+            Lifecycle/Works/${{ matrix.work }}/work.json
+            Lifecycle/Works/${{ matrix.work }}/CAT/Generated/
+            Lifecycle/Works/${{ matrix.work }}/CAT/Binding/
+            Lifecycle/Works/${{ matrix.work }}/after-run.json
+            artifacts/timeline-interaction/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error
