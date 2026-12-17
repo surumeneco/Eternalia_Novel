@@ -1,6 +1,6 @@
 # α採用構成のローカル起動（Nuxt 4 / NestJS / PostgreSQL）
 
-**対象ブランチ**: 現在の `develop`。Node.js 22以上、Docker/Compose、npmを利用します。既存のクローンで `git switch develop` → `git pull --ff-only origin develop` を実行し、実際の受入/調査時は取得したcommit SHAを記録したうえでリポジトリのルートから操作してください。旧基礎α PR #3は履歴上の統合元であり、古いHEADのテスト結果は現行SHAの合否を示しません。
+**対象ブランチ**: 現在の `develop`。Node.js 22以上、Docker/Compose、npmを利用します。既存のクローンで `git switch develop` → `git pull --ff-only origin develop` を実行し、実際の受入/調査時は取得したcommit SHAを記録したうえでリポジトリのルートから操作してください。
 
 ## 1. 依存と環境変数
 
@@ -28,6 +28,18 @@ npm run db:migrate
 ```
 
 `db:migrate` はルートの `.env` を読み込み、未適用migrationだけを適用します。DBはDockerボリューム `pgdata` に永続化されます。既存本番DBでの実行は禁止です。再確認時も既存原稿が入ったボリュームや `.env` を削除・初期化しないでください。実機受入で架空データを作る場合は、普段の執筆データとは別の検証DBを使います。
+
+### 移行011でシリーズ所属のエラーが出る場合
+
+`011_catalog_required_series.sql` はメモとタグのシリーズ所属を必須にします。移行010まで適用済みの検証DBでは、次のSQLで所属のない行の件数を確認できます。
+
+```sql
+SELECT 'author_memos' AS source, count(*) AS unassigned FROM author_memos WHERE series_id IS NULL
+UNION ALL
+SELECT 'common_master_tags', count(*) FROM common_master_tags WHERE series_id IS NULL;
+```
+
+該当行があれば、既存データを変更せず、別の空の検証DBを用意します。`DATABASE_URL` とAPIの接続先をそのDBにそろえて移行を実行してください。所属の推測による一括更新、ボリュームの削除、移行記録の書き換えは行いません。
 
 ### OAuth開始時に `relation "oauth_states" does not exist` が出る場合
 
