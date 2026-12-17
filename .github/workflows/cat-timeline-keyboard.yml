@@ -1,0 +1,75 @@
+name: Reader timeline keyboard CAT
+on:
+  push:
+    branches: ['feature/rd12-timeline-keyboard-20261217']
+permissions:
+  contents: read
+jobs:
+  keyboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_t1
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_t1" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_t1
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
+          npm ci
+          # Keep npm-ci product dependencies untouched; runner-only packages live separately.
+          mkdir -p "$RUNNER_TEMP/cat-runner"
+          npm install --prefix "$RUNNER_TEMP/cat-runner" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          for pkg in playwright vitest; do
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/cat-runner/node_modules/$pkg" "node_modules/$pkg"
+          done
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run db:migrate
+      - name: Measure visibility on the original and revised comparison
+        run: |
+          set -euo pipefail
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          printf '\n/Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/.cat-flow/\n' >> .git/info/exclude
+          python scripts/check-timeline-keyboard.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timeline-keyboard-evidence
+          path: |
+            Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/.cat-flow/
+            Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/
+            ${{ runner.temp }}/rd12/
+            artifacts/timeline-interaction/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error
