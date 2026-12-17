@@ -1,0 +1,171 @@
+name: Verify the independent generated suites
+on:
+  push:
+    branches: [infra/chat-eternalia-integration-20261217]
+    paths: [.github/workflows/verify-eternalia-suites.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    name: Suite group ${{ matrix.i }}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {i: 0, db: eternalia_t1}
+          - {i: 1, db: eternalia_t1}
+          - {i: 2, db: eternalia_t1}
+          - {i: 3, db: eternalia_t1}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ${{ matrix.db }}
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d ${{ matrix.db }}" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/${{ matrix.db }}
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BROWSER_ACCEPTANCE: '1'
+      HTTP_WEB_PORT: '34110'
+      HTTP_API_PORT: '34111'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: ${{ matrix.i == 7 && 'http://127.0.0.1:34111' || 'http://127.0.0.1:34110' }}
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # CAT source-deletion checks must reach the declared pre-deletion base_ref.
+          ref: 81fc626fa76327ee4d25f0c0e1335e519e680604
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
+          test "$(git rev-parse HEAD)" = 81fc626fa76327ee4d25f0c0e1335e519e680604
+          test "$(git rev-parse HEAD^{tree})" = 564531ef8a8b5fdc32e0b03ffa749fec07f66fb4
+          npm ci
+          # Keep npm-ci product dependencies untouched; runner-only packages live separately.
+          mkdir -p "$RUNNER_TEMP/cat-runner"
+          npm install --prefix "$RUNNER_TEMP/cat-runner" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          for pkg in playwright vitest playwright-core; do
+            if [[ "$pkg" == playwright-core && -e "node_modules/$pkg" ]]; then continue; fi
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/cat-runner/node_modules/$pkg" "node_modules/$pkg"
+          done
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Check selected suites and run every declared target in a disposable checkout
+        env:
+          GROUP: ${{ matrix.i }}
+        run: |
+          set -euo pipefail
+          export RD12_MEASUREMENTS="$GITHUB_WORKSPACE/artifacts/timeline-interaction"
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          python - <<'PY'
+          import hashlib,json,os,subprocess,sys,shutil
+          from pathlib import Path
+          scripts=Path(os.environ['RUNNER_TEMP'])/'cat-tdd/.cat-system/scripts'
+          revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert revision=='81fc626fa76327ee4d25f0c0e1335e519e680604'
+          def read(p):
+              return json.loads(Path(p).read_bytes())
+          def run_work(f):
+              work=read(f)
+              name=work['id']
+              print('Work',name,flush=True)
+              assert work['flow']=='spec-test-sync' and work['work_kind']=='test-maintenance'
+              assert work['specification']['status']=='confirmed' and work['specification']['decision_ref'] and not work['compilation']['allow_draft']
+              repo,=work['repositories']
+              manifest,=[s for s in repo['allowed_paths'] if s.startswith('.cat-flow/test-suite-manifest.')]
+              report,=[s for s in repo['allowed_paths'] if s.startswith('.cat-flow/evidence/')]
+              owned=read(manifest)['entries']
+              prefix,={str(Path(p).parent)+'/' for p in owned}
+              check,=[c for c in work['checks'] if c['stage']=='suite-run' and c['runner']=='junit']
+              assert not (f.parent/'.cat-flow').exists()
+              out=Path(os.environ['RUNNER_TEMP'])/'suite-evidence'/name
+              out.mkdir(parents=True)
+              def call(phase,cmd):
+                  proc=subprocess.run([sys.executable,*cmd],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+                  if proc.returncode:
+                      print(proc.stderr[-620:],proc.stdout[-480:],flush=True)
+                      raise RuntimeError(phase)
+                  result=json.loads(proc.stdout)
+                  (out/(phase+'.json')).write_text(proc.stdout)
+                  print(phase,result.get('verdict',result.get('status')),flush=True)
+                  return result
+              for action,args in [('validate',[]),('conformance',['--kind','process-closure']),('compile',['--kind','model']),('compile',['--kind','model','--check']),('conformance',['--kind','model-conformance']),('compile',['--kind','vectors']),('compile',['--kind','vectors','--check'])]:
+                  result=call('-'.join([action,*args]),[scripts/'cat_flow.py',action,'--work',f,*args])
+                  assert result.get('verdict',result.get('status'))=='passed',action
+              for phase in ('plan','sync','verify','run','report'):
+                  r=call(phase,[scripts/'cat_spec_test_sync.py',phase,'--work',f,'--repo','.','--repo-revision',revision,'--prefix',prefix,'--manifest',manifest,'--check-id',check['id'],'--report-path',report])
+                  if phase=='plan':
+                      entries=r['plan']['entries']
+                      assert r['status']=='planned'
+                      assert {e['path'] for e in entries}==set(owned)
+                      print('File classes:',[e['action'] for e in entries],flush=True)
+                  elif phase=='sync':
+                      assert r['status']=='test-suite-synced'
+                  elif phase=='verify':
+                      assert r['status']=='test-suite-verified'
+                  else:
+                      assert r['repo_revision']==revision and r['test_execution']['status']=='test-execution-passed'
+                      assert set(r['vector_report_ids'].values())==set(check['test_ids'])
+              print('Verified targets',name,len(check['test_ids']),flush=True)
+              shutil.copyfile(manifest,out/'manifest.json')
+              shutil.copyfile(f,out/f.name)
+              shutil.copytree(f.parent/'.cat-flow',out/'receipts')
+              shutil.copytree(f.parent/'CAT/Generated',out/'generated')
+              for p in owned:
+                  shutil.copyfile(p,out/Path(p).name)
+              subprocess.run(['git','diff','--exit-code','HEAD','--','apps/web/app','apps/api/src','packages/contracts/src','db','**/CAT/Confirmed','**/Queue.json','apps/web/browser-acceptance'],check=True)
+          paths=sorted(p for p in Path('Lifecycle/Works').glob('*/*/work.json') if read(p).get('flow')=='spec-test-sync')
+          assert len(paths)==11
+          errors=[]
+          for i,p in enumerate(paths):
+              if i%4!=int(os.environ['GROUP']): continue
+              try:
+                  run_work(p)
+              except Exception as e:
+                  import traceback
+                  traceback.print_exc()
+                  errors.append((str(p),repr(e)))
+          if errors: raise SystemExit(str(errors))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-junit-${{ matrix.i }}
+          path: ${{ runner.temp }}/suite-evidence/
+          retention-days: 30
+          if-no-files-found: error
