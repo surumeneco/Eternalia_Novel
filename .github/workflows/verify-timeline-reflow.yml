@@ -1,4 +1,4 @@
-name: Timeline enlarged text and keyboard checks
+name: Check enlarged form controls
 on:
   push:
     branches: [infra/chat-eternalia-integration-20261217]
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # CAT source-deletion checks must reach the declared pre-deletion base_ref.
-          ref: 01380f160a3b09d314eaaf1619bc1b2b8d81adae
+          ref: 81fc626fa76327ee4d25f0c0e1335e519e680604
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -51,8 +51,8 @@ jobs:
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
-          test "$(git rev-parse HEAD)" = 01380f160a3b09d314eaaf1619bc1b2b8d81adae
-          test "$(git rev-parse HEAD^{tree})" = 682949d8233ecfa880d1b682319cabb098ccad33
+          test "$(git rev-parse HEAD)" = 81fc626fa76327ee4d25f0c0e1335e519e680604
+          test "$(git rev-parse HEAD^{tree})" = 564531ef8a8b5fdc32e0b03ffa749fec07f66fb4
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
           mkdir -p "$RUNNER_TEMP/cat-runner"
@@ -69,19 +69,19 @@ jobs:
         run: |
           set -euo pipefail
           export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
-          git switch -c feature/timeline-reflow-validation
+          git switch -c feature/form-reflow-validation
           node scripts/seed-http-acceptance.mjs
           cat > "$RUNNER_TEMP/reflow.py" <<'PY'
-          """Prepare a separate test connection to the existing approved TL-03/04 source."""
+          """Prepare a separate test connection to the existing approved form-control consistency source."""
           import json,os,sys,subprocess
           from pathlib import Path
 
           root=Path('Lifecycle/Works/InProgress')
-          src=root/'eternalia.reader.timeline-keyboard'
-          work=root/'eternalia.reader.timeline-keyboard-reflow'
+          src=root/'eternalia.ui.form-control-consistency'
+          work=root/'eternalia.ui.form-control-reflow'
           manifest=work/'work.json'
-          layout=Path('apps/web/app/layouts/default.vue')
-          page=Path('apps/web/app/pages/series/[id]/timeline/index.vue')
+          layout=Path('apps/web/app/components/TagPicker.vue')
+          page=Path('apps/web/app/pages/search.vue')
           runner=Path(os.environ['RUNNER_TEMP'])/'cat-tdd/.cat-system/scripts/cat_flow.py'
           def cat(command,*args,allow=False):
               p=subprocess.run([sys.executable,str(runner),command,'--work',str(manifest),*args],text=True,stdout=subprocess.PIPE)
@@ -95,19 +95,20 @@ jobs:
           def setup():
               w=json.loads((src/'work.json').read_bytes())
               w['id']=work.name
-              w['evidence']=[{'uri':'https://github.com/surumeneco/Eternalia_Novel/actions/runs/49955068218'}]
+              w['evidence']=[{'uri':'https://github.com/surumeneco/Eternalia_Novel/actions/runs/49958948564'}]
               repo,=w['repositories']
               repo['base_ref']=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
-              repo['production_paths'].append(str(layout))
-              repo['allowed_paths']=[str(work)+'/**',*repo['production_paths']]
-              for k in ('test_paths','test_support_paths'):
-                  repo[k]=[s.replace(str(src),str(work)) for s in repo[k]]
+              support=['CAT/Generated/state-driver.mjs','CAT/Binding/driver.json']
+              repo['test_support_paths']=[str(work/x) for x in support]
+              repo['test_paths']=[*repo['test_support_paths'],str(work/'CAT/Generated/current.test.ts')]
+              repo['allowed_paths']=[str(work)+'/**',str(layout),str(page)]
               for c in w['checks']:
                   for k in ('input_paths','argv'):
-                      c[k]=[s.replace(str(src),str(work)) for s in c[k]]
-                  c['input_paths'].append(str(layout))
+                      c[k]=[s.replace(str(src),str(work)).replace('state-driver.ts','state-driver.mjs') for s in c[k]]
+              green,=[x for x in w['checks'] if x['stage']=='green']
+              w['checks'].append(dict(green,id='regression-form',stage='regression'))
               conf=w['compilation']
-              for k in ('process','pi','tce','pis','tces','domain_specs'):
+              for k in ('process','pi','tce','pis','tces','technology_constraints'):
                   val=conf[k]
                   conv=lambda s:'@repo:eternalia/'+str(src)+'/'+s
                   conf[k]=[conv(x) for x in val] if isinstance(val,list) else conv(val)
@@ -120,27 +121,19 @@ jobs:
               cat('conformance','--kind','model-conformance')
               cat('compile','--kind','vectors')
               cat('handoff','--stage','test-preparation')
-              for rel in ['CAT/Generated/keyboard-driver.ts','CAT/Generated/keyboard-observer.mjs','CAT/Binding/driver.json']:
+              for rel in support:
                   d=work/rel
                   d.parent.mkdir(parents=True,exist_ok=True)
-                  data=(src/rel).read_text()
                   if rel.endswith('.mjs'):
-                      key='const page = await context.newPage();'
-                      assert data.count(key)==1
-                      data=data.replace(key,key+"""
-                  const client = await context.newCDPSession(page);
-                  await client.send('Page.setFontSizes', { fontSizes: { standard: 32 } });""")
-                      data=data.replace('await ready(page);',"""await ready(page);
-                  if (await page.evaluate(() => getComputedStyle(document.documentElement).fontSize) !== '32px')
-                    throw new Error('The requested enlarged text setting is not active');""")
-                  d.write_text(data)
+                      d.write_text("import assert from 'node:assert/strict';\nimport { readFile, writeFile } from 'node:fs/promises';\nimport { chromium } from 'playwright';\nimport { observeFormControlConsistency } from '../../../../../../apps/web/browser-acceptance/form-control-consistency-observer.mjs';\n\nasync function enlargedFields() {\n  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB, '1');\n  assert.notEqual(process.env.NODE_ENV, 'production');\n  const base = process.env.HTTP_BASE_URL;\n  assert.match(base, /^http:\\/\\/127\\.0\\.0\\.1:\\d+$/);\n  const f = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8'));\n  const admin = '/admin/series/' + f.seriesA;\n  const samples = [\n    ['search', '/search?series=' + f.seriesA, '.search-filters', 3],\n    ['edit-tip', admin + '/settings/tips/' + f.tip + '/edit', '.tag-add', 2],\n    ['create-tip', admin + '/create/tip/' + f.category, '.tag-add', 2],\n  ];\n  const browser = await chromium.launch({ headless: true });\n  const rows = [];\n  try {\n    for (const [locale, width] of [['ja', 320], ['en', 390]]) {\n      const ctx = await browser.newContext({ locale, viewport: { width, height: 844 } });\n      await ctx.addCookies([\n        { name: 'eternalia_author', value: f.authorToken, url: base, httpOnly: true, sameSite: 'Lax' },\n        { name: 'eternalia-ui-language', value: locale, url: base },\n      ]);\n      const page = await ctx.newPage();\n      const cdp = await ctx.newCDPSession(page);\n      await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });\n      for (const [scene, path, selector, count] of samples) {\n        const response = await page.goto(base + path);\n        assert.equal(response?.status(), 200);\n        await page.waitForFunction(() => !!document.querySelector('#__nuxt')?.__vue_app__);\n        const form = page.locator('main ' + selector).first();\n        await form.waitFor();\n        await page.evaluate(() => document.fonts.ready);\n        const geometry = await form.evaluate(box => {\n          const scope = box.getBoundingClientRect();\n          const fields = [...box.querySelectorAll('label, input, select')].map(el => {\n            const rect = el.getBoundingClientRect();\n            return { tag: el.tagName, left: rect.left, right: rect.right, height: rect.height };\n          });\n          return { size: getComputedStyle(document.documentElement).fontSize,\n            lang: document.documentElement.lang, left: scope.left, right: scope.right,\n            scroll: document.documentElement.scrollWidth, fields };\n        });\n        assert.equal(geometry.size, '32px');\n        assert.equal(geometry.lang, locale);\n        assert.equal(geometry.fields.filter(i => i.tag !== 'LABEL').length, count);\n        const fits = geometry.scroll <= width + 1 && geometry.fields.every(field =>\n          field.height > 0 && field.right > field.left &&\n          field.left >= Math.max(0, geometry.left) - 1 &&\n          field.right <= Math.min(width, geometry.right) + 1);\n        rows.push({ scene, width, ...geometry, fits });\n      }\n      await ctx.close();\n    }\n    if (process.env.FORM_MEASUREMENTS) {\n      await writeFile(process.env.FORM_MEASUREMENTS, JSON.stringify(rows));\n    }\n    return rows.every(row => row.fits);\n  } finally {\n    await browser.close();\n  }\n}\n\nexport function createDriver() {\n  return {\n    async prepare() {},\n    async observeState() { return {}; },\n    async trigger() {\n      const result = await observeFormControlConsistency();\n      const fits = await enlargedFields();\n      return { ...result, '出力.狭幅収容': result['出力.狭幅収容'] && fits };\n    },\n  };\n}\n")
+                  else:
+                      d.write_text((src/rel).read_text().replace('./state-driver','./state-driver.mjs'))
               cat('guard','--stage','test-preparation','--phase','finish')
               cat('obligations')
               cat('compile','--kind','queue')
               cat('compile','--kind','tests')
               print('Selected:',json.loads((work/conf['queue']).read_bytes())['items'][0]['id'])
           if __name__=='__main__': setup()
-
           import time,urllib.request,xml.etree.ElementTree as ET
           from contextlib import contextmanager
           out=Path('artifacts/reflow')
@@ -163,93 +156,52 @@ jobs:
               finally:
                   for c in children:c.terminate()
                   for c in children:c.wait(timeout=12)
-          def execute(check,red=False):
-              output=out/check
-              output.mkdir(exist_ok=True)
-              os.environ['RD12_MEASUREMENTS']=str(output.resolve())
+          def measure(check,red=False):
+              os.environ['FORM_MEASUREMENTS']=str((out/(check+'.json')).resolve())
               with services():
                   v=cat('run','--id',check,'--execute',allow=red)
+              data=json.loads(Path(os.environ['FORM_MEASUREMENTS']).read_bytes())
+              print('measured',check,[(r['scene'],r['width'],r['scroll'],r['fits']) for r in data],flush=True)
+              assert len(data)==6
               if red:
-                  assert v['verdict']=='inconclusive',str(v)[:480]
-                  case=check.split('-')[-1]
-                  reports=[x for x in (work/'.cat-flow').rglob('*.xml') if 'case.focus.'+case in x.read_text() and 'expected false to be true' in x.read_text()]
-                  assert len(reports)==1,str(reports)
-                  doc=ET.parse(reports[0])
-                  result,=doc.findall('.//testcase')
-                  assert result.get('name').endswith(' > case.focus.'+case) and result.find('failure') is not None
-                  samples=json.loads((output/(case+'.json')).read_text())
-                  print('Red',case,[(s['width'],len(s['rows']),sum(not r['visible'] for r in s['rows'])) for s in samples],flush=True)
-                  assert all(r['match'] and r['retained'] for s in samples for r in s['rows'])
-                  assert any(not r['visible'] for s in samples if s['width'] in (320,390) for r in s['rows'])
+                  assert v['verdict']=='inconclusive'
+                  report=work/'.cat-flow/reports/red-form.xml'
+                  row,=ET.parse(report).findall('.//testcase')
+                  assert row.get('name').endswith(' > case.form.consistency') and row.find('failure') is not None
+                  assert 'expected false to be true' in report.read_text()
+                  assert {'search','edit-tip','create-tip'}=={r['scene'] for r in data if not r['fits']}
+              else:assert all(r['fits'] for r in data)
               return v
-          execute('red-option',red=True)
-
-          def replace_one(path,old,new):
-              data=path.read_text()
-              assert data.count(old)==1,(path,old)
-              path.write_text(data.replace(old,new))
-
-          def implement(check,edit):
-              cat('handoff','--stage','implementation')
-              edit()
-              cat('guard','--stage','implementation','--phase','finish')
-              subprocess.run(['npm','run','build','-w','@eternalia/web'],check=True)
-              step=execute('green-'+check)
-              cat('queue-state','--evidence',step['evidence'])
-
-          def header():
-              replace_one(layout,'</style>',"""/* When the initial text size grows, keep all three controls inside the
-             viewport. The brand gets its own row without reducing text size. */
-          @media (width < 20em) and (max-width: 1100px) {
-            .header-inner {
-              display: grid;
-              grid-template-columns: repeat(3, minmax(0, 1fr));
-              justify-items: center;
-              padding: 0;
-              gap: 0;
-            }
-            .brand { grid-area: 1 / 1 / 2 / -1; line-height: 1.2; overflow-wrap: anywhere; }
-            .header-actions { display: contents; }
-            .icon-button { width: clamp(44px, 25vw, 2.7rem); height: max(44px, 2rem); padding: 0; line-height: 1; margin: 0; }
-            .language-dropdown { left: 50%; right: auto; transform: translateX(-50%); width: min(10rem, 100vw - 1rem); min-width: 0; }
-          }
-          </style>""")
-
-          def timeline():
-              replace_one(page,'.timeline-scroll { max-width:100%;','.timeline-scroll { container-type:inline-size; max-width:100%;')
-              replace_one(page,'.timeline-comparison .common-year-column { width:9rem; }',"""/* Leave room for a focused link even when the sticky column would be
-             wider than the reader panel at the user's preferred text size. */
-          .timeline-comparison .common-year-column { width:min(9rem, 48cqi); }
-          @container (width < 18.75rem) {
-            .timeline-comparison tr > th:first-child,
-            .timeline-comparison .timeline-base-select input { padding-inline:3cqi; }
-          }""")
-
-          implement('option',header)
-          cat('compile','--kind','tests')
-          execute('red-link',red=True)
-          implement('link',timeline)
+          def patch(p,old,new):
+              data=p.read_text()
+              assert data.count(old)==1
+              p.write_text(data.replace(old,new))
+          measure('red-form',True)
+          cat('handoff','--stage','implementation')
+          patch(page,'minmax(12rem,1fr)','minmax(min(12rem, 100%),1fr)')
+          patch(layout,'.tag-add label { display:block;flex:1;min-width:8rem; }','.tag-add label { display:block;flex:1;min-width:min(8rem, 100%); }')
+          cat('guard','--stage','implementation','--phase','finish')
+          subprocess.run(['npm','run','build','-w','@eternalia/web'],check=True)
+          step=measure('green-form')
+          cat('queue-state','--evidence',step['evidence'])
           cat('compile','--kind','regression')
-          execute('regression-all')
+          measure('regression-form')
           cat('obligations','--check')
           for p in (layout,page):
               (out/p.name).write_bytes(p.read_bytes())
-          subprocess.run(['git','diff','--check','--',str(layout),':(literal)'+str(page)],check=True)
+          subprocess.run(['git','diff','--check','--',str(layout),str(page)],check=True)
           result=cat('conformance','--kind','implementation-conformance',allow=True)
-          if result.get('verdict') not in ['passed','inconclusive']:raise SystemExit(str(result)[:520])
-          state=cat('status',allow=True)
-          assert state['gates']['implementation-conformance']['status']==result['verdict'], state['gates']['implementation-conformance']
-          assert state['checks']['regression-all']['status']=='passed'
-          print('Verified actual evaluation',result['verdict'],flush=True)
-          if result['verdict']!='passed':raise SystemExit(2)
+          gate=json.loads((work/'.cat-flow/conformance/implementation-conformance.json').read_bytes())
+          print('gate',gate['verdict'],gate['reason'])
+          if gate['verdict']!='passed':raise SystemExit(2)
           PY
           python "$RUNNER_TEMP/reflow.py"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reflow-checks
+          name: form-reflow-checks
           path: |
-            Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/
+            Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/
             artifacts/reflow/
           include-hidden-files: true
           retention-days: 30
