@@ -10,12 +10,21 @@ jobs:
     name: ${{ matrix.work }}
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 18
       matrix:
         include:
-          - {"work":"InProgress/eternalia.ui.form-control-reflow","db":"eternalia_t1","i":33}
-          - {"work":"InProgress/eternalia.dictionary.duplicate-editor-handoff","db":"eternalia_preview","i":10}
+          - {"work":"New/eternalia.ui.mobile-shell-focus","db":"eternalia_t1","i":32}
+          - {"work":"InProgress/eternalia.reader.timeline-keyboard","db":"eternalia_t1","i":18}
+          - {"work":"InProgress/eternalia.reader.timeline-keyboard-reflow","db":"eternalia_t1","i":21}
           - {"work":"New/eternalia.timeline.reference-integrity","db":"eternalia_t1","i":7}
+          - {"work":"InProgress/eternalia.dictionary.duplicate-editor-handoff","db":"eternalia_preview","i":10}
+          - {"work":"InProgress/eternalia.author.tag-selection-order","db":"eternalia_t1","i":19}
+          - {"work":"InProgress/eternalia.w05.chapter-navigation-placement","db":"eternalia_locale","i":30}
+          - {"work":"InProgress/eternalia.w04.publication-batch-selection","db":"eternalia_t1","i":29}
+          - {"work":"InProgress/eternalia.w05.locale-dropdown","db":"eternalia_t1","i":31}
+          - {"work":"New/eternalia.dictionary.reader-spelling-order-implementation","db":"eternalia_preview","i":17}
+          - {"work":"InProgress/eternalia.ui.form-control-reflow","db":"eternalia_t1","i":33}
+          - {"work":"InProgress/eternalia.ui.form-control-consistency","db":"eternalia_t1","i":34}
           - {"work":"InProgress/eternalia.author.preset-limit-feedback","db":"eternalia_t1","i":0}
           - {"work":"InProgress/eternalia.author.timeline-grid","db":"eternalia_t1","i":1}
           - {"work":"InProgress/eternalia.author.timeline-home","db":"eternalia_t1","i":2}
@@ -31,11 +40,7 @@ jobs:
           - {"work":"InProgress/eternalia.author.tag-management-return","db":"eternalia_preview","i":14}
           - {"work":"InProgress/eternalia.w04.publication-row-buffer","db":"eternalia_preview","i":15}
           - {"work":"InProgress/eternalia.w05.reduced-motion","db":"eternalia_preview","i":16}
-          - {"work":"New/eternalia.dictionary.reader-spelling-order-implementation","db":"eternalia_preview","i":17}
-          - {"work":"InProgress/eternalia.reader.timeline-keyboard","db":"eternalia_t1","i":18}
-          - {"work":"InProgress/eternalia.author.tag-selection-order","db":"eternalia_t1","i":19}
           - {"work":"InProgress/eternalia.author.tip-tag-storage","db":"eternalia_t1","i":20}
-          - {"work":"InProgress/eternalia.reader.timeline-keyboard-reflow","db":"eternalia_t1","i":21}
           - {"work":"InProgress/eternalia.author.admin-grid-filters","db":"eternalia_preview","i":22}
           - {"work":"InProgress/eternalia.author.admin-grid-projection","db":"eternalia_preview","i":23}
           - {"work":"InProgress/eternalia.author.publication-grid","db":"eternalia_t1","i":24}
@@ -43,11 +48,6 @@ jobs:
           - {"work":"InProgress/eternalia.w02.grid-parent-scope","db":"eternalia_t1","i":26}
           - {"work":"InProgress/eternalia.w03.reader-domain-list","db":"eternalia_t1","i":27}
           - {"work":"InProgress/eternalia.w04.master-delete-target","db":"eternalia_t1","i":28}
-          - {"work":"InProgress/eternalia.w04.publication-batch-selection","db":"eternalia_t1","i":29}
-          - {"work":"InProgress/eternalia.w05.chapter-navigation-placement","db":"eternalia_locale","i":30}
-          - {"work":"InProgress/eternalia.w05.locale-dropdown","db":"eternalia_t1","i":31}
-          - {"work":"New/eternalia.ui.mobile-shell-focus","db":"eternalia_t1","i":32}
-          - {"work":"InProgress/eternalia.ui.form-control-consistency","db":"eternalia_t1","i":34}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Verify exactly the project revision selected for this run.
-          ref: f6374d0ce0d0d52ac0dfe00f971bb5ac49f5c3f5
+          ref: 5490a9fef5454959e8c941353af9219afb7413d1
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -100,8 +100,8 @@ jobs:
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 2461771ed1a2c58463108528a2f09df8a02630f6
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = 271e4f75bb4c29e7b23fc33fa9a24f6dd3172b26
-          test "$(git rev-parse HEAD)" = f6374d0ce0d0d52ac0dfe00f971bb5ac49f5c3f5
-          test "$(git rev-parse HEAD^{tree})" = 0f64f40da3066a1d4f6440171c44358c3f40cc0b
+          test "$(git rev-parse HEAD)" = 5490a9fef5454959e8c941353af9219afb7413d1
+          test "$(git rev-parse HEAD^{tree})" = eae296c3a506331a4acc4a33e0cadda47760bc2b
           git switch -c feature/alpha-editor-reader-integration-20261217 HEAD
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
@@ -283,6 +283,21 @@ jobs:
           assert regression and all(c['status']=='passed' for c in regression),regression
           assert all(c['status']=='passed' for c in status['checks'].values() if c['stage']=='implementation-conformance')
           STATUS
+      - name: Collect only current unresolved obligations for inspection
+        if: always()
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+        run: |
+          set -eu
+          F="$WORK_DIR/.cat-flow"
+          if [[ -f "$F/conformance/implementation-conformance.json" ]] && [[ "$(jq -r .verdict "$F/conformance/implementation-conformance.json")" == inconclusive ]]; then
+            C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+            args=(--work "$WORK_DIR/work.json" --stage implementation-conformance --conditional inconclusive)
+            python "$C" handoff "${args[@]}" > "$RUNNER_TEMP/check-review.json"
+            python "$C" guard "${args[@]}" --phase finish > "$RUNNER_TEMP/finish.json"
+            jq '{stage,review_context}' "$RUNNER_TEMP/check-review.json" > "$F/conditional-context.json"
+            cp "$RUNNER_TEMP/finish.json" "$F/conditional-finish.json"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -296,3 +311,20 @@ jobs:
           include-hidden-files: true
           retention-days: 30
           if-no-files-found: error
+
+  collect:
+    if: always()
+    needs: review
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: verified-work-*
+          path: evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: W07-verified-5490a9fe
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
