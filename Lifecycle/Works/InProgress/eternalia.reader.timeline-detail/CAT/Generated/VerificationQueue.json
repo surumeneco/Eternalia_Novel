@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.period",
+      "model_ref": "period",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.period"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.period-unknown",
+      "model_ref": "period-unknown",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.period-unknown"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.event-negative",
+      "model_ref": "event-negative",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.event-negative"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.event-zero",
+      "model_ref": "event-zero",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.event-zero"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.event-unplaced",
+      "model_ref": "event-unplaced",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.event-unplaced"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.wrong-route",
+      "model_ref": "wrong-route",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.wrong-route"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.transport-error",
+      "model_ref": "transport-error",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.transport-error"
+    }
+  ],
+  "model_sha256": "8b40565b6a4d942dd5930f23bbd89c6ffa44d46b0d29493812bae026e55c85b2",
+  "process": "eternalia.reader.timeline-detail",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "2ae90add6927d95e208530489b30673d465040a419b5a2562acacb2ab3ea90d8"
+}

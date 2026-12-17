@@ -51,5 +51,19 @@ export async function observeDetail(condition){const f=fixture(condition);const 
  const page=await browser.newPage({viewport:{width:390,height:844}}), errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.setContent('<div id="root"></div>');await page.addScriptTag({content:await bundle()});await page.evaluate(f=>window.mountDetail(f),f);await page.getByRole('heading',{level:1}).waitFor({timeout:5000}).catch(async e=>{throw Error(JSON.stringify({error:String(e),pageErrors:errors,body:await page.locator('body').innerText()}))});
  const actual=await page.evaluate(()=>({years:Array.from(document.querySelectorAll('.timeline-detail-years dd')).map(el=>el.textContent.trim()),rows:Array.from(document.querySelectorAll('.timeline-detail-events li')).map(li=>{const link=li.querySelector('a');return [link?.textContent.trim(),...Array.from(li.querySelectorAll('.event-year-value')).map(x=>x.textContent.trim()),link?.getAttribute('href')];}),periodLink:document.querySelector('.timeline-detail-period a')?.getAttribute('href')??null,back:document.querySelector('.timeline-detail-back')?.getAttribute('href')??null,internal:Array.from(document.querySelectorAll('dt')).some(x=>['year','relativeYears','timelineBaseId','timelineBaseTitle','timelineBaseYear','readerCommonYear','readerPeriodZeroCommonYear'].includes(x.textContent.trim())),labels:Array.from(document.querySelectorAll('.timeline-detail-years dt,.event-years dt')).map(x=>x.textContent.trim()),error:!!document.querySelector('[role=alert] button')&&document.querySelector('[role=alert]').textContent.includes('readerLoadFailure'),unavailable:!!document.querySelector('[role=alert]')&&!document.querySelector('article')}));assert.deepEqual(errors,[]);
  console.log('Actual observed DOM',JSON.stringify({condition,actual}));
- return {actual,output:{'出力.年表示一致':isDeepStrictEqual(actual.years,f.years)&&(f.hidden||actual.labels.some(label=>label.includes('C')&&label.includes('readerTimelineBaseYear'))),'出力.リンク一覧一致':isDeepStrictEqual(actual.rows,f.rows)&&actual.periodLink===f.periodLink&&actual.back===f.back,'出力.内部キーなし':!actual.internal,'出力.不可視':actual.unavailable,'出力.取得失敗':actual.error}};
+ assert.deepEqual(actual.rows, f.rows);
+ assert.equal(actual.periodLink, f.periodLink);
+ assert.equal(actual.back, f.back);
+ assert.equal(actual.internal, false);
+ assert.deepEqual(actual.years, f.years);
+ if (!f.hidden) assert.ok(actual.labels.some(label => label.includes('C') && label.includes('readerTimelineBaseYear')));
+ const years = actual.years.map(year => year === missing ? '未設定' : year);
+ return {actual,output:{
+   '出力.区分内年': years.length === 2 ? years[0] : '',
+   '出力.基準年': years.at(-1) ?? '',
+   '出力.区分リンク': actual.periodLink !== null,
+   '出力.出来事リンク数': actual.rows.length,
+   '出力.不可視':actual.unavailable,
+   '出力.取得失敗':actual.error,
+ }};
  }finally{await browser.close();}}

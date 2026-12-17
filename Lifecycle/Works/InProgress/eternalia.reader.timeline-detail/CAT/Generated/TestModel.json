@@ -17,109 +17,130 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
-    "eternalia.reader.timeline-detail.tce#event-negative:1:1:出力.年表示一致": {
+    "eternalia.reader.timeline-detail.tce#event-negative:1:1:出力.区分内年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-negative:1:2:出力.リンク一覧一致": {
+    "eternalia.reader.timeline-detail.tce#event-negative:1:2:出力.基準年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-negative:1:3:出力.内部キーなし": {
+    "eternalia.reader.timeline-detail.tce#event-negative:1:3:出力.区分リンク": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-negative:1:4:出力.不可視": {
+    "eternalia.reader.timeline-detail.tce#event-negative:1:4:出力.出来事リンク数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-negative:1:5:出力.取得失敗": {
+    "eternalia.reader.timeline-detail.tce#event-negative:1:5:出力.不可視": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-unplaced:1:1:出力.年表示一致": {
+    "eternalia.reader.timeline-detail.tce#event-negative:1:6:出力.取得失敗": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-unplaced:1:2:出力.リンク一覧一致": {
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:1:出力.区分内年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-unplaced:1:3:出力.内部キーなし": {
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:2:出力.基準年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-unplaced:1:4:出力.不可視": {
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:3:出力.区分リンク": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-unplaced:1:5:出力.取得失敗": {
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:4:出力.出来事リンク数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-zero:1:1:出力.年表示一致": {
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:5:出力.不可視": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-zero:1:2:出力.リンク一覧一致": {
+    "eternalia.reader.timeline-detail.tce#event-unplaced:1:6:出力.取得失敗": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-zero:1:3:出力.内部キーなし": {
+    "eternalia.reader.timeline-detail.tce#event-zero:1:1:出力.区分内年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-zero:1:4:出力.不可視": {
+    "eternalia.reader.timeline-detail.tce#event-zero:1:2:出力.基準年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#event-zero:1:5:出力.取得失敗": {
+    "eternalia.reader.timeline-detail.tce#event-zero:1:3:出力.区分リンク": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period-unknown:1:1:出力.年表示一致": {
+    "eternalia.reader.timeline-detail.tce#event-zero:1:4:出力.出来事リンク数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period-unknown:1:2:出力.リンク一覧一致": {
+    "eternalia.reader.timeline-detail.tce#event-zero:1:5:出力.不可視": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period-unknown:1:3:出力.内部キーなし": {
+    "eternalia.reader.timeline-detail.tce#event-zero:1:6:出力.取得失敗": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period-unknown:1:4:出力.不可視": {
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:1:出力.区分内年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period-unknown:1:5:出力.取得失敗": {
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:2:出力.基準年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period:1:1:出力.年表示一致": {
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:3:出力.区分リンク": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period:1:2:出力.リンク一覧一致": {
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:4:出力.出来事リンク数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period:1:3:出力.内部キーなし": {
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:5:出力.不可視": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period:1:4:出力.不可視": {
+    "eternalia.reader.timeline-detail.tce#period-unknown:1:6:出力.取得失敗": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#period:1:5:出力.取得失敗": {
+    "eternalia.reader.timeline-detail.tce#period:1:1:出力.区分内年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#transport-error:1:1:出力.年表示一致": {
+    "eternalia.reader.timeline-detail.tce#period:1:2:出力.基準年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#transport-error:1:2:出力.リンク一覧一致": {
+    "eternalia.reader.timeline-detail.tce#period:1:3:出力.区分リンク": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#transport-error:1:3:出力.内部キーなし": {
+    "eternalia.reader.timeline-detail.tce#period:1:4:出力.出来事リンク数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#transport-error:1:4:出力.不可視": {
+    "eternalia.reader.timeline-detail.tce#period:1:5:出力.不可視": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#transport-error:1:5:出力.取得失敗": {
+    "eternalia.reader.timeline-detail.tce#period:1:6:出力.取得失敗": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#wrong-route:1:1:出力.年表示一致": {
+    "eternalia.reader.timeline-detail.tce#transport-error:1:1:出力.区分内年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#wrong-route:1:2:出力.リンク一覧一致": {
+    "eternalia.reader.timeline-detail.tce#transport-error:1:2:出力.基準年": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#wrong-route:1:3:出力.内部キーなし": {
+    "eternalia.reader.timeline-detail.tce#transport-error:1:3:出力.区分リンク": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#wrong-route:1:4:出力.不可視": {
+    "eternalia.reader.timeline-detail.tce#transport-error:1:4:出力.出来事リンク数": {
       "result": "proved"
     },
-    "eternalia.reader.timeline-detail.tce#wrong-route:1:5:出力.取得失敗": {
+    "eternalia.reader.timeline-detail.tce#transport-error:1:5:出力.不可視": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#transport-error:1:6:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:1:出力.区分内年": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:2:出力.基準年": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:3:出力.区分リンク": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:4:出力.出来事リンク数": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:5:出力.不可視": {
+      "result": "proved"
+    },
+    "eternalia.reader.timeline-detail.tce#wrong-route:1:6:出力.取得失敗": {
       "result": "proved"
     }
   },
@@ -146,9 +167,19 @@
     {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "string"
       },
-      "id": "出力.年表示一致",
+      "id": "出力.区分内年",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.timeline-detail.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.基準年",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.reader.timeline-detail.pi"
@@ -158,7 +189,7 @@
       "domain": {
         "type": "boolean"
       },
-      "id": "出力.リンク一覧一致",
+      "id": "出力.区分リンク",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.reader.timeline-detail.pi"
@@ -166,9 +197,9 @@
     {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "integer"
       },
-      "id": "出力.内部キーなし",
+      "id": "出力.出来事リンク数",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.reader.timeline-detail.pi"
@@ -248,21 +279,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": ""
               },
-              "target": "出力.年表示一致"
+              "target": "出力.区分内年"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "100"
               },
-              "target": "出力.リンク一覧一致"
+              "target": "出力.基準年"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
-              "target": "出力.内部キーなし"
+              "target": "出力.区分リンク"
+            },
+            {
+              "expr": {
+                "literal": 3
+              },
+              "target": "出力.出来事リンク数"
             },
             {
               "expr": {
@@ -302,21 +339,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": ""
               },
-              "target": "出力.年表示一致"
+              "target": "出力.区分内年"
             },
             {
               "expr": {
-                "literal": true
+                "literal": ""
               },
-              "target": "出力.リンク一覧一致"
+              "target": "出力.基準年"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
-              "target": "出力.内部キーなし"
+              "target": "出力.区分リンク"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.出来事リンク数"
             },
             {
               "expr": {
@@ -356,21 +399,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "-5"
               },
-              "target": "出力.年表示一致"
+              "target": "出力.区分内年"
+            },
+            {
+              "expr": {
+                "literal": "95"
+              },
+              "target": "出力.基準年"
             },
             {
               "expr": {
                 "literal": true
               },
-              "target": "出力.リンク一覧一致"
+              "target": "出力.区分リンク"
             },
             {
               "expr": {
-                "literal": true
+                "literal": 0
               },
-              "target": "出力.内部キーなし"
+              "target": "出力.出来事リンク数"
             },
             {
               "expr": {
@@ -410,21 +459,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "0"
               },
-              "target": "出力.年表示一致"
+              "target": "出力.区分内年"
+            },
+            {
+              "expr": {
+                "literal": "0"
+              },
+              "target": "出力.基準年"
             },
             {
               "expr": {
                 "literal": true
               },
-              "target": "出力.リンク一覧一致"
+              "target": "出力.区分リンク"
             },
             {
               "expr": {
-                "literal": true
+                "literal": 0
               },
-              "target": "出力.内部キーなし"
+              "target": "出力.出来事リンク数"
             },
             {
               "expr": {
@@ -464,21 +519,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "未設定"
               },
-              "target": "出力.年表示一致"
+              "target": "出力.区分内年"
+            },
+            {
+              "expr": {
+                "literal": "未設定"
+              },
+              "target": "出力.基準年"
             },
             {
               "expr": {
                 "literal": true
               },
-              "target": "出力.リンク一覧一致"
+              "target": "出力.区分リンク"
             },
             {
               "expr": {
-                "literal": true
+                "literal": 0
               },
-              "target": "出力.内部キーなし"
+              "target": "出力.出来事リンク数"
             },
             {
               "expr": {
@@ -518,21 +579,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": ""
               },
-              "target": "出力.年表示一致"
+              "target": "出力.区分内年"
             },
             {
               "expr": {
-                "literal": true
+                "literal": ""
               },
-              "target": "出力.リンク一覧一致"
+              "target": "出力.基準年"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
-              "target": "出力.内部キーなし"
+              "target": "出力.区分リンク"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.出来事リンク数"
             },
             {
               "expr": {
@@ -572,21 +639,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": ""
               },
-              "target": "出力.年表示一致"
+              "target": "出力.区分内年"
             },
             {
               "expr": {
-                "literal": true
+                "literal": ""
               },
-              "target": "出力.リンク一覧一致"
+              "target": "出力.基準年"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
-              "target": "出力.内部キーなし"
+              "target": "出力.区分リンク"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.出来事リンク数"
             },
             {
               "expr": {
@@ -630,17 +703,17 @@
     {
       "id": "eternalia.reader.timeline-detail",
       "kind": "process",
-      "sha256": "37ffb7298e46557dfcfc7684bac1a643d28ae8cf677c2a02d8f11c9f42b6dc5c"
+      "sha256": "0467c9c1aaa735135f9dd6d6991248c462b4181b8aa92c4b071093c8b6ef73a6"
     },
     {
       "id": "eternalia.reader.timeline-detail.pi",
       "kind": "pi",
-      "sha256": "9be003e2050607e326304246e6d13638b5c2603255644edf065109081511fee4"
+      "sha256": "6e8efcb4f855f28b61c9b03ff74279e314238367bcd12bfdf746322c0db31527"
     },
     {
       "id": "eternalia.reader.timeline-detail.tce",
       "kind": "tce",
-      "sha256": "ac782c3bd31c23ef9220aebc518fda464a11c8acbec0b29fb9852a257affcbf6"
+      "sha256": "0b7281e52b458a8ac524000264bd455136fd1d267b0cc0ce1316f44d5a69eb82"
     }
   ],
   "source_semantic_map": {
@@ -658,9 +731,10 @@
       "constraint_count": 0,
       "fields": [
         "入力.条件",
-        "出力.年表示一致",
-        "出力.リンク一覧一致",
-        "出力.内部キーなし",
+        "出力.区分内年",
+        "出力.基準年",
+        "出力.区分リンク",
+        "出力.出来事リンク数",
         "出力.不可視",
         "出力.取得失敗"
       ],
@@ -699,9 +773,9 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "9be003e2050607e326304246e6d13638b5c2603255644edf065109081511fee4",
-    "process": "37ffb7298e46557dfcfc7684bac1a643d28ae8cf677c2a02d8f11c9f42b6dc5c",
-    "tce": "ac782c3bd31c23ef9220aebc518fda464a11c8acbec0b29fb9852a257affcbf6"
+    "pi": "6e8efcb4f855f28b61c9b03ff74279e314238367bcd12bfdf746322c0db31527",
+    "process": "0467c9c1aaa735135f9dd6d6991248c462b4181b8aa92c4b071093c8b6ef73a6",
+    "tce": "0b7281e52b458a8ac524000264bd455136fd1d267b0cc0ce1316f44d5a69eb82"
   },
   "status": "confirmed",
   "triggers": [

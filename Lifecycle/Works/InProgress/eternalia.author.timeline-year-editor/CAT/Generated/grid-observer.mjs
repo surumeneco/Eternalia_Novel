@@ -68,7 +68,13 @@ export async function observeGrid(condition){
    const unchanged=await snapshot();writeOk&&=equal(unchanged.filter(n=>n.id!==newId),before.filter(n=>n.id!==newId));
    protectedInput=writeOk;
   }
-  const output={'出力.年と所属表示':view,'出力.書込み契約':writeOk,'出力.入力保護':protectedInput};
+  assert.ok(view, 'Unexpected timeline preview, validation or parent: ' + condition);
+  assert.ok(writeOk, 'Unexpected request or stored revision: ' + condition);
+  assert.ok(protectedInput, 'An edit was lost: ' + condition);
+  const output = {
+    '出力.換算表示':shown,
+    '出力.保存':!writes.length ? 'なし' : writes[0].method === 'POST' ? '新規' : '更新',
+  };
   console.log('TIMELINE_YEAR_CAT '+JSON.stringify({condition,shown,output,writeCount:writes.length}));return {output};
  }finally{await browser.close()}
 }

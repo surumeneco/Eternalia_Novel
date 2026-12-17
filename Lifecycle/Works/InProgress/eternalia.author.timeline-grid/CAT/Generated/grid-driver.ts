@@ -1,2 +1,12 @@
-import {observeGrid} from './grid-observer.mjs';
-export function createDriver(){return {async prepare(_state:Record<string,unknown>,_input:Record<string,unknown>){},async observeState():Promise<Record<string,unknown>>{return {};},async trigger(_operation:string,input:Record<string,unknown>){return (await observeGrid(String(input['入力.条件']))).output;}};}
+import { observeGrid } from './grid-observer.mjs';
+
+export function createDriver() {
+  return {
+    async prepare() {},
+    async observeState() { return {}; },
+    async trigger(operation: string, input: Record<string, string>) {
+      if (operation !== '管理表示') throw new Error('Unknown timeline operation');
+      return (await observeGrid(input['入力.条件'])).output;
+    },
+  };
+}

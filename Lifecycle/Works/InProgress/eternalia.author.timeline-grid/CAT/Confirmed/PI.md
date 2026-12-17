@@ -14,7 +14,7 @@ semantic_contract: markdown-v2
 language: ja
 decision_ref: https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view
 ---
-# PI: 年表グリッドの表示観測
+# PI: 管理一覧の年表示と新規追加先
 
 ## 境界
 | 相手Process | 方向 |
@@ -25,10 +25,10 @@ decision_ref: https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
 | 入力.条件 | 受信 | enum{年代区分,全出来事,区分選択} | 必須 |
-| 出力.年列一致 | 送信 | 真偽 | 必須 |
-| 出力.所属と行一致 | 送信 | 真偽 | 必須 |
-| 出力.追加先一致 | 送信 | 真偽 | 必須 |
-| 出力.編集先一致 | 送信 | 真偽 | 必須 |
+| 出力.年列数 | 送信 | 整数 | 必須 |
+| 出力.一覧行数 | 送信 | 整数 | 必須 |
+| 出力.追加先 | 送信 | enum{シリーズ,未指定,選択区分} | 必須 |
+| 出力.未設定行あり | 送信 | 真偽 | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
@@ -38,5 +38,3 @@ decision_ref: https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/
 ## 制約
 | 式 |
 | --- |
-
-年列の観測は同一シリーズの下書き基準年代区分名・換算年を含み、擬似的な共通年名称を表示しないことを確認する。

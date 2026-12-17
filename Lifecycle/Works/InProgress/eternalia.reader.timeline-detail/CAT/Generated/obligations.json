@@ -11,6 +11,15 @@
       "status": "not-run"
     },
     {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.reader.timeline-detail",
+      "status": "not-run"
+    },
+    {
       "category": "capability",
       "id": "capability.closed-set",
       "limitation": "verification has not yet established this obligation",
@@ -114,9 +123,9 @@
   "process": "eternalia.reader.timeline-detail",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.reader.timeline-detail": "37ffb7298e46557dfcfc7684bac1a643d28ae8cf677c2a02d8f11c9f42b6dc5c",
-    "eternalia.reader.timeline-detail.pi": "9be003e2050607e326304246e6d13638b5c2603255644edf065109081511fee4",
-    "eternalia.reader.timeline-detail.tce": "ac782c3bd31c23ef9220aebc518fda464a11c8acbec0b29fb9852a257affcbf6"
+    "eternalia.reader.timeline-detail": "0467c9c1aaa735135f9dd6d6991248c462b4181b8aa92c4b071093c8b6ef73a6",
+    "eternalia.reader.timeline-detail.pi": "6e8efcb4f855f28b61c9b03ff74279e314238367bcd12bfdf746322c0db31527",
+    "eternalia.reader.timeline-detail.tce": "0b7281e52b458a8ac524000264bd455136fd1d267b0cc0ce1316f44d5a69eb82"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

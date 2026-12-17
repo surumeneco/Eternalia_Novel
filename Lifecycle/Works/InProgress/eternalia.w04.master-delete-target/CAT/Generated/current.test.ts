@@ -30,7 +30,7 @@ describe("eternalia.author.master-delete-target CAT symbolic contract", () => {
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
     const input = {"入力.保存名":"削除対象区分","入力.変更名":"未保存名称"} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("区分削除取消", input)

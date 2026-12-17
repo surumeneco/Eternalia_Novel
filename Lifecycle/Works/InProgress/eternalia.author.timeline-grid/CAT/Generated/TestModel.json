@@ -17,40 +17,40 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
-    "eternalia.author.timeline-grid.tce#events:1:1:出力.年列一致": {
+    "eternalia.author.timeline-grid.tce#events:1:1:出力.年列数": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#events:1:2:出力.所属と行一致": {
+    "eternalia.author.timeline-grid.tce#events:1:2:出力.一覧行数": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#events:1:3:出力.追加先一致": {
+    "eternalia.author.timeline-grid.tce#events:1:3:出力.追加先": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#events:1:4:出力.編集先一致": {
+    "eternalia.author.timeline-grid.tce#events:1:4:出力.未設定行あり": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#filter:1:1:出力.年列一致": {
+    "eternalia.author.timeline-grid.tce#filter:1:1:出力.年列数": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#filter:1:2:出力.所属と行一致": {
+    "eternalia.author.timeline-grid.tce#filter:1:2:出力.一覧行数": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#filter:1:3:出力.追加先一致": {
+    "eternalia.author.timeline-grid.tce#filter:1:3:出力.追加先": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#filter:1:4:出力.編集先一致": {
+    "eternalia.author.timeline-grid.tce#filter:1:4:出力.未設定行あり": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#periods:1:1:出力.年列一致": {
+    "eternalia.author.timeline-grid.tce#periods:1:1:出力.年列数": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#periods:1:2:出力.所属と行一致": {
+    "eternalia.author.timeline-grid.tce#periods:1:2:出力.一覧行数": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#periods:1:3:出力.追加先一致": {
+    "eternalia.author.timeline-grid.tce#periods:1:3:出力.追加先": {
       "result": "proved"
     },
-    "eternalia.author.timeline-grid.tce#periods:1:4:出力.編集先一致": {
+    "eternalia.author.timeline-grid.tce#periods:1:4:出力.未設定行あり": {
       "result": "proved"
     }
   },
@@ -73,9 +73,34 @@
     {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "integer"
       },
-      "id": "出力.年列一致",
+      "id": "出力.年列数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.timeline-grid.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.一覧行数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.timeline-grid.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "シリーズ",
+          "未指定",
+          "選択区分"
+        ]
+      },
+      "id": "出力.追加先",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.timeline-grid.pi"
@@ -85,27 +110,7 @@
       "domain": {
         "type": "boolean"
       },
-      "id": "出力.所属と行一致",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.timeline-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.追加先一致",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.timeline-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.編集先一致",
+      "id": "出力.未設定行あり",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.timeline-grid.pi"
@@ -165,27 +170,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": 1
               },
-              "target": "出力.年列一致"
+              "target": "出力.年列数"
             },
             {
               "expr": {
-                "literal": true
+                "literal": 3
               },
-              "target": "出力.所属と行一致"
+              "target": "出力.一覧行数"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "シリーズ"
               },
-              "target": "出力.追加先一致"
+              "target": "出力.追加先"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
-              "target": "出力.編集先一致"
+              "target": "出力.未設定行あり"
             }
           ]
         }
@@ -213,27 +218,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": 2
               },
-              "target": "出力.年列一致"
+              "target": "出力.年列数"
+            },
+            {
+              "expr": {
+                "literal": 4
+              },
+              "target": "出力.一覧行数"
+            },
+            {
+              "expr": {
+                "literal": "未指定"
+              },
+              "target": "出力.追加先"
             },
             {
               "expr": {
                 "literal": true
               },
-              "target": "出力.所属と行一致"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.追加先一致"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.編集先一致"
+              "target": "出力.未設定行あり"
             }
           ]
         }
@@ -261,27 +266,27 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": 2
               },
-              "target": "出力.年列一致"
+              "target": "出力.年列数"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.一覧行数"
+            },
+            {
+              "expr": {
+                "literal": "選択区分"
+              },
+              "target": "出力.追加先"
             },
             {
               "expr": {
                 "literal": true
               },
-              "target": "出力.所属と行一致"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.追加先一致"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.編集先一致"
+              "target": "出力.未設定行あり"
             }
           ]
         }
@@ -313,17 +318,17 @@
     {
       "id": "eternalia.author.timeline-grid",
       "kind": "process",
-      "sha256": "93121c62ea7424c0cfaf0357d4c51e35a94602b801a6fc8d13bc61216b28dd76"
+      "sha256": "ce12cc1e8de3e0bd05a91641377f43ae05583aec901083909becf367e8a45b01"
     },
     {
       "id": "eternalia.author.timeline-grid.pi",
       "kind": "pi",
-      "sha256": "cb2f225661b1ebbac8bf2e6cd80d02a30061d3851a81956f9687439aabeaef76"
+      "sha256": "8ba27bc8a4caa9f86be0eb6ab2a8c3541f4db2956755dd2f863c0147e4e6e26a"
     },
     {
       "id": "eternalia.author.timeline-grid.tce",
       "kind": "tce",
-      "sha256": "fc26d0066803344b988d423d96c44ddc0bc68ab86c962acf9359e176bc52091e"
+      "sha256": "89f17fc1b900b95b8cceb9355bbe703b1e495076f78e1e33ef2766897a4ac4be"
     }
   ],
   "source_semantic_map": {
@@ -341,10 +346,10 @@
       "constraint_count": 0,
       "fields": [
         "入力.条件",
-        "出力.年列一致",
-        "出力.所属と行一致",
-        "出力.追加先一致",
-        "出力.編集先一致"
+        "出力.年列数",
+        "出力.一覧行数",
+        "出力.追加先",
+        "出力.未設定行あり"
       ],
       "operations": [
         "show"
@@ -377,9 +382,9 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "cb2f225661b1ebbac8bf2e6cd80d02a30061d3851a81956f9687439aabeaef76",
-    "process": "93121c62ea7424c0cfaf0357d4c51e35a94602b801a6fc8d13bc61216b28dd76",
-    "tce": "fc26d0066803344b988d423d96c44ddc0bc68ab86c962acf9359e176bc52091e"
+    "pi": "8ba27bc8a4caa9f86be0eb6ab2a8c3541f4db2956755dd2f863c0147e4e6e26a",
+    "process": "ce12cc1e8de3e0bd05a91641377f43ae05583aec901083909becf367e8a45b01",
+    "tce": "89f17fc1b900b95b8cceb9355bbe703b1e495076f78e1e33ef2766897a4ac4be"
   },
   "status": "confirmed",
   "triggers": [

@@ -17,103 +17,70 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
-    "eternalia.author.timeline-year-editor.tce#cancel:1:1:出力.年と所属表示": {
+    "eternalia.author.timeline-year-editor.tce#cancel:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#cancel:1:2:出力.書込み契約": {
+    "eternalia.author.timeline-year-editor.tce#cancel:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#cancel:1:3:出力.入力保護": {
+    "eternalia.author.timeline-year-editor.tce#create-event:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#create-event:1:1:出力.年と所属表示": {
+    "eternalia.author.timeline-year-editor.tce#create-event:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#create-event:1:2:出力.書込み契約": {
+    "eternalia.author.timeline-year-editor.tce#create-period:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#create-event:1:3:出力.入力保護": {
+    "eternalia.author.timeline-year-editor.tce#create-period:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#create-period:1:1:出力.年と所属表示": {
+    "eternalia.author.timeline-year-editor.tce#create-root:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#create-period:1:2:出力.書込み契約": {
+    "eternalia.author.timeline-year-editor.tce#create-root:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#create-period:1:3:出力.入力保護": {
+    "eternalia.author.timeline-year-editor.tce#edit-event:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#create-root:1:1:出力.年と所属表示": {
+    "eternalia.author.timeline-year-editor.tce#edit-event:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#create-root:1:2:出力.書込み契約": {
+    "eternalia.author.timeline-year-editor.tce#edit-period:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#create-root:1:3:出力.入力保護": {
+    "eternalia.author.timeline-year-editor.tce#edit-period:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#edit-event:1:1:出力.年と所属表示": {
+    "eternalia.author.timeline-year-editor.tce#edit-root:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#edit-event:1:2:出力.書込み契約": {
+    "eternalia.author.timeline-year-editor.tce#edit-root:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#edit-event:1:3:出力.入力保護": {
+    "eternalia.author.timeline-year-editor.tce#invalid:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#edit-period:1:1:出力.年と所属表示": {
+    "eternalia.author.timeline-year-editor.tce#invalid:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#edit-period:1:2:出力.書込み契約": {
+    "eternalia.author.timeline-year-editor.tce#unknown:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#edit-period:1:3:出力.入力保護": {
+    "eternalia.author.timeline-year-editor.tce#unknown:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#edit-root:1:1:出力.年と所属表示": {
+    "eternalia.author.timeline-year-editor.tce#unsafe:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#edit-root:1:2:出力.書込み契約": {
+    "eternalia.author.timeline-year-editor.tce#unsafe:1:2:出力.保存": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#edit-root:1:3:出力.入力保護": {
+    "eternalia.author.timeline-year-editor.tce#unset:1:1:出力.換算表示": {
       "result": "proved"
     },
-    "eternalia.author.timeline-year-editor.tce#invalid:1:1:出力.年と所属表示": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#invalid:1:2:出力.書込み契約": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#invalid:1:3:出力.入力保護": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#unknown:1:1:出力.年と所属表示": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#unknown:1:2:出力.書込み契約": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#unknown:1:3:出力.入力保護": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#unsafe:1:1:出力.年と所属表示": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#unsafe:1:2:出力.書込み契約": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#unsafe:1:3:出力.入力保護": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#unset:1:1:出力.年と所属表示": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#unset:1:2:出力.書込み契約": {
-      "result": "proved"
-    },
-    "eternalia.author.timeline-year-editor.tce#unset:1:3:出力.入力保護": {
+    "eternalia.author.timeline-year-editor.tce#unset:1:2:出力.保存": {
       "result": "proved"
     }
   },
@@ -123,8 +90,6 @@
       "domain": {
         "type": "enum",
         "values": [
-          "初回基準作成",
-          "基準区分編集",
           "区分新規0",
           "出来事新規負年",
           "区分編集負年",
@@ -133,7 +98,9 @@
           "区分相対年欠損",
           "不正小数",
           "不正範囲",
-          "年数のみ未保存"
+          "年数のみ未保存",
+          "初回基準作成",
+          "基準区分編集"
         ]
       },
       "id": "入力.条件",
@@ -144,9 +111,9 @@
     {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "string"
       },
-      "id": "出力.年と所属表示",
+      "id": "出力.換算表示",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.timeline-year-editor.pi"
@@ -154,19 +121,14 @@
     {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "enum",
+        "values": [
+          "新規",
+          "更新",
+          "なし"
+        ]
       },
-      "id": "出力.書込み契約",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.timeline-year-editor.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.入力保護",
+      "id": "出力.保存",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.timeline-year-editor.pi"
@@ -226,21 +188,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "0"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "新規"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -268,21 +224,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "95"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "新規"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -310,21 +260,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "-200"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "更新"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -352,21 +296,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "100"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "更新"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -394,21 +332,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "未設定・換算不能"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "更新"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -436,21 +368,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "未設定・換算不能"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "なし"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -478,21 +404,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "未設定・換算不能"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "なし"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -520,21 +440,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "未設定・換算不能"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "なし"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -562,21 +476,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "92"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "なし"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -604,21 +512,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "0"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "新規"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -646,21 +548,15 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "0"
               },
-              "target": "出力.年と所属表示"
+              "target": "出力.換算表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "更新"
               },
-              "target": "出力.書込み契約"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力保護"
+              "target": "出力.保存"
             }
           ]
         }
@@ -692,17 +588,17 @@
     {
       "id": "eternalia.author.timeline-year-editor",
       "kind": "process",
-      "sha256": "5756ebec92c3faf31ce2451c08fe766d0c42a53552316da4c4b17591a34894e1"
+      "sha256": "2c1db39e2d58ee7bc31eca22918805b95c54a387ac48dc24f955dac442270caf"
     },
     {
       "id": "eternalia.author.timeline-year-editor.pi",
       "kind": "pi",
-      "sha256": "49aa73bb72bad668c3be6234ad0455a18713691887e158084637c092891387a8"
+      "sha256": "a2afad17d8d4d9fe001e2166f5867d47494d51d7be7c5270f00c360bd06939c0"
     },
     {
       "id": "eternalia.author.timeline-year-editor.tce",
       "kind": "tce",
-      "sha256": "ec8cb6819e9823962685c3a3129dd5b42e4908e99b30a99a6bca6ad82616c1b1"
+      "sha256": "330c6bde3ac5c2559460e2f8fb195053a3fcb4dbc2fda328b3c524f781d87947"
     }
   ],
   "source_semantic_map": {
@@ -720,9 +616,8 @@
       "constraint_count": 0,
       "fields": [
         "入力.条件",
-        "出力.年と所属表示",
-        "出力.書込み契約",
-        "出力.入力保護"
+        "出力.換算表示",
+        "出力.保存"
       ],
       "operations": [
         "edit"
@@ -763,9 +658,9 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "49aa73bb72bad668c3be6234ad0455a18713691887e158084637c092891387a8",
-    "process": "5756ebec92c3faf31ce2451c08fe766d0c42a53552316da4c4b17591a34894e1",
-    "tce": "ec8cb6819e9823962685c3a3129dd5b42e4908e99b30a99a6bca6ad82616c1b1"
+    "pi": "a2afad17d8d4d9fe001e2166f5867d47494d51d7be7c5270f00c360bd06939c0",
+    "process": "2c1db39e2d58ee7bc31eca22918805b95c54a387ac48dc24f955dac442270caf",
+    "tce": "330c6bde3ac5c2559460e2f8fb195053a3fcb4dbc2fda328b3c524f781d87947"
   },
   "status": "confirmed",
   "triggers": [

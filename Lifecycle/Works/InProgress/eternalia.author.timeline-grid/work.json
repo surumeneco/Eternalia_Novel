@@ -253,6 +253,37 @@
         "eternalia.author.timeline-grid CAT symbolic contract > case.filter"
       ],
       "timeout_seconds": 60
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Generated/grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.timeline-grid/CAT/Binding/driver.json",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "packages/contracts/src/timeline.ts",
+        "apps/web/app/utils/admin-node-route.ts",
+        "packages/contracts/src/novel.ts"
+      ],
+      "test_ids": [
+        "eternalia.author.timeline-grid CAT symbolic contract > case.periods",
+        "eternalia.author.timeline-grid CAT symbolic contract > case.events",
+        "eternalia.author.timeline-grid CAT symbolic contract > case.filter"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -269,7 +300,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

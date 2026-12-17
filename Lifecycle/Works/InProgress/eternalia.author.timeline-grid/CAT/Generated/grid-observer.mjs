@@ -43,5 +43,16 @@ export async function observeGrid(condition){const f=fixture(condition),browser=
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.setContent('<div id="root"></div>');await page.addScriptTag({content:await bundle()});await page.evaluate(f=>window.mountGrid(f),f);await page.locator('.admin-node-grid').waitFor({timeout:5000}).catch(async e=>{throw Error(JSON.stringify({error:String(e),pageErrors:errors,body:await page.locator('body').innerText()}))});if(f.filter)await page.locator('[data-parent-filter=periodization]').selectOption('a');
  const actual=await page.evaluate(()=>{const table=document.querySelector('.admin-node-grid'),heads=Array.from(table.querySelectorAll('thead th')).map(x=>x.textContent.trim()),rows=Array.from(table.querySelectorAll('tbody tr'));const indexes=heads.map((h,i)=>(['readerPeriodZeroCommonYear','readerTimelineLocalYear','readerCommonYear'].includes(h)||h.includes('readerTimelineBaseYear'))?i:-1).filter(i=>i>=0),parent=heads.indexOf('readerKindPeriodization');return{yearHeads:indexes.map(i=>heads[i]),years:rows.map(row=>indexes.map(i=>row.children[i]?.textContent.trim())),titles:rows.map(row=>row.querySelector('th[scope=row]').textContent.trim()),parents:parent<0?[]:rows.map(row=>row.children[parent].textContent.trim()),create:document.querySelector('.grid-create a')?.getAttribute('href')??null,links:rows.map(row=>row.querySelector('td:last-child a')?.getAttribute('href'))};});assert.deepEqual(errors,[]);
  console.log('CAT grid observation '+JSON.stringify({condition,actual}));
- return {actual,output:{'出力.年列一致':isDeepStrictEqual(actual.yearHeads,f.yearHeads)&&isDeepStrictEqual(actual.years,f.years),'出力.所属と行一致':isDeepStrictEqual(actual.titles,f.titles)&&isDeepStrictEqual(actual.parents,f.parents),'出力.追加先一致':actual.create===f.create,'出力.編集先一致':isDeepStrictEqual(actual.links,f.links)}};
+ assert.deepEqual(actual.yearHeads, f.yearHeads);
+ assert.deepEqual(actual.years, f.years);
+ assert.deepEqual(actual.titles, f.titles);
+ assert.deepEqual(actual.parents, f.parents);
+ assert.equal(actual.create, f.create);
+ assert.deepEqual(actual.links, f.links);
+ return {actual,output:{
+   '出力.年列数':actual.yearHeads.length,
+   '出力.一覧行数':actual.titles.length,
+   '出力.追加先':actual.create === null ? '未指定' : actual.create.endsWith('/periodization/s') ? 'シリーズ' : '選択区分',
+   '出力.未設定行あり':actual.years.some(row => row.includes(missing)),
+ }};
  }finally{await browser.close();}}

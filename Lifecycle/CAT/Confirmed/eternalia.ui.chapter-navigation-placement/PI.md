@@ -16,7 +16,7 @@ semantic_contract: markdown-v2
 language: ja
 decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
-# PI: eternalia.ui.chapter-navigation-placement.pi
+# PI: 公開章に応じた前章・目次・次章の配置
 
 ## 境界
 | 相手Process | 方向 |
@@ -26,16 +26,16 @@ decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 入力.表示幅 | 受信 | 列挙{狭幅, 広幅} | 必須 |
-| 出力.境界リンク適正 | 送信 | 真偽 | 必須 |
-| 出力.前位置固定 | 送信 | 真偽 | 必須 |
-| 出力.目次位置固定 | 送信 | 真偽 | 必須 |
-| 出力.次位置固定 | 送信 | 真偽 | 必須 |
+| 入力.表示幅 | 受信 | enum{狭幅,広幅} | 必須 |
+| 入力.章 | 受信 | enum{先頭,中間,末尾,単独} | 必須 |
+| 出力.前章 | 送信 | 真偽 | 必須 |
+| 出力.目次 | 送信 | 真偽 | 必須 |
+| 出力.次章 | 送信 | 真偽 | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
 | --- | --- | --- |
-| chapter-placement | 受付 | 章境界配置確認 |
+| read | 受付 | 章末表示 |
 
 ## 制約
 | 式 |
