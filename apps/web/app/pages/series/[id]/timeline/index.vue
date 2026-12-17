@@ -30,12 +30,43 @@ const displayBase=computed(()=>periods.value.find(p=>p.id===selectedBaseId.value
   periods.value.find(p=>p.id===p.content.details.timelineBaseId) ?? null);
 const baseOptions=computed(()=>periods.value.filter(p=>p.content.title.toLocaleLowerCase().includes(baseQuery.value.trim().toLocaleLowerCase())));
 const baseOptionId=(id:string)=>'timeline-base-option-'+id;
-function openBase(){if(baseOpen.value)return;baseOpen.value=true;baseQuery.value='';activeOption.value=Math.max(0,baseOptions.value.findIndex(p=>p.id===displayBase.value?.id));}
-function closeBase(){baseOpen.value=false;baseQuery.value='';}
-function searchBase(value:string){openBase();baseQuery.value=value;activeOption.value=0;}
-function moveBase(delta:number){const wasOpen=baseOpen.value;openBase();if(wasOpen&&baseOptions.value.length)activeOption.value=(activeOption.value+delta+baseOptions.value.length)%baseOptions.value.length;}
-function chooseBase(id:string){selectedBaseId.value=id;closeBase();}
-function commitBase(){if(baseOpen.value&&baseOptions.value[activeOption.value])chooseBase(baseOptions.value[activeOption.value]!.id);}
+function committedOption() {
+  return Math.max(0, baseOptions.value.findIndex(p => p.id === displayBase.value?.id));
+}
+function openBase() {
+  if (baseOpen.value) return;
+  baseOpen.value = true;
+  baseQuery.value = '';
+  activeOption.value = committedOption();
+}
+function closeBase() { baseOpen.value = false; baseQuery.value = ''; }
+function searchBase(value: string) {
+  openBase();
+  baseQuery.value = value;
+  activeOption.value = value.trim() ? 0 : committedOption();
+}
+function moveBase(delta: number) {
+  const wasOpen = baseOpen.value;
+  openBase();
+  const count = baseOptions.value.length;
+  if (wasOpen && count) activeOption.value = (activeOption.value + delta + count) % count;
+}
+function chooseBase(id: string) { selectedBaseId.value = id; closeBase(); }
+function onBaseKeydown(event: KeyboardEvent) {
+  if (event.isComposing || event.keyCode === 229) return;
+  switch (event.key) {
+    case 'ArrowDown': moveBase(1); break;
+    case 'ArrowUp': moveBase(-1); break;
+    case 'Enter': {
+      const option = baseOptions.value[activeOption.value];
+      if (baseOpen.value && option) chooseBase(option.id);
+      break;
+    }
+    case 'Escape': closeBase(); break;
+    default: return;
+  }
+  event.preventDefault();
+}
 
 // The scroll container clips both axes. Keep the popup in the combobox's
 // DOM subtree, but place it in the top layer so short tables do not clip it.
@@ -213,8 +244,7 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
                         :aria-activedescendant="baseOpen&&baseOptions[activeOption]?baseOptionId(baseOptions[activeOption]!.id):undefined"
                         :value="baseOpen?baseQuery:displayBase.content.title"
                         @focus="openBase" @click="openBase" @input="searchBase(($event.target as HTMLInputElement).value)"
-                        @keydown.down.prevent="moveBase(1)" @keydown.up.prevent="moveBase(-1)"
-                        @keydown.enter.prevent="commitBase" @keydown.esc.prevent="closeBase" @blur="closeBase" />
+                        @keydown="onBaseKeydown" @blur="closeBase" />
                       <div v-if="baseOpen" ref="basePanel" class="timeline-base-options" popover="manual"
                         :id="baseOptions.length?'timeline-base-options':undefined"
                         :role="baseOptions.length?'listbox':'status'"

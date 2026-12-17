@@ -87,9 +87,31 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.equal(await noMatch.isVisible(),false);
         await combo.press('Enter');
         assert.equal(await combo.inputValue(),secondPeriodTitle);
+        const years = () => table.locator('tbody th[scope="row"]').allTextContents();
+        const committed = await years();
+        for (const blank of ['', '　']) {
+          await combo.click();
+          await combo.fill(baseTitle);
+          await combo.fill(blank);
+          await combo.press('Enter');
+          assert.equal(await combo.inputValue(), secondPeriodTitle);
+          assert.deepEqual(await years(), committed);
+        }
         await combo.click();
         await combo.fill(baseTitle);
         await page.getByRole('option',{name:baseTitle,exact:true}).waitFor();
+        // A conversion keystroke belongs to the IME, including browsers
+        // that send keyCode 229 at the end of composition.
+        for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+          for (const key of ['ArrowDown', 'ArrowUp', 'Enter', 'Escape']) {
+            const unhandled = await combo.evaluate((el, options) =>
+              el.dispatchEvent(new KeyboardEvent('keydown', { ...options, bubbles: true, cancelable: true })),
+              { ...init, key });
+            assert.equal(unhandled, true, key);
+          }
+          assert.equal(await combo.getAttribute('aria-expanded'), 'true');
+          assert.deepEqual(await years(), committed);
+        }
         await combo.press('Enter');
         assert.equal(await combo.inputValue(),baseTitle);
         await all.uncheck();
