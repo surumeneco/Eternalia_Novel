@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, individualPublicationActions, publicationTargetParents } from '~/utils/publication-action';
 import { useId } from 'vue';
-import { parseJstLocalDateTime,formatJstLocalDateTime,formatJstDisplay } from '~/utils/jst-publication-time';
+import { matchesPublication, publicationSuccess, planPublication, savedSchedule, type PublicationResult } from '~/utils/publication-update';
+import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { wordClassInputPolicy } from '~/utils/word-class-input-policy';
 import { isKind, type AdminEditorNode, type AdminEditorTarget, type AdminEditorRead } from '@eternalia/contracts';
@@ -75,25 +76,36 @@ const movableCategories = computed(() => {
 });
 watch(() => selected.value?.parentId, parent => { moveCategoryTarget.value = parent ?? ''; }, { immediate: true });
 const { authorityNow, setServerTime, isDisposed } = useAuthorPublicationClock(() => nodes.value);
-const publicationStatus = computed(() => {
-  if (!selected.value) return '';
-  const state = authorPublicationStatus<AdminEditorNode>(selected.value, byId.value, authorityNow.value);
-  return state.label === 'pubAncestorPrivate'
-    ? t(state.label) + '：' + kinds.value[state.ancestor.kind] + ' ' + (state.ancestor.published?.value.title ?? state.ancestor.draft.title)
-    : t(state.label);
-});
+function statusFor(node: AdminEditorNode) {
+  const state = authorPublicationStatus<AdminEditorNode>(node, byId.value, authorityNow.value);
+  if (state.label === 'pubAncestorPrivate') {
+    return t(state.label) + '：' + kinds.value[state.ancestor.kind] + ' ' + (state.ancestor.published?.value.title ?? state.ancestor.draft.title);
+  }
+  return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value) : t(state.label);
+}
+const publicationStatus = computed(() => selected.value ? statusFor(selected.value) : '');
 // Publication settings belong to the individual editor, not exclusively to
 // the batch publication page. They must not change the unsaved draft buffer.
 const publicStartInput=ref('');
 const publicStartField=ref<HTMLInputElement|null>(null);
 const publicStartError=ref(false);
 const publicStartErrorId=useId();
-watch(() => [selected.value?.id,selected.value?.publicSince], () => {
+const publicStartKey = ref(0);
+const dateDirty = computed(() => !!selected.value &&
+  (publicStartError.value || publicStartInput.value !== savedSchedule(selected.value)));
+function resetDate() {
   publicStartError.value=false;
-  publicStartInput.value=selected.value?.publicSince===null||!selected.value
-    ? '' : formatJstLocalDateTime(selected.value.publicSince)??'';
-}, {immediate:true});
-
+  publicStartInput.value=selected.value ? savedSchedule(selected.value) : '';
+  publicStartKey.value++;
+}
+watch(() => selected.value?.id, resetDate, {immediate:true});
+async function discardDate() {
+  if (await showConfirmation(t('pubDateDiscardConfirm'))) resetDate();
+}
+function onDateInput(event: Event) {
+  publicStartError.value = !(event.target as HTMLInputElement).validity.valid;
+  statusText.value = '';
+}
 
 const busy = ref(false);
 const errorText = ref('');
@@ -226,7 +238,7 @@ const selectedPageBody = computed<string>({
   get: () => chapterPages.value[selectedPage.value] ?? '',
   set: value => { chapterPages.value[selectedPage.value] = value; },
 });
-const chapterBodyLength = computed(() => joinChapterPages(chapterPages.value).length);
+const chapterBodyLength = computed(() => chapterPages.value.reduce((total, page) => total + page.length, 0));
 function jumpPage(index: number) {
   if (busy.value || composingBody.value || index < 0 || index >= chapterPages.value.length) return;
   selectedPage.value = index;
@@ -234,7 +246,7 @@ function jumpPage(index: number) {
 }
 function addPageAfter() {
   if (busy.value || composingBody.value || chapterPages.value.length >= 1000 ||
-      chapterBodyLength.value + '[[page]]'.length > 100000) {
+      chapterBodyLength.value > 100000) {
     errorText.value = t('studioBodyTooLong');
     return;
   }
@@ -393,7 +405,7 @@ const creationDirty = computed(() => createOpen.value &&
     (createKind.value === 'tip' && (createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
     (!createWordIsPublic.value || createWordPartOfSpeech.value.length > 0 || createWordDefinition.value.length > 0))));
-const hasUnsavedChanges = computed(() => editorDirty.value || creationDirty.value);
+const hasUnsavedChanges = computed(() => editorDirty.value || creationDirty.value || dateDirty.value);
 async function confirmDiscard(): Promise<boolean> {
   return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'));
 }
@@ -465,8 +477,11 @@ function restoreChapterPreview(target: AdminEditorTarget, seriesId: string) {
   selectedPage.value = Math.min(pending.page, chapterPages.value.length - 1);
 }
 onBeforeRouteLeave(async (to, from) => {
-  if (chapterPreviewPath.value && to.path === chapterPreviewPath.value) return handoffToChapterPreview();
-  if (isHandoffNavigation(to.path, from.path)) return;
+  if (chapterPreviewPath.value && to.path === chapterPreviewPath.value) {
+    if (dateDirty.value && !await showConfirmation(t('pubDateDiscardConfirm'))) return false;
+    return handoffToChapterPreview();
+  }
+  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
   if (!await confirmDiscard()) return false;
   cancelAutosaveTimer();
   if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
@@ -474,7 +489,7 @@ onBeforeRouteLeave(async (to, from) => {
 // A reused route record can change the canonical target without a leave
 // event. Query-only changes do not affect the canonical editor identity.
 onBeforeRouteUpdate(async (to, from) => {
-  if (isHandoffNavigation(to.path, from.path)) return;
+  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
   if (to.path === from.path) return;
   if (!await confirmDiscard()) return false;
   cancelAutosaveTimer();
@@ -902,6 +917,7 @@ async function reloadNodes() {
   if (await load()) {
     if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
     restoreEditor();
+    resetDate();
   }
 }
 
@@ -958,7 +974,7 @@ async function createItem() {
   if (!await validateCreatePos()) return;
   const attempt = {
     partOfSpeechId: createWordPartOfSpeech.value.trim(),
-    definition: createWordDefinition.value.trim(),
+    definition: createWordDefinition.value,
   };
   const source = captureDuplicateSource();
   const duplicateOutcome: { wordId: string | null } = { wordId: null };
@@ -975,7 +991,7 @@ async function createItem() {
             title:createTitle.value.trim(), body:createBodyLabel.value ? createBody.value : '',
             ...(createKind.value === 'chapter' ? { pages:[''] } : {}),
             details:createKind.value === 'category' ? { presets:createCategoryPresets.value } :
-              createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition
+              createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition.trim()
                 ? JSON.stringify([{id:crypto.randomUUID(),...attempt,etymologies:[]}]) : '[]' } :
               createKind.value === 'language' ? {characters:'[]',wordClasses:'[]',usagePeriod:createUsagePeriod.value} :
               createKind.value === 'tip' ? {tagIds:createTipTags.value,relatedTipIds:createTipRelatedIds.value} :
@@ -1072,28 +1088,29 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
   const operation = kind==='snapshot' ? snapshotActionMessages(node)
     : kind==='visibility' ? visibilityActionMessages(node,!node.isPublic) : null;
   if(kind==='visibility'&&operation?.success===null){errorText.value=t('pubPublishFirst');return;}
+  const op = kind === 'snapshot' ? 'publish' : kind === 'date' ? 'schedule' : node.isPublic ? 'hide' : 'show';
+  const plan = planPublication(node, op, publicStartInput.value,
+    publicStartError.value || publicStartField.value?.validity.valid === false);
+  if (!plan) {
+    publicStartError.value = true;
+    errorText.value=''; statusText.value=''; publicStartField.value?.focus(); return;
+  }
+  const start = plan.serverTime ? t('pubNow') : (plan.submitted ?? savedSchedule(node)) || t('pubUnset');
   if(operation&&!await showConfirmation(t(operation.confirmation), [
     ...publicationTargetParents<AdminEditorNode>(node,byId.value,!props.canonicalTarget).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),
     kinds.value[node.kind]+' '+node.draft.title,
-    t('pubDateLabel')+(node.publicSince===null?t('pubUnset'):formatJstDisplay(node.publicSince,language.value)),
+    t('pubDateLabel')+start+' (JST)',
   ],{accept:t(operation.label),cancel:t('dialogCancel')}))return;
   if(selected.value?.id!==node.id || busy.value || autosavingChapter.value)return;
-  const nextDate=publicStartInput.value?parseJstLocalDateTime(publicStartInput.value):null;
-  if(kind==='date'&&(publicStartField.value?.validity.badInput || (publicStartInput.value && nextDate===null))){
-    publicStartError.value=true;
-    errorText.value=''; statusText.value=''; publicStartField.value?.focus(); return;
-  }
-  if(kind==='date'&&!node.published){errorText.value=t('pubPublishFirst');return;}
   await runChange(async()=>{
-    const endpoint=kind==='snapshot'?'publish':'visibility';
-    await $fetch('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+endpoint,{
-      method:'POST',body:kind==='snapshot'?{expectedRevision:node.revision}:{
-        expectedRevision:node.revision,
-        isPublic:kind==='visibility'?!node.isPublic:node.isPublic,
-        publicSince:kind==='date'?nextDate:node.publicSince,
-      },
-    });
-  },operation?.success?t(operation.success):t('pubDateSaved'));
+    const result = await $fetch<PublicationResult>('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+plan.endpoint,
+      {method:'POST',body:plan.body});
+    if (!await load() || !matchesPublication(plan,result,selected.value ?? undefined)) {
+      errorText.value = t('studioPostUpdateRefreshError');
+      return false;
+    }
+    if (plan.submitted !== undefined && publicStartInput.value === plan.submitted) resetDate();
+  },t(publicationSuccess(plan,authorityNow.value,operation?.success ?? 'pubDateSaved')), false);
 }
 async function softDeleteSelected() {
   const node = selected.value;
@@ -1256,7 +1273,7 @@ async function softDeleteSelected() {
                       <ol v-else>
                         <li v-for="section in currentTipSections" :key="section.id">
                           <NuxtLink :to="adminEditPath(selectedSeriesId,'tipSection',section.id)">{{ section.draft.title }}</NuxtLink>
-                          <span class="note">{{ !section.published ? t('studioUnpublished') : section.isPublic ? t('studioPublishedState') : t('studioPrivateState') }}</span>
+                          <span class="note">{{ statusFor(section) }}</span>
                         </li>
                       </ol>
                     </section>
@@ -1275,7 +1292,7 @@ async function softDeleteSelected() {
                   <ol v-else>
                     <li v-for="grammar in currentLanguageGrammar" :key="grammar.id">
                       <NuxtLink :to="adminEditPath(selectedSeriesId,'grammar',grammar.id)">{{ grammar.draft.title }}</NuxtLink>
-                      <span class="note">{{ !grammar.published ? t('studioUnpublished') : grammar.isPublic ? t('studioPublishedState') : t('studioPrivateState') }}</span>
+                      <span class="note">{{ statusFor(grammar) }}</span>
                     </li>
                   </ol>
                 </section>
@@ -1309,6 +1326,7 @@ async function softDeleteSelected() {
                 <p class="publication-effective-status" role="status">{{ publicationStatus }}</p>
                 <p class="note">{{ t('pubSelfLabel') }}{{ selected.isPublic ? t('pubPublic') : t('pubPrivate') }} ／ {{ t('pubSnapshotLabel') }}{{ selected.published ? t('pubYes') : t('pubNo') }}</p>
                 <p class="note">{{ t('pubDateLabel') }}{{ selected.publicSince === null ? t('pubUnset') : formatJstDisplay(selected.publicSince, language) }}</p>
+                <p class="note">{{ t('pubStartHelp') }}</p>
                 <div class="action-row">
                   <button v-if="individualPublicationActions(selected).snapshot" type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"
                     @click="updateOwnPublication('snapshot')">{{ t(snapshotActionLabel(selected)) }}</button>
@@ -1316,11 +1334,13 @@ async function softDeleteSelected() {
                     @click="updateOwnPublication('visibility')">{{ t(visibilityActionMessages(selected,!selected.isPublic).label) }}</button>
                 </div>
                 <label>{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
-                  <input ref="publicStartField" v-model="publicStartInput" type="datetime-local" :disabled="busy||!selected.published"
-                    :aria-invalid="publicStartError?'true':undefined" :aria-describedby="publicStartError?publicStartErrorId:undefined" @input="publicStartError=false" />
+                  <input :key="publicStartKey" ref="publicStartField" v-model="publicStartInput" type="datetime-local" step="1" :disabled="busy"
+                    :aria-invalid="publicStartError?'true':undefined" :aria-describedby="publicStartError?publicStartErrorId:undefined" @input="onDateInput" />
                 </label>
                 <p v-if="publicStartError" :id="publicStartErrorId" class="error-text" role="alert">{{ t('studioPublicationDateFormat') }}</p>
-                <button type="button" class="inline-action" :disabled="busy||!selected.published"
+                <p v-else-if="dateDirty && !publicStartInput && selected.isPublic" class="note">{{ t('pubClearHelp') }}</p>
+                <button v-if="dateDirty" type="button" class="inline-action" :disabled="busy" @click="discardDate">{{ t('pubDiscardDate') }}</button>
+                <button type="button" class="inline-action" :disabled="busy||autosavingChapter||!selected.published||!dateDirty"
                   @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</button>
               </section>
               <div v-if="canSoftDeleteOwnState(selected)" class="action-row">

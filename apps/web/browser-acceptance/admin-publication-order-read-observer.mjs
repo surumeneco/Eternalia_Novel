@@ -37,7 +37,7 @@ export async function observeAdminManagementRead(){
     await post('/api/admin/nodes/'+sibling+'/publish',{expectedRevision:1});
     const moved=await add('tip',f.category,'moved-tip');
     await post('/api/admin/nodes/'+moved+'/publish',{expectedRevision:1});
-    await post('/api/admin/nodes/'+moved+'/move-category',{expectedRevision:1,targetCategoryId:f.hiddenCategory});
+    await post('/api/admin/nodes/'+moved+'/move-category',{expectedRevision:2,targetCategoryId:f.hiddenCategory});
     const initial=await ctx.request.get(base+'/api/admin/nodes');assert.equal(initial.status(),200);
     const fullBytes=(await initial.body()).length,before=await initial.json(),byId=new Map(before.map(n=>[n.id,n]));
     const chain=node=>{const out=[],seen=new Set();while(node&&!seen.has(node.id)){out.unshift(node);seen.add(node.id);node=node.parentId?byId.get(node.parentId):undefined;}return out;};

@@ -18,9 +18,7 @@ export function validateChapterPages(raw: unknown): string[] {
     throw { code: 'bad-request', message: 'ページ配列が不正です。' };
   }
   const pages = raw as string[];
-  // Match the historical 100k-character chapter envelope including separators.
-  const length = pages.reduce((sum, page) => sum + page.length, 0) +
-    PAGE_MARKER.length * (pages.length - 1);
+  const length = pages.reduce((sum, page) => sum + page.length, 0);
   if (length > MAX_CHAPTER_LENGTH) {
     throw { code: 'bad-request', message: 'ページ本文の文字数上限を超えています。' };
   }

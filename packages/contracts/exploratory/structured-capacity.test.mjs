@@ -17,7 +17,7 @@ for(const key of ['characters','wordClasses','meanings','presets']){
     for(const raw of [JSON.stringify(count),JSON.stringify(long),'[invalid JSON']){
       const content={...f.content,details:{[key]:raw}};
       assert.throws(()=>create(f,content),badRequest);
-      assert.throws(()=>editNode(before,f.id,1,content,now+1),badRequest);
+      assert.throws(()=>editNode(before,f.id,2,content,now+1),badRequest);
       assert.deepEqual(before,snapshot);
     }
     if(key==='meanings'){

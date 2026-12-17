@@ -4,7 +4,7 @@
  * preview and the future Nuxt/Nest/PostgreSQL implementation.
  */
 import { canReadPublished } from './publication.js';
-import { joinChapterPages, pagesForChapter, validateChapterPages } from './manuscript-pages.js';
+import { joinChapterPages, pagesForChapter, validateChapterPages, MAX_CHAPTER_LENGTH, MAX_CHAPTER_PAGES, PAGE_MARKER } from './manuscript-pages.js';
 import { parseWordMeanings, type WordMeaning } from './word-meanings.js';
 import { parseTipTags, parseTipTagIds, parseTipRelationIds } from './tip-links.js';
 import { parseLanguageCharacters, parseLanguageWordClasses } from './language-structure.js';
@@ -396,7 +396,9 @@ function normalizeContent(raw: unknown, kind: Kind): Content {
   const value = raw as Record<string, unknown>;
   const title = bounded(value.title, 150).trim();
   if (!title) domainError('bad-request', 'タイトルを入力してください。');
-  const body = bounded(value.body ?? '', 100_000);
+  // The derived legacy body may also contain one separator per page boundary.
+  const body = bounded(value.body ?? '', kind === 'chapter'
+    ? MAX_CHAPTER_LENGTH + (MAX_CHAPTER_PAGES - 1) * PAGE_MARKER.length : 100_000);
   const details: Details = {};
   if (value.details !== undefined) {
     if (!value.details || typeof value.details !== 'object' || Array.isArray(value.details)) domainError('bad-request', '詳細データが不正です。');
@@ -421,8 +423,11 @@ function normalizeContent(raw: unknown, kind: Kind): Content {
       parseRelativeYear(details[yearKey]) === null) {
     domainError('bad-request', '年数は0と負数を含む整数で入力してください。');
   }
+  if (kind === 'category' && details.presets !== undefined) {
+    details.presets = JSON.stringify(parsePresets(details.presets));
+  }
   if (kind === 'chapter') {
-    const pages = value.pages === undefined ? validateChapterPages(body.split('[[page]]'))
+    const pages = value.pages === undefined ? validateChapterPages(body.split(PAGE_MARKER))
       : validateChapterPages(value.pages);
     return { title, body: joinChapterPages(pages), details, pages };
   }
@@ -577,7 +582,6 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
   }
   if (input.kind === 'tip' && parent) validateTipReferences(library, input.id, parent.id, content);
   if (input.kind === 'language') validateLanguageStructure(content);
-  if (input.kind === 'category' && content.details.presets !== undefined) parsePresets(content.details.presets);
   // Preset sections use a deterministic ID derived from the Tip's first 30
   // characters. Two distinct Tip IDs can share that prefix: reject the second
   // creation before mutating the library rather than creating ambiguous IDs.
@@ -618,7 +622,9 @@ export function parsePresets(raw: string): { title: string; body: string }[] {
   return obj.map((p: unknown) => {
     if (!p || typeof p !== 'object') domainError('bad-request', 'プリセット要素が不正です。');
     const v = p as Record<string,unknown>;
-    return { title: bounded(v.title, 150), body: bounded(v.body ?? '', 10000) };
+    const title = bounded(v.title, 150).trim();
+    if (!title) domainError('bad-request', 'プリセットの項目名を入力してください。');
+    return { title, body: bounded(v.body ?? '', 10000) };
   });
 }
 export function editNode(library: Library, id: string, expectedRevision: number, content: Content, now: number): Library {
@@ -663,7 +669,6 @@ export function editNode(library: Library, id: string, expectedRevision: number,
     validateMeaningReferences(next, item.parentId, item.draft);
     captureEtymologySpellings(next, item.draft);
   }
-  if (item.kind === 'category' && item.draft.details.presets !== undefined) parsePresets(item.draft.details.presets);
   if (item.kind === 'tip' && item.parentId) {
     validateTipReferences(next, id, item.parentId, item.draft);
   }
@@ -798,16 +803,28 @@ function validateTimelinePublication(library: Library, seriesId: string | null):
     }
   }
 }
-export function publishNode(library: Library, id: string, expectedRevision: number, now: number): Library {
+function validatePublicSince(value: number | null): void {
+  if (value !== null && (!Number.isSafeInteger(value) || value < 0 || !Number.isFinite(new Date(value).getTime()))) {
+    domainError('bad-request', '公開日時が不正です。');
+  }
+}
+/** Omission keeps the existing start. Explicit null clears it to server time.
+ * Capture and start are one mutation, including for a first publication. */
+export function publishNode(library: Library, id: string, expectedRevision: number, now: number,
+  publicSince?: number | null): Library {
   const next = clone(library);
   const item = find(next, id);
   if (expectedRevision !== item.revision) domainError('conflict', '変更が競合しています。');
+  const start = publicSince === undefined ? item.publicSince : publicSince;
+  validatePublicSince(start);
   capturePublishedSnapshot(next, item, now);
   // Publishing a word snapshot must not override an explicitly private word.
   // Other kinds retain their established publish-to-visible behavior.
   if (item.kind !== 'word') item.isPublic = true;
-  if (item.publicSince === null) item.publicSince = now;
+  item.publicSince = start ?? now;
   if (item.kind === 'periodization') validateTimelinePublication(next, item.parentId);
+  // The snapshot references the revision we just captured, before the write.
+  item.revision += 1;
   item.updatedAt = now;
   return next;
 }
@@ -816,7 +833,7 @@ export function setVisibility(library: Library, id: string, expectedRevision: nu
   const item = find(next, id);
   if (expectedRevision !== item.revision) domainError('conflict', '変更が競合しています。');
   if (typeof isPublic !== 'boolean') domainError('bad-request', '公開設定が不正です。');
-  if (publicSince !== null && (!Number.isSafeInteger(publicSince) || publicSince < 0)) domainError('bad-request', '公開日時が不正です。');
+  validatePublicSince(publicSince);
   if (isPublic && item.published === null) domainError('bad-request', '公開版がありません。先に公開版を作成してください。');
   // PB-18: re-publication is explicit publication of the current saved draft.
   // Changing only the date of an already-public item must not refresh its snapshot.

@@ -24,8 +24,8 @@ test('ordering changes only the requested sibling kind in one parent',()=>{
     orderedIds:[c.id,a.id,b.id],expectedRevisions:revisions},now+1);
   assert.deepEqual(publicTree(db,s.id,now+2).filter(node=>node.kind==='volume').map(node=>node.id),[c.id,a.id,b.id]);
   assert.equal(db.nodes.find(node=>node.id===unrelated.id).order,0);
-  assert.equal(db.nodes.find(node=>node.id===unrelated.id).revision,1);
-  assert.equal(db.nodes.find(node=>node.id===c.id).revision,2);
+  assert.equal(db.nodes.find(node=>node.id===unrelated.id).revision,2);
+  assert.equal(db.nodes.find(node=>node.id===c.id).revision,3);
 });
 test('reorder rejects partial, duplicate, cross-parent and stale revision sets',()=>{
   let db=newLibrary();

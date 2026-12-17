@@ -42,8 +42,8 @@ test('READER-VOLUME-01/02/03: 180+ mixed nodes preserve complete public trees an
       add('tip', categoryB, 'B-tip-' + String(i).padStart(3, '0')));
     assert.equal(db.nodes.length, 187, 'fixture contains 187 distinct author nodes');
 
-    db = setVisibility(db, hiddenCategory, 1, false, null, at);
-    db = setVisibility(db, futureCategory, 1, true, future, at);
+    db = setVisibility(db, hiddenCategory, 2, false, null, at);
+    db = setVisibility(db, futureCategory, 2, true, future, at);
     const secret = 'UNPUBLISHED-EDIT-' + randomUUID();
     for (const id of tipsA.slice(0, 12)) {
       const item = db.nodes.find(node => node.id === id);

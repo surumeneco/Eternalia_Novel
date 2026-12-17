@@ -183,8 +183,9 @@ export class AdminNodesController {
   async publish(@Param('id') id: string, @Body() raw: unknown) {
     const input = record(raw);
     return withinDomain(async () => {
-      await this.storage.mutate(db => publishNode(db,id,input.expectedRevision as number,Date.now()));
-      return { ok: true };
+      const saved = await this.storage.mutate(db => publishNode(db,id,input.expectedRevision as number,Date.now(),
+        input.publicSince as number | null | undefined));
+      return publicationResult(saved, id);
     });
   }
 
@@ -193,12 +194,18 @@ export class AdminNodesController {
   async visibility(@Param('id') id: string, @Body() raw: unknown) {
     const input = record(raw);
     return withinDomain(async () => {
-      await this.storage.mutate(db => setVisibility(
+      const saved = await this.storage.mutate(db => setVisibility(
         db,id,input.expectedRevision as number,input.isPublic as boolean,
         (input.publicSince ?? null) as number | null,Date.now(),
       ));
-      return { ok: true };
+      return publicationResult(saved, id);
     });
   }
+}
+
+function publicationResult(saved: import('@eternalia/contracts').Library, id: string) {
+  const row = saved.nodes.find(n => n.id === id)!;
+  return { ok: true, id, revision: row.revision, isPublic: row.isPublic,
+    publicSince: row.publicSince, publishedAt: row.published?.publishedAt ?? null };
 }
 

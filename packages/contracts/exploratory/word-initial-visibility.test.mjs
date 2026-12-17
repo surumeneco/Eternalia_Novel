@@ -33,7 +33,7 @@ test('PB-16: new words default public but explicit private creation is preserved
     'publishing a private word snapshot must not make it visible');
   assert.ok(byId(db, ids.privateWord).published);
 
-  db = setVisibility(db, ids.privateWord, 1, true, null, 1005);
+  db = setVisibility(db, ids.privateWord, 2, true, null, 1005);
   assert.equal(byId(db, ids.privateWord).isPublic, true);
 });
 
@@ -51,10 +51,10 @@ test('PB-16: republishing an edited private word retains its private setting', (
     content: contentOf('Initial'), now: 1002 });
   db = publishNode(db, ids.privateWord, 1, 1003);
   assert.equal(byId(db, ids.privateWord).isPublic, true);
-  db = setVisibility(db, ids.privateWord, 1, false, null, 1004);
+  db = setVisibility(db, ids.privateWord, 2, false, null, 1004);
   assert.equal(byId(db, ids.privateWord).isPublic, false);
-  db = editNode(db, ids.privateWord, 2, contentOf('Revised private draft'), 1005);
-  db = publishNode(db, ids.privateWord, 3, 1006);
+  db = editNode(db, ids.privateWord, 3, contentOf('Revised private draft'), 1005);
+  db = publishNode(db, ids.privateWord, 4, 1006);
   assert.equal(byId(db, ids.privateWord).isPublic, false);
   assert.equal(byId(db, ids.privateWord).published.value.title, 'Revised private draft');
 });

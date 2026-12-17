@@ -307,7 +307,7 @@ test('invalid word meanings reject atomically without changing the published sna
   assert.equal((await json('/api/public/items/' + word)).value.content.body, '公開語');
 
   const rejected = await request('PATCH', '/api/admin/nodes/' + word, {
-    expectedRevision: 1,
+    expectedRevision: 2,
     content: { title: fixture.prefix + '-invalid-word', body: '漏洩する失敗稿',
       details: { meanings: '[malformed-json' } },
   });
@@ -315,13 +315,13 @@ test('invalid word meanings reject atomically without changing the published sna
   const authorNodes = await request('GET', '/api/admin/nodes');
   assert.equal(authorNodes.status, 200);
   const stored = JSON.parse(authorNodes.value).find(node => node.id === word);
-  assert.equal(stored?.revision, 1, 'failed validation must not increment revision');
+  assert.equal(stored?.revision, 2, 'failed validation must not increment revision');
   assert.equal(stored?.draft.body, '公開語', 'failed validation must not change the saved draft');
   assert.equal((await json('/api/public/items/' + word)).value.content.body, '公開語',
     'failed validation must not leak a rejected draft');
 
   const saved = await request('PATCH', '/api/admin/nodes/' + word, {
-    expectedRevision: 1,
+    expectedRevision: 2,
     content: { title: fixture.prefix + '-invalid-word', body: '承認された新稿',
       details: { meanings: '[]' } },
   });
@@ -329,7 +329,7 @@ test('invalid word meanings reject atomically without changing the published sna
   assert.equal((await json('/api/public/items/' + word)).value.content.body, '公開語',
     'valid draft save must still require explicit publication');
   const published = await request('POST', '/api/admin/nodes/' + word + '/publish', {
-    expectedRevision: 2,
+    expectedRevision: 3,
   });
   assert.equal(published.status, 200, published.value);
   assert.equal((await json('/api/public/items/' + word)).value.content.body, '承認された新稿');
@@ -367,14 +367,14 @@ test('chapter re-publication captures the saved draft and preserves public sibli
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body, '旧公開本文');
 
   const newerDraft = await write('PATCH', '/api/admin/nodes/' + chapter, {
-    expectedRevision: 1,
+    expectedRevision: 2,
     content: { title: 'AC34章', body: '公開前の新稿', details: {} },
   });
   assert.equal(newerDraft.status, 200, newerDraft.body);
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body, '旧公開本文');
 
   const hidden = await write('POST', '/api/admin/nodes/' + chapter + '/visibility', {
-    expectedRevision: 2, isPublic: false, publicSince: null,
+    expectedRevision: 3, isPublic: false, publicSince: null,
   });
   assert.equal(hidden.status, 200, hidden.body);
   assert.equal((await get('/api/public/items/' + chapter)).status, 404);
@@ -386,7 +386,7 @@ test('chapter re-publication captures the saved draft and preserves public sibli
   assert.ok(hiddenTree.value.some(node => node.id === sibling));
 
   const restored = await write('POST', '/api/admin/nodes/' + chapter + '/visibility', {
-    expectedRevision: 3, isPublic: true, publicSince: null,
+    expectedRevision: 4, isPublic: true, publicSince: null,
   });
   assert.equal(restored.status, 200, restored.body);
   const reopened = await json('/api/public/items/' + chapter);
@@ -461,7 +461,7 @@ test('two published series isolate settings dictionary and timeline descendants'
   }
 
   const hideBCategory = await write('POST', '/api/admin/nodes/' + b.category + '/visibility',
-    { expectedRevision: 1, isPublic: false, publicSince: null });
+    { expectedRevision: 2, isPublic: false, publicSince: null });
   assert.equal(hideBCategory.status, 200, hideBCategory.body);
   const hiddenB = await json('/api/public/series/' + b.series + '/tree');
   const stillA = await json('/api/public/series/' + a.series + '/tree');
@@ -628,7 +628,7 @@ test('recent publications retain cross-domain privacy after hiding an ancestor',
   }
 
   const draft = await write('PATCH', '/api/admin/nodes/' + word, {
-    expectedRevision: 1,
+    expectedRevision: 2,
     content: { title: '非公開の単語改訂', body: '未公開の本文',
       details: { meanings: '[]' } },
   });
@@ -640,7 +640,7 @@ test('recent publications retain cross-domain privacy after hiding an ancestor',
   // PB-05/AC-54 partial: scheduling a future word must hide it from recent
   // without changing the published snapshot; boundary-second semantics remain undecided.
   const scheduled = await write('POST', '/api/admin/nodes/' + word + '/visibility', {
-    expectedRevision: 2, isPublic: true, publicSince: Date.now() + 86_400_000,
+    expectedRevision: 3, isPublic: true, publicSince: Date.now() + 86_400_000,
   });
   assert.equal(scheduled.status, 200, scheduled.body);
   const scheduledRecent = await recent();
@@ -649,7 +649,7 @@ test('recent publications retain cross-domain privacy after hiding an ancestor',
   assert.ok(scheduledRecent.some(node => node.id === event),
     'scheduling a word must not hide an unrelated event');
   const unscheduled = await write('POST', '/api/admin/nodes/' + word + '/visibility', {
-    expectedRevision: 3, isPublic: true, publicSince: null,
+    expectedRevision: 4, isPublic: true, publicSince: null,
   });
   assert.equal(unscheduled.status, 200, unscheduled.body);
   const restoredRecent = await recent();
@@ -657,14 +657,14 @@ test('recent publications retain cross-domain privacy after hiding an ancestor',
     'clearing a future schedule must restore the old published version');
 
   const hiddenCategory = await write('POST', '/api/admin/nodes/' + category + '/visibility',
-    { expectedRevision: 1, isPublic: false, publicSince: null });
+    { expectedRevision: 2, isPublic: false, publicSince: null });
   assert.equal(hiddenCategory.status, 200, hiddenCategory.body);
   const afterCategory = await recent();
   assert.ok(!afterCategory.some(node => node.id === tip));
   for (const id of [word, event]) assert.ok(afterCategory.some(node => node.id === id));
 
   const hiddenSeries = await write('POST', '/api/admin/nodes/' + series + '/visibility',
-    { expectedRevision: 1, isPublic: false, publicSince: null });
+    { expectedRevision: 2, isPublic: false, publicSince: null });
   assert.equal(hiddenSeries.status, 200, hiddenSeries.body);
   const afterSeries = await recent();
   for (const id of [tip, word, event]) {
@@ -752,20 +752,20 @@ test('stale publish and visibility writes return 409 without changing public con
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body, '公開済み本文');
 
   const saved = await write('PATCH', '/api/admin/nodes/' + chapter, {
-    expectedRevision: 1,
+    expectedRevision: 2,
     content: { title: '改訂章', body: '改訂後本文', details: {} },
   });
   assert.equal(saved.status, 200, saved.body);
   const stalePublish = await write('POST', '/api/admin/nodes/' + chapter + '/publish',
-    { expectedRevision: 1 });
+    { expectedRevision: 2 });
   assert.equal(stalePublish.status, 409);
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body, '公開済み本文');
 
   const currentPublish = await write('POST', '/api/admin/nodes/' + chapter + '/publish',
-    { expectedRevision: 2 });
+    { expectedRevision: 3 });
   assert.equal(currentPublish.status, 200, currentPublish.body);
   const staleVisibility = await write('POST', '/api/admin/nodes/' + chapter + '/visibility',
-    { expectedRevision: 1, isPublic: false, publicSince: null });
+    { expectedRevision: 2, isPublic: false, publicSince: null });
   assert.equal(staleVisibility.status, 409);
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body, '改訂後本文');
 
@@ -780,12 +780,30 @@ test('stale publish and visibility writes return 409 without changing public con
 
 // R-08 / A-BE05: actual proxy, API and PostgreSQL save/read boundaries.
 test('maximum legal chapter JSON survives proxy and direct API; oversized chapter rejects atomically', { timeout: 60000 }, async () => {
-  const { observeMaxChapter } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
+  const { httpFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
+  const f = await httpFixture();
   for (const [rootName, character] of [['web', '文'], ['api', '\u0001']]) {
-    const { output, f, id, content, after } = await observeMaxChapter(rootName, character);
-    assert.deepEqual(output, { '出力.保存保持': true, '出力.公開稿維持': true });
-    const invalid = { ...content, body: content.body + '文', pages: [...content.pages.slice(0, -1), content.pages.at(-1) + '文'] };
-    const r = await f.request(f[rootName], 'PATCH', `/api/admin/nodes/${id}`, { expectedRevision: 2, content: invalid });
+    const root = f[rootName];
+    const title = 'chapter-' + rootName;
+    const id = await f.create(root, 'chapter', f.fixture.part, {title, body:'公開稿', details:{}, pages:['公開稿']});
+    const path = '/api/admin/nodes/' + id;
+    const published = await f.request(root, 'POST', path + '/publish', {expectedRevision:1});
+    assert.equal(published.status,200);
+    const before = await f.read(id);
+    const pages = [character.repeat(50000),character.repeat(50000)];
+    const content = {title, body:pages.join('[[page]]'), pages, details:{}};
+    const update = {expectedRevision:before.revision,content};
+    assert.ok(Buffer.byteLength(JSON.stringify(update)) > 512 * 1024);
+    const saved = await f.request(root, 'PATCH', path, update);
+    assert.equal(saved.status,200);
+    const after = await f.read(id);
+    assert.equal(after.revision,before.revision+1);
+    assert.deepEqual(after.draft,content);
+    assert.deepEqual(after.published,before.published);
+    assert.equal(after.isPublic,before.isPublic);
+    assert.equal(after.publicSince,before.publicSince);
+    const invalid = { ...content, body: content.body + '文', pages: [pages[0],pages[1]+'文'] };
+    const r = await f.request(root, 'PATCH', path, { expectedRevision: after.revision, content: invalid });
     assert.equal(r.status, 400, 'semantic chapter length remains limited');
     assert.deepEqual(await f.read(id), after);
   }
@@ -893,28 +911,28 @@ test('synthetic author completes four-domain HTTP publication and privacy cycle'
   const before = await json('/api/public/items/' + chapter);
   assert.equal(before.value.content.body, '公開本文');
   const saved = await request('PATCH', '/api/admin/nodes/' + chapter, {
-    expectedRevision:1, content:{title:'章',body:'まだ非公開の第二稿',details:{}},
+    expectedRevision:2, content:{title:'章',body:'まだ非公開の第二稿',details:{}},
   });
   assert.equal(saved.status, 200, saved.body);
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body,
     '公開本文', 'draft save must not update public snapshot');
   const stale = await request('PATCH', '/api/admin/nodes/' + chapter, {
-    expectedRevision:1, content:{title:'章',body:'失われる旧稿',details:{}},
+    expectedRevision:2, content:{title:'章',body:'失われる旧稿',details:{}},
   });
   assert.equal(stale.status, 409, 'stale revision must not overwrite draft');
-  await post('/api/admin/nodes/' + chapter + '/publish', {expectedRevision:2});
+  await post('/api/admin/nodes/' + chapter + '/publish', {expectedRevision:3});
   assert.equal((await json('/api/public/items/' + chapter)).value.content.body,
     'まだ非公開の第二稿', 'explicit publishing updates the public version');
 
   await post('/api/admin/nodes/' + world + '/visibility', {
-    expectedRevision:1, isPublic:false, publicSince:null,
+    expectedRevision:2, isPublic:false, publicSince:null,
   });
   for (const id of [world,chapter,tipSection,word,grammar,event]) {
     assert.equal((await get('/api/public/items/' + id)).status, 404,
       'private series must hide descendants: ' + id);
   }
   await post('/api/admin/nodes/' + world + '/visibility', {
-    expectedRevision:2, isPublic:true, publicSince:null,
+    expectedRevision:3, isPublic:true, publicSince:null,
   });
   assert.equal((await get('/api/public/items/' + chapter)).status, 200,
     'reopening the series must restore previously public descendants');

@@ -41,7 +41,7 @@ test('AC-06/31/70: cross-category related Tip respects target ancestor visibilit
   assert.deepEqual(publicRelated(db, 3000), [ids.target]);
   assert.equal(toReader(db, ids.target, 3000)?.id, ids.target);
 
-  db = setVisibility(db, ids.targetCategory, 1, false, null, 3001);
+  db = setVisibility(db, ids.targetCategory, 2, false, null, 3001);
   assert.equal(toReader(db, ids.target, 3002), null);
   assert.deepEqual(publicRelated(db, 3002), []);
   assert.equal(byId(db, ids.target).isPublic, true,
@@ -50,7 +50,7 @@ test('AC-06/31/70: cross-category related Tip respects target ancestor visibilit
     'the author relation must remain intact');
   assert.equal(toReader(db, ids.source, 3002).content.body, 'Source-body');
 
-  db = setVisibility(db, ids.targetCategory, 2, true, null, 3003);
+  db = setVisibility(db, ids.targetCategory, 3, true, null, 3003);
   assert.deepEqual(publicRelated(db, 3004), [ids.target]);
   assert.equal(toReader(db, ids.target, 3004)?.id, ids.target);
 });
@@ -81,7 +81,7 @@ test('AC-06: cross-series Tip relationship is rejected without mutating the sour
     content: contentOf('Other tip'), now: 3002 });
   const previousDraft = structuredClone(byId(db, ids.source).draft);
   assert.throws(
-    () => editNode(db, ids.source, 2,
+    () => editNode(db, ids.source, 3,
       contentOf('Source', { relatedTipIds: JSON.stringify([otherTip]) }), 3003),
     error => error?.code === 'bad-request' &&
       /関連設定は同一シリーズ/.test(error.message),
@@ -98,12 +98,12 @@ test('AC-06/69: a related Tip title changes publicly only after explicit publica
   const publicLinks = () => JSON.parse(toReader(db, ids.source, 4000).content.details.relatedTips);
   assert.deepEqual(publicLinks(), [{ id: ids.target, title: 'Target' }]);
 
-  db = editNode(db, ids.target, 1, contentOf('Unpublished target title'), 3001);
+  db = editNode(db, ids.target, 2, contentOf('Unpublished target title'), 3001);
   assert.equal(byId(db, ids.target).draft.title, 'Unpublished target title');
   assert.deepEqual(publicLinks(), [{ id: ids.target, title: 'Target' }],
     'related links must not expose an unpublished title revision');
 
-  db = publishNode(db, ids.target, 2, 3002);
+  db = publishNode(db, ids.target, 3, 3002);
   assert.deepEqual(publicLinks(), [{ id: ids.target, title: 'Unpublished target title' }],
     'the related link must reflect the explicitly published target revision');
   assert.deepEqual(JSON.parse(byId(db, ids.source).draft.details.relatedTipIds), [ids.target],
@@ -114,10 +114,10 @@ test('AC-06/76: related Tip deletion is blocked until draft and published backli
   let db = setupPublishedRelatedTips();
   // A currently private, formerly published Tip can be deleted only if no
   // other live draft or published snapshot retains a relation to it.
-  db = setVisibility(db, ids.target, 1, false, null, 3001);
+  db = setVisibility(db, ids.target, 2, false, null, 3001);
   const targetBefore = structuredClone(byId(db, ids.target));
   const rejectReferencedDelete = () => assert.throws(
-    () => softDeleteNode(db, ids.target, 2, 3002),
+    () => softDeleteNode(db, ids.target, 3, 3002),
     error => error?.code === 'bad-request' && /関連設定/.test(error.message),
   );
   rejectReferencedDelete();
@@ -125,7 +125,7 @@ test('AC-06/76: related Tip deletion is blocked until draft and published backli
     'failed delete must preserve the target revision, publication and content');
 
   // Removing the draft reference alone does not remove the public snapshot.
-  db = editNode(db, ids.source, 2,
+  db = editNode(db, ids.source, 3,
     contentOf('Source', { relatedTipIds: '[]' }), 3002);
   assert.deepEqual(JSON.parse(byId(db, ids.source).draft.details.relatedTipIds), []);
   assert.deepEqual(
@@ -137,12 +137,12 @@ test('AC-06/76: related Tip deletion is blocked until draft and published backli
 
   // Explicit publication removes the last backlink. Deleting the now
   // unreferenced private target must preserve the source and its revision.
-  db = publishNode(db, ids.source, 3, 3003);
+  db = publishNode(db, ids.source, 4, 3003);
   assert.deepEqual(publicRelated(db, 3004), []);
   const sourceBefore = structuredClone(byId(db, ids.source));
-  db = softDeleteNode(db, ids.target, 2, 3004);
+  db = softDeleteNode(db, ids.target, 3, 3004);
   assert.equal(byId(db, ids.target).deletedAt, 3004);
-  assert.equal(byId(db, ids.target).revision, 3);
+  assert.equal(byId(db, ids.target).revision, 4);
   assert.deepEqual(byId(db, ids.source), sourceBefore);
   assert.equal(toReader(db, ids.source, 3005)?.id, ids.source);
 });

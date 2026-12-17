@@ -111,14 +111,14 @@ test('language characters, following rules and word classes are published as a s
   assert.deepEqual(parseLanguageCharacters(published.content.details.characters)[0].nextIds,[b]);
   assert.equal(JSON.parse(published.content.details.wordClasses)[0].name,'名詞');
   const changed = [{...characters[0],pronunciation:'new' },characters[1]];
-  db = editNode(db,language.id,1,{
+  db = editNode(db,language.id,2,{
     title:'L語',body:'',details:{
       characters:JSON.stringify(changed),wordClasses:JSON.stringify(wordClasses),
     },
   },now+2);
   assert.equal(JSON.parse(toReader(db,language.id,now+3).content.details.characters)[0].pronunciation,'a',
     'draft changes do not alter public language profile');
-  assert.throws(() => editNode(db,language.id,2,{
+  assert.throws(() => editNode(db,language.id,3,{
     title:'L語',body:'',details:{characters:JSON.stringify([{...characters[0],nextIds:[randomUUID()]}])},
   },now+4), e => e.code === 'bad-request','following character must exist in the same language');
 });

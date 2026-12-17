@@ -69,3 +69,11 @@ test('malformed pages are rejected without mutating prior state', () => {
   assert.equal(db.nodes.find(n=>n.id===ids.chapter).revision,1);
   assert.throws(() => editNode(db,ids.part,1,content('部','', {pages:['不正']}),now+1));
 });
+
+test('W09: page boundaries are not part of the chapter text budget', () => {
+  const db = setup();
+  const pages = ['a'.repeat(99991), '[[page]]文'];
+  const next = editNode(db,ids.chapter,1,content('章',pages.join('[[page]]'),{pages}),now+1);
+  assert.deepEqual(next.nodes.find(n=>n.id===ids.chapter).draft.pages,pages);
+  assert.throws(() => editNode(db,ids.chapter,1,content('章','',{pages:[...pages,'字']}),now+1),e=>e.code==='bad-request');
+});

@@ -50,8 +50,8 @@ export async function observeAdminGridProjection(requestKind){
     const deleted=await add('volume',a,'deleted',heavy);
     await post('/api/admin/nodes/'+deleted+'/soft-delete',{expectedRevision:1});
     for(const id of [a,v,p,ch,c,c2,t,s])await post('/api/admin/nodes/'+id+'/publish',{expectedRevision:1});
-    await post('/api/admin/nodes/'+c2+'/visibility',{expectedRevision:1,isPublic:false,publicSince:null});
-    await post('/api/admin/nodes/'+t+'/move-category',{expectedRevision:1,targetCategoryId:c2});
+    await post('/api/admin/nodes/'+c2+'/visibility',{expectedRevision:2,isPublic:false,publicSince:null});
+    await post('/api/admin/nodes/'+t+'/move-category',{expectedRevision:2,targetCategoryId:c2});
     const all=await ctx.request.get(base+'/api/admin/nodes');assert.equal(all.status(),200);
     const fullBytes=(await all.body()).length,old=await all.json(),byId=new Map(old.map(n=>[n.id,n]));
     assert.equal(byId.get(t).parentId,c2);assert.equal(byId.get(t).published.parentId,c);

@@ -506,6 +506,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
         if (node.kind !== 'series' || node.deletedAt == null || before.get(node.id)?.deletedAt != null) continue;
         const active = await client.query('SELECT 1 FROM author_memos WHERE series_id=$1 AND deleted_at IS NULL LIMIT 1',[node.id]);
         if (active.rowCount) throw new BadRequestException('メモが残っているシリーズは削除できません。');
+        const tags = await client.query('SELECT 1 FROM common_master_tags WHERE series_id=$1 LIMIT 1',[node.id]);
+        if (tags.rowCount) throw new BadRequestException('タグが残っているシリーズは削除できません。');
       }
       // Tag IDs are authoritative for author edits. Public display labels are frozen
       // when the author explicitly publishes, not when a catalog entry changes.

@@ -2,7 +2,8 @@
 import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, individualPublicationActions, publicationDraftAncestry, publicationTargetParents } from '~/utils/publication-action';
 import { adminEditPath } from '~/utils/admin-node-route';
 import { localizeApiError, localizeMutationError } from '~/utils/api-error-localization';
-import { parseJstLocalDateTime, formatJstLocalDateTime, formatJstDisplay } from '~/utils/jst-publication-time';
+import { matchesPublication, publicationSuccess, planPublication, savedSchedule, type PublicationPlan, type PublicationResult } from '~/utils/publication-update';
+import { parseJstLocalDateTime, formatJstDisplay } from '~/utils/jst-publication-time';
 import type { AdminManagementNode } from '@eternalia/contracts';
 import type { ReaderKind } from '~/types/reader';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
@@ -27,7 +28,7 @@ const mutationDisabled = computed(() => !!busyId.value || loading.value || !last
 const kindFilter = ref<ReaderKind | 'all'>('all');
 const rangeStart = ref('');
 const rangeEnd = ref('');
-const sortMode = ref<'hierarchy' | 'date-desc' | 'date-asc'>('hierarchy');
+const sortMode = ref<'hierarchy' | 'date-desc' | 'date-asc' | 'kind' | 'status'>('hierarchy');
 const dateRange = computed(() => {
   const start = rangeStart.value ? parseJstLocalDateTime(rangeStart.value) : null;
   const end = rangeEnd.value ? parseJstLocalDateTime(rangeEnd.value) : null;
@@ -39,36 +40,55 @@ const statusFilter = ref('all');
 const search = ref('');
 const scheduled = reactive<Record<string, string>>({});
 const scheduleBaseline = reactive<Record<string, {value:string; revision:number; title:string}>>({});
-const scheduleAcknowledged = reactive<Record<string, {revision:number; submitted?:string}>>({});
+const pendingWrites = new Map<string, {plan:PublicationPlan; result:PublicationResult}>();
+const invalidDate = reactive<Record<string,boolean>>({});
+const dateKeys = reactive<Record<string,number>>({});
 const wording = (ja:string, en:string) => language.value === 'en' ? en : ja;
-function savedSchedule(node: AdminManagementNode) {
-  return node.publicSince === null ? '' : (formatJstLocalDateTime(node.publicSince) ?? '');
+function onDateInput(id:string, event:Event) {
+  invalidDate[id] = !(event.target as HTMLInputElement).validity.valid;
+  successText.value = '';
 }
 function scheduleDirty(id:string) {
-  return !!scheduleBaseline[id] && scheduled[id] !== scheduleBaseline[id]!.value;
+  return !!scheduleBaseline[id] && (invalidDate[id] || scheduled[id] !== scheduleBaseline[id]!.value);
 }
+const hasUnsavedDates = computed(() => Object.keys(scheduleBaseline).some(scheduleDirty));
+function confirmLeave() {
+  return !hasUnsavedDates.value || showConfirmation(t('studioUnsavedDiscard'));
+}
+onBeforeRouteLeave(confirmLeave);
+onBeforeRouteUpdate((to,from) => to.path === from.path || confirmLeave());
+function beforeUnload(event:BeforeUnloadEvent) {
+  if (!hasUnsavedDates.value) return;
+  event.preventDefault();
+  event.returnValue = '';
+}
+onMounted(() => window.addEventListener('beforeunload',beforeUnload));
+onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
 function scheduleConflict(node:AdminManagementNode) {
   return scheduleDirty(node.id) && scheduleBaseline[node.id]!.revision !== node.revision;
 }
-function acknowledge(node:AdminManagementNode, submitted?:string) {
-  if (scheduleBaseline[node.id]?.revision === node.revision) {
-    scheduleAcknowledged[node.id] = {revision:node.revision + 1, submitted};
-  }
+async function submit(plan:PublicationPlan) {
+  const result = await $fetch<PublicationResult>('/api/admin/nodes/'+encodeURIComponent(plan.node.id)+'/'+plan.endpoint,
+    {method:'POST',body:plan.body});
+  pendingWrites.set(plan.node.id,{plan,result});
+  return result;
 }
 function reconcileSchedule(incoming:AdminManagementNode[]) {
   const ids = new Set(incoming.map(node => node.id));
   for (const node of incoming) {
     const id = node.id, value = savedSchedule(node);
-    const ack = scheduleAcknowledged[id];
-    if (!scheduleDirty(id) || ack?.revision === node.revision) {
-      if (!scheduleDirty(id) || (ack?.submitted !== undefined && scheduled[id] === ack.submitted)) scheduled[id] = value;
+    const pending = pendingWrites.get(id);
+    const verified = pending && matchesPublication(pending.plan,pending.result,node);
+    const applied = verified && pending.plan.submitted !== undefined && !invalidDate[id] && scheduled[id] === pending.plan.submitted;
+    if (!scheduleDirty(id) || (verified && scheduleBaseline[id]?.revision === pending.plan.node.revision)) {
+      if (!scheduleDirty(id) || applied) scheduled[id] = value;
       scheduleBaseline[id] = {value, revision:node.revision, title:node.draft.title};
     }
-    if (ack && node.revision >= ack.revision) delete scheduleAcknowledged[id];
+    pendingWrites.delete(id);
   }
   for (const id of Object.keys(scheduleBaseline)) {
     if (ids.has(id)) continue;
-    delete scheduleAcknowledged[id];
+    pendingWrites.delete(id);
     if (!scheduleDirty(id)) { delete scheduled[id]; delete scheduleBaseline[id]; }
   }
 }
@@ -77,7 +97,9 @@ async function discardSchedule(id:string) {
   if (busyId.value || loading.value || !await showConfirmation(wording('この行の未保存日時を破棄しますか？','Discard unsaved date in this row?'))) return;
   if (busyId.value || loading.value) return;
   const node = nodes.value.find(item => item.id === id);
-  delete scheduleAcknowledged[id];
+  pendingWrites.delete(id);
+  delete invalidDate[id];
+  dateKeys[id] = (dateKeys[id] ?? 0) + 1;
   if (node) {
     const value = savedSchedule(node);
     scheduled[id] = value;
@@ -151,7 +173,7 @@ function status(node: AdminManagementNode): string {
     const blocked = state.ancestor;
     return t(state.label) + '：' + types.value[blocked.kind] + ' ' + (blocked.published?.value.title ?? blocked.draft.title);
   }
-  return t(state.label);
+  return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value) : t(state.label);
 }
 const filtered = computed(() => nodes.value.filter(node => {
   // Public management is per-series. Never interleave unrelated worlds.
@@ -172,7 +194,17 @@ const filtered = computed(() => nodes.value.filter(node => {
   if (statusFilter.value === 'unpublished' && node.published) return false;
   return true;
 }).sort((a, b) => {
-  if (sortMode.value !== 'hierarchy') {
+  if (sortMode.value === 'kind') {
+    const difference = availableKinds.value.indexOf(a.kind) - availableKinds.value.indexOf(b.kind);
+    if (difference) return difference;
+  }
+  if (sortMode.value === 'status') {
+    const order = ['pubVisible','pubPending','pubAncestorPrivate','pubSelfPrivate','pubDateUnset','pubNoSnapshot','gridStatusUnavailable'];
+    const rank = (node:AdminManagementNode) => order.indexOf(authorPublicationStatus(node,byId.value,authorityNow.value).label);
+    const difference = rank(a)-rank(b);
+    if (difference) return difference;
+  }
+  if (sortMode.value === 'date-asc' || sortMode.value === 'date-desc') {
     if (a.publicSince === null && b.publicSince !== null) return 1;
     if (a.publicSince !== null && b.publicSince === null) return -1;
     if (a.publicSince !== null && b.publicSince !== null && a.publicSince !== b.publicSince) {
@@ -230,6 +262,7 @@ const scheduleBatchDisabled=computed(()=>mutationDisabled.value||!!dateRange.val
 const batchDateLabel=computed(()=>wording('選択行の日時を保存','Save dates for selected rows'));
 function scheduleAdmissionReason(node:AdminManagementNode):string {
   if(batchResults[node.id]==='unknown')return wording('結果を再読込して確認してください。','Reload and acknowledge the unverified result.');
+  if(invalidDate[node.id])return t('studioPublicationDateFormat');
   if(!node.published)return wording('公開版がありません。','No published version.');
   if(scheduleConflict(node))return wording('保存版が変更されました。日時を確認してください。','Saved version changed. Review the date.');
   if(!scheduleDirty(node.id))return wording('日時の変更がありません。','No date change.');
@@ -267,9 +300,12 @@ function operationSuccessSummary(ids: readonly string[]) {
 function selectionDescription(node:AdminManagementNode) {
   return [pathTitle(node),types.value[node.kind]+' '+node.draft.title].filter(Boolean).join(' / ');
 }
-function targetDescription(node:AdminManagementNode) {
-  return selectionDescription(node)+' — '+
-    t('pubDateLabel')+(node.publicSince===null?t('pubUnset'):formatJstDisplay(node.publicSince,language.value));
+function targetDescription(node:AdminManagementNode, plan:PublicationPlan | null) {
+  const start = plan?.serverTime ? t('pubNow') : (plan?.submitted ?? savedSchedule(node)) || t('pubUnset');
+  return selectionDescription(node)+' — '+t('pubDateLabel')+start+' (JST)';
+}
+function planFor(node:AdminManagementNode, kind:'publish'|'show'|'hide'|'schedule') {
+  return planPublication(node,kind,scheduled[node.id] ?? savedSchedule(node),!!invalidDate[node.id]);
 }
 async function updateBatch(kind:'publish'|'show'|'hide'|'schedule') {
   const dates=kind==='schedule';
@@ -289,34 +325,34 @@ async function updateBatch(kind:'publish'|'show'|'hide'|'schedule') {
     const verb=dates?batchDateLabel.value:kind==='publish'?batchSnapshotLabel(chosen):kind==='show'?t('pubBatchShow'):t('pubBatchHide');
     const impact=wording('対象ごとの操作内容を確認してください。','Review the action for each selected item.');
     const operations=chosen.map(node=>{
-      const submitted=dates?(scheduled[node.id]??''):undefined;
-      const time=dates?(submitted?parseJstLocalDateTime(submitted):null):node.publicSince;
+      const plan=planFor(node,kind);
       const messages:ReturnType<typeof visibilityActionMessages>=dates
         ?{label:'pubSaveDate',confirmation:'pubDateLabel',success:'pubDateSaved'}
         :kind==='publish'?snapshotActionMessages(node):visibilityActionMessages(node,kind==='show');
-      return {node,messages,submitted,time};
+      return {node,messages,plan};
     });
-    const details=operations.map(({node,messages,submitted})=>dates
+    const blocked = operations.find(({node,plan,messages}) => messages.success !== null &&
+      (!plan || (plan.submitted !== undefined && scheduleConflict(node))));
+    if (blocked) {
+      errorText.value = selectionDescription(blocked.node)+' — '+(blocked.plan ? t('apiErrorConflict') : t('studioPublicationDateFormat'));
+      return;
+    }
+    const details=operations.map(({node,messages,plan})=>dates
       ?selectionDescription(node)+' — '+wording('変更前：','Before: ')+(savedSchedule(node)||t('pubUnset'))+
-        ' → '+wording('変更後：','After: ')+(submitted|| (node.isPublic?wording('サーバー現在時刻','Current server time'):t('pubUnset')))+
+        ' → '+wording('変更後：','After: ')+(plan?.submitted|| (node.isPublic?wording('サーバー現在時刻','Current server time'):t('pubUnset')))+
         ' (JST) — '+wording('公開設定維持：','Keep visibility: ')+(node.isPublic?t('pubPublic'):t('pubPrivate'))
-      :targetDescription(node)+' — '+t(messages.label)+'：'+t(messages.confirmation));
+      :targetDescription(node,plan)+' — '+t(messages.label)+'：'+t(messages.confirmation));
     if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') — '+impact,details,
       {accept:verb,cancel:t('dialogCancel')}))return;
     errorText.value='';successText.value='';batchSummary.value=null;
-    const completed:string[]=[];
-    for(const {node,messages,submitted,time} of operations){
+    const completed = new Map<string,{plan:PublicationPlan;result:PublicationResult}>();
+    for(const {node,messages,plan} of operations){
       delete batchResults[node.id];
       delete batchReasons[node.id];
       batchOperations[node.id]=messages;
-      if(messages.success===null){batchResults[node.id]='failed';batchReasons[node.id]=t('pubPublishFirst');continue;}
+      if(messages.success===null || !plan){batchResults[node.id]='failed';batchReasons[node.id]=t('pubPublishFirst');continue;}
       try{
-        const endpoint=kind==='publish'?'publish':'visibility';
-        const body=kind==='publish'?{expectedRevision:node.revision}:{expectedRevision:node.revision,
-          isPublic:dates?node.isPublic:kind==='show',publicSince:time};
-        await $fetch('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+endpoint,{method:'POST',body});
-        if (kind !== 'publish') acknowledge(node,submitted);
-        completed.push(node.id);
+        completed.set(node.id,{plan,result:await submit(plan)});
       }catch(error:unknown){
         const code=(error as {statusCode?:number;status?:number})?.statusCode??(error as {status?:number})?.status;
         batchResults[node.id]=typeof code==='number'&&code>=400&&code<500?'failed':'unknown';
@@ -324,15 +360,16 @@ async function updateBatch(kind:'publish'|'show'|'hide'|'schedule') {
       }
     }
     const loaded=await load();
-    const verified=completed.filter(id=>{
-      if(!loaded)return false;
-      if(!dates)return true;
-      const op=operations.find(item=>item.node.id===id)!;
-      const actual=byId.value.get(id);
-      return !!actual&&actual.revision===op.node.revision+1&&actual.isPublic===op.node.isPublic&&
-        (op.time===null&&op.node.isPublic?actual.publicSince!==null:actual.publicSince===op.time);
-    });
-    for(const id of completed)batchResults[id]=verified.includes(id)?'success':'unknown';
+    const verified:string[]=[];
+    for(const [id,{plan,result}] of completed) {
+      const success = loaded && matchesPublication(plan,result,byId.value.get(id));
+      batchResults[id] = success ? 'success' : 'unknown';
+      if (success) {
+        verified.push(id);
+        const operation = batchOperations[id];
+        if (operation?.success) operation.success = publicationSuccess(plan,authorityNow.value,operation.success);
+      }
+    }
     batchSelection.value=batchSelection.value.filter(id=>!verified.includes(id));
     successText.value=verified.length?operationSuccessSummary(verified):'';
     batchSummary.value={failed:chosen.filter(node=>batchResults[node.id]==='failed').length,
@@ -349,61 +386,33 @@ function acknowledgeUnknown(id:string) {
   delete batchOperations[id];
   batchSelection.value=batchSelection.value.filter(value=>value!==id);
 }
-async function saveSchedule(node: AdminManagementNode) {
-  if (rowMutationDisabled(node.id) || !node.published || scheduleConflict(node)) return;
-  const input = scheduled[node.id];
-  // Empty means clear the future schedule. The domain visibility contract
-  // normalizes null to the current time for an already-published public item.
-  const time = input ? parseJstLocalDateTime(input) : null;
-  if (input && time === null) {
-    errorText.value = t('pubDateRequired');
-    return;
-  }
-  busyId.value = node.id;
-  errorText.value = '';
-  successText.value = '';
-  try {
-    await $fetch('/api/admin/nodes/' + encodeURIComponent(node.id) + '/visibility', {
-      method: 'POST',
-      body: { expectedRevision: scheduleBaseline[node.id]?.revision ?? node.revision, isPublic: node.isPublic, publicSince: time },
-    });
-    acknowledge(node, input);
-    // A successful POST is not a verified final state if the readback fails.
-    if (await load()) successText.value = t('pubDateSaved');
-    else errorText.value = t('studioPostUpdateRefreshError');
-  } catch (error: unknown) {
-    errorText.value = localizeMutationError(error, language.value, t, t('pubDateSaveFailed'), t('apiMutationResultUnknown'));
-  } finally {
-    busyId.value = null;
-  }
-}
-async function action(node: AdminManagementNode, kind: 'publish' | 'visibility') {
+async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' | 'schedule') {
   if (rowMutationDisabled(node.id)) return;
-  const nextVisibility = !node.isPublic;
-  const operation = kind === 'publish' ? snapshotActionMessages(node) : visibilityActionMessages(node,nextVisibility);
-  if (operation.success === null) { errorText.value = t('pubPublishFirst'); return; }
-  if (!await showConfirmation(t(operation.confirmation), [targetDescription(node)],
+  const op = kind === 'visibility' ? (node.isPublic ? 'hide' : 'show') : kind;
+  const plan = planFor(node,op);
+  if (!plan) { errorText.value = t('studioPublicationDateFormat'); return; }
+  if (plan.submitted !== undefined && scheduleConflict(node)) { errorText.value = t('apiErrorConflict'); return; }
+  const operation = kind === 'schedule' ? null :
+    kind === 'publish' ? snapshotActionMessages(node) : visibilityActionMessages(node,!node.isPublic);
+  if (operation?.success === null) { errorText.value = t('pubPublishFirst'); return; }
+  if (operation && !await showConfirmation(t(operation.confirmation), [targetDescription(node,plan)],
     {accept:t(operation.label),cancel:t('dialogCancel')})) return;
   if (rowMutationDisabled(node.id)) return;
   busyId.value = node.id;
   errorText.value = '';
   successText.value = '';
+  delete batchResults[node.id];
+  delete batchReasons[node.id];
   try {
-    if (kind === 'publish') {
-      await $fetch('/api/admin/nodes/' + encodeURIComponent(node.id) + '/publish', {
-        method: 'POST', body: { expectedRevision: node.revision },
-      });
-    } else {
-      await $fetch('/api/admin/nodes/' + encodeURIComponent(node.id) + '/visibility', {
-        method: 'POST',
-        body: { expectedRevision: node.revision, isPublic: nextVisibility, publicSince: node.publicSince },
-      });
+    const result = await submit(plan);
+    if (!await load() || !matchesPublication(plan,result,byId.value.get(node.id))) {
+      errorText.value = t('studioPostUpdateRefreshError');
+      return;
     }
-    if (kind === 'visibility') acknowledge(node);
-    if (await load()) successText.value = t(operation.success);
-    else errorText.value = t('studioPostUpdateRefreshError');
+    successText.value = t(publicationSuccess(plan,authorityNow.value,operation?.success ?? 'pubDateSaved'));
   } catch (error: unknown) {
-    errorText.value = localizeMutationError(error, language.value, t, t('pubUpdateFailed'), t('apiMutationResultUnknown'));
+    errorText.value = localizeMutationError(error,language.value,t,
+      t(kind==='schedule' ? 'pubDateSaveFailed' : 'pubUpdateFailed'),t('apiMutationResultUnknown'));
   } finally {
     busyId.value = null;
   }
@@ -460,12 +469,15 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility')
           <label>{{ wording('並び順','Sort order') }}
             <select v-model="sortMode" :aria-label="wording('並び順','Sort order')" :disabled="!!busyId">
               <option value="hierarchy">{{ wording('所属順','Hierarchy') }}</option>
+              <option value="kind">{{ wording('資料種別順','Material type') }}</option>
+              <option value="status">{{ wording('公開状態順','Publication status') }}</option>
               <option value="date-desc">{{ wording('公開日時の新しい順','Newest publication date first') }}</option>
               <option value="date-asc">{{ wording('公開日時の古い順','Oldest publication date first') }}</option>
             </select>
           </label>
         </div>
         <p v-if="dateRange.error" role="alert" class="error-text">{{ dateRange.error==='reverse' ? wording('終了日時は開始日時以降にしてください。','The end date must not precede the start date.') : wording('公開日時の範囲を確認してください。','Check the publication date range.') }}</p>
+        <p class="note">{{ t('pubStartHelp') }}</p>
         <div class="publication-toolbar">
           <p>{{ t('pubResultsLabel') }} {{ filtered.length }} {{ t('pubResultsUnit') }}</p>
           <div class="batch-toolbar">
@@ -524,9 +536,13 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility')
               <td class="publication-date">
                 <p>{{ node.publicSince === null ? t('pubUnset') : formatJstDisplay(node.publicSince, language) }}</p>
                 <label class="schedule-field">{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
-                  <input v-model="scheduled[node.id]" type="datetime-local" :disabled="rowMutationDisabled(node.id) || !node.published" />
+                  <input :key="dateKeys[node.id]" v-model="scheduled[node.id]" type="datetime-local" step="1"
+                    :disabled="rowMutationDisabled(node.id)" :aria-invalid="invalidDate[node.id] || undefined"
+                    @input="onDateInput(node.id,$event)" />
                 </label>
-                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id) || !node.published || scheduleConflict(node)" @click="saveSchedule(node)">{{ t('pubSaveDate') }}</button>
+                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id) || !node.published || !scheduleDirty(node.id) || scheduleConflict(node)" @click="action(node,'schedule')">{{ t('pubSaveDate') }}</button>
+                <span v-if="invalidDate[node.id]" role="alert">{{ t('studioPublicationDateFormat') }}</span>
+                <span v-else-if="node.isPublic && scheduleDirty(node.id) && !scheduled[node.id]">{{ t('pubClearHelp') }}</span>
                 <span v-if="scheduleConflict(node)" role="alert">{{ wording('保存版が変更されました。未保存日時を保持しています。','Saved version changed. Unsaved date retained.') }}</span>
                 <span v-else-if="scheduleDirty(node.id)">{{ wording('未保存','Unsaved') }}</span>
                 <button v-if="scheduleDirty(node.id)" type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(node.id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>

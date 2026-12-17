@@ -1131,7 +1131,7 @@ test('related setting links exclude hidden targets from public projection', { ti
 
     const hideResponse = await author.request.post(base + '/api/admin/nodes/' + target + '/visibility', {
       headers: { Origin: base },
-      data: { expectedRevision: 1, isPublic: false, publicSince: null },
+      data: { expectedRevision: 2, isPublic: false, publicSince: null },
     });
     assert.equal(hideResponse.status(), 200);
     const hiddenResponse = await anonymous.request.get(base + '/api/public/items/' + source);
@@ -1849,14 +1849,14 @@ test('G14: etymology links remain in meaning order; hidden destinations return 4
     await line.getByRole('link', { name: 'al', exact: true }).click();
     await page.waitForURL('**/jump/' + al);
     assert.equal(await page.locator('h1').count(), 1);
-    const edit = await author.request.patch(base + '/api/admin/nodes/' + al, { headers: { Origin: base }, data: { expectedRevision: 1, content: { title: 'private-new-spelling', body: '', details: {} } } });
+    const edit = await author.request.patch(base + '/api/admin/nodes/' + al, { headers: { Origin: base }, data: { expectedRevision: 2, content: { title: 'private-new-spelling', body: '', details: {} } } });
     assert.equal(edit.status(), 200, await edit.text());
     await page.goto(base + '/jump/' + word);
     assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: al(空) + era(流れ)');
     await publish(al, 2);
     await page.reload();
     assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: private-new-spelling(空) + era(流れ)');
-    const hidden = await author.request.post(base + '/api/admin/nodes/' + al + '/visibility', { headers: { Origin: base }, data: { expectedRevision: 2, isPublic: false, publicSince: null } });
+    const hidden = await author.request.post(base + '/api/admin/nodes/' + al + '/visibility', { headers: { Origin: base }, data: { expectedRevision: 3, isPublic: false, publicSince: null } });
     assert.equal(hidden.status(), 200, await hidden.text());
     await page.reload();
     assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: al(空) + era(流れ)');
@@ -1995,7 +1995,7 @@ test('published tags search across categories without changing ownership or priv
 
     const hidden = await author.request.post(base + '/api/admin/nodes/' + tipA + '/visibility', {
       headers: { Origin: base },
-      data: { expectedRevision: 1, isPublic: false, publicSince: null },
+      data: { expectedRevision: 2, isPublic: false, publicSince: null },
     });
     assert.equal(hidden.status(), 200);
     const treeAfterHide = await anonymous.request.get(base + '/api/public/series/' + series + '/tree');
@@ -2337,7 +2337,7 @@ test('AC-55: anonymous recent listing links published chapter and removes it aft
 
     const hide = await author.request.post(base + '/api/admin/nodes/' + chapter + '/visibility', {
       headers: { Origin: base },
-      data: { expectedRevision: 1, isPublic: false, publicSince: null },
+      data: { expectedRevision: 2, isPublic: false, publicSince: null },
     });
     assert.equal(hide.status(), 200, await hide.text());
     assert.ok(!(await recent()).some(item => item.id === chapter),
@@ -2409,7 +2409,7 @@ test('AC-24/27: two same-named story hierarchies remain isolated when one series
 
     const hide = await author.request.post(base + '/api/admin/nodes/' + b.series + '/visibility', {
       headers: { Origin: base },
-      data: { expectedRevision: 1, isPublic: false, publicSince: null },
+      data: { expectedRevision: 2, isPublic: false, publicSince: null },
     });
     assert.equal(hide.status(), 200, await hide.text());
     assert.equal((await reader.request.get(base + '/api/public/series/' + b.series + '/tree')).status(), 404);
@@ -2535,7 +2535,7 @@ test('AC-25: settings, dictionary and timeline remain isolated across two publis
 
     const hide = await author.request.post(base + '/api/admin/nodes/' + b.category + '/visibility', {
       headers: { Origin: base },
-      data: { expectedRevision: 1, isPublic: false, publicSince: null },
+      data: { expectedRevision: 2, isPublic: false, publicSince: null },
     });
     assert.equal(hide.status(), 200, await hide.text());
     const afterB = await tree(b.series);
@@ -2666,7 +2666,7 @@ test('AC-34: hiding and reshowing a published chapter preserves its public snaps
 
     const hide = await author.request.post(base + '/api/admin/nodes/' + chapter + '/visibility', {
       headers: { Origin: base },
-      data: { expectedRevision: 1, isPublic: false, publicSince: null },
+      data: { expectedRevision: 2, isPublic: false, publicSince: null },
     });
     assert.equal(hide.status(), 200, await hide.text());
     assert.equal((await reader.request.get(base + '/api/public/items/' + chapter)).status(), 404);
@@ -2679,7 +2679,7 @@ test('AC-34: hiding and reshowing a published chapter preserves its public snaps
 
     const show = await author.request.post(base + '/api/admin/nodes/' + chapter + '/visibility', {
       headers: { Origin: base },
-      data: { expectedRevision: 2, isPublic: true, publicSince: null },
+      data: { expectedRevision: 3, isPublic: true, publicSince: null },
     });
     assert.equal(show.status(), 200, await show.text());
     publicResponse = await reader.request.get(base + '/api/public/items/' + chapter);
@@ -2745,7 +2745,7 @@ test('related Tip projection respects a hidden category ancestor and restores on
 
     const hide = await author.request.post(base + '/api/admin/nodes/' + targetCategory + '/visibility', {
       headers: { Origin: base },
-      data: { expectedRevision: 1, isPublic: false, publicSince: null },
+      data: { expectedRevision: 2, isPublic: false, publicSince: null },
     });
     assert.equal(hide.status(), 200, 'hide target category: ' + await hide.text());
     assert.equal((await anonymous.request.get(base + '/api/public/items/' + target)).status(), 404,
@@ -2764,7 +2764,7 @@ test('related Tip projection respects a hidden category ancestor and restores on
 
     const show = await author.request.post(base + '/api/admin/nodes/' + targetCategory + '/visibility', {
       headers: { Origin: base },
-      data: { expectedRevision: 2, isPublic: true, publicSince: null },
+      data: { expectedRevision: 3, isPublic: true, publicSince: null },
     });
     assert.equal(show.status(), 200, 'republish target category: ' + await show.text());
     assert.equal((await anonymous.request.get(base + '/api/public/items/' + target)).status(), 200);
