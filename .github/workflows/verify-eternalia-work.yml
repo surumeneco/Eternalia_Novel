@@ -1,4 +1,4 @@
-name: Verify candidate CAT selection
+name: Verify confirmed editor, reader and navigation criteria
 on:
   push:
     branches: [infra/chat-eternalia-integration-20261217]
@@ -10,31 +10,20 @@ jobs:
     name: ${{ matrix.work }}
     strategy:
       fail-fast: false
-      max-parallel: 9
+      max-parallel: 6
       matrix:
         include:
-          - {"work":"InProgress/eternalia.author.preset-limit-feedback","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":0}
-          - {"work":"InProgress/eternalia.author.timeline-grid","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":1}
-          - {"work":"InProgress/eternalia.author.timeline-home","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":2}
-          - {"work":"InProgress/eternalia.author.timeline-year-editor","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":3}
-          - {"work":"InProgress/eternalia.public.timeline-comparison-empty","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":4}
-          - {"work":"InProgress/eternalia.reader.timeline-comparison","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":5}
-          - {"work":"InProgress/eternalia.reader.timeline-detail","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":6}
-          - {"work":"New/eternalia.timeline.reference-integrity","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":7}
-          - {"work":"InProgress/eternalia.auth.attempt-audit","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":8}
-          - {"work":"InProgress/eternalia.author.admin-series-context-read","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":9}
-          - {"work":"InProgress/eternalia.dictionary.duplicate-editor-handoff","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":10}
-          - {"work":"InProgress/eternalia.public.reader-screen-context","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":11}
-          - {"work":"InProgress/eternalia.author.series-management-ui","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":12}
-          - {"work":"InProgress/eternalia.author.tag-catalog-scope","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":13}
-          - {"work":"InProgress/eternalia.author.tag-management-return","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":14}
-          - {"work":"InProgress/eternalia.w04.publication-row-buffer","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":15}
-          - {"work":"InProgress/eternalia.w05.reduced-motion","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":16}
-          - {"work":"New/eternalia.dictionary.reader-spelling-order-implementation","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":17}
-          - {"work":"InProgress/eternalia.reader.timeline-keyboard","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":18}
-          - {"work":"InProgress/eternalia.author.tag-selection-order","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":19}
-          - {"work":"InProgress/eternalia.author.tip-tag-storage","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":20}
-          - {"work":"InProgress/eternalia.reader.timeline-keyboard-reflow","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":21}
+          - {"work":"InProgress/eternalia.author.admin-grid-filters","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":22}
+          - {"work":"InProgress/eternalia.author.admin-grid-projection","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":23}
+          - {"work":"InProgress/eternalia.author.publication-grid","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":24}
+          - {"work":"InProgress/eternalia.public.dictionary-filter-history","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":25}
+          - {"work":"InProgress/eternalia.w02.grid-parent-scope","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":26}
+          - {"work":"InProgress/eternalia.w03.reader-domain-list","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":27}
+          - {"work":"InProgress/eternalia.w04.master-delete-target","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":28}
+          - {"work":"InProgress/eternalia.w04.publication-batch-selection","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":29}
+          - {"work":"InProgress/eternalia.w05.chapter-navigation-placement","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":30}
+          - {"work":"InProgress/eternalia.w05.locale-dropdown","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":31}
+          - {"work":"New/eternalia.ui.mobile-shell-focus","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":32}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
@@ -207,7 +196,16 @@ jobs:
           for name in extras.get(folder.name,[]):
               p=folder/'CAT'/name
               p.write_bytes(get(p))
-          assert len([c for c in w['checks'] if c['stage']=='regression']) == 1
+          assert raw==manifest.read_bytes()
+          assert not [c for c in w['checks'] if c['stage']=='regression']
+          green=[c for c in w['checks'] if c['stage']=='green']
+          assert green and all(len(c['test_ids'])==1 and c['argv']==green[0]['argv'] and c['runner']=='junit' for c in green)
+          # Reuse the full generated test file, original runner and exactly the declared targets.
+          check=dict(green[0])
+          check.update(id='verify-full-suite',stage='regression',
+                       test_ids=[c['test_ids'][0] for c in green],
+                       input_paths=list(dict.fromkeys(p for c in green for p in c['input_paths'])))
+          w['checks'].append(check)
           if w['compilation']['queue']=='CAT/Generated/Queue.json':
               assert raw==manifest.read_bytes()
               w['compilation']['queue']='CAT/Generated/VerificationQueue.json'
