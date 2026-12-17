@@ -1899,6 +1899,7 @@ test('author references unpublished settings and words without losing unsaved ma
     const unsaved = prefix + '-まだ保存していない原稿';
     await manuscript.fill(unsaved);
     const reference = page.locator('.author-reference');
+    await reference.locator('summary').click();
     await reference.getByLabel('検索').fill(prefix + '-tip');
     await reference.getByRole('button', { name: '設定：' + prefix + '-tip', exact: true }).click();
     assert.ok((await reference.locator('.reference-detail').innerText()).includes('作者限定の設定本文'));

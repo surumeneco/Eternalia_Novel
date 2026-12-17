@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, individualPublicationActions, publicationTargetParents } from '~/utils/publication-action';
 import { useId } from 'vue';
+import TipSectionDrafts from '~/components/TipSectionDrafts.vue';
 import { matchesPublication, publicationSuccess, planPublication, savedSchedule, type PublicationResult } from '~/utils/publication-update';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
@@ -101,6 +102,10 @@ function resetDate() {
 watch(() => selected.value?.id, resetDate, {immediate:true});
 async function discardDate() {
   if (await showConfirmation(t('pubDateDiscardConfirm'))) resetDate();
+}
+function checkPartialDate(event:Event) {
+  // An empty datetime-local can become partially filled without firing input.
+  if ((event.target as HTMLInputElement).validity.badInput) onDateInput(event);
 }
 function onDateInput(event: Event) {
   publicStartError.value = !(event.target as HTMLInputElement).validity.valid;
@@ -405,8 +410,15 @@ const creationDirty = computed(() => createOpen.value &&
     (createKind.value === 'tip' && (createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
     (!createWordIsPublic.value || createWordPartOfSpeech.value.length > 0 || createWordDefinition.value.length > 0))));
-const hasUnsavedChanges = computed(() => editorDirty.value || creationDirty.value || dateDirty.value);
+const sectionDrafts=ref<InstanceType<typeof TipSectionDrafts>>();
+function refreshSection(section:AdminEditorNode) {
+  if(section.kind!=='tipSection'||section.parentId!==selected.value?.id)return;
+  nodes.value=[...nodes.value.filter(node=>node.id!==section.id),section];
+}
+const hasUnsavedChanges = computed(() => editorDirty.value || creationDirty.value || dateDirty.value ||
+  !!sectionDrafts.value?.dirty || !!sectionDrafts.value?.working);
 async function confirmDiscard(): Promise<boolean> {
+  if (sectionDrafts.value?.working) return false;
   return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'));
 }
 function restoreEditor() {
@@ -918,11 +930,12 @@ async function reloadNodes() {
     if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
     restoreEditor();
     resetDate();
+    sectionDrafts.value?.reset();
   }
 }
 
 async function runChange(work: () => Promise<void | false>, okText:string, reloadAfter = true) {
-  if (busy.value || autosavingChapter.value) return;
+  if (busy.value || autosavingChapter.value || sectionDrafts.value?.working) return;
   cancelAutosaveTimer();
   busy.value = true; errorText.value=''; statusText.value='';
   try {
@@ -1149,6 +1162,8 @@ async function softDeleteSelected() {
         <button v-if="handoffRecoveryAvailable" type="button" class="inline-action" :disabled="busy" @click="returnToHandoffSource()">{{ t('studioWordDuplicateRecover') }}</button>
         <div class="studio-grid">
           <section class="studio-editor" :aria-label="t('studioEditorForm')">
+            <AuthorReferencePanel v-if="selectedSeriesId && ['chapter','tip','tipSection','word','event'].includes(createOpen ? createKind : selected?.kind ?? '')"
+              :series-id="selectedSeriesId" :selected-id="createOpen ? selectedSeriesId : selected!.id" />
             <form v-if="createOpen" class="create-form" @submit.prevent="createItem">
               <p class="create-kind">{{ t('studioKindLabel') }}：{{ kinds[createKind] }}</p>
               <p v-for="parent in createContextParents" :key="parent.id" class="create-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
@@ -1181,7 +1196,6 @@ async function softDeleteSelected() {
                   </section>
                 </template>
               </TipLinksEditor>
-              <AuthorReferencePanel v-if="(createKind==='event'||createKind==='tip') && selectedSeriesId" :series-id="selectedSeriesId" :selected-id="selectedSeriesId" />
               <label v-if="createKind === 'word'" class="create-visibility-option">
                 <input v-model="createWordIsPublic" type="checkbox" />
                 {{ t('studioWordInitialVisibility') }}
@@ -1211,6 +1225,11 @@ async function softDeleteSelected() {
             </form>
             <template v-else-if="selected">
               <p v-for="parent in editContextParents" :key="parent.id" class="edit-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
+              <NuxtLink v-if="selectedSeriesId && (selected.kind==='category'||(selected.kind==='tip' && selected.parentId))"
+                class="inline-action add-category-tip"
+                :to="adminCreatePath(selectedSeriesId,'tip',selected.kind==='category' ? selected.id : selected.parentId)">
+                {{ t('tipAddInCategory') }}
+              </NuxtLink>
               <p v-if="tipSectionParent && selectedSeriesId" class="tip-section-parent">
                 <NuxtLink :to="adminEditPath(selectedSeriesId,'tip',tipSectionParent.id)">{{ t('tipSectionBack') }}：{{ tipSectionParent.draft.title }}</NuxtLink>
               </p>
@@ -1264,23 +1283,11 @@ async function softDeleteSelected() {
                   v-model:tags="tipTags" v-model:related-tip-ids="tipRelatedTipIds"
                   :selected-id="selected.id" :nodes="nodes">
                   <template #sections>
-                    <section v-if="selectedSeriesId" class="tip-section-list">
-                      <div class="section-header">
-                        <h3>{{ t('tipSections') }}</h3>
-                        <NuxtLink class="inline-action" :to="adminCreatePath(selectedSeriesId,'tipSection',selected.id)">{{ t('tipSectionAdd') }}</NuxtLink>
-                      </div>
-                      <p v-if="!currentTipSections.length" class="note">{{ t('studioEmpty') }}</p>
-                      <ol v-else>
-                        <li v-for="section in currentTipSections" :key="section.id">
-                          <NuxtLink :to="adminEditPath(selectedSeriesId,'tipSection',section.id)">{{ section.draft.title }}</NuxtLink>
-                          <span class="note">{{ statusFor(section) }}</span>
-                        </li>
-                      </ol>
-                    </section>
+                    <TipSectionDrafts v-if="selectedSeriesId" ref="sectionDrafts" :key="selected.id"
+                      :series-id="selectedSeriesId" :tip-id="selected.id" :sections="currentTipSections"
+                      :status-for="statusFor" :disabled="busy" @saved="refreshSection" />
                   </template>
                 </TipLinksEditor>
-                <AuthorReferencePanel v-if="selectedSeriesId && ['chapter','tip','word','event'].includes(selected.kind)"
-                  :series-id="selectedSeriesId" :selected-id="selected.id" />
                 <LanguageStructureEditor ref="languageStructureField" v-if="selected.kind === 'language'"
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />
                 <section v-if="selected.kind==='language' && selectedSeriesId" class="language-grammar-list">
@@ -1303,7 +1310,7 @@ async function softDeleteSelected() {
                   </template>
                 </WordMeaningsEditor>
                 <div class="action-row">
-                  <button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter">{{ t('studioSaveDraft') }}</button>
+                  <button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter || sectionDrafts?.working">{{ t('studioSaveDraft') }}</button>
                   <NuxtLink v-if="chapterPreviewPath" class="inline-action" :to="chapterPreviewPath"
                     :aria-disabled="busy || autosavingChapter || composingBody ? 'true' : undefined">{{ t('studioDraftPreview') }}</NuxtLink>
                 </div>
@@ -1335,7 +1342,8 @@ async function softDeleteSelected() {
                 </div>
                 <label>{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
                   <input :key="publicStartKey" ref="publicStartField" v-model="publicStartInput" type="datetime-local" step="1" :disabled="busy"
-                    :aria-invalid="publicStartError?'true':undefined" :aria-describedby="publicStartError?publicStartErrorId:undefined" @input="onDateInput" />
+                    :aria-invalid="publicStartError?'true':undefined" :aria-describedby="publicStartError?publicStartErrorId:undefined" @input="onDateInput"
+                    @keyup="checkPartialDate" @blur="checkPartialDate" />
                 </label>
                 <p v-if="publicStartError" :id="publicStartErrorId" class="error-text" role="alert">{{ t('studioPublicationDateFormat') }}</p>
                 <p v-else-if="dateDirty && !publicStartInput && selected.isPublic" class="note">{{ t('pubClearHelp') }}</p>
@@ -1361,15 +1369,29 @@ async function softDeleteSelected() {
 </template>
 
 <style scoped>
-.tip-preset-preview,.tip-section-list,.language-grammar-list { margin-block:1rem; }
-.tip-preset-list,.tip-section-list ol,.language-grammar-list ol { padding-inline-start:1.5rem; }
-.tip-preset-list li,.tip-section-list li,.language-grammar-list li { margin-block:.5rem; overflow-wrap:anywhere; }
+.tip-preset-preview,.language-grammar-list { margin-block:1rem; }
+.tip-preset-list,.language-grammar-list ol { padding-inline-start:1.5rem; }
+.tip-preset-list li,.language-grammar-list li { margin-block:.5rem; overflow-wrap:anywhere; }
 .preset-template-text { white-space:pre-wrap; margin-block:.25rem .75rem; }
-.tip-section-list .section-header,.language-grammar-list .section-header { flex-wrap:wrap; }
-.tip-section-list li .note,.language-grammar-list li .note { margin-inline-start:.5rem; }
+.language-grammar-list .section-header { flex-wrap:wrap; }
+.language-grammar-list li .note { margin-inline-start:.5rem; }
 .section-header { display:flex;justify-content:space-between;align-items:center;gap:1rem; }
-.studio-grid { display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1.5rem; }
+.studio-grid { container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1.5rem; }
 .studio-editor { padding:1rem;background:var(--color-background-soft);border:1px solid var(--color-border-base);border-radius:var(--radius-panel);min-width:0; }
+.add-category-tip { margin-block:.5rem; }
+.studio-editor :deep(:is(input, textarea, select, button, a)) { scroll-margin-block-start:4.5rem; }
+@container (width < 47rem) {
+  .studio-editor:has(.author-reference details[open]) :deep(form :is(input, textarea, select, button, a)) {
+    scroll-margin-block-start:calc(35dvh + 4.5rem);
+  }
+}
+@container (min-width:47rem) {
+  .studio-editor:has(.author-reference details[open]) { position:relative; padding-inline-end:calc(34% + 2rem); }
+  .studio-editor > .author-reference:has(details[open]) {
+    position:absolute; inset:1rem 1rem 1rem auto; width:34%; margin:0; padding:0;
+    background:none; border:none; z-index:auto;
+  }
+}
 .section-header h2 { margin:0; font-size:1.1rem; }
 .studio-editor h2 { overflow-wrap:anywhere; }
 label { display:block;margin-block:var(--space-field-group-gap);font-weight:650; }

@@ -57,7 +57,12 @@ test('A-LC05: 30 preset rows survive capacity recovery, save and future-only cop
         assert.equal(await rows.count(),29);assert.equal(await add.isEnabled(),true);
         const retained=original.filter((_,i)=>i!==14);
         assert.deepEqual(await fields(),retained);
-        await add.click();await rows.nth(29).waitFor();
+        await editor.getByRole('button',{name:'末尾に追加',exact:true}).click();
+        await rows.nth(29).waitFor();
+        assert.ok(await rows.last().locator('input').evaluate(input=>{
+          const rect=input.getBoundingClientRect();
+          return document.activeElement===input && rect.top>=0 && rect.bottom<=innerHeight;
+        }));
         assert.equal(await add.isDisabled(),true,'addition disabled again at 30');
         const replacement={title:'追加した項目',body:'追加した本文'};
         await rows.last().locator('input').fill(replacement.title);

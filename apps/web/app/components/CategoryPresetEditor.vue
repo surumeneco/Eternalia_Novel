@@ -33,9 +33,11 @@ function commit(items: EditablePreset[]) {
   rows.value = items;
   emit('update:modelValue', encode(items));
 }
-function add() {
+async function add() {
   if (!rows.value || rows.value.length >= 30) return;
   commit([...rows.value, row({ title: '', body: '' })]);
+  await nextTick();
+  list.value?.lastElementChild?.querySelector<HTMLInputElement>('input')?.focus();
 }
 async function remove(index: number, event: MouseEvent) {
   if (!rows.value || !rows.value[index]) return;
@@ -92,6 +94,9 @@ function edit(index: number, field: keyof Preset, event: Event) {
           </div>
         </li>
       </ol>
+      <div v-if="rows.length && rows.length < 30" class="preset-actions">
+        <button type="button" class="inline-action" @click="add">{{ t('presetAppend') }}</button>
+      </div>
     </template>
   </fieldset>
 </template>

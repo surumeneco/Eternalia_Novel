@@ -44,6 +44,9 @@ const pendingWrites = new Map<string, {plan:PublicationPlan; result:PublicationR
 const invalidDate = reactive<Record<string,boolean>>({});
 const dateKeys = reactive<Record<string,number>>({});
 const wording = (ja:string, en:string) => language.value === 'en' ? en : ja;
+function checkPartialDate(id:string,event:Event) {
+  if ((event.target as HTMLInputElement).validity.badInput) onDateInput(id,event);
+}
 function onDateInput(id:string, event:Event) {
   invalidDate[id] = !(event.target as HTMLInputElement).validity.valid;
   successText.value = '';
@@ -538,7 +541,8 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
                 <label class="schedule-field">{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
                   <input :key="dateKeys[node.id]" v-model="scheduled[node.id]" type="datetime-local" step="1"
                     :disabled="rowMutationDisabled(node.id)" :aria-invalid="invalidDate[node.id] || undefined"
-                    @input="onDateInput(node.id,$event)" />
+                    @input="onDateInput(node.id,$event)" @keyup="checkPartialDate(node.id,$event)"
+                    @blur="checkPartialDate(node.id,$event)" />
                 </label>
                 <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id) || !node.published || !scheduleDirty(node.id) || scheduleConflict(node)" @click="action(node,'schedule')">{{ t('pubSaveDate') }}</button>
                 <span v-if="invalidDate[node.id]" role="alert">{{ t('studioPublicationDateFormat') }}</span>

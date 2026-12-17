@@ -368,3 +368,32 @@ test('W09: first schedule, partial input, leave cancellation and re-publication 
     await reader(tip,404);
   } finally {await browser.close();}
 });
+
+test('W09: an incomplete first date with no native input event cannot turn into immediate publication', {timeout:40000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try {
+    const series=await create('series',null);
+    const ctx=await browser.newContext({locale:'ja-JP'});
+    await action(series,"publish");
+    const category=await create("category",series);
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    await page.goto(base+'/admin/series/'+series+'/publication');
+    const row=page.locator('.publication-row').filter({has:page.locator('input[value="'+category+'"]')});
+    const field=row.locator('input[type=datetime-local]');
+    await field.press('ArrowUp');
+    assert.equal(await field.evaluate(el=>el.validity.badInput),true);
+    await row.getByRole('button',{name:'公開する',exact:true}).click();
+    assert.equal(await page.locator('dialog[open]').count(),0);
+    await row.getByRole('alert').filter({hasText:'形式を確認'}).waitFor();
+    assert.equal((await get(category)).published,null);
+    await reader(category,404);
+    await field.fill('2099-05-06T01:02');
+    await row.getByRole('button',{name:'公開する',exact:true}).click();
+    await page.locator('dialog[open] button.dialog-confirm').click();
+    await waitStatus(page,'公開を予約しました。');
+    assert.equal((await get(category)).publicSince,Date.parse('2099-05-05T16:02:00Z'));
+    await reader(category,404);
+  } finally {await browser.close();}
+});

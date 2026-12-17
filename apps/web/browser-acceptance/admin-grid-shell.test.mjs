@@ -203,6 +203,8 @@ test('AC-85/86: mobile overlays contain keyboard focus, block background and res
       await ready(page);
       const main=page.locator('#main-content');
       const footer=page.locator('.site-footer');
+      const header=await page.locator('.site-header').boundingBox();
+      const drawers=[];
       for(const [toggleSelector,panelSelector] of [['.nav-toggle','#global-navigation'],['.aside-toggle','#updates-aside']]){
         const toggle=page.locator(toggleSelector);
         await toggle.focus();
@@ -211,6 +213,12 @@ test('AC-85/86: mobile overlays contain keyboard focus, block background and res
         const panel=page.locator(panelSelector);
         await panel.waitFor();
         await page.waitForFunction(sel=>document.querySelector(sel)?.contains(document.activeElement),panelSelector);
+        const frame=await panel.boundingBox(),button=await toggle.boundingBox();
+        assert.deepEqual(await page.locator('.site-header').boundingBox(),header);
+        assert.ok(Math.abs(frame.y-(header.y+header.height))<=1 && Math.abs(frame.y+frame.height-844)<=1,JSON.stringify(frame));
+        assert.ok(Math.abs(toggleSelector==='.nav-toggle'?frame.x+frame.width-width:frame.x)<=1);
+        drawers.push([frame.width,frame.height,button.width,button.height,await panel.evaluate(el=>getComputedStyle(el).padding)]);
+        if(drawers.length===2)assert.deepEqual(drawers[0],drawers[1]);
         assert.equal(await main.evaluate(el=>el.inert),true,'background content must be inert');
         assert.equal(await footer.evaluate(el=>el.inert),true,'footer must be inert');
         await page.locator('.page-top-panel a').evaluate(el=>el.focus());

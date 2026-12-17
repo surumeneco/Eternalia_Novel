@@ -20,7 +20,7 @@ export async function observeOrderEditorFeedback(){
     const s=await create('series',null,'series'),v=await create('volume',s,'volume'),p=await create('part',v,'part'),q=await create('part',v,'other'),a=await create('chapter',p,'A'),b=await create('chapter',p,'B'),c=await create('chapter',q,'C');
     const originalC=await get(c),originalA=await get(a),originalB=await get(b);
     const page=await ctx.newPage();page.setDefaultTimeout(15000);const main=page.locator('main.site-main');
-    await page.goto(base+'/admin/series/'+s+'/stories/chapters/'+a+'/edit');await page.locator('.studio-editor input').first().waitFor();
+    await page.goto(base+'/admin/series/'+s+'/stories/chapters/'+a+'/edit');await page.locator('.studio-editor form input[maxlength="150"]').first().waitFor();
     const jaHidden=!(await main.innerText()).includes('下書き改訂');await selectUiLanguage(page,'en');const enHidden=!(await main.innerText()).includes('Draft revision');await selectUiLanguage(page,'ja');
     const authCopyJa=translateUiMessage('studioAuthNotConfigured','ja'),authCopyEn=translateUiMessage('studioAuthNotConfigured','en');
     const authCopy=!/OAuth|PostgreSQL|DB|設定してください/i.test(authCopyJa)&&!/OAuth|PostgreSQL|database|configure/i.test(authCopyEn)&&authCopyJa.includes('利用できません')&&authCopyEn.includes('unavailable');

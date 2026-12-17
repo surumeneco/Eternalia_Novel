@@ -4,6 +4,16 @@ import { materialReferenceKinds } from '@eternalia/contracts';
 const { t } = useUiLocale();
 const props=defineProps<{seriesId:string;selectedId:string}>();
 const query=ref('');
+const expanded=ref(false);
+function toggle(event:Event) {
+  expanded.value=(event.currentTarget as HTMLDetailsElement).open;
+  if (expanded.value) scheduleSearch();
+  else {
+    clearTimeout(timer);
+    generation++;
+    detailGeneration++;
+  }
+}
 const referenceKinds=[...materialReferenceKinds,'memo'] as const;
 const kindFilter=ref<'all'|AuthorReferenceKind>('all');
 const highlightedKey=ref('');
@@ -32,7 +42,7 @@ async function fetchGroup(group:'materials'|'memo',request:number){
   }
 }
 function scheduleSearch(){
-  if(!mounted)return;
+  if(!mounted||!expanded.value)return;
   clearTimeout(timer);const request=++generation;
   materialEntries.value=[];memoEntries.value=[];
   materialStatus.value=props.seriesId&&wantsMaterials.value?'loading':'idle';
@@ -69,8 +79,9 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
 
 <template>
   <section class="author-reference" :aria-label="t('readerRefAria')">
-    <details open>
+    <details @toggle="toggle">
     <summary>{{ t('readerRefTitle') }}</summary>
+    <div class="reference-content">
     <p class="note">{{ t('readerRefDescription') }}</p>
     <div class="reference-filters">
       <label>{{ t('searchQueryLabel') }}
@@ -118,23 +129,36 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
           <div><dt>{{ detail.years.baseTitle }} — {{ t('readerTimelineBaseYear') }}</dt><dd>{{ detail.years.common ?? t('readerRefYearUnavailable') }}</dd></div>
         </template>
       </dl>
-      <p class="reference-body">{{ detail.body || t('readerRefEmptyBody') }}</p>
+      <p class="reference-body"><RubyText v-if="detail.kind!=='memo' && detail.body" :source="detail.body" /><template v-else>{{ detail.body || t('readerRefEmptyBody') }}</template></p>
       <WordMeaningsReader v-if="detail.kind==='word'" :serialized="JSON.stringify(detail.meanings??[])" :link-words="false" />
       <LanguageStructureReader v-if="detail.kind==='language'" :characters="detail.characters" :word-classes="detail.wordClasses" />
       <dl v-if="detail.sections?.length" class="reference-sections">
         <div v-for="(section,index) in detail.sections" :key="index">
           <dt>{{ section.title }}</dt>
-          <dd>{{ section.body || t('readerRefEmptySection') }}</dd>
+          <dd><RubyText v-if="section.body" :source="section.body" /><template v-else>{{ t('readerRefEmptySection') }}</template></dd>
         </div>
       </dl>
     </article>
+    </div>
     </details>
   </section>
 </template>
 <style scoped>
-.author-reference { border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem;margin:1.5rem 0;min-width:0; }
+.author-reference {
+  position:sticky;top:.25rem;z-index:3;min-width:0;margin-block-end:1rem;
+  background:var(--color-background-base);border:1px solid var(--color-border-base);border-radius:var(--radius-panel);
+}
+.author-reference summary { padding:.7rem; }
+.reference-content { padding:0 .7rem .7rem;max-height:35dvh;overflow:auto;overscroll-behavior:contain; }
+@container (min-width:47rem) {
+  .author-reference details[open] {
+    position:sticky;top:1rem;background:var(--color-background-base);
+    border:1px solid var(--color-border-base);border-radius:var(--radius-panel);
+  }
+  .reference-content { max-height:calc(100dvh - 7rem); }
+}
 .reference-filters { display:flex;gap:var(--space-field-group-gap);flex-wrap:wrap; }
-.reference-filters label { flex:1 1 9rem;font-weight:normal; }
+.reference-filters label { min-width:0;flex:1 1 9rem;font-weight:normal; }
 .reference-list { list-style:none;padding:0;max-height:16rem;overflow:auto;display:flex;gap:.4rem;flex-wrap:wrap; }
 .reference-list li { min-width:0;max-width:100%; }
 .reference-list button { font-size:var(--font-size-s);max-width:100%;overflow-wrap:anywhere; }
