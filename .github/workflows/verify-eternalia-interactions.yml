@@ -1,4 +1,4 @@
-name: Audit editor and reader layout on the integration SHA
+name: Inspect unresolved color pairs on rendered screens
 on:
   push:
     branches: [infra/chat-eternalia-integration-20261217]
@@ -77,14 +77,12 @@ jobs:
           export AUDIT_OUTPUT="$GITHUB_WORKSPACE/artifacts"
           export AXE_JS="$GITHUB_WORKSPACE/node_modules/axe-core/axe.min.js"
           cp scripts/chat-w06-screen-audit.mjs "$AUDIT_OUTPUT/reference.txt"
-          if [[ "$SUITE" == "baseline" ]]; then
-            node scripts/chat-w06-screen-audit.mjs
-          else
             python - <<'PY'
           import os
           from pathlib import Path
           d=Path('scripts/chat-w06-screen-audit.mjs').read_text()
-          configs={'languages':"[['en',320],['ja',1280]]",'reflow':"[['ja',320],['en',390]]",'tablet':"[['ja',768],['en',768]]"}
+          d=d.replace(' }catch(e){entry.scanError=',"  const targets = entry.incomplete.filter(v => v.id === 'color-contrast').flatMap(v => v.nodes.map(n => n.target));\n  entry.contrast = await page.evaluate(targets => {\n    const rgb = x => {\n      const m = x.match(/^rgb\\((\\d+), (\\d+), (\\d+)\\)$/);\n      return m ? m.slice(1).map(Number) : null;\n    };\n    const lum = c => c.map(v => v/255).map(v => v<=.04045 ? v/12.92 : ((v+.055)/1.055)**2.4)\n      .reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);\n    function inspect(target) {\n      if (target.length !== 1) return { state: 'nested' };\n      const matches=document.querySelectorAll(target[0]);\n      if (matches.length !== 1) return { state:'ambiguous' };\n      const el=matches[0];\n      const input=el.matches('input,textarea');\n      const hasValue=input ? el.value.length>0 : false;\n      const prompt=input && !hasValue && el.hasAttribute('placeholder');\n      const hasOwnText=[...el.childNodes].some(n=>n.nodeType===3 && n.textContent.trim());\n      if (input && !hasValue && !prompt) return { state:'empty-field' };\n      if (!input && !hasOwnText) return {state:'no-direct-text'};\n      if(el.closest('[inert]')) return {state:'inert'};\n      const st=getComputedStyle(el,prompt?'::placeholder':null);\n      const fg=rgb(st.color);\n      if (!fg|| st.opacity!=='1' || st.textShadow!=='none' || st.webkitTextFillColor!==st.color) return {state:'text-paint'};\n      let bg=null;\n      for (let p=el; p; p=p.parentElement) {\n        const cs=getComputedStyle(p);\n        if (cs.opacity!=='1' || cs.filter!=='none' || cs.mixBlendMode!=='normal') return {state:'translucent'};\n        if (!bg) {\n          if(cs.backgroundImage!=='none')return {state:'image'};\n          if (cs.backgroundColor!=='rgba(0, 0, 0, 0)') {\n            bg=rgb(cs.backgroundColor);\n            if(!bg)return {state:'background-alpha'};\n          }\n        }\n      }\n      if(!bg)return {state:'backdrop'};\n      el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});\n      const rect=el.getBoundingClientRect();\n      const hit=document.elementFromPoint((rect.left+rect.right)/2,(rect.top+rect.bottom)/2);\n      if(!hit || !el.contains(hit)) return {state:'obscured-center',tag:el.tagName,front:hit?.tagName,cls:hit?.className?.toString().slice(0,57)};\n      const a=lum(fg),b=lum(bg);\n      return {state:'sample',fg,bg,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),kind:prompt?'prompt':input?'field':'text'};\n    }\n    const old=[scrollX,scrollY];\n    const observations=targets.map(target=>({target,...inspect(target)}));\n    scrollTo({left:old[0],top:old[1],behavior:'instant'});\n    return observations;\n  },targets);\n"+' }catch(e){entry.scanError=')
+          configs={'baseline':"[['ja',320],['en',1280]]",'languages':"[['en',320],['ja',1280]]",'reflow':"[['ja',320],['en',390]]",'tablet':"[['ja',768],['en',768]]"}
           mode=os.environ['SUITE']
           assert d.count("[['ja',320],['en',1280]]")==1
           d=d.replace("[['ja',320],['en',1280]]",configs[mode])
@@ -98,12 +96,11 @@ jobs:
           PY
             cp scripts/audit-sample.mjs "$AUDIT_OUTPUT/sample.txt"
             node scripts/audit-sample.mjs
-          fi
           git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src scripts/chat-w06-screen-audit.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: interaction-audit-${{ matrix.suite }}
+          name: interaction-colors-${{ matrix.suite }}
           path: artifacts/
           retention-days: 30
           if-no-files-found: error
