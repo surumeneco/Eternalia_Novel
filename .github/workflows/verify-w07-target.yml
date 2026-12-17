@@ -1,0 +1,89 @@
+name: Repeat the public chapter navigation check on the pinned revision
+on:
+  push:
+    branches: [infra/chat-novel-w07-246177-7e9608]
+    paths: [.github/workflows/verify-w07-target.yml]
+permissions:
+  contents: read
+jobs:
+  http-ssr-acceptance:
+    # Real built NestJS + Nuxt HTTP/SSR paths against an ephemeral PostgreSQL service.
+    # Use a Playwright-supported runner rather than ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_http
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eternalia -d eternalia_http"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_http
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BROWSER_ACCEPTANCE: '1'
+      HTTP_SCREENSHOT_DIR: artifacts/alpha-ui
+      HTTP_WEB_PORT: '34110'
+      HTTP_API_PORT: '34111'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: 945e18eebda6966b2eafd229834298183f8a3532
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install pinned Chromium browser test tooling
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npx playwright install chromium
+      - name: Build contracts, API and Nuxt
+        run: npm run build
+      - name: Apply PostgreSQL migrations
+        run: npm run db:migrate
+      - name: Repeat chapter links, history and width checks with fresh browser sessions
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = e0aa3c39b11b2f918a3633fe9299f291c6f89a71
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          export HTTP_BASE_URL=http://127.0.0.1:34110
+          export HTTP_API_URL=http://127.0.0.1:34111
+          export API_PORT=34111 NITRO_PORT=34110 NUXT_API_INTERNAL_URL="$HTTP_API_URL" APP_ORIGIN="$HTTP_BASE_URL"
+          export DISCORD_CLIENT_ID=123456789012345678 DISCORD_AUTHOR_USER_ID=123456789012345678 HTTP_ACCEPTANCE_TEST_AUTHOR_ID=123456789012345678
+          export DISCORD_CLIENT_SECRET=test-placeholder-not-a-discord-secret
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          mkdir -p reports
+          rc=0
+          for i in $(seq 1 10); do
+            node --test --test-name-pattern='^AC-92/95:' --test-reporter=junit --test-reporter-destination=reports/chapter-$i.xml --test-reporter=spec --test-reporter-destination=stdout apps/web/browser-acceptance/reader-hierarchy.test.mjs || rc=1
+          done
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chapter-repeat-945e18ee
+          path: reports
+          if-no-files-found: error
+          retention-days: 14
