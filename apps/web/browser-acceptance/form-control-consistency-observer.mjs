@@ -96,7 +96,7 @@ export async function observeFormControlConsistency(action) {
       assert.equal(action, '再入力');
       await title.evaluate(e => e.reportValidity());
       await settle();
-      return title.evaluate(e => {
+      return await title.evaluate(e => {
         const ids = (e.getAttribute('aria-describedby') || '').split(/\s+/);
         return { '出力.値あり':!!e.value, '出力.必須エラー':e.getAttribute('aria-invalid') === 'true',
           '出力.エラー説明':ids.some(id => !!document.getElementById(id)?.textContent.trim()) };
