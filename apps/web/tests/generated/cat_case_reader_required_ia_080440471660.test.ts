@@ -30,7 +30,7 @@ describe("eternalia.ui.reader-required-ia CAT symbolic contract", () => {
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
     const input = {"入力.操作":"正規設定集と辞書"} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("公開資料閲覧", input)

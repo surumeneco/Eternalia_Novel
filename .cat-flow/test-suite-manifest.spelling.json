@@ -2,40 +2,40 @@
   "entries": {
     "packages/contracts/tests/generated/cat_case_collision_both_0ed098ff704e.test.ts": {
       "binding_version": "53043cc42456a160ee99bb12da76e94f9eb43bedf00067f35ad69af871f0cadb",
-      "file_sha256": "3501b8473505e2c976db4a9e8e8e579144ab27efe754be907670147c85cbe1c3",
-      "model_sha256": "a99eb86ceefc64e9485b9994936c88cb290a360d6d46ad96c9ef1ab7f5cdef78",
+      "file_sha256": "3a5d4deda49e428d796f68266d4e76f249bd5b4fe8a56485cf1b667c79d11121",
+      "model_sha256": "0849e2aad416ffbabe9339eaabc6fd8b15d1e33e0903aec6860acdee1b34d10a",
       "owner": "generated",
-      "renderer_version": "cat-v2:004786df4fcefba01db780885581b53d506255d5808f608059f927b2180c3f73",
+      "renderer_version": "cat-v2:0a8c24da8a5c4e396ec68a5b090c433889d9c9d43630435d368a89e8e6946b10",
       "source_sha256": "c48c894bf9a51cc0a7062fb3a403750648af148b71579295455dc363ac698a31",
       "test_id": "case.collision.both",
       "vectors_sha256": "6aff462730a69d73404b290b88cf89304c991c5f5c6092917de9237d932f4842"
     },
     "packages/contracts/tests/generated/cat_case_collision_draft_only_99e3fc0674b0.test.ts": {
       "binding_version": "53043cc42456a160ee99bb12da76e94f9eb43bedf00067f35ad69af871f0cadb",
-      "file_sha256": "279d1c54100c89c695c2f7bdb16946918a19b047e0eb75c7fd47ef094b304049",
-      "model_sha256": "a99eb86ceefc64e9485b9994936c88cb290a360d6d46ad96c9ef1ab7f5cdef78",
+      "file_sha256": "18656a78253644b569d4e3fdbe2f7715cfc78680c57220687ee47e67d1188856",
+      "model_sha256": "0849e2aad416ffbabe9339eaabc6fd8b15d1e33e0903aec6860acdee1b34d10a",
       "owner": "generated",
-      "renderer_version": "cat-v2:004786df4fcefba01db780885581b53d506255d5808f608059f927b2180c3f73",
+      "renderer_version": "cat-v2:0a8c24da8a5c4e396ec68a5b090c433889d9c9d43630435d368a89e8e6946b10",
       "source_sha256": "c48c894bf9a51cc0a7062fb3a403750648af148b71579295455dc363ac698a31",
       "test_id": "case.collision.draft-only",
       "vectors_sha256": "6aff462730a69d73404b290b88cf89304c991c5f5c6092917de9237d932f4842"
     },
     "packages/contracts/tests/generated/cat_case_collision_none_95a23f570ae7.test.ts": {
       "binding_version": "53043cc42456a160ee99bb12da76e94f9eb43bedf00067f35ad69af871f0cadb",
-      "file_sha256": "91717e63254f334b411475555ad0d10cfb77e047ce5751b1b33630c53a72ae0b",
-      "model_sha256": "a99eb86ceefc64e9485b9994936c88cb290a360d6d46ad96c9ef1ab7f5cdef78",
+      "file_sha256": "2e1c40df5f68416cf4e9098e4647fbbe7aa83b84478b006a741fd76c8bf9485b",
+      "model_sha256": "0849e2aad416ffbabe9339eaabc6fd8b15d1e33e0903aec6860acdee1b34d10a",
       "owner": "generated",
-      "renderer_version": "cat-v2:004786df4fcefba01db780885581b53d506255d5808f608059f927b2180c3f73",
+      "renderer_version": "cat-v2:0a8c24da8a5c4e396ec68a5b090c433889d9c9d43630435d368a89e8e6946b10",
       "source_sha256": "c48c894bf9a51cc0a7062fb3a403750648af148b71579295455dc363ac698a31",
       "test_id": "case.collision.none",
       "vectors_sha256": "6aff462730a69d73404b290b88cf89304c991c5f5c6092917de9237d932f4842"
     },
     "packages/contracts/tests/generated/cat_case_collision_published_only_7a4b77097315.test.ts": {
       "binding_version": "53043cc42456a160ee99bb12da76e94f9eb43bedf00067f35ad69af871f0cadb",
-      "file_sha256": "a04d0a291bf8922be5ddcfeb5a9978e963df5cb644a081ae051620570647ca82",
-      "model_sha256": "a99eb86ceefc64e9485b9994936c88cb290a360d6d46ad96c9ef1ab7f5cdef78",
+      "file_sha256": "b35a97d83ae4f5437fe7e4a0922d0b67555124a8232bdbe43ebb23d28e7fc819",
+      "model_sha256": "0849e2aad416ffbabe9339eaabc6fd8b15d1e33e0903aec6860acdee1b34d10a",
       "owner": "generated",
-      "renderer_version": "cat-v2:004786df4fcefba01db780885581b53d506255d5808f608059f927b2180c3f73",
+      "renderer_version": "cat-v2:0a8c24da8a5c4e396ec68a5b090c433889d9c9d43630435d368a89e8e6946b10",
       "source_sha256": "c48c894bf9a51cc0a7062fb3a403750648af148b71579295455dc363ac698a31",
       "test_id": "case.collision.published-only",
       "vectors_sha256": "6aff462730a69d73404b290b88cf89304c991c5f5c6092917de9237d932f4842"
@@ -43,9 +43,9 @@
   },
   "inputs": {
     "binding_version": "53043cc42456a160ee99bb12da76e94f9eb43bedf00067f35ad69af871f0cadb",
-    "model_sha256": "a99eb86ceefc64e9485b9994936c88cb290a360d6d46ad96c9ef1ab7f5cdef78",
-    "renderer_version": "cat-v2:004786df4fcefba01db780885581b53d506255d5808f608059f927b2180c3f73",
-    "repo_revision": "cb196c128158412798017e7bf2491d8255e9ac19",
+    "model_sha256": "0849e2aad416ffbabe9339eaabc6fd8b15d1e33e0903aec6860acdee1b34d10a",
+    "renderer_version": "cat-v2:0a8c24da8a5c4e396ec68a5b090c433889d9c9d43630435d368a89e8e6946b10",
+    "repo_revision": "9d4d70bb3f59d14e5fa30aa1d0b4d800e077d724",
     "selection_rule": "rule-witness/v1",
     "source_sha256": "c48c894bf9a51cc0a7062fb3a403750648af148b71579295455dc363ac698a31",
     "vectors_sha256": "6aff462730a69d73404b290b88cf89304c991c5f5c6092917de9237d932f4842"
