@@ -1,4 +1,4 @@
-name: Verify confirmed editor, reader and navigation criteria
+name: Review the full confirmed selection on the final candidate
 on:
   push:
     branches: [infra/chat-eternalia-integration-20261217]
@@ -10,14 +10,43 @@ jobs:
     name: ${{ matrix.work }}
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 12
       matrix:
         include:
-          - {"work":"InProgress/eternalia.author.admin-grid-filters","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_preview","i":22}
-          - {"work":"InProgress/eternalia.author.admin-grid-projection","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_preview","i":23}
-          - {"work":"InProgress/eternalia.w04.publication-batch-selection","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":29}
-          - {"work":"InProgress/eternalia.w05.chapter-navigation-placement","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_locale","i":30}
-          - {"work":"New/eternalia.ui.mobile-shell-focus","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":32}
+          - {"work":"InProgress/eternalia.ui.form-control-reflow","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":33}
+          - {"work":"InProgress/eternalia.dictionary.duplicate-editor-handoff","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":10}
+          - {"work":"New/eternalia.timeline.reference-integrity","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":7}
+          - {"work":"InProgress/eternalia.author.preset-limit-feedback","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":0}
+          - {"work":"InProgress/eternalia.author.timeline-grid","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":1}
+          - {"work":"InProgress/eternalia.author.timeline-home","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":2}
+          - {"work":"InProgress/eternalia.author.timeline-year-editor","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":3}
+          - {"work":"InProgress/eternalia.public.timeline-comparison-empty","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":4}
+          - {"work":"InProgress/eternalia.reader.timeline-comparison","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":5}
+          - {"work":"InProgress/eternalia.reader.timeline-detail","setup":"8febba8a8d91b76bb51391290d37458eb71b1577","db":"eternalia_t1","i":6}
+          - {"work":"InProgress/eternalia.auth.attempt-audit","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":8}
+          - {"work":"InProgress/eternalia.author.admin-series-context-read","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":9}
+          - {"work":"InProgress/eternalia.public.reader-screen-context","setup":"d1d973152241609c7467facd63ab11c419881821","db":"eternalia_preview","i":11}
+          - {"work":"InProgress/eternalia.author.series-management-ui","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":12}
+          - {"work":"InProgress/eternalia.author.tag-catalog-scope","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":13}
+          - {"work":"InProgress/eternalia.author.tag-management-return","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":14}
+          - {"work":"InProgress/eternalia.w04.publication-row-buffer","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":15}
+          - {"work":"InProgress/eternalia.w05.reduced-motion","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":16}
+          - {"work":"New/eternalia.dictionary.reader-spelling-order-implementation","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":17}
+          - {"work":"InProgress/eternalia.reader.timeline-keyboard","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":18}
+          - {"work":"InProgress/eternalia.author.tag-selection-order","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":19}
+          - {"work":"InProgress/eternalia.author.tip-tag-storage","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":20}
+          - {"work":"InProgress/eternalia.reader.timeline-keyboard-reflow","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":21}
+          - {"work":"InProgress/eternalia.author.admin-grid-filters","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_preview","i":22}
+          - {"work":"InProgress/eternalia.author.admin-grid-projection","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_preview","i":23}
+          - {"work":"InProgress/eternalia.author.publication-grid","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":24}
+          - {"work":"InProgress/eternalia.public.dictionary-filter-history","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":25}
+          - {"work":"InProgress/eternalia.w02.grid-parent-scope","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":26}
+          - {"work":"InProgress/eternalia.w03.reader-domain-list","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":27}
+          - {"work":"InProgress/eternalia.w04.master-delete-target","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":28}
+          - {"work":"InProgress/eternalia.w04.publication-batch-selection","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":29}
+          - {"work":"InProgress/eternalia.w05.chapter-navigation-placement","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_locale","i":30}
+          - {"work":"InProgress/eternalia.w05.locale-dropdown","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":31}
+          - {"work":"New/eternalia.ui.mobile-shell-focus","setup":"47356cd37eabacbca7db7fd5f139df98b559ef96","db":"eternalia_t1","i":32}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
@@ -58,7 +87,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # CAT source-deletion checks must reach the declared pre-deletion base_ref.
-          ref: 81fc626fa76327ee4d25f0c0e1335e519e680604
+          ref: 47356cd37eabacbca7db7fd5f139df98b559ef96
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -70,8 +99,8 @@ jobs:
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
-          test "$(git rev-parse HEAD)" = 81fc626fa76327ee4d25f0c0e1335e519e680604
-          test "$(git rev-parse HEAD^{tree})" = 564531ef8a8b5fdc32e0b03ffa749fec07f66fb4
+          test "$(git rev-parse HEAD)" = 47356cd37eabacbca7db7fd5f139df98b559ef96
+          test "$(git rev-parse HEAD^{tree})" = 39448ac8d59c400c2a09474b679de175bc0adcf8
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
           mkdir -p "$RUNNER_TEMP/cat-runner"
@@ -224,20 +253,18 @@ jobs:
           for name in extras.get(folder.name,[]):
               p=folder/'CAT'/name
               p.write_bytes(get(p))
-          assert raw==manifest.read_bytes()
-          assert not [c for c in w['checks'] if c['stage']=='regression']
-          green=[c for c in w['checks'] if c['stage']=='green']
-          assert green and all(len(c['test_ids'])==1 and c['argv']==green[0]['argv'] and c['runner']=='junit' for c in green)
-          # Reuse the full generated test file, original runner and exactly the declared targets.
-          check=dict(green[0])
-          check.update(id='verify-full-suite',stage='regression',
-                       test_ids=[c['test_ids'][0] for c in green],
-                       input_paths=list(dict.fromkeys(p for c in green for p in c['input_paths'])))
-          w['checks'].append(check)
-          if w['id']=='eternalia.ui.mobile-shell-focus':
-              assert check['argv'][1]=='node_modules/vitest/vitest.mjs'
-              assert 'Vitest' not in w['technologies']
-              w['technologies'].append('Vitest')
+          if not any(c['stage']=='regression' for c in w['checks']):
+              assert raw==manifest.read_bytes()
+              assert not [c for c in w['checks'] if c['stage']=='regression']
+              green=[c for c in w['checks'] if c['stage']=='green']
+              assert green and all(len(c['test_ids'])==1 and c['argv']==green[0]['argv'] and c['runner']=='junit' for c in green)
+              # Reuse the full generated test file, original runner and exactly the declared targets.
+              check=dict(green[0])
+              check.update(id='verify-full-suite',stage='regression',
+                           test_ids=[c['test_ids'][0] for c in green],
+                           input_paths=list(dict.fromkeys(p for c in green for p in c['input_paths'])))
+              w['checks'].append(check)
+          assert len([c for c in w['checks'] if c['stage']=='regression'])==1
           if w['compilation']['queue']=='CAT/Generated/Queue.json':
               assert raw==manifest.read_bytes()
               w['compilation']['queue']='CAT/Generated/VerificationQueue.json'
@@ -258,7 +285,7 @@ jobs:
           export RD12_MEASUREMENTS="$GITHUB_WORKSPACE/artifacts/timeline-interaction"
           export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
           export SECOND_DB="${DATABASE_URL/5432/5433}"
-          DATABASE_URL="$SECOND_DB" npm run db:migrate
+          if [[ "$WORK_DIR" == */eternalia.w05.chapter-navigation-placement || "$WORK_DIR" == */eternalia.w04.publication-batch-selection ]]; then DATABASE_URL="$SECOND_DB" npm run db:migrate; fi
           if [[ "$WORK_DIR" != */eternalia.w05.chapter-navigation-placement ]]; then
             node scripts/seed-http-acceptance.mjs
           fi
