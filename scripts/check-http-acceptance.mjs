@@ -4,6 +4,7 @@
  * Run: node --env-file-if-exists=.env scripts/check-http-acceptance.mjs
  * This is HTTP/SSR integration, not an actual browser or Discord OAuth E2E.
  */
+import { deepStrictEqual } from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { normalizeCatJUnit } from './run-cat-vitest-suite-junit.mjs';
@@ -212,11 +213,15 @@ try {
     for (const [work, processId, ids, timeout] of [
       ['eternalia.reader.timeline-keyboard', 'eternalia.reader.timeline-keyboard', keyboardIds, 120000],
       ['eternalia.reader.timeline-keyboard-reflow', 'eternalia.reader.timeline-keyboard', keyboardIds, 120000],
-      ['eternalia.ui.form-control-reflow', 'eternalia.ui.form-control-consistency', ['case.form.consistency'], 360000],
+      ['eternalia.ui.form-control-reflow', 'eternalia.ui.form-control-consistency', ['case.empty', 'case.restore'], 360000],
     ]) {
       const suite = work.split('.').at(-1);
       try {
-        const test = `Lifecycle/Works/InProgress/${work}/CAT/Generated/current.test.ts`;
+        // current.test.ts follows a single queue item. CI needs the complete generated suite.
+        const generated = `Lifecycle/Works/InProgress/${work}/CAT/Generated`;
+        const vectors = JSON.parse(await readFile(join(generated, 'Vectors.json'), 'utf8'));
+        deepStrictEqual(vectors.cases.map(item => item.id).sort(), [...ids].sort(), `${work} CAT selection changed`);
+        const test = join(generated, 'regression.test.ts');
         const report = join(tmp, `${suite}.xml`);
         await command(['node_modules/vitest/vitest.mjs', 'run', test, '--maxWorkers=1',
           `--testTimeout=${timeout}`, '--reporter=junit', `--outputFile=${report}`]);
