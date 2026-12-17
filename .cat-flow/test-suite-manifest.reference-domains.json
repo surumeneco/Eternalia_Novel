@@ -2,10 +2,10 @@
   "entries": {
     "apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts": {
       "binding_version": "94a0f91d12aa1a5b9af53ecceacd9b062e67192297e0cda756b50abcbf744eef",
-      "file_sha256": "2ca74355b7ec4977617f56c024c927e152f8567dc8230c91dea45ce2773430f6",
+      "file_sha256": "63531151230d0dfcd27e4494ae95e7a0ff1ef7f4fb64698f7c1ec696e55a2fbf",
       "model_sha256": "bcc91d46484dac01b33a5087f9932c0673a718e2e3bea2f8954078a82f0a97a6",
       "owner": "generated",
-      "renderer_version": "cat-v2:c6847d042bc0a6c23e1af5e500998792dfb0686b19b35242ff2ad0fa3f0d0310",
+      "renderer_version": "cat-v2:0a8c24da8a5c4e396ec68a5b090c433889d9c9d43630435d368a89e8e6946b10",
       "source_sha256": "670e10109ce7e7e2148835dd01d0ccd061ab372efa8a8f8291f0afdbecdc1f75",
       "test_id": "case.context.open",
       "vectors_sha256": "53d99e041ba3daa732096b17ec0ac667c728184dc48a1a2bbf2c8c8dfbc76963"
@@ -14,8 +14,8 @@
   "inputs": {
     "binding_version": "94a0f91d12aa1a5b9af53ecceacd9b062e67192297e0cda756b50abcbf744eef",
     "model_sha256": "bcc91d46484dac01b33a5087f9932c0673a718e2e3bea2f8954078a82f0a97a6",
-    "renderer_version": "cat-v2:c6847d042bc0a6c23e1af5e500998792dfb0686b19b35242ff2ad0fa3f0d0310",
-    "repo_revision": "d9088acc938a3204ae2da0df3cf870707de67cbe",
+    "renderer_version": "cat-v2:0a8c24da8a5c4e396ec68a5b090c433889d9c9d43630435d368a89e8e6946b10",
+    "repo_revision": "9d4d70bb3f59d14e5fa30aa1d0b4d800e077d724",
     "selection_rule": "rule-witness/v1",
     "source_sha256": "670e10109ce7e7e2148835dd01d0ccd061ab372efa8a8f8291f0afdbecdc1f75",
     "vectors_sha256": "53d99e041ba3daa732096b17ec0ac667c728184dc48a1a2bbf2c8c8dfbc76963"

@@ -81,18 +81,16 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "scripts/run-cat-vitest-suite-junit.mjs",
-        "--report",
-        "{report}",
-        "--process",
-        "eternalia.ui.reader-required-ia",
-        "--ids",
-        "case.reader.required.ia",
-        "--",
-        "apps/web/tests/generated/cat_case_reader_required_ia_080440471660.test.ts"
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "apps/web/tests/generated/cat_case_reader_required_ia_080440471660.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
       ],
       "test_ids": [
-        "case.reader.required.ia"
+        "eternalia.ui.reader-required-ia CAT symbolic contract > case.reader.required.ia"
       ],
       "input_paths": [
         "apps/web/tests/generated/reader-contract-driver.mjs",
@@ -100,8 +98,7 @@
         "apps/web/app/components/ReaderDomainListing.vue",
         "apps/web/app/components/ReaderDomainDetail.vue",
         "apps/web/app/components/LanguageStructureReader.vue",
-        "apps/web/tests/generated/cat_case_reader_required_ia_080440471660.test.ts",
-        "scripts/run-cat-vitest-suite-junit.mjs"
+        "apps/web/tests/generated/cat_case_reader_required_ia_080440471660.test.ts"
       ],
       "timeout_seconds": 180
     }

@@ -71,18 +71,16 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "scripts/run-cat-vitest-suite-junit.mjs",
-        "--report",
-        "{report}",
-        "--process",
-        "eternalia.dictionary.master-only-input",
-        "--ids",
-        "case.empty.legacy,case.empty.no-legacy,case.master.legacy,case.master.selected",
-        "--",
+        "node_modules/vitest/vitest.mjs",
+        "run",
         "packages/contracts/tests/generated/cat_case_master_selected_36e8a4814922.test.ts",
         "packages/contracts/tests/generated/cat_case_master_legacy_90ee49093adb.test.ts",
         "packages/contracts/tests/generated/cat_case_empty_no_legacy_ed8ed079cd74.test.ts",
-        "packages/contracts/tests/generated/cat_case_empty_legacy_e496b3f229ee.test.ts"
+        "packages/contracts/tests/generated/cat_case_empty_legacy_e496b3f229ee.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
       ],
       "input_paths": [
         "packages/contracts/tests/generated/cat_case_master_selected_36e8a4814922.test.ts",
@@ -91,14 +89,13 @@
         "packages/contracts/tests/generated/cat_case_empty_legacy_e496b3f229ee.test.ts",
         "packages/contracts/tests/generated/master-input-driver.ts",
         "apps/web/app/utils/word-class-input-policy.ts",
-        "Lifecycle/Works/New/eternalia.dictionary.master-input-suite/CAT/Binding/driver.json",
-        "scripts/run-cat-vitest-suite-junit.mjs"
+        "Lifecycle/Works/New/eternalia.dictionary.master-input-suite/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "case.master.selected",
-        "case.master.legacy",
-        "case.empty.no-legacy",
-        "case.empty.legacy"
+        "eternalia.dictionary.master-only-input CAT symbolic contract > case.master.selected",
+        "eternalia.dictionary.master-only-input CAT symbolic contract > case.master.legacy",
+        "eternalia.dictionary.master-only-input CAT symbolic contract > case.empty.no-legacy",
+        "eternalia.dictionary.master-only-input CAT symbolic contract > case.empty.legacy"
       ],
       "timeout_seconds": 60
     }

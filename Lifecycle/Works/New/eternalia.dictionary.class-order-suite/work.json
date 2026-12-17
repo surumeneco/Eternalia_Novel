@@ -71,18 +71,16 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "scripts/run-cat-vitest-suite-junit.mjs",
-        "--report",
-        "{report}",
-        "--process",
-        "eternalia.dictionary.class-order",
-        "--ids",
-        "case.class.down.available,case.class.down.boundary,case.class.up.available,case.class.up.boundary",
-        "--",
+        "node_modules/vitest/vitest.mjs",
+        "run",
         "packages/contracts/tests/generated/cat_case_class_up_available_013cd63258de.test.ts",
         "packages/contracts/tests/generated/cat_case_class_up_boundary_9dd56198cf01.test.ts",
         "packages/contracts/tests/generated/cat_case_class_down_available_5b1b10ddbb18.test.ts",
-        "packages/contracts/tests/generated/cat_case_class_down_boundary_b1c11e57e175.test.ts"
+        "packages/contracts/tests/generated/cat_case_class_down_boundary_b1c11e57e175.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
       ],
       "input_paths": [
         "packages/contracts/tests/generated/cat_case_class_up_available_013cd63258de.test.ts",
@@ -91,14 +89,13 @@
         "packages/contracts/tests/generated/cat_case_class_down_boundary_b1c11e57e175.test.ts",
         "packages/contracts/tests/generated/class-order-driver.ts",
         "apps/web/app/utils/language-class-order.ts",
-        "Lifecycle/Works/New/eternalia.dictionary.class-order-suite/CAT/Binding/driver.json",
-        "scripts/run-cat-vitest-suite-junit.mjs"
+        "Lifecycle/Works/New/eternalia.dictionary.class-order-suite/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "case.class.up.available",
-        "case.class.up.boundary",
-        "case.class.down.available",
-        "case.class.down.boundary"
+        "eternalia.dictionary.class-order CAT symbolic contract > case.class.up.available",
+        "eternalia.dictionary.class-order CAT symbolic contract > case.class.up.boundary",
+        "eternalia.dictionary.class-order CAT symbolic contract > case.class.down.available",
+        "eternalia.dictionary.class-order CAT symbolic contract > case.class.down.boundary"
       ],
       "timeout_seconds": 60
     }

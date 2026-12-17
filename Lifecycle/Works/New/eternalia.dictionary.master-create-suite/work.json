@@ -70,17 +70,15 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "scripts/run-cat-vitest-suite-junit.mjs",
-        "--report",
-        "{report}",
-        "--process",
-        "eternalia.dictionary.master-only-create",
-        "--ids",
-        "case.absent,case.member,case.none",
-        "--",
+        "node_modules/vitest/vitest.mjs",
+        "run",
         "packages/contracts/tests/generated/cat_case_none_5db9d0ca62d4.test.ts",
         "packages/contracts/tests/generated/cat_case_member_816dac98aa5d.test.ts",
-        "packages/contracts/tests/generated/cat_case_absent_e217b3375205.test.ts"
+        "packages/contracts/tests/generated/cat_case_absent_e217b3375205.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
       ],
       "input_paths": [
         "packages/contracts/tests/generated/cat_case_none_5db9d0ca62d4.test.ts",
@@ -88,13 +86,12 @@
         "packages/contracts/tests/generated/cat_case_absent_e217b3375205.test.ts",
         "packages/contracts/tests/generated/master-create-driver.ts",
         "packages/contracts/src/word-pos-create-policy.ts",
-        "Lifecycle/Works/New/eternalia.dictionary.master-create-suite/CAT/Binding/driver.json",
-        "scripts/run-cat-vitest-suite-junit.mjs"
+        "Lifecycle/Works/New/eternalia.dictionary.master-create-suite/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "case.none",
-        "case.member",
-        "case.absent"
+        "eternalia.dictionary.master-only-create CAT symbolic contract > case.none",
+        "eternalia.dictionary.master-only-create CAT symbolic contract > case.member",
+        "eternalia.dictionary.master-only-create CAT symbolic contract > case.absent"
       ],
       "timeout_seconds": 60
     }
