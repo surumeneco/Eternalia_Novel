@@ -71,17 +71,15 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "scripts/run-cat-vitest-suite-junit.mjs",
-        "--report",
-        "{report}",
-        "--process",
-        "eternalia.dictionary.stable-pos-reference",
-        "--ids",
-        "case.unspecified,case.published,case.hidden",
-        "--",
+        "node_modules/vitest/vitest.mjs",
+        "run",
         "packages/contracts/tests/generated/cat_case_unspecified_f580e3247222.test.ts",
         "packages/contracts/tests/generated/cat_case_published_12f388ea99c1.test.ts",
-        "packages/contracts/tests/generated/cat_case_hidden_df5ca511ad2e.test.ts"
+        "packages/contracts/tests/generated/cat_case_hidden_df5ca511ad2e.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
       ],
       "input_paths": [
         "packages/contracts/tests/generated/cat_case_unspecified_f580e3247222.test.ts",
@@ -89,13 +87,12 @@
         "packages/contracts/tests/generated/cat_case_hidden_df5ca511ad2e.test.ts",
         "packages/contracts/tests/generated/stable-pos-driver.ts",
         "packages/contracts/src/word-pos-reference.ts",
-        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-suite/CAT/Binding/driver.json",
-        "scripts/run-cat-vitest-suite-junit.mjs"
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-suite/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "case.unspecified",
-        "case.published",
-        "case.hidden"
+        "eternalia.dictionary.stable-pos-reference CAT symbolic contract > case.unspecified",
+        "eternalia.dictionary.stable-pos-reference CAT symbolic contract > case.published",
+        "eternalia.dictionary.stable-pos-reference CAT symbolic contract > case.hidden"
       ],
       "timeout_seconds": 60
     }

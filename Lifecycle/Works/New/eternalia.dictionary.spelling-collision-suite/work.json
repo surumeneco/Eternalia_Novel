@@ -76,18 +76,16 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "scripts/run-cat-vitest-suite-junit.mjs",
-        "--report",
-        "{report}",
-        "--process",
-        "eternalia.dictionary.spelling-collision",
-        "--ids",
-        "case.collision.both,case.collision.draft-only,case.collision.none,case.collision.published-only",
-        "--",
+        "node_modules/vitest/vitest.mjs",
+        "run",
         "packages/contracts/tests/generated/cat_case_collision_both_0ed098ff704e.test.ts",
         "packages/contracts/tests/generated/cat_case_collision_draft_only_99e3fc0674b0.test.ts",
         "packages/contracts/tests/generated/cat_case_collision_none_95a23f570ae7.test.ts",
-        "packages/contracts/tests/generated/cat_case_collision_published_only_7a4b77097315.test.ts"
+        "packages/contracts/tests/generated/cat_case_collision_published_only_7a4b77097315.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
       ],
       "input_paths": [
         "packages/contracts/tests/generated/cat_case_collision_both_0ed098ff704e.test.ts",
@@ -96,14 +94,13 @@
         "packages/contracts/tests/generated/cat_case_collision_published_only_7a4b77097315.test.ts",
         "packages/contracts/tests/generated/spelling-collision-driver.ts",
         "packages/contracts/src/spelling-collision.ts",
-        "Lifecycle/Works/New/eternalia.dictionary.spelling-collision-suite/CAT/Binding/driver.json",
-        "scripts/run-cat-vitest-suite-junit.mjs"
+        "Lifecycle/Works/New/eternalia.dictionary.spelling-collision-suite/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "case.collision.both",
-        "case.collision.draft-only",
-        "case.collision.none",
-        "case.collision.published-only"
+        "eternalia.dictionary.spelling-collision CAT symbolic contract > case.collision.both",
+        "eternalia.dictionary.spelling-collision CAT symbolic contract > case.collision.draft-only",
+        "eternalia.dictionary.spelling-collision CAT symbolic contract > case.collision.none",
+        "eternalia.dictionary.spelling-collision CAT symbolic contract > case.collision.published-only"
       ],
       "timeout_seconds": 60
     }
