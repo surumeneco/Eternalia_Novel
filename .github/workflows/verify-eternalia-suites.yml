@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # CAT source-deletion checks must reach the declared pre-deletion base_ref.
-          ref: 81fc626fa76327ee4d25f0c0e1335e519e680604
+          ref: 70ab621b85d56dacaa14d34cd00a0e30f4325e79
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -61,8 +61,8 @@ jobs:
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
-          test "$(git rev-parse HEAD)" = 81fc626fa76327ee4d25f0c0e1335e519e680604
-          test "$(git rev-parse HEAD^{tree})" = 564531ef8a8b5fdc32e0b03ffa749fec07f66fb4
+          test "$(git rev-parse HEAD)" = 70ab621b85d56dacaa14d34cd00a0e30f4325e79
+          test "$(git rev-parse HEAD^{tree})" = 1288be27338985329990d858c9e7bc603d3db9ab
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
           mkdir -p "$RUNNER_TEMP/cat-runner"
@@ -97,7 +97,7 @@ jobs:
           from pathlib import Path
           scripts=Path(os.environ['RUNNER_TEMP'])/'cat-tdd/.cat-system/scripts'
           revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
-          assert revision=='81fc626fa76327ee4d25f0c0e1335e519e680604'
+          assert revision=='70ab621b85d56dacaa14d34cd00a0e30f4325e79'
           def read(p):
               return json.loads(Path(p).read_bytes())
           def run_work(f):
