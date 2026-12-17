@@ -36,6 +36,70 @@ function searchBase(value:string){openBase();baseQuery.value=value;activeOption.
 function moveBase(delta:number){const wasOpen=baseOpen.value;openBase();if(wasOpen&&baseOptions.value.length)activeOption.value=(activeOption.value+delta+baseOptions.value.length)%baseOptions.value.length;}
 function chooseBase(id:string){selectedBaseId.value=id;closeBase();}
 function commitBase(){if(baseOpen.value&&baseOptions.value[activeOption.value])chooseBase(baseOptions.value[activeOption.value]!.id);}
+
+// The scroll container clips both axes. Keep the popup in the combobox's
+// DOM subtree, but place it in the top layer so short tables do not clip it.
+const baseInput = ref<HTMLInputElement | null>(null);
+const basePanel = ref<HTMLElement | null>(null);
+function placePanel() {
+  const input = baseInput.value;
+  const panel = basePanel.value;
+  if (!input || !panel) return;
+  const anchor = input.getBoundingClientRect();
+  const view = window.visualViewport;
+  const y = view?.offsetTop ?? 0;
+  const x = view?.offsetLeft ?? 0;
+  const height = view?.height ?? innerHeight;
+  const width = view?.width ?? innerWidth;
+  const edge = 8;
+  const up = anchor.top - y - edge;
+  const down = y + height - anchor.bottom - edge;
+  const above = down < 220 && up > down;
+  const space = Math.max(0, above ? up : down);
+  const size = Math.max(0, Math.min(width - edge * 2, Math.max(anchor.width, 220)));
+  Object.assign(panel.style, {
+    visibility: anchor.bottom <= y || anchor.top >= y + height ? 'hidden' : 'visible',
+    width: size + 'px',
+    left: Math.max(x + edge, Math.min(x + width - edge - size, anchor.left)) + 'px',
+    top: above ? 'auto' : anchor.bottom + 'px',
+    bottom: above ? innerHeight - anchor.top + 'px' : 'auto',
+    maxHeight: 'min(16rem, ' + space + 'px)',
+  });
+}
+function exposeOption() {
+  const panel = basePanel.value;
+  const active = panel?.querySelector<HTMLElement>('.active-option');
+  if (!panel || !active) return;
+  const row = active.getBoundingClientRect();
+  const start = panel.getBoundingClientRect().top + panel.clientTop;
+  const delta = row.height > panel.clientHeight
+    ? row.top - start + (row.height - panel.clientHeight) / 2
+    : row.top < start ? row.top - start : Math.max(0, row.bottom - start - panel.clientHeight);
+  if (delta) panel.scrollBy({ top: delta, behavior: 'instant' });
+}
+watch(basePanel, (panel, _, cleanup) => {
+  if (!panel) return;
+  panel.showPopover?.();
+  placePanel();
+  exposeOption();
+  const view = window.visualViewport;
+  const resize = () => { placePanel(); exposeOption(); };
+  // Reflow and page movement change the available height. Scrolling the
+  // list itself must stay free so people can browse by touch.
+  const scroll = (event: Event) => { if (event.target !== panel) resize(); };
+  window.addEventListener('resize', resize);
+  window.addEventListener('scroll', scroll, true);
+  view?.addEventListener('resize', resize);
+  view?.addEventListener('scroll', scroll);
+  cleanup(() => {
+    window.removeEventListener('resize', resize);
+    window.removeEventListener('scroll', scroll, true);
+    view?.removeEventListener('resize', resize);
+    view?.removeEventListener('scroll', scroll);
+  });
+}, { flush: 'post' });
+watch([activeOption, baseOptions], exposeOption, { flush: 'post' });
+
 function setAll(checked:boolean){allControl.value=checked;selectedPeriodIds.value=checked?null:[];}
 watch(seriesId,()=>{setAll(true);selectedBaseId.value=null;closeBase();});
 const visibleIds = computed(() => new Set(visiblePeriods.value.map(period => period.id)));
@@ -128,15 +192,18 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
                   <th scope="col">
                     <div class="timeline-base-select">
                       <label for="timeline-base-input">{{ t('readerTimelineDisplayBase') }}</label>
-                      <input id="timeline-base-input" type="text" role="combobox" aria-autocomplete="list"
-                        :aria-expanded="baseOpen&&baseOptions.length>0" :aria-controls="baseOptions.length?'timeline-base-options':undefined"
+                      <input ref="baseInput" id="timeline-base-input" type="text" role="combobox" aria-autocomplete="list"
+                        :aria-expanded="baseOpen&&baseOptions.length>0" :aria-controls="baseOpen&&baseOptions.length?'timeline-base-options':undefined"
                         :aria-activedescendant="baseOpen&&baseOptions[activeOption]?baseOptionId(baseOptions[activeOption]!.id):undefined"
                         :value="baseOpen?baseQuery:displayBase.content.title"
                         @focus="openBase" @click="openBase" @input="searchBase(($event.target as HTMLInputElement).value)"
                         @keydown.down.prevent="moveBase(1)" @keydown.up.prevent="moveBase(-1)"
                         @keydown.enter.prevent="commitBase" @keydown.esc.prevent="closeBase" @blur="closeBase" />
-                      <div v-show="baseOpen&&!baseOptions.length" role="status" class="timeline-base-options">{{ t('readerTimelineNoBaseMatch') }}</div>
-                      <div v-show="baseOpen&&baseOptions.length>0" id="timeline-base-options" role="listbox" :aria-label="t('readerTimelineDisplayBase')" class="timeline-base-options">
+                      <div v-if="baseOpen" ref="basePanel" class="timeline-base-options" popover="manual"
+                        :id="baseOptions.length?'timeline-base-options':undefined"
+                        :role="baseOptions.length?'listbox':'status'"
+                        :aria-label="baseOptions.length?t('readerTimelineDisplayBase'):undefined">
+                        <div v-if="!baseOptions.length">{{ t('readerTimelineNoBaseMatch') }}</div>
                         <div v-for="(candidate,i) in baseOptions" :id="baseOptionId(candidate.id)" :key="candidate.id" role="option"
                           :aria-selected="candidate.id===displayBase.id" :class="{'active-option':i===activeOption}"
                           @mousedown.prevent @click="chooseBase(candidate.id)">{{ candidate.content.title }}</div>
@@ -201,7 +268,8 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
 .timeline-base-select { position:relative; min-width:0; }
 .timeline-base-select label { display:block; font-size:var(--font-size-s); }
 .timeline-base-select input { width:100%; min-width:0; box-sizing:border-box; }
-.timeline-base-options { position:absolute; inset-inline:0; top:100%; background:var(--color-background-input,#fff); border:1px solid var(--color-border-base); z-index:5; max-height:16rem; overflow-y:auto; }
+.timeline-base-options { position:fixed; inset:auto; margin:0; padding:0; box-sizing:border-box; color:inherit; overscroll-behavior:contain; background:var(--color-background-input,#fff); border:1px solid var(--color-border-base); z-index:5; max-height:16rem; overflow-y:auto; }
+.timeline-base-options[role=status] { padding:.5rem; }
 .timeline-base-options [role=option] { padding:.5rem; cursor:pointer; overflow-wrap:anywhere; }
 .timeline-base-options .active-option { outline:2px solid currentColor; outline-offset:-2px; }
 .timeline-empty-row th,.timeline-empty-row td { height:3rem; }
