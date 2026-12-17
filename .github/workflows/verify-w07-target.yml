@@ -1,4 +1,4 @@
-name: Integration comparison before
+name: Integration comparison 05d697cb
 on:
   push:
     branches: [infra/chat-novel-w07-246177-7e9608]
@@ -11,8 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"kind":"baseline","ref":"590bc2a4f970be198a42c78d55fc264569af4795"}
-          - {"kind":"before","ref":"ae12b9ad962a274b3f301a0937c3a9694e6d62f4"}
+          - {"kind":"candidate","ref":"05d697cbcca1d1e479a550e4cd2e243f73556406"}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -45,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ae12b9ad962a274b3f301a0937c3a9694e6d62f4
+          ref: 05d697cbcca1d1e479a550e4cd2e243f73556406
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -62,8 +61,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$REVISION"
           D="$RUNNER_TEMP/review"
           mkdir -p "$D"
-          git diff --name-status --no-renames 590bc2a4f970be198a42c78d55fc264569af4795...ae12b9ad962a274b3f301a0937c3a9694e6d62f4 > "$D/pr.tsv"
-          git log --no-merges --no-renames --name-status --format='%H %P %s' 590bc2a4f970be198a42c78d55fc264569af4795..ae12b9ad962a274b3f301a0937c3a9694e6d62f4 > "$D/units.txt"
+          git diff --name-status --no-renames 590bc2a4f970be198a42c78d55fc264569af4795...05d697cbcca1d1e479a550e4cd2e243f73556406 > "$D/pr.tsv"
+          git log --no-merges --no-renames --name-status --format='%H %P %s' 590bc2a4f970be198a42c78d55fc264569af4795..05d697cbcca1d1e479a550e4cd2e243f73556406 > "$D/units.txt"
           git cat-file commit HEAD > "$D/head.txt"
           export RESULT="$D/observed.json"
           npm ci
@@ -80,7 +79,7 @@ jobs:
           npm run db:migrate
           git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src db
           observer=apps/web/browser-acceptance/preset-limit-feedback-observer.mjs
-          git show ae12b9ad962a274b3f301a0937c3a9694e6d62f4:"$observer" > "$observer"
+          git show 05d697cbcca1d1e479a550e4cd2e243f73556406:"$observer" > "$observer"
           export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
           node scripts/seed-http-acceptance.mjs
           node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
