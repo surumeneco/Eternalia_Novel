@@ -885,29 +885,44 @@ function publicMeaning(library: PublicReadLibrary, meaning: WordMeaning, now: nu
     }),
   };
 }
+// Scoped to one read at one publication instant. Never retain snapshots across requests.
+type PublicTimeline = { baseId: string; baseTitle: string; offsets: Map<string, string> };
+type PublicTimelines = Map<string, PublicTimeline>;
+
 /** Resolve the named base exclusively from effectively public snapshots in
  * the admitted series. Invalid persisted public data is an internal error,
  * not a normal empty chronology or a guessed base. */
+function resolvePublicTimeline(library: PublicReadLibrary, seriesId: string, now: number,
+  indexed?: ReadonlyMap<string, PublicReadNode>): PublicTimeline {
+  const periods = library.nodes.filter(n => n.kind === 'periodization' &&
+    (n.published?.parentId !== undefined ? n.published.parentId : n.parentId) === seriesId &&
+    readableReference(library, n.id, 'periodization', now, indexed));
+  const bases = periods.filter(n => n.published?.value.details?.timelineBase === 'true');
+  if (bases.length !== 1 || bases[0]!.published?.value.details?.relativeYears !== '0' ||
+    periods.some(n => parseRelativeYear(n.published?.value.details?.relativeYears) === null)) throw new Error('Invalid public chronology');
+  const base = bases[0]!;
+  const offsets = new Map<string, string>();
+  for (const period of periods) offsets.set(period.id, period.published!.value.details!.relativeYears!);
+  return { baseId: base.id, baseTitle: base.published!.value.title, offsets };
+}
 function publicTimelineDetails(library: PublicReadLibrary, path: PublicReadNode[], now: number,
-  indexed?: ReadonlyMap<string, PublicReadNode>): Details {
+  indexed?: ReadonlyMap<string, PublicReadNode>, timelines?: PublicTimelines): Details {
   const node = path.at(-1);
   if (!node || (node.kind !== 'periodization' && node.kind !== 'event')) return {};
   const series = path[0];
   const period = node.kind === 'periodization' ? node : path.at(-2);
   if (series?.kind !== 'series' || period?.kind !== 'periodization') throw new Error('Invalid public chronology');
-  const periods = library.nodes.filter(n => n.kind === 'periodization' &&
-    (n.published?.parentId !== undefined ? n.published.parentId : n.parentId) === series.id &&
-    readableReference(library, n.id, 'periodization', now, indexed));
-  const bases = periods.filter(n => n.published?.value.details?.timelineBase === 'true');
-  if (bases.length !== 1 || bases[0]!.published?.value.details?.relativeYears !== '0' ||
-    periods.some(n => parseRelativeYear(n.published?.value.details?.relativeYears) === null) ||
-    !periods.some(n => n.id === period.id)) throw new Error('Invalid public chronology');
-  const base = bases[0]!;
-  const details: Details = { timelineBaseId: base.id, timelineBaseTitle: base.published!.value.title };
-  const offset = period.published!.value.details!.relativeYears;
+  let timeline = timelines?.get(series.id);
+  if (!timeline) {
+    timeline = resolvePublicTimeline(library, series.id, now, indexed);
+    timelines?.set(series.id, timeline);
+  }
+  const offset = timeline.offsets.get(period.id);
+  if (offset === undefined) throw new Error('Invalid public chronology');
+  const details: Details = { timelineBaseId: timeline.baseId, timelineBaseTitle: timeline.baseTitle };
   if (node.kind === 'periodization') {
-    details.relativeYears = offset!;
-    details.timelineBaseYear = offset!;
+    details.relativeYears = offset;
+    details.timelineBaseYear = offset;
   } else {
     const year = node.published!.value.details?.year;
     if (year !== undefined) details.year = year;
@@ -924,7 +939,7 @@ export function toReader(library: PublicReadLibrary, id: string, now: number): R
 }
 /** Reuse a first-seen ID index only inside multi-node public tree projection. */
 function projectReader(library: PublicReadLibrary, id: string, now: number,
-  indexed?: ReadonlyMap<string, PublicReadNode>): ReaderNode | null {
+  indexed?: ReadonlyMap<string, PublicReadNode>, timelines?: PublicTimelines): ReaderNode | null {
   let path: PublicReadNode[];
   try { path = ancestry(library, id, true, indexed); } catch { return null; }
   if (!canReadPublished(path.map(n => ({ isPublic: n.isPublic, publicSinceEpochMs: n.publicSince })),
@@ -969,7 +984,7 @@ function projectReader(library: PublicReadLibrary, id: string, now: number,
   }
   // Only this period's PUBLIC snapshot offset enters the public chronology;
   // the draft/other series' reference years must never be exposed.
-  Object.assign(details, publicTimelineDetails(library,path,now,indexed));
+  Object.assign(details, publicTimelineDetails(library, path, now, indexed, timelines));
   return { id: node.id, kind: node.kind, parentId: node.published.parentId !== undefined ? node.published.parentId : node.parentId,
     order: node.published.order ?? node.order, content: { title: published.title, body: published.body, details,
       ...(node.kind === 'chapter' ? { pages: pagesForChapter({body:published.body,pages:published.pages}) } : {}) },
@@ -991,6 +1006,7 @@ export function publicTree(library: PublicReadLibrary, seriesId: string, now: nu
     siblings.push(node);
     children.set(parentId, siblings);
   }
+  const timelines: PublicTimelines = new Map();
   const result: ReaderNode[] = [series];
   const visited = new Set<string>([seriesId]);
   const queue = [seriesId];
@@ -998,7 +1014,7 @@ export function publicTree(library: PublicReadLibrary, seriesId: string, now: nu
     for (const child of children.get(queue[index]!) ?? []) {
       if (visited.has(child.id)) continue;
       visited.add(child.id);
-      const readable = projectReader(library, child.id, now, indexed);
+      const readable = projectReader(library, child.id, now, indexed, timelines);
       if (!readable) continue;
       result.push(readable);
       queue.push(child.id);
@@ -1064,22 +1080,22 @@ export function publicScreen(library: PublicReadLibrary, read: PublicScreenRead,
       visited.add(node.id);selected.add(node.id);queue.push(node.id);
     }
   }
+  const timelines: PublicTimelines = new Map();
   const result:ReaderScreenNode[]=[];
   for(const id of selected){
     const node=indexed.get(id)!;
     const snapshot=node.published!;
     if(node.publicSince===null)return [];
     const details:Details={};
-    if(node.kind==='periodization'||node.kind==='event') {
-      Object.assign(details,publicTimelineDetails(library,ancestry(library,id,true,indexed),now,indexed));
-    }
+    const timelineNode = node.kind === 'periodization' || node.kind === 'event';
     const metadata:ReaderScreenNode={id,kind:node.kind,parentId:snapshot.parentId!==undefined?snapshot.parentId:node.parentId,
       order:snapshot.order??node.order,publicSince:node.publicSince,publishedAt:snapshot.publishedAt,content:{title:snapshot.value.title,details}};
     if((id===read.targetId&&plan.targetDocument)||plan.documents.includes(node.kind)){
-      const document=projectReader(library,id,now,indexed);
+      const document=projectReader(library, id, now, indexed, timelines);
       if(!document)return [];
       if(read.view==='detail'&&id===read.targetId){result.push(document);continue;}
       const source=document.content.details;
+      if (timelineNode) Object.assign(details, source);
       if(node.kind==='tip'&&source.tags!==undefined)details.tags=source.tags;
       if(node.kind==='word'&&source.meanings!==undefined){
         const meanings=JSON.parse(source.meanings) as WordMeaning[];
@@ -1090,6 +1106,8 @@ export function publicScreen(library: PublicReadLibrary, read: PublicScreenRead,
         if(id===read.targetId&&source.characters!==undefined)details.characters=source.characters;
       }
       metadata.content.body=document.content.body;
+    } else if (timelineNode) {
+      Object.assign(details, publicTimelineDetails(library, ancestry(library, id, true, indexed), now, indexed, timelines));
     }
     result.push(metadata);
   }
@@ -1155,9 +1173,10 @@ export function publicRecent(library: PublicReadLibrary, now: number, limit = 10
   // candidates first rather than projecting every old or unpublished item.
   const candidates = library.nodes.filter(node => recentKinds.has(node.kind) && node.published !== null)
     .sort((a,b) => b.published!.publishedAt - a.published!.publishedAt || a.id.localeCompare(b.id));
+  const timelines: PublicTimelines = new Map();
   const recent: RecentReaderNode[] = [];
   for (const candidate of candidates) {
-    const node = projectReader(library, candidate.id, now, indexed);
+    const node = projectReader(library, candidate.id, now, indexed, timelines);
     if (node) {
       // The public ancestry has already passed the effective-publication gate.
       // Keep the configured start separate from the public snapshot's update time.

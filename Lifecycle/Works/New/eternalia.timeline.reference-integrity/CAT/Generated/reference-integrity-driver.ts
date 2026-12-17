@@ -277,7 +277,8 @@ async function observeRemaining(condition:string) {
   if(db.hostname!=='127.0.0.1'||db.pathname!=='/eternalia_t1')throw new Error('Dedicated DB required');
   const fixture=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE!,'utf8'));
   const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:1});
-  const prefix='cat-remaining-'+randomUUID();
+  // Search for the converted year 9 must not match a random title.
+  const prefix='cat-remaining-'+randomUUID().replaceAll('9','x');
   async function req(path:string,method='GET',body?:unknown,author=false) {
     const res=await fetch(api+path,{method,headers:author?{Cookie:'eternalia_author='+fixture.authorToken,Origin:api,'Content-Type':'application/json'}:{},...(body===undefined?{}:{body:JSON.stringify(body)})});
     const raw=await res.text();return {status:res.status,raw,value:JSON.parse(raw)};
@@ -366,6 +367,7 @@ async function observeRemaining(condition:string) {
         result=[p,r,d].every(x=>x.status===404)?'拒否':'失敗';
       }else if(condition==='作者資料参照'){
         const period=await make('periodization',sid,'period',{relativeYears:'12'}),e=await make('event',period,'event',{year:'-3'});
+        const otherYear=await make('event',period,'another-event',{year:'-4'});
         await pub(base);await edit(base,'draft-base',{relativeYears:'0'});
         const foreignSeries=await make('series',null,'foreign-series'),foreign=await make('periodization',foreignSeries,'foreign-base',{relativeYears:'0'});
         const before=await snapshot(sid),foreignBefore=await snapshot(foreignSeries);
@@ -375,7 +377,7 @@ async function observeRemaining(condition:string) {
         const yr=r.value?.entry?.years,pr=p.value?.entry?.years;
         state=eq(before,await snapshot(sid))&&eq(foreignBefore,await snapshot(foreignSeries));
         publicOK=v.status===200&&eq(ids(v),[base])&&get(v,base)?.content.title===prefix+'-base'&&other.status===200&&other.value.entry===null;
-        conversion=r.status===200&&p.status===200&&yr?.local===-3&&yr?.common==='9'&&yr?.baseId===base&&yr?.baseTitle===prefix+'-draft-base'&&pr?.offset===12&&pr?.baseId===base&&pr?.baseTitle===prefix+'-draft-base'&&search.status===200&&Array.isArray(search.value)&&search.value.some((n:any)=>n.id===e);
+        conversion=r.status===200&&p.status===200&&yr?.local===-3&&yr?.common==='9'&&yr?.baseId===base&&yr?.baseTitle===prefix+'-draft-base'&&pr?.offset===12&&pr?.baseId===base&&pr?.baseTitle===prefix+'-draft-base'&&search.status===200&&Array.isArray(search.value)&&search.value.some((n:any)=>n.id===e)&&!search.value.some((n:any)=>n.id===otherYear);
         privacy=noLeak(v,[period,e,prefix+'-draft-base',prefix+'-period',prefix+'-event',foreign])&&[r,p,search,other].every(x=>noLeak(x,[foreign,prefix+'-foreign-base']));
         result=r.status===200&&p.status===200?'成功':'失敗';info={reference:yr??null,period:pr??null,statuses:[r.status,p.status,other.status,search.status]};
       }else throw Error('Unbound remaining observation '+condition);

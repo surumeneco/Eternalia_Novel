@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createNode, editNode, newLibrary, parseRelativeYear, compareEventsWithinPeriod,
-  publishNode, toReader,
+  publishNode, toReader, publicScreen, publicTree, publicRecent,
 } from '../dist/index.js';
 
 const now=1_800_000_000_000;
@@ -63,4 +63,30 @@ test('TL-03: within-period chronology orders negative, zero and positive years',
  const event=(id,year,order)=>({id,order,content:{title:id,details:{year}}});
  const list=[event('future','100',0),event('zero','0',0),event('past','-100',0)];
  assert.deepEqual(list.sort(compareEventsWithinPeriod).map(e=>e.id),['past','zero','future']);
+});
+
+test('TL-03: timeline projections isolate series and refresh published years on the next read', () => {
+  const snapshot = (id, kind, parentId, details = {}) => ({
+    id, kind, order: 0, parentId, deletedAt: null, publicSince: now, isPublic: true,
+    published: { parentId, order: 0, publishedAt: now, value: content(id, details) },
+  });
+  const series = (key, relativeYears) => [
+    snapshot(key, 'series', null),
+    snapshot(key + '-base', 'periodization', key, { relativeYears: '0', timelineBase: 'true' }),
+    snapshot(key + '-period', 'periodization', key, { relativeYears }),
+    snapshot(key + '-event', 'event', key + '-period', { year: '-1' }),
+  ];
+  const db = { nodes: [...series('a', '10'), ...series('b', '20')] };
+  const screen = () => publicScreen(db, { mode: 'screen', id: 'a', view: 'timeline', targetId: 'a' }, now);
+  const year = (list, key) => list.find(n => n.id === key + '-event').content.details.timelineBaseYear;
+  assert.equal(year(screen(), 'a'), '9');
+  assert.equal(year(publicTree(db, 'a', now), 'a'), '9');
+  const recent = publicRecent(db, now);
+  assert.equal(year(recent, 'a'), '9');
+  assert.equal(year(recent, 'b'), '19');
+  db.nodes.find(n => n.id === 'a-period').published.value.details.relativeYears = '30';
+  assert.equal(year(screen(), 'a'), '29');
+  db.nodes.find(n => n.id === 'a-base').publicSince = now + 1;
+  assert.throws(screen, /Invalid public chronology/);
+  assert.equal(year(publicTree(db, 'b', now), 'b'), '19');
 });
