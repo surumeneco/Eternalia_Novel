@@ -1,19 +1,19 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/.cat-flow/evidence/green-option.json",
       "id": "case.focus.option",
       "model_ref": "focus.option",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.focus.option"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/.cat-flow/evidence/green-link.json",
       "id": "case.focus.link",
       "model_ref": "focus.link",
       "order": 2,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.focus.link"
     }
   ],
