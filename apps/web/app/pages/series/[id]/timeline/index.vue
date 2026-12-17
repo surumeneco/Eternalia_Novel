@@ -277,10 +277,16 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
 .period-options label { display:flex; align-items:center; gap:.5rem; min-width:0; padding:.5rem .75rem; min-height:2.75rem; border:1px solid var(--color-border-base); border-radius:var(--radius-input); cursor:pointer; }
 .period-options span { overflow-wrap:anywhere; }
 .period-options input { flex:none; }
-.timeline-scroll { max-width:100%; overflow-x:auto; border:1px solid var(--color-border-base); border-radius:var(--radius-panel); }
+.timeline-scroll { container-type:inline-size; max-width:100%; overflow-x:auto; border:1px solid var(--color-border-base); border-radius:var(--radius-panel); }
 .timeline-scroll:focus-visible { outline:2px solid var(--color-border-base); outline-offset:2px; }
 .timeline-comparison { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
-.timeline-comparison .common-year-column { width:9rem; }
+/* Leave room for a focused link even when the sticky column would be
+   wider than the reader panel at the user's preferred text size. */
+.timeline-comparison .common-year-column { width:min(9rem, 48cqi); }
+@container (width < 18.75rem) {
+  .timeline-comparison tr > th:first-child,
+  .timeline-comparison .timeline-base-select input { padding-inline:3cqi; }
+}
 .timeline-base-select { position:relative; min-width:0; }
 .timeline-base-select label { display:block; font-size:var(--font-size-s); }
 .timeline-base-select input { width:100%; min-width:0; box-sizing:border-box; }

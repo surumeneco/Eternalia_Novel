@@ -207,18 +207,21 @@ try {
     try {
       await command(['scripts/run-cat-vitest-suite-junit.mjs', '--report', 'artifacts/alpha-cat-junit/reference-domains.xml', '--process', 'eternalia.author.reference-domains', '--ids', 'case.context.open', '--', 'apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts']);
     } catch (error) { failures.push({ suite: 'cat-reference-domains', error: String(error) }); console.error(String(error)); }
-    try {
-      // RD12 has one generated regression file containing both keyboard operations.
-      const work = 'eternalia.reader.timeline-keyboard';
-      const test = `Lifecycle/Works/InProgress/${work}/CAT/Generated/current.test.ts`;
-      const report = join(tmp, 'timeline-keyboard.xml');
-      await command(['node_modules/vitest/vitest.mjs', 'run', test, '--maxWorkers=1',
-        '--testTimeout=120000', '--reporter=junit', `--outputFile=${report}`]);
-      const xml = normalizeCatJUnit(await readFile(report, 'utf8'), work, ['case.focus.option', 'case.focus.link']);
-      await writeFile('artifacts/alpha-cat-junit/timeline-keyboard.xml', xml);
-    } catch (error) {
-      failures.push({ suite: 'cat-timeline-keyboard', error: String(error) });
-      console.error(error);
+    // Same RD12 operations with default and enlarged browser text.
+    const processId = 'eternalia.reader.timeline-keyboard';
+    for (const suffix of ['', '-reflow']) {
+      const suite = `timeline-keyboard${suffix}`;
+      try {
+        const test = `Lifecycle/Works/InProgress/${processId}${suffix}/CAT/Generated/current.test.ts`;
+        const report = join(tmp, `${suite}.xml`);
+        await command(['node_modules/vitest/vitest.mjs', 'run', test, '--maxWorkers=1',
+          '--testTimeout=120000', '--reporter=junit', `--outputFile=${report}`]);
+        const xml = normalizeCatJUnit(await readFile(report, 'utf8'), processId, ['case.focus.option', 'case.focus.link']);
+        await writeFile(`artifacts/alpha-cat-junit/${suite}.xml`, xml);
+      } catch (error) {
+        failures.push({ suite: `cat-${suite}`, error: String(error) });
+        console.error(error);
+      }
     }
   }  // Run separate boundary tests before the main suite revokes the synthetic author session.
   await command(['scripts/run-test-junit.mjs', 'http-write-boundary', 'apps/api/http-acceptance/author-write-boundary.test.mjs']);
