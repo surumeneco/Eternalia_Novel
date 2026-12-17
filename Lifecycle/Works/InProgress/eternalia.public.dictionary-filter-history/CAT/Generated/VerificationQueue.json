@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.back",
+      "model_ref": "back",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.back"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.reload",
+      "model_ref": "reload",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.reload"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.direct",
+      "model_ref": "direct",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.direct"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.clear",
+      "model_ref": "clear",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.clear"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.change",
+      "model_ref": "change",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.change"
+    }
+  ],
+  "model_sha256": "b86d9b8990273eeec11af3b1e78ff849045b754f7f2576b271875df13a83833b",
+  "process": "eternalia.public.dictionary-filter-history",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "7e7ff026f9be1b57ddbed0c865cf5fe7f16f547ab0a4f1b7658a86daafa73d61"
+}

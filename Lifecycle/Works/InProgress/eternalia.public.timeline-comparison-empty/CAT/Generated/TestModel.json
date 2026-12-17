@@ -1,9 +1,9 @@
 {
   "coverage_checks": {
-    "空比較観測": {
+    "年表表示": {
       "excluded_by_pi_constraints": false,
       "guard_refs": [
-        "入力.断面"
+        "入力.表示条件"
       ],
       "overlap_count": 0,
       "overlaps": [],
@@ -17,28 +17,67 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
-    "eternalia.public.timeline-comparison-empty.tce#empty:1:1:出力.全公開区分に出来事なし": {
+    "eternalia.public.timeline-comparison-empty.tce#clear:1:1:出力.表": {
       "result": "proved"
     },
-    "eternalia.public.timeline-comparison-empty.tce#empty:1:2:出力.公開出来事なし": {
+    "eternalia.public.timeline-comparison-empty.tce#clear:1:2:出力.状態表示": {
       "result": "proved"
     },
-    "eternalia.public.timeline-comparison-empty.tce#empty:1:3:出力.未配置のみの区別": {
+    "eternalia.public.timeline-comparison-empty.tce#clear:1:3:出力.再試行可": {
       "result": "proved"
     },
-    "eternalia.public.timeline-comparison-empty.tce#empty:1:4:出力.区分リンク維持": {
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:1:出力.表": {
       "result": "proved"
     },
-    "eternalia.public.timeline-comparison-empty.tce#empty:1:5:出力.共通年0と選択復帰": {
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:2:出力.状態表示": {
       "result": "proved"
     },
-    "eternalia.public.timeline-comparison-empty.tce#empty:1:6:出力.区分なしと全個別未選択の区別": {
+    "eternalia.public.timeline-comparison-empty.tce#empty:1:3:出力.再試行可": {
       "result": "proved"
     },
-    "eternalia.public.timeline-comparison-empty.tce#empty:1:7:出力.取得失敗と空状態の区別": {
+    "eternalia.public.timeline-comparison-empty.tce#failed:1:1:出力.表": {
       "result": "proved"
     },
-    "eternalia.public.timeline-comparison-empty.tce#empty:1:8:出力.公開境界維持": {
+    "eternalia.public.timeline-comparison-empty.tce#failed:1:2:出力.状態表示": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#failed:1:3:出力.再試行可": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#none:1:1:出力.表": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#none:1:2:出力.状態表示": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#none:1:3:出力.再試行可": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#retry:1:1:出力.表": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#retry:1:2:出力.状態表示": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#retry:1:3:出力.再試行可": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#select:1:1:出力.表": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#select:1:2:出力.状態表示": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#select:1:3:出力.再試行可": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#without-year:1:1:出力.表": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#without-year:1:2:出力.状態表示": {
+      "result": "proved"
+    },
+    "eternalia.public.timeline-comparison-empty.tce#without-year:1:3:出力.再試行可": {
       "result": "proved"
     }
   },
@@ -48,10 +87,16 @@
       "domain": {
         "type": "enum",
         "values": [
-          "空比較状態"
+          "公開区分なし",
+          "公開出来事なし",
+          "年未設定のみ",
+          "空の区分を選ぶ",
+          "全指定を解除",
+          "通信失敗",
+          "再取得成功"
         ]
       },
-      "id": "入力.断面",
+      "id": "入力.表示条件",
       "presence": "required",
       "role": "input",
       "source_pi": "eternalia.public.timeline-comparison-empty.pi"
@@ -61,7 +106,24 @@
       "domain": {
         "type": "boolean"
       },
-      "id": "出力.全公開区分に出来事なし",
+      "id": "出力.表",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "区分なし",
+          "出来事なし",
+          "年なし",
+          "年あり",
+          "取得失敗"
+        ]
+      },
+      "id": "出力.状態表示",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.public.timeline-comparison-empty.pi"
@@ -71,67 +133,7 @@
       "domain": {
         "type": "boolean"
       },
-      "id": "出力.公開出来事なし",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.未配置のみの区別",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.区分リンク維持",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.共通年0と選択復帰",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.区分なしと全個別未選択の区別",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.取得失敗と空状態の区別",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.public.timeline-comparison-empty.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.公開境界維持",
+      "id": "出力.再試行可",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.public.timeline-comparison-empty.pi"
@@ -171,9 +173,9 @@
   "pi_operations": [
     {
       "direction": "accept",
-      "id": "observe",
+      "id": "compare",
       "source_pi": "eternalia.public.timeline-comparison-empty.pi",
-      "trigger": "空比較観測"
+      "trigger": "年表表示"
     }
   ],
   "presence_unproven": [],
@@ -191,65 +193,287 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
-              "target": "出力.全公開区分に出来事なし"
+              "target": "出力.表"
             },
+            {
+              "expr": {
+                "literal": "区分なし"
+              },
+              "target": "出力.状態表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.再試行可"
+            }
+          ]
+        }
+      ],
+      "id": "none",
+      "source_artifact": "eternalia.public.timeline-comparison-empty.tce",
+      "trigger": "年表表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.表示条件"
+          },
+          {
+            "literal": "公開区分なし"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
             {
               "expr": {
                 "literal": true
               },
-              "target": "出力.公開出来事なし"
+              "target": "出力.表"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "出来事なし"
               },
-              "target": "出力.未配置のみの区別"
+              "target": "出力.状態表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
-              "target": "出力.区分リンク維持"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.共通年0と選択復帰"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.区分なしと全個別未選択の区別"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.取得失敗と空状態の区別"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.公開境界維持"
+              "target": "出力.再試行可"
             }
           ]
         }
       ],
       "id": "empty",
       "source_artifact": "eternalia.public.timeline-comparison-empty.tce",
-      "trigger": "空比較観測",
+      "trigger": "年表表示",
       "when": {
         "args": [
           {
-            "ref": "入力.断面"
+            "ref": "入力.表示条件"
           },
           {
-            "literal": "空比較状態"
+            "literal": "公開出来事なし"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表"
+            },
+            {
+              "expr": {
+                "literal": "年なし"
+              },
+              "target": "出力.状態表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.再試行可"
+            }
+          ]
+        }
+      ],
+      "id": "without-year",
+      "source_artifact": "eternalia.public.timeline-comparison-empty.tce",
+      "trigger": "年表表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.表示条件"
+          },
+          {
+            "literal": "年未設定のみ"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表"
+            },
+            {
+              "expr": {
+                "literal": "出来事なし"
+              },
+              "target": "出力.状態表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.再試行可"
+            }
+          ]
+        }
+      ],
+      "id": "select",
+      "source_artifact": "eternalia.public.timeline-comparison-empty.tce",
+      "trigger": "年表表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.表示条件"
+          },
+          {
+            "literal": "空の区分を選ぶ"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表"
+            },
+            {
+              "expr": {
+                "literal": "年あり"
+              },
+              "target": "出力.状態表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.再試行可"
+            }
+          ]
+        }
+      ],
+      "id": "clear",
+      "source_artifact": "eternalia.public.timeline-comparison-empty.tce",
+      "trigger": "年表表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.表示条件"
+          },
+          {
+            "literal": "全指定を解除"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.表"
+            },
+            {
+              "expr": {
+                "literal": "取得失敗"
+              },
+              "target": "出力.状態表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.再試行可"
+            }
+          ]
+        }
+      ],
+      "id": "failed",
+      "source_artifact": "eternalia.public.timeline-comparison-empty.tce",
+      "trigger": "年表表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.表示条件"
+          },
+          {
+            "literal": "通信失敗"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.表"
+            },
+            {
+              "expr": {
+                "literal": "年あり"
+              },
+              "target": "出力.状態表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.再試行可"
+            }
+          ]
+        }
+      ],
+      "id": "retry",
+      "source_artifact": "eternalia.public.timeline-comparison-empty.tce",
+      "trigger": "年表表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.表示条件"
+          },
+          {
+            "literal": "再取得成功"
           }
         ],
         "op": "eq"
@@ -267,17 +491,17 @@
     {
       "id": "eternalia.public.timeline-comparison-empty",
       "kind": "process",
-      "sha256": "0ced21df7b61c9d685d0c19fd05c8adc6858cd5ff3bca6aebfddba92bf4fbd28"
+      "sha256": "e8517bbc8d3254a74ed4b846ef336422561790f701a91c3cd4b842fe42c1d587"
     },
     {
       "id": "eternalia.public.timeline-comparison-empty.pi",
       "kind": "pi",
-      "sha256": "4cbaf5cbee048218323c48f47299c6f66c0e4f562c01ae6e1fec7f9f3a160f80"
+      "sha256": "fce76bd81e848f5c21129c61c9c30b032538227fa8f108cf2b3842b899772759"
     },
     {
       "id": "eternalia.public.timeline-comparison-empty.tce",
       "kind": "tce",
-      "sha256": "af863bc0f8db9e6da6ac914cc0b47b3b7ddf50e54c33c5a7742388192a7962e5"
+      "sha256": "b63f573c98e05beb4a1bfb846769d5b9ba171fa68937d868575d75e967acc37a"
     }
   ],
   "source_semantic_map": {
@@ -294,18 +518,13 @@
       ],
       "constraint_count": 0,
       "fields": [
-        "入力.断面",
-        "出力.全公開区分に出来事なし",
-        "出力.公開出来事なし",
-        "出力.未配置のみの区別",
-        "出力.区分リンク維持",
-        "出力.共通年0と選択復帰",
-        "出力.区分なしと全個別未選択の区別",
-        "出力.取得失敗と空状態の区別",
-        "出力.公開境界維持"
+        "入力.表示条件",
+        "出力.表",
+        "出力.状態表示",
+        "出力.再試行可"
       ],
       "operations": [
-        "observe"
+        "compare"
       ]
     },
     "process": {
@@ -317,31 +536,37 @@
       "observations": [],
       "state": [],
       "triggers": [
-        "空比較観測"
+        "年表表示"
       ]
     },
     "tce": [
       {
         "artifact": "eternalia.public.timeline-comparison-empty.tce",
         "local_coverage": "closed",
-        "outcome_count": 1,
+        "outcome_count": 7,
         "rules": [
-          "empty"
+          "none",
+          "empty",
+          "without-year",
+          "select",
+          "clear",
+          "failed",
+          "retry"
         ]
       }
     ],
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "4cbaf5cbee048218323c48f47299c6f66c0e4f562c01ae6e1fec7f9f3a160f80",
-    "process": "0ced21df7b61c9d685d0c19fd05c8adc6858cd5ff3bca6aebfddba92bf4fbd28",
-    "tce": "af863bc0f8db9e6da6ac914cc0b47b3b7ddf50e54c33c5a7742388192a7962e5"
+    "pi": "fce76bd81e848f5c21129c61c9c30b032538227fa8f108cf2b3842b899772759",
+    "process": "e8517bbc8d3254a74ed4b846ef336422561790f701a91c3cd4b842fe42c1d587",
+    "tce": "b63f573c98e05beb4a1bfb846769d5b9ba171fa68937d868575d75e967acc37a"
   },
   "status": "confirmed",
   "triggers": [
     {
-      "id": "空比較観測",
-      "origin": "eternalia.public.timeline-comparison-empty.pi/observe"
+      "id": "年表表示",
+      "origin": "eternalia.public.timeline-comparison-empty.pi/compare"
     }
   ],
   "unbound_pi_constraints": [],

@@ -1,0 +1,469 @@
+{
+  "coverage_checks": {
+    "単語一覧表示": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.操作"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.public.dictionary-filter-history.tce#back:1:1:出力.検索語あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#back:1:2:出力.品詞あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#back:1:3:出力.一覧": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#change:1:1:出力.検索語あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#change:1:2:出力.品詞あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#change:1:3:出力.一覧": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#clear:1:1:出力.検索語あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#clear:1:2:出力.品詞あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#clear:1:3:出力.一覧": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#direct:1:1:出力.検索語あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#direct:1:2:出力.品詞あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#direct:1:3:出力.一覧": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#reload:1:1:出力.検索語あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#reload:1:2:出力.品詞あり": {
+      "result": "proved"
+    },
+    "eternalia.public.dictionary-filter-history.tce#reload:1:3:出力.一覧": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "詳細から戻る",
+          "再読込",
+          "条件付きURL",
+          "条件解除",
+          "別言語へ移動"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.dictionary-filter-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.検索語あり",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.dictionary-filter-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.品詞あり",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.dictionary-filter-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "該当語",
+          "全語",
+          "別言語"
+        ]
+      },
+      "id": "出力.一覧",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.dictionary-filter-history.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.public.dictionary-filter-history.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.public.dictionary-filter-history.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.public.dictionary-filter-history.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.reader"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "navigate",
+      "source_pi": "eternalia.public.dictionary-filter-history.pi",
+      "trigger": "単語一覧表示"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.public.dictionary-filter-history",
+  "process_interfaces": [
+    "eternalia.public.dictionary-filter-history.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.検索語あり"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.品詞あり"
+            },
+            {
+              "expr": {
+                "literal": "該当語"
+              },
+              "target": "出力.一覧"
+            }
+          ]
+        }
+      ],
+      "id": "back",
+      "source_artifact": "eternalia.public.dictionary-filter-history.tce",
+      "trigger": "単語一覧表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "詳細から戻る"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.検索語あり"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.品詞あり"
+            },
+            {
+              "expr": {
+                "literal": "該当語"
+              },
+              "target": "出力.一覧"
+            }
+          ]
+        }
+      ],
+      "id": "reload",
+      "source_artifact": "eternalia.public.dictionary-filter-history.tce",
+      "trigger": "単語一覧表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "再読込"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.検索語あり"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.品詞あり"
+            },
+            {
+              "expr": {
+                "literal": "該当語"
+              },
+              "target": "出力.一覧"
+            }
+          ]
+        }
+      ],
+      "id": "direct",
+      "source_artifact": "eternalia.public.dictionary-filter-history.tce",
+      "trigger": "単語一覧表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "条件付きURL"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.検索語あり"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.品詞あり"
+            },
+            {
+              "expr": {
+                "literal": "全語"
+              },
+              "target": "出力.一覧"
+            }
+          ]
+        }
+      ],
+      "id": "clear",
+      "source_artifact": "eternalia.public.dictionary-filter-history.tce",
+      "trigger": "単語一覧表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "条件解除"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.検索語あり"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.品詞あり"
+            },
+            {
+              "expr": {
+                "literal": "別言語"
+              },
+              "target": "出力.一覧"
+            }
+          ]
+        }
+      ],
+      "id": "change",
+      "source_artifact": "eternalia.public.dictionary-filter-history.tce",
+      "trigger": "単語一覧表示",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "別言語へ移動"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.public.dictionary-filter-history",
+    "eternalia.public.dictionary-filter-history.pi",
+    "eternalia.public.dictionary-filter-history.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.public.dictionary-filter-history",
+      "kind": "process",
+      "sha256": "5b396548704d4134e811690eaf2c0f69984caa77efd34f440fdb4b932b96a372"
+    },
+    {
+      "id": "eternalia.public.dictionary-filter-history.pi",
+      "kind": "pi",
+      "sha256": "f0c48b608f31091cdb4816187dd02f5959728c619ef3a347cc299838688518b8"
+    },
+    {
+      "id": "eternalia.public.dictionary-filter-history.tce",
+      "kind": "tce",
+      "sha256": "ef76ed5e621d4c09ceaca939a3fc40b27c6b6d41482ffb549f83bc183f5a076d"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.public.dictionary-filter-history.pi",
+      "artifacts": [
+        "eternalia.public.dictionary-filter-history.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.操作",
+        "出力.検索語あり",
+        "出力.品詞あり",
+        "出力.一覧"
+      ],
+      "operations": [
+        "navigate"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.public.dictionary-filter-history",
+      "interfaces": [
+        "eternalia.public.dictionary-filter-history.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "単語一覧表示"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.public.dictionary-filter-history.tce",
+        "local_coverage": "closed",
+        "outcome_count": 5,
+        "rules": [
+          "back",
+          "reload",
+          "direct",
+          "clear",
+          "change"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "f0c48b608f31091cdb4816187dd02f5959728c619ef3a347cc299838688518b8",
+    "process": "5b396548704d4134e811690eaf2c0f69984caa77efd34f440fdb4b932b96a372",
+    "tce": "ef76ed5e621d4c09ceaca939a3fc40b27c6b6d41482ffb549f83bc183f5a076d"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "単語一覧表示",
+      "origin": "eternalia.public.dictionary-filter-history.pi/navigate"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

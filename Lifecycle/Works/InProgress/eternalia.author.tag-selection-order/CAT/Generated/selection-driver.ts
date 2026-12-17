@@ -4,11 +4,9 @@ export function createDriver() {
   return {
     async prepare() {},
     async observeState() { return {}; },
-    async trigger(operation: string, input: Record<string, unknown>) {
-      if (operation !== '共通タグ編集' || input['入力.操作'] !== '共用') {
-        throw new Error('Unsupported tag editing operation');
-      }
-      return observeSharedTags();
+    async trigger(operation: string, input: Record<string, string>) {
+      if (operation !== 'タグ編集') throw new Error('Unknown tag operation');
+      return observeSharedTags(input['入力.編集先'], input['入力.操作']);
     },
   };
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {openFixture} from '../tests/generated/reader-contract-driver.mjs';
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export async function observeDictionaryFilterHistory(){
+export async function observeDictionaryFilterHistory(action){
  const {base,browser,anon,create,get,publish,request,ready}=await openFixture();
  const rows=[];
  try{
@@ -43,14 +43,31 @@ export async function observeDictionaryFilterHistory(){
    const defs=page.locator('.meaning-list .meaning-definition');await defs.first().waitFor();
    const detailOrder=equal(await defs.allTextContents(),['sea blue','run','sky'])&&equal(await page.locator('.meaning-list .meaning-class').allTextContents(),['名詞','動詞','名詞']);
    await page.goBack();await page.waitForURL(u=>u.pathname===path);await q.waitFor();await ready(page);
+   const snapshot = async () => {
+     const names = await titles();
+     const query = await q.inputValue(), part = await pos.inputValue();
+     assert.ok(query === '' || query === 'sea');
+     assert.ok(part === '' || part === '名詞');
+     assert.ok(initial && composite && summaryCorrect && sameSense && spelling && detailOrder && url);
+     const u = new URL(page.url());
+     assert.equal(u.searchParams.get('q') ?? '', query);
+     assert.equal(u.searchParams.get('pos') ?? '', part);
+     return { '出力.検索語あり':!!query, '出力.品詞あり':!!part,
+       '出力.一覧':equal(names,['alpha']) ? '該当語' : equal(names,expected) ? '全語' : equal(names,['gamma']) ? '別言語' : '不一致' };
+   };
    const back=await checkFilters();
+   if (action === '詳細から戻る') return await snapshot();
    await page.reload();await q.waitFor();await ready(page);const reload=await checkFilters();
+   if (action === '再読込') return await snapshot();
    const directPath=path+'?'+new URLSearchParams({q:'sea',pos:'名詞'});
    await page.goto(base+directPath);await q.waitFor();await ready(page);const direct=await checkFilters();
+   if (action === '条件付きURL') return await snapshot();
    const confidential=!(await page.locator('main').innerText()).includes('sea hidden')&&!(await titles()).includes('hidden')&&!(await titles()).includes('gamma')&&(await anon.request.get(base+'/api/public/items/'+hidden)).status()===404;
    await q.fill('sea');await pos.selectOption('名詞');await waitTitles(['alpha']);
    await clear.click();const cleared=await q.inputValue()===''&&await pos.inputValue()===''&&await waitTitles(expected);const urlCleared=await waitUrl('','');
+   if (action === '条件解除') return await snapshot();
    await page.goto(base+otherPath);await q.waitFor();await ready(page);const isolated=await q.inputValue()===''&&await pos.inputValue()===''&&await waitTitles(['gamma']);
+   if (action === '別言語へ移動') return await snapshot();
    rows.push({width,initial,composite,summaryCorrect,sameSense,spelling,url,detailOrder,back,reload,direct,confidential,cleared,urlCleared,isolated});
    await page.close();
   }

@@ -7,7 +7,7 @@ import { openFixture } from '../../../../../../apps/web/tests/generated/reader-c
 const ids = tags => tags.map(t => t.id);
 const labels = tags => tags.map(t => t.name);
 
-export async function observeSharedTags() {
+export async function observeSharedTags(subject, action) {
   const { base, browser, author, anon, request, create, publish, get, tag, ready } = await openFixture();
   const mark = 'selection-' + randomUUID().slice(0, 8);
   const output = {};
@@ -40,6 +40,7 @@ export async function observeSharedTags() {
     const order = [...remaining, removed];
 
     for (const kind of ['設定', 'メモ']) {
+      if (subject && kind !== subject) continue;
       const isTip = kind === '設定';
       const path = root + (isTip ? '/settings/tips/' + tip + '/edit' : '/memos');
       const editApi = isTip ? '/api/admin/nodes/' + tip : memoApi + '/' + memo.id;
@@ -83,25 +84,68 @@ export async function observeSharedTags() {
           sizes.push((await selected()).length);
           isolated &&= !(await values()).includes(item.id);
         }
+        async function snapshot(saved = false) {
+          const displayed = await selected();
+          const persisted = await read();
+          const stored = isTip ? JSON.parse(persisted.details.tagIds) : persisted.tags;
+          const candidates = await values();
+          assert.ok(!candidates.includes(foreign.id));
+          assert.ok(isolated);
+          assert.equal(await title.inputValue(), changedTitle);
+          assert.equal(await body.inputValue(), changedBody);
+          if (!saved) {
+            assert.equal(writes.length, 0);
+            assert.deepEqual(persisted, before);
+          } else {
+            assert.equal(persisted.title, changedTitle);
+            assert.equal(persisted.body, changedBody);
+            assert.deepEqual(await publicTip(), previous);
+          }
+          const positions = [[chosen,'追加後'],[remaining,'解除後'],[order,'再追加後']];
+          const current = positions.find(([list]) => same(displayed,labels(list)));
+          assert.ok(current, 'unexpected tag order: ' + JSON.stringify(displayed));
+          for (const tag of tags) assert.equal(candidates.includes(tag.id), !current[0].includes(tag));
+          return {
+            '出力.表示列':current[1],
+            '出力.保存列':same(stored,ids(initial)) ? '変更前' : same(stored,ids(order)) ? '選択順' : '不一致',
+          };
+        }
         const afterAdd = await selected();
+        if (action === '末尾追加') return await snapshot();
         record('追加', same(afterAdd, labels(chosen)));
         record('候補分離', isolated);
         await picker.getByRole('button', {name:removed.name+'を削除',exact:true}).click();
+        if (action === '途中解除') return await snapshot();
         record('残順', same(await selected(), labels(remaining)));
         await select.selectOption(removed.id);
         if (await add.isEnabled()) await add.click();
+        if (action === '再追加') return await snapshot();
         record('再追加', same(await selected(), labels(order)));
         record('入力保持', await title.inputValue() === changedTitle && await body.inputValue() === changedBody &&
           writes.length === 0 && same(await read(), before));
         const mutation = page.waitForResponse(r => new URL(r.url()).pathname === editApi && r.request().method() === 'PATCH');
         await form.getByRole('button', {name:isTip ? '下書きを保存' : '保存', exact:true}).click();
         const response = await mutation;
+        if (action === '保存') {
+          assert.ok(response.ok());
+          return await snapshot(true);
+        }
         const saved = await read();
         const stored = isTip ? JSON.parse(saved.details.tagIds) : saved.tags;
         record('保存順', response.ok() && same(stored, ids(order)) && saved.title === changedTitle && saved.body === changedBody);
         console.log('CM-12', kind, JSON.stringify({ sizes, added: afterAdd.length, save: response.status(), stored: stored.length }));
         // A fresh document forces the form to consume persisted data.
         await openEditor();
+        if (action === '再表示') {
+          const observed = await snapshot(true);
+          if (isTip) {
+            await publish(tip);
+            const details = (await publicTip()).content.details;
+            assert.deepEqual(JSON.parse(details.tags),labels(order));
+            assert.ok(!('tagIds' in details));
+          } else assert.equal((await anon.request.get(base + memoApi + '/' + memo.id)).status(), 401);
+          return observed;
+        }
         record('再表示', same(await selected(), labels(order)) && await title.inputValue() === changedTitle);
       } finally {
         await page.close();

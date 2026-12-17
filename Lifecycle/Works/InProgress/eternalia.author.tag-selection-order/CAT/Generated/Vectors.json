@@ -1,12 +1,94 @@
 {
   "cases": [
     {
-      "id": "case.shared",
+      "id": "case.tip.add",
       "input": {
-        "入力.操作": "共用"
+        "入力.操作": "末尾追加",
+        "入力.編集先": "設定"
       },
       "state": {},
-      "trigger": "共通タグ編集"
+      "trigger": "タグ編集"
+    },
+    {
+      "id": "case.tip.remove",
+      "input": {
+        "入力.操作": "途中解除",
+        "入力.編集先": "設定"
+      },
+      "state": {},
+      "trigger": "タグ編集"
+    },
+    {
+      "id": "case.tip.again",
+      "input": {
+        "入力.操作": "再追加",
+        "入力.編集先": "設定"
+      },
+      "state": {},
+      "trigger": "タグ編集"
+    },
+    {
+      "id": "case.tip.save",
+      "input": {
+        "入力.操作": "保存",
+        "入力.編集先": "設定"
+      },
+      "state": {},
+      "trigger": "タグ編集"
+    },
+    {
+      "id": "case.tip.open",
+      "input": {
+        "入力.操作": "再表示",
+        "入力.編集先": "設定"
+      },
+      "state": {},
+      "trigger": "タグ編集"
+    },
+    {
+      "id": "case.memo.add",
+      "input": {
+        "入力.操作": "末尾追加",
+        "入力.編集先": "メモ"
+      },
+      "state": {},
+      "trigger": "タグ編集"
+    },
+    {
+      "id": "case.memo.remove",
+      "input": {
+        "入力.操作": "途中解除",
+        "入力.編集先": "メモ"
+      },
+      "state": {},
+      "trigger": "タグ編集"
+    },
+    {
+      "id": "case.memo.again",
+      "input": {
+        "入力.操作": "再追加",
+        "入力.編集先": "メモ"
+      },
+      "state": {},
+      "trigger": "タグ編集"
+    },
+    {
+      "id": "case.memo.save",
+      "input": {
+        "入力.操作": "保存",
+        "入力.編集先": "メモ"
+      },
+      "state": {},
+      "trigger": "タグ編集"
+    },
+    {
+      "id": "case.memo.open",
+      "input": {
+        "入力.操作": "再表示",
+        "入力.編集先": "メモ"
+      },
+      "state": {},
+      "trigger": "タグ編集"
     }
   ],
   "process": "eternalia.author.tag-selection-order",

@@ -1,12 +1,28 @@
 {
   "cases": [
     {
-      "id": "case.home",
+      "id": "case.periods",
       "input": {
-        "入力.条件": "年表管理"
+        "入力.操作": "年表を開く"
       },
       "state": {},
-      "trigger": "検証"
+      "trigger": "管理一覧移動"
+    },
+    {
+      "id": "case.events",
+      "input": {
+        "入力.操作": "出来事に切替"
+      },
+      "state": {},
+      "trigger": "管理一覧移動"
+    },
+    {
+      "id": "case.filter",
+      "input": {
+        "入力.操作": "区分で絞込"
+      },
+      "state": {},
+      "trigger": "管理一覧移動"
     }
   ],
   "process": "eternalia.author.timeline-home",

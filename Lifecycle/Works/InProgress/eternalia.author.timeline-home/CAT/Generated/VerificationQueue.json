@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.periods",
+      "model_ref": "periods",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.periods"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.events",
+      "model_ref": "events",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.events"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.filter",
+      "model_ref": "filter",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.filter"
+    }
+  ],
+  "model_sha256": "86e919cc9eb763860ea0c306665c37115218fb795aa4b09989cc8b1b834014c0",
+  "process": "eternalia.author.timeline-home",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "1cb48c0631ba0d773b004158ec2a3048bbb3ee18ed9d830e8a861287bc673c14"
+}

@@ -25,17 +25,17 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.public.timeline-comparison-empty CAT symbolic contract", () => {
-  it("case.empty", async () => {
-    // TCE: empty
+  it("case.none", async () => {
+    // TCE: none
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.断面":"空比較状態"} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    const input = {"入力.表示条件":"公開区分なし"} as Record<string,unknown>
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("空比較観測", input)
+    const output = await driver.trigger("年表表示", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.全公開区分に出来事なし":true,"出力.公開出来事なし":true,"出力.公開境界維持":true,"出力.共通年0と選択復帰":true,"出力.区分なしと全個別未選択の区別":true,"出力.区分リンク維持":true,"出力.取得失敗と空状態の区別":true,"出力.未配置のみの区別":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.再試行可":false,"出力.状態表示":"区分なし","出力.表":false},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

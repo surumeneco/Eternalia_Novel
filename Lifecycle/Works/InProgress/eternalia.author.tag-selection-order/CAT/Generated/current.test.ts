@@ -25,17 +25,17 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.author.tag-selection-order CAT symbolic contract", () => {
-  it("case.shared", async () => {
-    // TCE: shared
+  it("case.tip.add", async () => {
+    // TCE: tip.add
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.操作":"共用"} as Record<string,unknown>
+    const input = {"入力.操作":"末尾追加","入力.編集先":"設定"} as Record<string,unknown>
     await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("共通タグ編集", input)
+    const output = await driver.trigger("タグ編集", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.メモ保存順":true,"出力.メモ候補分離":true,"出力.メモ入力保持":true,"出力.メモ再表示":true,"出力.メモ再追加":true,"出力.メモ残順":true,"出力.メモ追加":true,"出力.メモ非公開":true,"出力.公開名順":true,"出力.未公開保護":true,"出力.設定保存順":true,"出力.設定候補分離":true,"出力.設定入力保持":true,"出力.設定再表示":true,"出力.設定再追加":true,"出力.設定残順":true,"出力.設定追加":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.保存列":"変更前","出力.表示列":"追加後"},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

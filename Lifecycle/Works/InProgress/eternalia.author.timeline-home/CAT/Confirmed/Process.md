@@ -21,6 +21,8 @@ decision_ref: https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/
 
 実装方式は既存の二つの正規グリッド経路を保ち、管理入口を年代区分タブの正規URLに案内し、両グリッドに相互のナビゲーションを設ける。これは画面設計上の具体化で、新しい年表ドメイン仕様ではない。実Vue/DOMで有限のfixture断面を観測し、実Nuxtルートと認証済みHTTP/DB回帰を別途検証する。
 
+年代区分一覧、全出来事、区分を指定した出来事一覧で、今見える行の種類と追加先を区別する。一覧の切替で保存処理を起動しない。
+
 ## 契約
 閉世界: 真
 
@@ -44,4 +46,4 @@ decision_ref: https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/
 ## 起点
 | ID | 由来 |
 | --- | --- |
-| 検証 | eternalia.author.timeline-home.pi/operate |
+| 管理一覧移動 | eternalia.author.timeline-home.pi/navigate |
