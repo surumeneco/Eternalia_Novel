@@ -1,0 +1,36 @@
+name: Chat verified project-source transport
+on:
+  push:
+    branches: [infra/chat-novel-w07-246177-7e9608]
+permissions:
+  contents: read
+jobs:
+  fixed-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read-only checkout at fixed SHA
+        uses: actions/checkout@v4
+        with:
+          repository: surumeneco/Eternalia_Novel
+          ref: 7e960833d38cdc4e1121155605639a69c5938dd7
+          path: snapshot
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify revision and archive without running project code
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C snapshot rev-parse HEAD)" = "7e960833d38cdc4e1121155605639a69c5938dd7"
+          printf 'repository=surumeneco/Eternalia_Novel\nsha=7e960833d38cdc4e1121155605639a69c5938dd7\n' > snapshot-manifest.txt
+          git -C snapshot rev-parse HEAD^{tree}
+          git -C snapshot archive --format=tar HEAD | gzip -n > project-snapshot.tar.gz
+          sha256sum project-snapshot.tar.gz
+      - name: Upload for Chat connector retrieval
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-snapshot-7e960833
+          path: |
+            project-snapshot.tar.gz
+            snapshot-manifest.txt
+          if-no-files-found: error
+          retention-days: 1
