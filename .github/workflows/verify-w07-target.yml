@@ -1,4 +1,4 @@
-name: W07 check clean build and scopes for the combined tree
+name: W07 check clean build and scopes for the synchronized integration branch
 on:
   push:
     branches: [infra/chat-novel-w07-246177-7e9608]
@@ -12,16 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5d552c831a7001ac4e6f19ceedf8788e0a19ad92
+          ref: aa12a028b828f713c34d6dc7858270e1a0e7eba8
           fetch-depth: 0
           persist-credentials: false
       - name: Compare exact Git objects without modifying the candidate
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^{tree})" = b2a3ac99faf2da1fa8fc731edd5700c79e998596
-          base=e7b278a62c69558db6788f8dadf89800ea1a5ef9
-          test "$(git merge-tree --write-tree "$base" HEAD)" = b2a3ac99faf2da1fa8fc731edd5700c79e998596
+          test "$(git rev-parse HEAD^{tree})" = 82b8ddcc01c76285cf22a110a6350b9bc597e379
+          base=590bc2a4f970be198a42c78d55fc264569af4795
+          test "$(git merge-tree --write-tree "$base" HEAD)" = 82b8ddcc01c76285cf22a110a6350b9bc597e379
           out="$RUNNER_TEMP/scope"
           mkdir "$out"
           git diff --name-status --no-renames "$base" HEAD > "$out/paths.tsv"
@@ -45,7 +45,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Verify generated package and Git scope in a local trial merge only
+      - name: Verify generated package and Git scope on the pinned PR commit
         shell: bash
         run: |
           set -euo pipefail
@@ -54,13 +54,10 @@ jobs:
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 2461771ed1a2c58463108528a2f09df8a02630f6
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = 271e4f75bb4c29e7b23fc33fa9a24f6dd3172b26
           git switch -c feature/alpha-editor-reader-integration-20261217 HEAD
-          other=29f03d941457315bd878e3fd5d2d1d9410cde4a9
-          expected=$(git merge-tree --write-tree HEAD "$other")
-          git -c user.name='CI trial' -c user.email='ci@localhost' merge --no-ff -m 'local integration trial' "$other"
-          test "$(git rev-parse HEAD^{tree})" = "$expected"
           git show -s --format='%H %T %P' HEAD > "$out/merge.txt"
           git diff --name-status HEAD^ HEAD > "$out/merged-changes.tsv"
           git diff --exit-code HEAD^ HEAD -- apps packages/contracts/src db Lifecycle
+          git diff --exit-code 5490a9fef5454959e8c941353af9219afb7413d1 HEAD -- apps packages/contracts/src db Lifecycle ':!Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/work.json'
           test ! -d packages/contracts/dist
           npm ci
           npm run build:contracts
@@ -81,12 +78,12 @@ jobs:
               assert r['branch_ok'] and r['status'] in ('passed','blocked')
               check[wid]=r
           print(collections.Counter(r['status'] for r in check.values()))
-          (out/'trial-git.json').write_text(json.dumps(check,sort_keys=True))
+          (out/'candidate-git.json').write_text(json.dumps(check,sort_keys=True))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scope-5d552c83
+          name: scope-aa12a028
           path: ${{ runner.temp }}/scope
           retention-days: 7
           if-no-files-found: error
