@@ -36,7 +36,8 @@
       "reason": "verification evidence not collected",
       "responsibility": "domain-conformance",
       "source_ref": "eternalia.reader.timeline-keyboard.visibility#focus.option.exposure",
-      "status": "not-run"
+      "status": "not-run",
+      "verification_check_id": "option-exposure"
     },
     {
       "category": "domain",
@@ -46,7 +47,8 @@
       "reason": "verification evidence not collected",
       "responsibility": "domain-conformance",
       "source_ref": "eternalia.reader.timeline-keyboard.visibility#focus.link.exposure",
-      "status": "not-run"
+      "status": "not-run",
+      "verification_check_id": "link-exposure"
     },
     {
       "category": "domain",
@@ -116,7 +118,7 @@
     "eternalia.reader.timeline-keyboard": "04da3ad8d15827fff7c98addea364ceb0d821cd090898c020438d10c3a4cc073",
     "eternalia.reader.timeline-keyboard.pi": "1c887571a33cfbe4d5ded41a15a521318eb45c7f6e6dafd55d4c92917061fc7b",
     "eternalia.reader.timeline-keyboard.tce": "6627dc3fbefad5d4040890ad0e1b5b8fcc0e28991e60ef32cedc35cfde3c8bdb",
-    "eternalia.reader.timeline-keyboard.visibility": "1c0d5fdfd6e8015840e15d179a5bc9a7749f1cfec58245d9fb0ab5665aa7cb77"
+    "eternalia.reader.timeline-keyboard.visibility": "879434528317ea2782f497db39ab38ac3e4b24bba2d76e1c809c3763d6be1758"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": [

@@ -9,7 +9,7 @@ function readTarget({ option, year, selected, expectedId }) {
   const focused = document.activeElement;
   const target = option ? document.getElementById(combo.getAttribute('aria-activedescendant')) : focused;
   if (!target || !region.contains(target)) throw new Error('No target in comparison');
-  const selectedNow = option ? region.querySelector('[role=option][aria-selected=true]')?.id : combo.value;
+  const selectedNow = option ? region.querySelector('[role=option][aria-selected=true]')?.id ?? null : combo.value;
   const bounds = target.getBoundingClientRect();
   const clip = (option ? target.closest('[role=listbox]') : region).getBoundingClientRect();
   const edge = option ? clip.left : target.closest('tr').firstElementChild.getBoundingClientRect().right;
@@ -31,11 +31,30 @@ function readTarget({ option, year, selected, expectedId }) {
   };
 }
 
-async function traverse(page, option, count) {
+async function traverse(page, option, count, exerciseFilter) {
   const region = page.locator('.timeline-scroll');
   const combo = region.getByRole('combobox');
   await combo.click();
   await region.getByRole('option').last().waitFor();
+  if (option && exerciseFilter) {
+    // Resolve a candidate after filtering, then cancel. Reopening must expose
+    // the original selection again. No scrollIntoView on any measured option.
+    const value = await region.locator('[role=option][aria-selected=true]').getAttribute('id');
+    const year = await region.locator('tbody th').first().innerText();
+    const hit = region.getByRole('option').nth(1);
+    const expectedId = await hit.getAttribute('id');
+    await combo.fill(await hit.innerText());
+    await page.waitForFunction(id => document.querySelector('[role=combobox]')?.getAttribute('aria-activedescendant') === id, expectedId);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const filtered = await page.evaluate(readTarget, { option, year, selected: null, expectedId });
+    if (!filtered.match || !filtered.visible || !filtered.retained || filtered.focus !== '基準入力')
+      throw new Error('Filtered option lost: ' + JSON.stringify(filtered));
+    await combo.press('Escape');
+    await combo.click();
+    await region.locator('[role=option][aria-selected=true]').waitFor();
+    if (await region.locator('[role=option][aria-selected=true]').getAttribute('id') !== value)
+      throw new Error('Reopening the list changed the committed basis');
+  }
   if (!option) await combo.press('Escape');
   const selected = option
     ? await region.locator('[role=option][aria-selected=true]').getAttribute('id')
@@ -56,7 +75,8 @@ async function traverse(page, option, count) {
   return rows;
 }
 
-export async function observeKeyboard(action) {
+export async function measureKeyboard(action, { enlarged = false, extended = false } = {}) {
+  if (!['候補移動', 'リンク移動'].includes(action)) throw new Error('Unknown movement');
   const option = action === '候補移動';
   const kind = option ? 'option' : 'link';
   const { base, browser, create, publish, ready } = await openFixture();
@@ -67,19 +87,26 @@ export async function observeKeyboard(action) {
     const count = 12;
     for (let i = 0; i < count; i++) {
       const n = String(i + 1).padStart(2, '0');
-      const era = await create('periodization', root, '時代' + n, '', { relativeYears: String(i * 10) });
+      const suffix = extended ? '・折り返して表示する長い名称' : '';
+      const era = await create('periodization', root, '時代' + n + suffix, '', { relativeYears: String(i * 10) });
       await publish(era);
-      await publish(await create('event', era, '出来事' + n, '', { year: String(-10 * i) }));
+      await publish(await create('event', era, '出来事' + n + suffix, '', { year: String(-10 * i) }));
     }
     for (const width of [320, 390, 768, 1280]) {
       const context = await browser.newContext({ locale: 'ja-JP', viewport: { width, height: 844 } });
       try {
         const page = await context.newPage();
+        if (enlarged) {
+          const client = await context.newCDPSession(page);
+          await client.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+        }
         const errors = [];
         page.on('pageerror', error => errors.push(String(error)));
         await page.goto(base + '/series/' + root + '/timeline');
         await ready(page);
-        const rows = await traverse(page, option, count);
+        if (enlarged && await page.evaluate(() => getComputedStyle(document.documentElement).fontSize) !== '32px')
+          throw new Error('The requested enlarged text setting is not active');
+        const rows = await traverse(page, option, count, extended);
         if (errors.length) throw new Error(errors.join('\n'));
         snapshots.push({ width, rows });
       } finally {
@@ -89,12 +116,18 @@ export async function observeKeyboard(action) {
   } finally {
     await browser.close();
   }
-  const all = snapshots.flatMap(item => item.rows);
+
   const folder = process.env.RD12_MEASUREMENTS;
   if (folder) {
     await mkdir(folder, { recursive: true });
-    await writeFile(folder + '/' + kind + '.json', JSON.stringify(snapshots, null, 2));
+    await writeFile(folder + '/' + kind + (extended ? '-domain' : '') + '.json', JSON.stringify(snapshots, null, 2));
   }
+  return snapshots;
+}
+
+export async function observeKeyboard(action, options) {
+  const snapshots = await measureKeyboard(action, options);
+  const all = snapshots.flatMap(item => item.rows);
   const focus = new Set(all.map(row => row.focus));
   return {
     '出力.対象一致': all.every(row => row.match),

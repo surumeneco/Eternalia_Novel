@@ -38,17 +38,4 @@ describe("eternalia.reader.timeline-keyboard CAT symbolic contract", () => {
     const allowed = [{"output":{"出力.可視":true,"出力.基準維持":true,"出力.対象一致":true,"出力.焦点":"基準入力"},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
-  it("case.focus.link", async () => {
-    // TCE: focus.link
-    const driver = createDriver()
-    const pre = {} as Record<string,unknown>
-    const input = {"入力.操作":"リンク移動"} as Record<string,unknown>
-    await driver.prepare(structuredClone(pre), structuredClone(input))
-    const before = await driver.observeState()
-    for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("焦点移動", input)
-    const after = await driver.observeState()
-    const allowed = [{"output":{"出力.可視":true,"出力.基準維持":true,"出力.対象一致":true,"出力.焦点":"リンク"},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
-    expect(accept(after, output, allowed, [], [], [])).toBe(true)
-  })
 })

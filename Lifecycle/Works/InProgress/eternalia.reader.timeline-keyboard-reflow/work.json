@@ -41,13 +41,17 @@
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Generated/keyboard-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Generated/keyboard-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/option-exposure.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/link-exposure.mjs"
       ],
       "base_ref": "01380f160a3b09d314eaaf1619bc1b2b8d81adae",
       "test_support_paths": [
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Generated/keyboard-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Generated/keyboard-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/option-exposure.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/link-exposure.mjs"
       ]
     }
   ],
@@ -107,7 +111,8 @@
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/driver.json",
         "apps/web/app/pages/series/[id]/timeline/index.vue",
         "apps/web/tests/generated/reader-contract-driver.mjs",
-        "apps/web/app/layouts/default.vue"
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs"
       ],
       "test_ids": [
         "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.option"
@@ -136,7 +141,8 @@
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/driver.json",
         "apps/web/app/pages/series/[id]/timeline/index.vue",
         "apps/web/tests/generated/reader-contract-driver.mjs",
-        "apps/web/app/layouts/default.vue"
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs"
       ],
       "test_ids": [
         "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.link"
@@ -165,7 +171,8 @@
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/driver.json",
         "apps/web/app/pages/series/[id]/timeline/index.vue",
         "apps/web/tests/generated/reader-contract-driver.mjs",
-        "apps/web/app/layouts/default.vue"
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs"
       ],
       "test_ids": [
         "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.option"
@@ -194,7 +201,8 @@
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/driver.json",
         "apps/web/app/pages/series/[id]/timeline/index.vue",
         "apps/web/tests/generated/reader-contract-driver.mjs",
-        "apps/web/app/layouts/default.vue"
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs"
       ],
       "test_ids": [
         "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.link"
@@ -223,13 +231,70 @@
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/driver.json",
         "apps/web/app/pages/series/[id]/timeline/index.vue",
         "apps/web/tests/generated/reader-contract-driver.mjs",
-        "apps/web/app/layouts/default.vue"
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs"
       ],
       "test_ids": [
         "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.option",
         "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.link"
       ],
       "timeout_seconds": 285
+    },
+    {
+      "id": "option-exposure",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/option-exposure.mjs"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/option-exposure.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Confirmed/DomainSpec.md",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/layouts/default.vue"
+      ],
+      "test_ids": [
+        "focus.option.exposure"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "link-exposure",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/link-exposure.mjs"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Binding/link-exposure.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard-reflow/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Confirmed/DomainSpec.md",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/layouts/default.vue"
+      ],
+      "test_ids": [
+        "focus.link.exposure"
+      ],
+      "timeout_seconds": 240
     }
   ],
   "depends_on": [],
@@ -246,7 +311,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

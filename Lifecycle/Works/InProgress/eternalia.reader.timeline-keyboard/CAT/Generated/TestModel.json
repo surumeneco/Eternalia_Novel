@@ -120,7 +120,7 @@
       "id": "eternalia.reader.timeline-keyboard.visibility",
       "kind": "domain-spec",
       "process": "eternalia.reader.timeline-keyboard",
-      "sha256": "1c0d5fdfd6e8015840e15d179a5bc9a7749f1cfec58245d9fb0ab5665aa7cb77"
+      "sha256": "879434528317ea2782f497db39ab38ac3e4b24bba2d76e1c809c3763d6be1758"
     }
   ],
   "operation_presence": [],
@@ -157,23 +157,23 @@
     {
       "condition": "候補一覧の展開中",
       "id": "focus.option.exposure",
-      "requirement": "現在候補の強調部分を候補リストと画面の内側に表示し、短い表の端で切れないようにする。",
+      "requirement": "現在候補の強調部分を候補リストと画面の内側に表示し、短い表の端で切れないようにする。実ブラウザで候補の表示位置、クリッピング、重なりを検査する。長い一覧・折返し・絞込み・再表示・拡大時も対象とする。",
       "responsibility": "domain-conformance",
       "source_artifact": "eternalia.reader.timeline-keyboard.visibility",
       "source_kind": "domain-spec",
-      "source_sha256": "1c0d5fdfd6e8015840e15d179a5bc9a7749f1cfec58245d9fb0ab5665aa7cb77",
-      "verification_contract": "実ブラウザで候補の表示位置、クリッピング、重なりを検査する。長い一覧・折返し・絞込み・再表示・拡大時も対象とする。",
+      "source_sha256": "879434528317ea2782f497db39ab38ac3e4b24bba2d76e1c809c3763d6be1758",
+      "verification_contract": "cat:check/option-exposure",
       "verification_status": "unverified"
     },
     {
       "condition": "表内の見出し・出来事リンクにフォーカスがある間",
       "id": "focus.link.exposure",
-      "requirement": "固定列や見出しで操作面を覆わない。横スクロールは表内に限る。",
+      "requirement": "固定列や見出しで操作面を覆わない。横スクロールは表内に限る。各リンクの画面と表内の可視領域、重なり、ページ幅を照合。320/390/768/1280px、拡大、長い名称を含める。",
       "responsibility": "domain-conformance",
       "source_artifact": "eternalia.reader.timeline-keyboard.visibility",
       "source_kind": "domain-spec",
-      "source_sha256": "1c0d5fdfd6e8015840e15d179a5bc9a7749f1cfec58245d9fb0ab5665aa7cb77",
-      "verification_contract": "各リンクの画面と表内の可視領域、重なり、ページ幅を照合。320/390/768/1280px、拡大、長い名称を含める。",
+      "source_sha256": "879434528317ea2782f497db39ab38ac3e4b24bba2d76e1c809c3763d6be1758",
+      "verification_contract": "cat:check/link-exposure",
       "verification_status": "unverified"
     }
   ],
@@ -302,7 +302,7 @@
     {
       "id": "eternalia.reader.timeline-keyboard.visibility",
       "kind": "domain-spec",
-      "sha256": "1c0d5fdfd6e8015840e15d179a5bc9a7749f1cfec58245d9fb0ab5665aa7cb77"
+      "sha256": "879434528317ea2782f497db39ab38ac3e4b24bba2d76e1c809c3763d6be1758"
     }
   ],
   "source_semantic_map": {
@@ -357,7 +357,7 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "domain-spec": "1c0d5fdfd6e8015840e15d179a5bc9a7749f1cfec58245d9fb0ab5665aa7cb77",
+    "domain-spec": "879434528317ea2782f497db39ab38ac3e4b24bba2d76e1c809c3763d6be1758",
     "pi": "1c887571a33cfbe4d5ded41a15a521318eb45c7f6e6dafd55d4c92917061fc7b",
     "process": "04da3ad8d15827fff7c98addea364ceb0d821cd090898c020438d10c3a4cc073",
     "tce": "6627dc3fbefad5d4040890ad0e1b5b8fcc0e28991e60ef32cedc35cfde3c8bdb"

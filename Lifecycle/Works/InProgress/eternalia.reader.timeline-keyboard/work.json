@@ -50,13 +50,17 @@
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/option-exposure.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/link-exposure.mjs"
       ],
       "base_ref": "d1c1ef95c76d1f023de13757d5d1fbfed5ec4aed",
       "test_support_paths": [
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
-        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json"
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/option-exposure.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/link-exposure.mjs"
       ]
     }
   ],
@@ -234,6 +238,60 @@
         "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.link"
       ],
       "timeout_seconds": 285
+    },
+    {
+      "id": "option-exposure",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/option-exposure.mjs"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/option-exposure.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Confirmed/DomainSpec.md",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/layouts/default.vue"
+      ],
+      "test_ids": [
+        "focus.option.exposure"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "link-exposure",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/link-exposure.mjs"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/link-exposure.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Confirmed/DomainSpec.md",
+        "apps/web/tests/generated/reader-contract-driver.mjs",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/layouts/default.vue"
+      ],
+      "test_ids": [
+        "focus.link.exposure"
+      ],
+      "timeout_seconds": 240
     }
   ],
   "depends_on": [],
@@ -250,7 +308,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",
