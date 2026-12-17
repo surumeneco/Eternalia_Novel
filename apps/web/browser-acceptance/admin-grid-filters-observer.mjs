@@ -92,7 +92,15 @@ export async function observeGridFilters(filter){
           assert.deepEqual(await rowNames(), []);
           await page.locator('main button').filter({hasText:/条件.*解除/}).click();
           await settle();
-          for (const field of [search, from, through]) assert.equal(await field.inputValue(), '');
+          assert.equal(await search.inputValue(), '');
+          assert.equal(await field.inputValue(), '');
+          assert.equal(await from.count(), 0);
+          assert.equal(await through.count(), 0);
+          await field.selectOption('created');
+          assert.equal(await from.inputValue(), '');
+          assert.equal(await through.inputValue(), '');
+          await field.selectOption('');
+          await settle();
         }
         const rows = await rowNames();
         assert.equal(rows.length, new Set(rows).size);

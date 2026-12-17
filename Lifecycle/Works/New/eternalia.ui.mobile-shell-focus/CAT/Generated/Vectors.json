@@ -1,0 +1,187 @@
+{
+  "cases": [
+    {
+      "id": "case.closed.primary",
+      "input": {
+        "入力.操作": "主切替"
+      },
+      "state": {
+        "状態.メニュー": "閉"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.closed.secondary",
+      "input": {
+        "入力.操作": "副切替"
+      },
+      "state": {
+        "状態.メニュー": "閉"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.main.primary",
+      "input": {
+        "入力.操作": "主切替"
+      },
+      "state": {
+        "状態.メニュー": "主"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.main.secondary",
+      "input": {
+        "入力.操作": "副切替"
+      },
+      "state": {
+        "状態.メニュー": "主"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.side.primary",
+      "input": {
+        "入力.操作": "主切替"
+      },
+      "state": {
+        "状態.メニュー": "副"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.side.secondary",
+      "input": {
+        "入力.操作": "副切替"
+      },
+      "state": {
+        "状態.メニュー": "副"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.closed.escape",
+      "input": {
+        "入力.操作": "取消"
+      },
+      "state": {
+        "状態.メニュー": "閉"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.main.escape",
+      "input": {
+        "入力.操作": "取消"
+      },
+      "state": {
+        "状態.メニュー": "主"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.side.escape",
+      "input": {
+        "入力.操作": "取消"
+      },
+      "state": {
+        "状態.メニュー": "副"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.closed.backdrop",
+      "input": {
+        "入力.操作": "背景"
+      },
+      "state": {
+        "状態.メニュー": "閉"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.main.backdrop",
+      "input": {
+        "入力.操作": "背景"
+      },
+      "state": {
+        "状態.メニュー": "主"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.side.backdrop",
+      "input": {
+        "入力.操作": "背景"
+      },
+      "state": {
+        "状態.メニュー": "副"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.closed.resize",
+      "input": {
+        "入力.操作": "広幅化"
+      },
+      "state": {
+        "状態.メニュー": "閉"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.main.resize",
+      "input": {
+        "入力.操作": "広幅化"
+      },
+      "state": {
+        "状態.メニュー": "主"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.side.resize",
+      "input": {
+        "入力.操作": "広幅化"
+      },
+      "state": {
+        "状態.メニュー": "副"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.closed.cycle",
+      "input": {
+        "入力.操作": "循環"
+      },
+      "state": {
+        "状態.メニュー": "閉"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.main.cycle",
+      "input": {
+        "入力.操作": "循環"
+      },
+      "state": {
+        "状態.メニュー": "主"
+      },
+      "trigger": "メニュー操作"
+    },
+    {
+      "id": "case.side.cycle",
+      "input": {
+        "入力.操作": "循環"
+      },
+      "state": {
+        "状態.メニュー": "副"
+      },
+      "trigger": "メニュー操作"
+    }
+  ],
+  "process": "eternalia.ui.mobile-shell-focus",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

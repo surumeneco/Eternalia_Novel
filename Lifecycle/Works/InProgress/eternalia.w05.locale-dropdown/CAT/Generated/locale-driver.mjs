@@ -18,11 +18,11 @@ export function createDriver() {
   }
   async function close() { if (browser) await browser.close(); }
   return {
-    async prepare(pre) {
+    async prepare(pre,input) {
       assert.match(process.env.HTTP_BASE_URL || '', /^http:\/\/127\.0\.0\.1:\d+$/, 'real isolated Nuxt server required');
       browser = await chromium.launch({headless:true});
       try {
-        page = await browser.newPage({viewport:{width:1280,height:900}});
+        page = await browser.newPage({viewport:{width:['主メニュー','副メニュー'].includes(input['入力.操作']) ? 390 : 1280,height:900}});
         await page.goto(process.env.HTTP_BASE_URL + '/');
         await opener().waitFor();
         await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
@@ -40,10 +40,28 @@ export function createDriver() {
       } catch(error) { await close(); throw error; }
     },
     async observeState() { return state; },
-    async trigger(name) {
+    async trigger(name,input) {
       try {
-        assert.equal(name,'展開中外側クリック');
-        await page.getByRole('main').getByRole('heading',{name:'Eternalia',exact:true}).click();
+        assert.equal(name,'言語メニュー操作');
+        const action = input['入力.操作'];
+        if (action === '外側クリック') {
+          await page.getByRole('main').getByRole('heading',{name:'Eternalia',exact:true}).click();
+        } else if (action === '取消') {
+          await page.keyboard.press('Escape');
+          await page.waitForFunction(() => document.activeElement === document.querySelector('.locale-switch'));
+        } else if (action === '日本語' || action === '英語') {
+          await menu().getByRole('button',{name:action === '日本語' ? '日本語' : 'English',exact:true}).click();
+        } else if (action === '画面遷移') {
+          const link = page.locator('#global-navigation a[href]:not([href="/"])').first();
+          const target = new URL(await link.getAttribute('href'),page.url());
+          await link.click();
+          await page.waitForURL(target.href);
+        } else {
+          const drawer = page.locator(action === '主メニュー' ? '.nav-toggle' : '.aside-toggle');
+          await drawer.click();
+          assert.equal(await drawer.getAttribute('aria-expanded'),'true');
+        }
+        await menu().waitFor({state:'hidden'});
         // Observe the settled DOM on the next frame after the real click.
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
         const expanded = await readExpanded();

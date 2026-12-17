@@ -81,7 +81,7 @@
   ],
   "checks": [
     {
-      "id": "red-outside-dismissal",
+      "id": "red-locale-outside",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -102,12 +102,12 @@
         "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.dismiss.outside"
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.outside"
       ],
       "timeout_seconds": 120
     },
     {
-      "id": "green-outside-dismissal",
+      "id": "green-locale-outside",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -128,9 +128,353 @@
         "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.dismiss.outside"
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.outside"
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "red-locale-escape",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.escape"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-locale-escape",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.escape"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "red-locale-ja",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.ja"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-locale-ja",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.ja"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "red-locale-en",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.en"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-locale-en",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.en"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "red-locale-nav",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.nav"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-locale-nav",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.nav"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "red-locale-side",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.side"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-locale-side",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.side"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "red-locale-navigate",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.navigate"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-locale-navigate",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.navigate"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/layouts/default.vue",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Generated/locale-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.locale-dropdown/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.outside",
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.escape",
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.ja",
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.en",
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.nav",
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.side",
+        "eternalia.ui.locale-dropdown CAT symbolic contract > case.locale.navigate"
+      ],
+      "timeout_seconds": 630
     }
   ],
   "depends_on": [],
@@ -141,7 +485,7 @@
     "tce": "@workspace/Lifecycle/CAT/Confirmed/eternalia.ui.locale-dropdown/TCE.md",
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "allow_draft": false,
     "allow_partial": false,
     "binding": "CAT/Binding/driver.json",
