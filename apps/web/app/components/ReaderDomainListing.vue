@@ -35,6 +35,14 @@ const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&
 const childKind=computed<ReaderKind>(()=>!props.parentId?expectedKind.value:props.area==='stories'?
   current.value?.kind==='volume'?'part':'chapter':props.area==='settings'?'tip':'word');
 const rootCreateLabel=computed(()=>props.area==='stories'?t('studioNewVolume'):props.area==='settings'?t('studioNewCategory'):t('studioNewLanguage'));
+const childCreateLabel=computed(()=>{
+  switch(childKind.value){
+    case 'part':return t('studioNewPart');
+    case 'chapter':return t('studioNewChapter');
+    case 'word':return t('studioNewWord');
+    default:return null;
+  }
+});
 const entries=computed(()=>{
   const children=(tree.value??[]).filter(n=>n.parentId===(props.parentId??props.seriesId)&&n.kind===childKind.value);
   if(childKind.value==='word'){
@@ -197,6 +205,7 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
         <PageTitle :title="title">
           <template #actions>
             <AuthorEditLink v-if="current" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" :area="parentId?undefined:area" />
+            <AuthorCreateLink v-if="parentId && childCreateLabel" :kind="childKind" :parent-id="parentId" :series-id="seriesId" :label="childCreateLabel" />
             <AuthorCreateLink v-if="!parentId" :kind="childKind" :parent-id="seriesId" :series-id="seriesId" :label="rootCreateLabel" />
           </template>
         </PageTitle>

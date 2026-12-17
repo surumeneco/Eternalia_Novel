@@ -226,8 +226,8 @@ function parentName(node: ReaderNode): string {
           <p role="status" class="note">{{ selectedSeries.content.title }}：{{ results.length }} {{ t('searchResultsUnit') }}</p>
           <ul v-if="results.length" class="reader-list">
             <li v-for="item in results" :key="item.id" class="search-result">
-              <NuxtLink :to="itemLink(item)">{{ item.content.title }}</NuxtLink>
-              <span class="note"> · {{ kindLabels[item.kind] }}
+              <NuxtLink :to="itemLink(item)" :aria-describedby="'result-context-' + item.id">{{ item.content.title }}</NuxtLink>
+              <span :id="'result-context-' + item.id" class="note"> · {{ kindLabels[item.kind] }}
                 <template v-if="parentName(item)"> · {{ parentName(item) }}</template>
               </span>
               <p v-if="summaries.get(item.id)" class="result-summary">{{ summaries.get(item.id) }}</p>
@@ -249,7 +249,18 @@ function parentName(node: ReaderNode): string {
 <style scoped>
 .search-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(12rem, 100%),1fr)); gap:var(--space-field-group-gap); margin:1.2rem 0; }
 .search-filters label { display:block; min-width:0; }
-.search-result { padding:.8rem 0; overflow-wrap:anywhere; }
+.search-result {
+  position:relative; isolation:isolate; min-width:0; padding:var(--space-card-padding); overflow-wrap:anywhere;
+  background:var(--color-background-soft); border:1px solid var(--color-border-base); border-radius:var(--radius-input);
+}
+.search-result > a { display:inline; padding:0; border:0; background:none; font-weight:650; }
+/* Only the title is announced as the link name. There is one destination per result. */
+.search-result > a::after { content:""; position:absolute; inset:0; z-index:1; border-radius:var(--radius-input); }
+.search-result:hover, .search-result:has(> a:focus-visible) { background:var(--color-background-input); }
+.search-result:has(> a:focus-visible) { outline:3px solid #e9ff7f; outline-offset:3px; }
+.search-result > a:focus-visible { outline:none; }
+.search-result > a:hover, .search-result > a:focus-visible { text-decoration:underline; background:none; }
+.search-result:active { background:var(--color-background-bold); }
 .result-summary { white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical;
   -webkit-line-clamp:3; line-clamp:3; overflow:hidden; margin:.4rem 0; }
 </style>

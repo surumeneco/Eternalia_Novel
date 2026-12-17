@@ -213,7 +213,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
             <label>{{ t('memoSearch') }}
               <input v-model="search" type="search" :placeholder="t('memoSearchPlaceholder')" />
             </label>
-            <p v-if="loading" role="status">{{ t('loading') }}</p>
+            <ReadingSkeleton v-if="loading" :label="t('loading')" />
             <ul v-else class="memo-list">
               <li v-for="memo in visibleMemos" :key="memo.id">
                 <button type="button" :disabled="busy || loading" :aria-pressed="selectedId === memo.id && !newMemo" @click="selectMemo(memo.id)">
