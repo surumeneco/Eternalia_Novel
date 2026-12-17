@@ -1,0 +1,1116 @@
+{
+  "coverage_checks": {
+    "絞込変更": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.名称",
+        "入力.操作",
+        "入力.期間"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.admin-grid-filters.tce#filter.from:1:1:出力.対象行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.from:1:2:出力.先行行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.from:1:3:出力.旧行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.from:1:4:出力.範囲エラー": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.inverted:1:1:出力.対象行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.inverted:1:2:出力.先行行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.inverted:1:3:出力.旧行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.inverted:1:4:出力.範囲エラー": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.name:1:1:出力.対象行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.name:1:2:出力.先行行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.name:1:3:出力.旧行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.name:1:4:出力.範囲エラー": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.none:1:1:出力.対象行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.none:1:2:出力.先行行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.none:1:3:出力.旧行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.none:1:4:出力.範囲エラー": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.point:1:1:出力.対象行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.point:1:2:出力.先行行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.point:1:3:出力.旧行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.point:1:4:出力.範囲エラー": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.reset:1:1:出力.対象行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.reset:1:2:出力.先行行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.reset:1:3:出力.旧行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.reset:1:4:出力.範囲エラー": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.through:1:1:出力.対象行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.through:1:2:出力.先行行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.through:1:3:出力.旧行": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.through:1:4:出力.範囲エラー": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.unbounded:1:1:出力.対象行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.unbounded:1:2:出力.先行行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.unbounded:1:3:出力.旧行": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-filters.tce#filter.unbounded:1:4:出力.範囲エラー": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "適用",
+          "解除"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.admin-grid-filters.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "なし",
+          "対象",
+          "先行",
+          "該当なし"
+        ]
+      },
+      "id": "入力.名称",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.admin-grid-filters.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "なし",
+          "終了のみ",
+          "開始のみ",
+          "同時刻",
+          "逆転"
+        ]
+      },
+      "id": "入力.期間",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.admin-grid-filters.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.対象行",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-grid-filters.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.先行行",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-grid-filters.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.旧行",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-grid-filters.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.範囲エラー",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-grid-filters.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.admin-grid-filters.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.admin-grid-filters.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.admin-grid-filters.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "filter",
+      "source_pi": "eternalia.author.admin-grid-filters.pi",
+      "trigger": "絞込変更"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.admin-grid-filters",
+  "process_interfaces": [
+    "eternalia.author.admin-grid-filters.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.対象行"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.先行行"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.旧行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.範囲エラー"
+            }
+          ]
+        }
+      ],
+      "id": "filter.reset",
+      "source_artifact": "eternalia.author.admin-grid-filters.tce",
+      "trigger": "絞込変更",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "解除"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.対象行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.先行行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.旧行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.範囲エラー"
+            }
+          ]
+        }
+      ],
+      "id": "filter.name",
+      "source_artifact": "eternalia.author.admin-grid-filters.tce",
+      "trigger": "絞込変更",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "適用"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.期間"
+              },
+              {
+                "literal": "なし"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.名称"
+              },
+              {
+                "literal": "対象"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.対象行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.先行行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.旧行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.範囲エラー"
+            }
+          ]
+        }
+      ],
+      "id": "filter.none",
+      "source_artifact": "eternalia.author.admin-grid-filters.tce",
+      "trigger": "絞込変更",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "適用"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.期間"
+              },
+              {
+                "literal": "なし"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.名称"
+              },
+              {
+                "literal": "該当なし"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "なし"
+                      }
+                    ],
+                    "op": "eq"
+                  },
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "対象"
+                      }
+                    ],
+                    "op": "eq"
+                  }
+                ],
+                "op": "or"
+              },
+              "target": "出力.対象行"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "なし"
+                      }
+                    ],
+                    "op": "eq"
+                  },
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "先行"
+                      }
+                    ],
+                    "op": "eq"
+                  }
+                ],
+                "op": "or"
+              },
+              "target": "出力.先行行"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.名称"
+                  },
+                  {
+                    "literal": "なし"
+                  }
+                ],
+                "op": "eq"
+              },
+              "target": "出力.旧行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.範囲エラー"
+            }
+          ]
+        }
+      ],
+      "id": "filter.unbounded",
+      "source_artifact": "eternalia.author.admin-grid-filters.tce",
+      "trigger": "絞込変更",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "適用"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.期間"
+              },
+              {
+                "literal": "なし"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "args": [
+                  {
+                    "ref": "入力.名称"
+                  },
+                  {
+                    "literal": "なし"
+                  }
+                ],
+                "op": "eq"
+              },
+              {
+                "args": [
+                  {
+                    "ref": "入力.名称"
+                  },
+                  {
+                    "literal": "先行"
+                  }
+                ],
+                "op": "eq"
+              }
+            ],
+            "op": "or"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "なし"
+                      }
+                    ],
+                    "op": "eq"
+                  },
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "対象"
+                      }
+                    ],
+                    "op": "eq"
+                  }
+                ],
+                "op": "or"
+              },
+              "target": "出力.対象行"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "なし"
+                      }
+                    ],
+                    "op": "eq"
+                  },
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "先行"
+                      }
+                    ],
+                    "op": "eq"
+                  }
+                ],
+                "op": "or"
+              },
+              "target": "出力.先行行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.旧行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.範囲エラー"
+            }
+          ]
+        }
+      ],
+      "id": "filter.through",
+      "source_artifact": "eternalia.author.admin-grid-filters.tce",
+      "trigger": "絞込変更",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "適用"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.期間"
+              },
+              {
+                "literal": "終了のみ"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "なし"
+                      }
+                    ],
+                    "op": "eq"
+                  },
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "対象"
+                      }
+                    ],
+                    "op": "eq"
+                  }
+                ],
+                "op": "or"
+              },
+              "target": "出力.対象行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.先行行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.旧行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.範囲エラー"
+            }
+          ]
+        }
+      ],
+      "id": "filter.from",
+      "source_artifact": "eternalia.author.admin-grid-filters.tce",
+      "trigger": "絞込変更",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "適用"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.期間"
+              },
+              {
+                "literal": "開始のみ"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "なし"
+                      }
+                    ],
+                    "op": "eq"
+                  },
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "対象"
+                      }
+                    ],
+                    "op": "eq"
+                  }
+                ],
+                "op": "or"
+              },
+              "target": "出力.対象行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.先行行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.旧行"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.範囲エラー"
+            }
+          ]
+        }
+      ],
+      "id": "filter.point",
+      "source_artifact": "eternalia.author.admin-grid-filters.tce",
+      "trigger": "絞込変更",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "適用"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.期間"
+              },
+              {
+                "literal": "同時刻"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "なし"
+                      }
+                    ],
+                    "op": "eq"
+                  },
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "対象"
+                      }
+                    ],
+                    "op": "eq"
+                  }
+                ],
+                "op": "or"
+              },
+              "target": "出力.対象行"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "なし"
+                      }
+                    ],
+                    "op": "eq"
+                  },
+                  {
+                    "args": [
+                      {
+                        "ref": "入力.名称"
+                      },
+                      {
+                        "literal": "先行"
+                      }
+                    ],
+                    "op": "eq"
+                  }
+                ],
+                "op": "or"
+              },
+              "target": "出力.先行行"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.名称"
+                  },
+                  {
+                    "literal": "なし"
+                  }
+                ],
+                "op": "eq"
+              },
+              "target": "出力.旧行"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.範囲エラー"
+            }
+          ]
+        }
+      ],
+      "id": "filter.inverted",
+      "source_artifact": "eternalia.author.admin-grid-filters.tce",
+      "trigger": "絞込変更",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "適用"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.期間"
+              },
+              {
+                "literal": "逆転"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.admin-grid-filters",
+    "eternalia.author.admin-grid-filters.pi",
+    "eternalia.author.admin-grid-filters.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.admin-grid-filters",
+      "kind": "process",
+      "sha256": "ba6f3f57056a29f5fe5f8e0ee645fe45edde3f1d1007a57a2f888823aa5ae4b4"
+    },
+    {
+      "id": "eternalia.author.admin-grid-filters.pi",
+      "kind": "pi",
+      "sha256": "4265137399fae9e6c6b8ddd1f80a605db69a7e5b697b7b86ff28fb1e9119d24d"
+    },
+    {
+      "id": "eternalia.author.admin-grid-filters.tce",
+      "kind": "tce",
+      "sha256": "9ead8edc5db3795917ae85698f91ffe28baae758975526546efab6ad9c8a06a3"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.admin-grid-filters.pi",
+      "artifacts": [
+        "eternalia.author.admin-grid-filters.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.操作",
+        "入力.名称",
+        "入力.期間",
+        "出力.対象行",
+        "出力.先行行",
+        "出力.旧行",
+        "出力.範囲エラー"
+      ],
+      "operations": [
+        "filter"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.admin-grid-filters",
+      "interfaces": [
+        "eternalia.author.admin-grid-filters.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "絞込変更"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.admin-grid-filters.tce",
+        "local_coverage": "closed",
+        "outcome_count": 8,
+        "rules": [
+          "filter.reset",
+          "filter.name",
+          "filter.none",
+          "filter.unbounded",
+          "filter.through",
+          "filter.from",
+          "filter.point",
+          "filter.inverted"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "4265137399fae9e6c6b8ddd1f80a605db69a7e5b697b7b86ff28fb1e9119d24d",
+    "process": "ba6f3f57056a29f5fe5f8e0ee645fe45edde3f1d1007a57a2f888823aa5ae4b4",
+    "tce": "9ead8edc5db3795917ae85698f91ffe28baae758975526546efab6ad9c8a06a3"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "絞込変更",
+      "origin": "eternalia.author.admin-grid-filters.pi/filter"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

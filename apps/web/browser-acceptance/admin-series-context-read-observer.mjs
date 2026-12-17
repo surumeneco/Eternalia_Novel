@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
-export async function observeAdminSeriesContextRead(){
+export async function observeAdminSeriesContextRead(requestKind){
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
   const base=process.env.HTTP_BASE_URL;assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
@@ -31,6 +31,19 @@ export async function observeAdminSeriesContextRead(){
     const fullBytes=(await all.body()).length,old=await all.json();
     assert.equal(old.find(n=>n.id===a).draft.title,name);
     assert.equal(old.find(n=>n.id===deleted),undefined);
+    if (requestKind) {
+      const client = requestKind === '未認証' ? anonymous : requestKind === '作者以外' ? outsider : ctx;
+      const id = { 削除済み:deleted, シリーズ以外:v, 存在しないID:randomUUID() }[requestKind] ?? a;
+      const response = await client.request.get(base + contextPath(id));
+      const payload = await response.json();
+      if (response.status() === 200) {
+        assert.deepEqual(Object.keys(payload).sort(),['id','name']);
+        assert.equal(payload.id,id);
+        assert.equal(response.headers()['cache-control'],'no-store');
+        if (payload.name !== null) assert.equal(payload.name,name);
+      } else assert.ok(!JSON.stringify(payload).includes(name) && !JSON.stringify(payload).includes(other));
+      return {'出力.応答':response.status(), '出力.シリーズ名':payload.name == null ? 'なし' : '対象'};
+    }
     const direct=await ctx.request.get(base+contextPath(a));
     const supported=direct.status()===200;
     let projection=false,protection=false,smallBytes=null;

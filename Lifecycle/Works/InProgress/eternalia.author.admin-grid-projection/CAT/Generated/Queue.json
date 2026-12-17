@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.grid.chapter",
+      "model_ref": "grid.chapter",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.grid.chapter"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.grid.absent",
+      "model_ref": "grid.absent",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.grid.absent"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.grid.parameter",
+      "model_ref": "grid.parameter",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.grid.parameter"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.grid.anonymous",
+      "model_ref": "grid.anonymous",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.grid.anonymous"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.grid.outsider",
+      "model_ref": "grid.outsider",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.grid.outsider"
+    }
+  ],
+  "model_sha256": "b80ac66b0c563ad678e224d9c299be6c327ca300c1388dac07f4ba2cd32639f1",
+  "process": "eternalia.author.admin-grid-projection",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "3bf4ab346034e669fa65686d00531fb428933b30c60636e083a3902549f347f1"
+}

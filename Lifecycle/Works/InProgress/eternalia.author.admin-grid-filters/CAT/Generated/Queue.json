@@ -1,0 +1,72 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.filter.reset",
+      "model_ref": "filter.reset",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.filter.reset"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.filter.name",
+      "model_ref": "filter.name",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.filter.name"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.filter.none",
+      "model_ref": "filter.none",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.filter.none"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.filter.unbounded",
+      "model_ref": "filter.unbounded",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.filter.unbounded"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.filter.through",
+      "model_ref": "filter.through",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.filter.through"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.filter.from",
+      "model_ref": "filter.from",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.filter.from"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.filter.point",
+      "model_ref": "filter.point",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.filter.point"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.filter.inverted",
+      "model_ref": "filter.inverted",
+      "order": 8,
+      "status": "pending",
+      "vector_ref": "case.filter.inverted"
+    }
+  ],
+  "model_sha256": "6a7a75a62953d587a1a1e83fe2777ca8606437d86f6ec697ce35775192ef448d",
+  "process": "eternalia.author.admin-grid-filters",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "bc364403a9cc14263523521dbdf3817a17bfb7c90d993361c6c2a27401da389f"
+}

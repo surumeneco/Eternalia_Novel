@@ -15,11 +15,16 @@ language: ja
 refs: ["eternalia.author.preset-limit-feedback.pi"]
 decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
-# TCE: プリセット上限時の理由と解除
+# TCE: プリセットの追加と削除
 
 網羅要求: closed
 
 ## 振る舞い
 | ID | 起点 | 条件 | 結果 | 効果 | 要求 |
 | --- | --- | --- | --- | --- | --- |
-| limit | 上限表示確認 | `入力.対象断面 == "プリセット上限と解除"` | 1 | `出力.上限理由 = 真; 出力.削除後の解除 = 真; 出力.再追加の理由 = 真; 出力.既存入力保持 = 真` | 320 RepeatCollection/§5、100 ST-03、A-CW05/A-LC05 |
+| append | 行編集 | `入力.操作 == "追加" かつ 状態.件数 < 29` | 1 | `出力.追加可 = 真; 出力.理由表示 = 偽; 状態.件数 = 状態.件数 + 1` | 320 RepeatCollection/§5、100 ST-03、A-CW05/A-LC05 |
+| reach | 行編集 | `入力.操作 == "追加" かつ 状態.件数 == 29` | 1 | `出力.追加可 = 偽; 出力.理由表示 = 真; 状態.件数 = 30` | 320 RepeatCollection/§5、100 ST-03、A-CW05/A-LC05 |
+| full | 行編集 | `入力.操作 == "追加" かつ 状態.件数 == 30` | 1 | `出力.追加可 = 偽; 出力.理由表示 = 真; 状態.件数 = 30` | 320 RepeatCollection/§5、100 ST-03、A-CW05/A-LC05 |
+| restore | 行編集 | `入力.操作 == "削除" かつ 状態.件数 == 30` | 1 | `出力.追加可 = 真; 出力.理由表示 = 偽; 状態.件数 = 29` | 320 RepeatCollection/§5、100 ST-03、A-CW05/A-LC05 |
+| remove | 行編集 | `入力.操作 == "削除" かつ 状態.件数 > 0 かつ 状態.件数 < 30` | 1 | `出力.追加可 = 真; 出力.理由表示 = 偽; 状態.件数 = 状態.件数 - 1` | 320 RepeatCollection/§5、100 ST-03、A-CW05/A-LC05 |
+| empty | 行編集 | `入力.操作 == "削除" かつ 状態.件数 == 0` | 1 | `出力.追加可 = 真; 出力.理由表示 = 偽; 状態.件数 = 0` | 320 RepeatCollection/§5、100 ST-03、A-CW05/A-LC05 |

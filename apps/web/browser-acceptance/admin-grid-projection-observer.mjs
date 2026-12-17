@@ -26,7 +26,7 @@ function expected(node,target){
     published:node.published?{value:{title:node.published.value.title},publishedAt:node.published.publishedAt,
       parentId:node.published.parentId}:null,isPublic:node.isPublic,publicSince:node.publicSince,draftUpdatedAt:node.draftUpdatedAt,createdAt:node.createdAt??null};
 }
-export async function observeAdminGridProjection(){
+export async function observeAdminGridProjection(requestKind){
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
   const base=process.env.HTTP_BASE_URL;assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
@@ -56,6 +56,22 @@ export async function observeAdminGridProjection(){
     const fullBytes=(await all.body()).length,old=await all.json(),byId=new Map(old.map(n=>[n.id,n]));
     assert.equal(byId.get(t).parentId,c2);assert.equal(byId.get(t).published.parentId,c);
     const within=n=>{const seen=new Set();while(n){if(seen.has(n.id))return false;seen.add(n.id);if(n.id===a)return true;n=byId.get(n.parentId);}return false;};
+    if (requestKind) {
+      const client = requestKind === '未認証' ? anon : requestKind === '作者以外' ? outsider : ctx;
+      const series = requestKind === '系列未指定' ? null : requestKind === '系列外の親' ? v : a;
+      const response = await client.request.get(base + api('chapter',series));
+      const text = await response.text();
+      const data = JSON.parse(text);
+      if (response.status() === 200) {
+        assert.ok(Array.isArray(data));
+        if (series === a) {
+          const eligible = old.filter(n => kinds.chapter.includes(n.kind) && within(n));
+          const sorted = rows => rows.slice().sort((a,b) => a.id.localeCompare(b.id));
+          assert.deepEqual(sorted(data),sorted(eligible.map(n => expected(n,'chapter'))));
+        } else assert.deepEqual(data,[]);
+      } else assert.ok(!text.includes(prefix) && !text.includes(ch));
+      return {'出力.応答':response.status(), '出力.対象章':Array.isArray(data) && data.some(n => n.id === ch)};
+    }
     const first=await ctx.request.get(base+api('chapter',a)),supported=first.status()===200;
     if(!supported)assert.equal(first.status(),404);
     const results=[];

@@ -25,17 +25,17 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.author.preset-limit-feedback CAT symbolic contract", () => {
-  it("case.limit", async () => {
-    // TCE: limit
+  it("case.append", async () => {
+    // TCE: append
     const driver = createDriver()
-    const pre = {} as Record<string,unknown>
-    const input = {"入力.対象断面":"プリセット上限と解除"} as Record<string,unknown>
+    const pre = {"状態.件数":0} as Record<string,unknown>
+    const input = {"入力.操作":"追加"} as Record<string,unknown>
     await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
-    for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("上限表示確認", input)
+    for (const id of ["状態.件数"]) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
+    const output = await driver.trigger("行編集", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.上限理由":true,"出力.再追加の理由":true,"出力.削除後の解除":true,"出力.既存入力保持":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
-    expect(accept(after, output, allowed, [], [], [])).toBe(true)
+    const allowed = [{"output":{"出力.理由表示":false,"出力.追加可":true},"state":{"状態.件数":1}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    expect(accept(after, output, allowed, ["状態.件数"], [], [])).toBe(true)
   })
 })

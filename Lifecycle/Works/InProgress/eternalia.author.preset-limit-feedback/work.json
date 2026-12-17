@@ -87,7 +87,7 @@
   ],
   "checks": [
     {
-      "id": "red-limit",
+      "id": "red-append",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -111,12 +111,12 @@
         "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.limit"
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.append"
       ],
       "timeout_seconds": 240
     },
     {
-      "id": "green-limit",
+      "id": "green-append",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -140,9 +140,333 @@
         "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.limit"
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.append"
       ],
       "timeout_seconds": 240
+    },
+    {
+      "id": "red-reach",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.reach"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-reach",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.reach"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "red-full",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.full"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-full",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.full"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "red-restore",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.restore"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-restore",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.restore"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "red-remove",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.remove"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-remove",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.remove"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "red-empty",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.empty"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-empty",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.empty"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/preset-limit-feedback-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.preset-limit-feedback/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.append",
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.reach",
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.full",
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.restore",
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.remove",
+        "eternalia.author.preset-limit-feedback CAT symbolic contract > case.empty"
+      ],
+      "timeout_seconds": 540
     }
   ],
   "depends_on": [],
@@ -159,7 +483,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

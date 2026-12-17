@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "id": "case.series.present",
+      "input": {
+        "入力.要求": "作者のシリーズ"
+      },
+      "state": {},
+      "trigger": "管理先を開く"
+    },
+    {
+      "id": "case.series.deleted",
+      "input": {
+        "入力.要求": "削除済み"
+      },
+      "state": {},
+      "trigger": "管理先を開く"
+    },
+    {
+      "id": "case.series.wrong",
+      "input": {
+        "入力.要求": "シリーズ以外"
+      },
+      "state": {},
+      "trigger": "管理先を開く"
+    },
+    {
+      "id": "case.series.absent",
+      "input": {
+        "入力.要求": "存在しないID"
+      },
+      "state": {},
+      "trigger": "管理先を開く"
+    },
+    {
+      "id": "case.series.anonymous",
+      "input": {
+        "入力.要求": "未認証"
+      },
+      "state": {},
+      "trigger": "管理先を開く"
+    },
+    {
+      "id": "case.series.outsider",
+      "input": {
+        "入力.要求": "作者以外"
+      },
+      "state": {},
+      "trigger": "管理先を開く"
+    }
+  ],
+  "process": "eternalia.author.admin-series-context-read",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

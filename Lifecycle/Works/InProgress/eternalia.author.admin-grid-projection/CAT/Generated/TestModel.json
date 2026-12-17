@@ -1,0 +1,408 @@
+{
+  "coverage_checks": {
+    "一覧取得": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.要求"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.admin-grid-projection.tce#grid.absent:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-projection.tce#grid.absent:1:2:出力.対象章": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-projection.tce#grid.anonymous:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-projection.tce#grid.anonymous:1:2:出力.対象章": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-projection.tce#grid.chapter:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-projection.tce#grid.chapter:1:2:出力.対象章": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-projection.tce#grid.outsider:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-projection.tce#grid.outsider:1:2:出力.対象章": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-projection.tce#grid.parameter:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-grid-projection.tce#grid.parameter:1:2:出力.対象章": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "作者の章一覧",
+          "系列外の親",
+          "系列未指定",
+          "未認証",
+          "作者以外"
+        ]
+      },
+      "id": "入力.要求",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.admin-grid-projection.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.応答",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-grid-projection.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.対象章",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-grid-projection.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.admin-grid-projection.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.admin-grid-projection.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.admin-grid-projection.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.ui"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.ui"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "read",
+      "source_pi": "eternalia.author.admin-grid-projection.pi",
+      "trigger": "一覧取得"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.admin-grid-projection",
+  "process_interfaces": [
+    "eternalia.author.admin-grid-projection.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 200
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.対象章"
+            }
+          ]
+        }
+      ],
+      "id": "grid.chapter",
+      "source_artifact": "eternalia.author.admin-grid-projection.tce",
+      "trigger": "一覧取得",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "作者の章一覧"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 200
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.対象章"
+            }
+          ]
+        }
+      ],
+      "id": "grid.absent",
+      "source_artifact": "eternalia.author.admin-grid-projection.tce",
+      "trigger": "一覧取得",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "系列外の親"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 400
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.対象章"
+            }
+          ]
+        }
+      ],
+      "id": "grid.parameter",
+      "source_artifact": "eternalia.author.admin-grid-projection.tce",
+      "trigger": "一覧取得",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "系列未指定"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 401
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.対象章"
+            }
+          ]
+        }
+      ],
+      "id": "grid.anonymous",
+      "source_artifact": "eternalia.author.admin-grid-projection.tce",
+      "trigger": "一覧取得",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "未認証"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 401
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.対象章"
+            }
+          ]
+        }
+      ],
+      "id": "grid.outsider",
+      "source_artifact": "eternalia.author.admin-grid-projection.tce",
+      "trigger": "一覧取得",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "作者以外"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.admin-grid-projection",
+    "eternalia.author.admin-grid-projection.pi",
+    "eternalia.author.admin-grid-projection.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.admin-grid-projection",
+      "kind": "process",
+      "sha256": "2dcf838ad4c0877617d6fd5b5b2f5e7cd7889ab7c1ec01e255da1ba972ce0fc3"
+    },
+    {
+      "id": "eternalia.author.admin-grid-projection.pi",
+      "kind": "pi",
+      "sha256": "6dd46a3eea1cb612caeb148f8e909f28b851182356edd04288d0c5bf066035ae"
+    },
+    {
+      "id": "eternalia.author.admin-grid-projection.tce",
+      "kind": "tce",
+      "sha256": "02ceac879f672ab4aeb3e09a5ca15ee0ce238943edcb30ae094900bd9b822b6c"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.admin-grid-projection.pi",
+      "artifacts": [
+        "eternalia.author.admin-grid-projection.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.要求",
+        "出力.応答",
+        "出力.対象章"
+      ],
+      "operations": [
+        "read"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.admin-grid-projection",
+      "interfaces": [
+        "eternalia.author.admin-grid-projection.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "一覧取得"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.admin-grid-projection.tce",
+        "local_coverage": "closed",
+        "outcome_count": 5,
+        "rules": [
+          "grid.chapter",
+          "grid.absent",
+          "grid.parameter",
+          "grid.anonymous",
+          "grid.outsider"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "6dd46a3eea1cb612caeb148f8e909f28b851182356edd04288d0c5bf066035ae",
+    "process": "2dcf838ad4c0877617d6fd5b5b2f5e7cd7889ab7c1ec01e255da1ba972ce0fc3",
+    "tce": "02ceac879f672ab4aeb3e09a5ca15ee0ce238943edcb30ae094900bd9b822b6c"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "一覧取得",
+      "origin": "eternalia.author.admin-grid-projection.pi/read"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

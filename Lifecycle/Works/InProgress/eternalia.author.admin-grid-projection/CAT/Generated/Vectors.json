@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "id": "case.grid.chapter",
+      "input": {
+        "入力.要求": "作者の章一覧"
+      },
+      "state": {},
+      "trigger": "一覧取得"
+    },
+    {
+      "id": "case.grid.absent",
+      "input": {
+        "入力.要求": "系列外の親"
+      },
+      "state": {},
+      "trigger": "一覧取得"
+    },
+    {
+      "id": "case.grid.parameter",
+      "input": {
+        "入力.要求": "系列未指定"
+      },
+      "state": {},
+      "trigger": "一覧取得"
+    },
+    {
+      "id": "case.grid.anonymous",
+      "input": {
+        "入力.要求": "未認証"
+      },
+      "state": {},
+      "trigger": "一覧取得"
+    },
+    {
+      "id": "case.grid.outsider",
+      "input": {
+        "入力.要求": "作者以外"
+      },
+      "state": {},
+      "trigger": "一覧取得"
+    }
+  ],
+  "process": "eternalia.author.admin-grid-projection",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

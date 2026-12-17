@@ -103,7 +103,7 @@
   ],
   "checks": [
     {
-      "id": "red-grid-filters",
+      "id": "red-filter-reset",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -129,12 +129,12 @@
         "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.author.admin-grid-filters CAT symbolic contract > case.grid.filters"
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.reset"
       ],
       "timeout_seconds": 420
     },
     {
-      "id": "green-grid-filters",
+      "id": "green-filter-reset",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -161,9 +161,489 @@
         "db/migrations/010_created_at.sql"
       ],
       "test_ids": [
-        "eternalia.author.admin-grid-filters CAT symbolic contract > case.grid.filters"
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.reset"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "red-filter-name",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.name"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-filter-name",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.name"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-filter-none",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.none"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-filter-none",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.none"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-filter-unbounded",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.unbounded"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-filter-unbounded",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.unbounded"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-filter-through",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.through"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-filter-through",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.through"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-filter-from",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.from"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-filter-from",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.from"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-filter-point",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.point"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-filter-point",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.point"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-filter-inverted",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.inverted"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-filter-inverted",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.inverted"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/admin-grid-filters-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-grid-filters/CAT/Binding/driver.json",
+        "db/migrations/010_created_at.sql"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.reset",
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.name",
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.none",
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.unbounded",
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.through",
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.from",
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.point",
+        "eternalia.author.admin-grid-filters CAT symbolic contract > case.filter.inverted"
+      ],
+      "timeout_seconds": 720
     },
     {
       "id": "runtime-grid-filters",

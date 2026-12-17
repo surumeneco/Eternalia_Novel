@@ -3,11 +3,20 @@
   "items": [
     {
       "category": "interface",
-      "id": "interface.observe",
+      "id": "interface.edit",
       "limitation": "verification has not yet established this obligation",
       "method": "technology-inspector:public-interface",
       "reason": "verification evidence not collected",
-      "source_ref": "eternalia.author.preset-limit-feedback.pi#observe",
+      "source_ref": "eternalia.author.preset-limit-feedback.pi#edit",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.preset-limit-feedback",
       "status": "not-run"
     },
     {
@@ -68,9 +77,39 @@
   "model_outcome_frames": [
     {
       "outcome": 1,
-      "rule_id": "limit",
+      "rule_id": "append",
       "semantic_role": "source-to-model-frame-correspondence",
-      "source_ref": "eternalia.author.preset-limit-feedback.tce#limit:outcome:1"
+      "source_ref": "eternalia.author.preset-limit-feedback.tce#append:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "reach",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.preset-limit-feedback.tce#reach:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "full",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.preset-limit-feedback.tce#full:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "restore",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.preset-limit-feedback.tce#restore:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "remove",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.preset-limit-feedback.tce#remove:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "empty",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.preset-limit-feedback.tce#empty:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -78,9 +117,9 @@
   "process": "eternalia.author.preset-limit-feedback",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.author.preset-limit-feedback": "348a2fdcf114a4a12fe5c632d640592380012cc223241e7744a76ef0d17ff54e",
-    "eternalia.author.preset-limit-feedback.pi": "b13431b6b54f1528619ba98881713ec3f785042c2f6af85c7367f5e6969b8ecf",
-    "eternalia.author.preset-limit-feedback.tce": "d6e55b21143b8bcb2c4930a13df286d9ce8d071a995bbc62e91d2b055cfc9f80"
+    "eternalia.author.preset-limit-feedback": "3f0249ab18bc40a3c10442825dec4cd086122ba1ddf51c3a8e5ba9f7705afa91",
+    "eternalia.author.preset-limit-feedback.pi": "9243af04f884ab44a2aba727850c858d447fbd5f1baadfe028d43e0eebee20a7",
+    "eternalia.author.preset-limit-feedback.tce": "806890f2c7c709139882cd46f42e24ca6040c5918ab9955a58f84f45e1bf1fe6"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

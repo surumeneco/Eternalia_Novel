@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "id": "case.reader.chapter",
+      "input": {
+        "入力.要求": "章詳細"
+      },
+      "state": {},
+      "trigger": "公開資料を開く"
+    },
+    {
+      "id": "case.reader.timeline",
+      "input": {
+        "入力.要求": "年表"
+      },
+      "state": {},
+      "trigger": "公開資料を開く"
+    },
+    {
+      "id": "case.reader.hidden",
+      "input": {
+        "入力.要求": "非公開設定"
+      },
+      "state": {},
+      "trigger": "公開資料を開く"
+    },
+    {
+      "id": "case.reader.scheduled",
+      "input": {
+        "入力.要求": "公開前"
+      },
+      "state": {},
+      "trigger": "公開資料を開く"
+    },
+    {
+      "id": "case.reader.foreign",
+      "input": {
+        "入力.要求": "別シリーズ"
+      },
+      "state": {},
+      "trigger": "公開資料を開く"
+    }
+  ],
+  "process": "eternalia.public.reader-screen-context",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -14,7 +14,7 @@ language: ja
 refs: []
 decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
 ---
-# PI: 管理文脈取得の実HTTP・ブラウザ断面
+# PI: シリーズ管理先の名称と読み出し境界
 
 ## 境界
 | 相手Process | 方向 |
@@ -24,15 +24,14 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 入力.断面 | 受信 | enum{文脈取得} | 必須 |
-| 出力.対象シリーズ名のみの取得 | 送信 | 真偽 | 必須 |
-| 出力.認証認可と不存在の境界 | 送信 | 真偽 | 必須 |
-| 出力.管理画面の所属と取得失敗復旧 | 送信 | 真偽 | 必須 |
+| 入力.要求 | 受信 | enum{作者のシリーズ,削除済み,シリーズ以外,存在しないID,未認証,作者以外} | 必須 |
+| 出力.応答 | 送信 | 整数 | 必須 |
+| 出力.シリーズ名 | 送信 | enum{対象,なし} | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
 | --- | --- | --- |
-| observe | 受付 | 文脈取得 |
+| read | 受付 | 管理先を開く |
 
 ## 制約
 | 式 |

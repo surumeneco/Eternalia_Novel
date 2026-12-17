@@ -15,7 +15,7 @@ const same=(a,b)=>{try{assert.deepEqual(a,b);return true;}catch{return false;}};
 const sorted=values=>[...new Set(values)].sort();
 const json=async r=>{try{return await r.json();}catch{return null;}};
 
-export async function observeReaderScreenContext(){
+export async function observeReaderScreenContext(requestKind){
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
   const database=new URL(process.env.DATABASE_URL),base=process.env.HTTP_BASE_URL;
@@ -81,6 +81,22 @@ export async function observeReaderScreenContext(){
   try{
     await app.listen(0,'127.0.0.1');app.get(PublicClock).now=()=>now;
     const origin='http://127.0.0.1:'+app.getHttpServer().address().port;
+    if (requestKind) {
+      const route = routes.find(([key]) => key === ({章詳細:'chapter',年表:'timeline'})[requestKind]);
+      const target = {非公開設定:'hidden-tip', 公開前:'scheduled', 別シリーズ:'foreign-language'}[requestKind];
+      const response = await fetch(origin + (route ? route[1] : api('detail',target)));
+      const text = await response.text();
+      for (const forbidden of ['PRIVATE-DRAFT',title('hidden-tip'),title('scheduled'),title('foreign-language')])
+        assert.ok(!text.includes(forbidden));
+      const data = JSON.parse(text);
+      const nodes = Array.isArray(data) ? data : [data];
+      const content = nodes.filter(n => typeof n.content?.body === 'string');
+      if (route && response.ok) {
+        assert.deepEqual(sorted(nodes.map(n => n.id)), sorted(route[3].map(key => ids[key])));
+        assert.deepEqual(sorted(content.map(n => n.id)), sorted(route[4].map(key => ids[key])));
+      } else assert.ok(nodes.every(n => !n.content));
+      return { '出力.応答':response.status, '出力.本文あり':content.length > 0 };
+    }
     const old=await fetch(origin+'/api/public/series/'+world+'/tree');assert.equal(old.status,200);
     const raw=await old.text(),full=JSON.parse(raw),byId=new Map(full.map(n=>[n.id,n]));fullBytes=Buffer.byteLength(raw);
     for(const [name,path,url,labels,bodies,expected,extra=[]] of routes){
