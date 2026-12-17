@@ -1,4 +1,4 @@
-name: Check empty fields, selector matches and closing language menus
+name: Check admin SSR access, response caching and client dialogs
 on:
   push:
     branches: [infra/chat-eternalia-integration-20261217]
@@ -10,7 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [baseline, languages, reflow, tablet]
+        include:
+          - {suite: candidate, source: 47356cd37eabacbca7db7fd5f139df98b559ef96, tree: 39448ac8d59c400c2a09474b679de175bc0adcf8}
+          - {suite: develop, source: e7b278a62c69558db6788f8dadf89800ea1a5ef9, tree: 7ea54e616d90d61e079b535944ef9b012e9dbea0}
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     services:
@@ -39,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 47356cd37eabacbca7db7fd5f139df98b559ef96
+          ref: ${{ matrix.source }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -49,14 +51,14 @@ jobs:
       - name: Prepare runtime
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 47356cd37eabacbca7db7fd5f139df98b559ef96
-          test "$(git rev-parse HEAD^{tree})" = 39448ac8d59c400c2a09474b679de175bc0adcf8
+          test "$(git rev-parse HEAD)" = ${{ matrix.source }}
+          test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
           npm ci
           npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.2
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Check the available page states and record accessibility findings
+      - name: Exercise all admin route templates on the seeded local service
         env:
           SUITE: ${{ matrix.suite }}
         run: |
@@ -75,32 +77,82 @@ jobs:
           mkdir -p artifacts
           git show -s --format='%H %T' HEAD | tee artifacts/revision.txt
           export AUDIT_OUTPUT="$GITHUB_WORKSPACE/artifacts"
-          export AXE_JS="$GITHUB_WORKSPACE/node_modules/axe-core/axe.min.js"
-          cp scripts/chat-w06-screen-audit.mjs "$AUDIT_OUTPUT/reference.txt"
-            python - <<'PY'
-          import os
-          from pathlib import Path
-          d=Path('scripts/chat-w06-screen-audit.mjs').read_text()
-          d=d.replace(' }catch(e){entry.scanError=',"  const targets = entry.incomplete.filter(v => v.id === 'color-contrast').flatMap(v => v.nodes.map(n => n.target));\n  entry.contrast = await page.evaluate(targets => {\n    const rgb = x => {\n      const m = x.match(/^rgb\\((\\d+), (\\d+), (\\d+)\\)$/);\n      return m ? m.slice(1).map(Number) : null;\n    };\n    const lum = c => c.map(v => v/255).map(v => v<=.04045 ? v/12.92 : ((v+.055)/1.055)**2.4)\n      .reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);\n    function inspect(target,el) {\n      if (target.length !== 1) return { state: 'nested' };\n      if(!el)return {state:'not-found'};\n      const input=el.matches('input,textarea');\n      const hasValue=input ? el.value.length>0 : false;\n      const prompt=input && !hasValue && el.hasAttribute('placeholder');\n      const hasOwnText=[...el.childNodes].some(n=>n.nodeType===3 && n.textContent.trim());\n      if (input && !hasValue && !prompt) return { state:'empty-field' };\n      if (!input && !hasOwnText) return {state:'no-direct-text'};\n      if(el.closest('[inert]')) return {state:'inert'};\n      const st=getComputedStyle(el,prompt?'::placeholder':null);\n      const fg=rgb(st.color);\n      if (!fg|| st.opacity!=='1' || st.textShadow!=='none' || st.webkitTextFillColor!==st.color) return {state:'text-paint'};\n      let bg=null;\n      for (let p=el; p; p=p.parentElement) {\n        const cs=getComputedStyle(p);\n        if (cs.opacity!=='1' || cs.filter!=='none' || cs.mixBlendMode!=='normal') return {state:'translucent'};\n        if (!bg) {\n          if(cs.backgroundImage!=='none')return {state:'image'};\n          if (cs.backgroundColor!=='rgba(0, 0, 0, 0)') {\n            bg=rgb(cs.backgroundColor);\n            if(!bg)return {state:'background-alpha'};\n          }\n        }\n      }\n      if(!bg)return {state:'backdrop'};\n      el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});\n      const rect=el.getBoundingClientRect();\n      const hit=document.elementFromPoint((rect.left+rect.right)/2,(rect.top+rect.bottom)/2);\n      if(!hit || !el.contains(hit)) return {state:'obscured-center',tag:el.tagName,front:hit?.tagName,cls:hit?.className?.toString().slice(0,57)};\n      const a=lum(fg),b=lum(bg);\n      return {state:'sample',fg,bg,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),kind:prompt?'prompt':input?'field':'text'};\n    }\n    const old=[scrollX,scrollY];\n    const observations=targets.map(target=>{\n      const matches=[...document.querySelectorAll(target[0])];\n      if(!matches.length)return {target,state:'not-found'};\n      const items=matches.map(el=>{\n        const baseline=inspect(target,el);\n        if(baseline.state!=='empty-field'||el.tagName!=='TEXTAREA')return baseline;\n        const v=el.value;\n        try{\n          el.value='Aa 文章 012';\n          return {empty:true,...inspect(target,el)};\n        }finally{el.value=v;}\n      });\n      return {target,items};\n    });\n    scrollTo({left:old[0],top:old[1],behavior:'instant'});\n    return observations;\n  },targets);\n  if(state==='locale-menu'){\n    await page.keyboard.press('Escape');\n    // A narrow screen can keep its navigation drawer open behind the language menu.\n    if(await page.locator('.nav-toggle[aria-expanded=\"true\"]').count())await page.keyboard.press('Escape');\n    await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));\n    entry.afterClose=await page.evaluate(()=>{\n      const h=document.querySelector('main h1');\n      h.scrollIntoView({block:'center',inline:'center',behavior:'instant'});\n      const r=h.getBoundingClientRect();\n      const el=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);\n      return {heading:h.contains(el),front:el?.tagName,localeOpen:document.querySelector('.locale-switch')?.getAttribute('aria-expanded'),drawerOpen:document.querySelector('.nav-toggle')?.getAttribute('aria-expanded')};\n    });\n  }\n"+' }catch(e){entry.scanError=')
-          configs={'baseline':"[['ja',320],['en',1280]]",'languages':"[['en',320],['ja',1280]]",'reflow':"[['ja',320],['en',390]]",'tablet':"[['ja',768],['en',768]]"}
-          mode=os.environ['SUITE']
-          assert d.count("[['ja',320],['en',1280]]")==1
-          d=d.replace("[['ja',320],['en',1280]]",configs[mode])
-          if mode=='reflow':
-              d=d.replace('page.setDefaultTimeout(12000);',"""page.setDefaultTimeout(12000);
-             const cdp=await context.newCDPSession(page);
-             await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});""")
-          d=d.replace('width:innerWidth,scrollWidth:',"""width:innerWidth,rootSize:getComputedStyle(document.documentElement).fontSize,
-             outside:[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+2&&!el.closest('.timeline-scroll')).slice(0,15).map(el=>[el.localName,el.className?.toString().slice(0,50),Math.round(el.getBoundingClientRect().right)]),scrollWidth:""")
-          Path('scripts/audit-sample.mjs').write_text(d)
-          PY
-            cp scripts/audit-sample.mjs "$AUDIT_OUTPUT/sample.txt"
-            node scripts/audit-sample.mjs
+          sed '/^const browser=/,$d' scripts/chat-w06-screen-audit.mjs > scripts/chat-boundaries.mjs
+          cat >>scripts/chat-boundaries.mjs <<'BTEST'
+          import {readdir} from 'node:fs/promises';
+          import ts from 'typescript';
+          import {parse} from 'vue/compiler-sfc';
+          const extra=[
+           ['masters','/admin/masters'],['classifications','/admin/masters/classifications'],
+           ['series','/admin/series'],['series-order','/admin/series/order'],['series-create','/admin/series/create'],
+           ['stories',a+'/stories'],['settings',a+'/settings'],['timeline',a+'/timeline'],
+           ...groups.filter(([k])=>!['tip','word'].includes(k)).map(([k,g,id,parent])=>['order-'+k,a+'/order/'+k+'/'+parent])
+          ];
+          const cases=[...authorRoutes,...extra];
+          assert.equal(new Set(cases.map(([k,p])=>p)).size,cases.length);
+          const root='apps/web/app/';
+          const files=(await readdir(root,{recursive:true})).filter(p=>/\.(vue|ts|jsx?|tsx)$/.test(p)).sort();
+          const templates=files.filter(p=>p.startsWith('pages/admin/')&&p.endsWith('.vue')).map(p=>{
+           const route=p.slice(5,-4).replace(/\/index$/,'');
+           const exp=new RegExp('^'+route.replace(/\[[^\]]+\]/g,'[^/]+')+'$');
+           return {file:p,covered:cases.filter(([k,path])=>exp.test(path)).map(([k])=>k)};
+          });
+          assert.ok(templates.every(t=>t.covered.length));
+          const dialogs=[],unload=[],calls=[];
+          for(const file of files) {
+           const raw=await readFile(root+file,'utf8');
+           let parts=[raw];
+           if(file.endsWith('.vue')){
+            const {descriptor:d,errors}=parse(raw,{filename:file});
+            assert.equal(errors.length,0);
+            parts=[d.script,d.scriptSetup].filter(Boolean).map(f=>f.content);
+            if(/(?:^|[^\w$.])(?:alert|confirm|prompt|open)\s*\(|\btarget\s*=\s*['"]_blank/i.test(d.template?.content??''))dialogs.push({file,kind:'template'});
+           }
+           for(const code of parts){
+            const tree=ts.createSourceFile(file+'.ts',code,ts.ScriptTarget.Latest,true);
+            assert.equal(tree.parseDiagnostics.length,0);
+            function walk(node){
+             if(ts.isCallExpression(node)){
+              const expr=node.expression.getText(tree);
+              if(/^(?:(?:window|globalThis|self|global)\.?)?(?:alert|confirm|prompt|open|\[['"](?:alert|confirm|prompt|open)['"]\])$/.test(expr))dialogs.push({file,expr});
+              if(expr==='window.addEventListener'&&node.arguments[0]?.text==='beforeunload')unload.push(file);
+              if(expr==='window.removeEventListener'&&node.arguments[0]?.text==='beforeunload')calls.push(file);
+             }
+             ts.forEachChild(node,walk);
+            }
+            walk(tree);
+           }
+          }
+          const rows=[];
+          for(const [role,token] of [['author',f.authorToken],['anonymous',null],['outsider',f.outsiderToken]]){
+           for(const [name,path] of cases){
+            for(const method of ['GET','HEAD']){
+             const headers=token?{cookie:'eternalia_author='+token}:{};
+             const r=await fetch(base+path,{method,headers,redirect:'manual'});
+             const cache=r.headers.get('cache-control')??'',loc=r.headers.get('location');
+             const body=await r.text();
+             const ok=role==='author'?(name==='timeline'?r.status===302&&new URL(loc,base).pathname===a+'/timeline/periods':r.status===200):
+               [302,303,307,308].includes(r.status)&&!!loc&&new URL(loc,base).pathname==='/login'&&!body.includes(f.prefix);
+             rows.push({role,name,method,status:r.status,redirect:loc?new URL(loc,base).pathname==='/login'?'login':'other':null,cache,ok,private:/\bprivate\b/.test(cache),noStore:/\bno-store\b/.test(cache),headOk:method!=='HEAD'||!body.length});
+            }
+           }
+          }
+          const bad=rows.filter(row=>!row.ok||!row.private||!row.noStore||!row.headOk);
+          const summary={templates:templates.length,paths:cases.length,requests:rows.length,bad:bad.length,clientFiles:files.length,dialogs,unload,calls};
+          console.log(summary,bad.slice(0,2));
+          await writeFile(out+'/boundary.json',JSON.stringify({summary,templates,rows},null,2));
+          assert.equal(bad.length,0);
+          assert.deepEqual(dialogs,[]);
+          assert.deepEqual(unload,calls);
+          BTEST
+          cp scripts/chat-boundaries.mjs artifacts/test.txt
+          node scripts/chat-boundaries.mjs
+          git diff --exit-code HEAD -- apps/web/app apps/web/server apps/api/src packages/contracts/src
           git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src scripts/chat-w06-screen-audit.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: interaction-elements-${{ matrix.suite }}
+          name: interaction-boundaries-${{ matrix.suite }}
           path: artifacts/
           retention-days: 30
           if-no-files-found: error
