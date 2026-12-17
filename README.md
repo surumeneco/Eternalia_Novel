@@ -11,6 +11,8 @@
 - **採用構成を確認する**: [Nuxt/Nest/PostgreSQLのローカル起動](docs/alpha-nuxt-setup.md)。既存クローンでは `git switch develop` → `git pull --ff-only origin develop` の後、専用検証DBを使って起動します。読者 `http://localhost:3000/`、作者 `http://localhost:3000/login` → `/admin`。
 - **旧独立プレビューの比較を行う**: [ローカルNodeプレビュー](docs/alpha-setup.md)。`apps/preview` のJSONストア・ローカル専用キーは採用構成のDB・Discord OAuthと独立しており、現在の機能・認証の受入に使いません。両者のデータは自動同期されません。
 
+`packages/contracts/dist/` はビルド時に生成します。ソースを取得・更新したら、リポジトリのルートで `npm ci` と `npm run build:contracts` を実行してください。
+
 ## 実装コードと構成
 
 | 所在 | 主な責務 |
@@ -27,8 +29,8 @@
 | --- | --- |
 | **要件・設計・旧版の採否** | [Driveプロジェクトインデックス](https://drive.google.com/file/d/1iyt-eHelLjROHcgO699p86poC0Y_-7pd/view)（要件100、採用決定215、受入条件400など） |
 | **α版完了後の実機確認・改善Work** | [CAT-HANDOFF.md](CAT-HANDOFF.md) |
-| **AC-01〜78のコード/自動試験証拠と未検証境界** | [ACトレーサビリティ](docs/alpha-ac-traceability.md) |
-| **実機・実Discord・旧UI対比の手順と実測** | [MAN-01〜15](docs/alpha-manual-acceptance.md)、[IME/Android補助手順](docs/verification/editor-ime-android-handoff.md) |
+| **AC-01〜96のコード/自動試験証拠と未検証境界** | [ACトレーサビリティ](docs/alpha-ac-traceability.md) |
+| **実機・実Discord・旧UI対比の手順と実測** | [MAN-01〜19](docs/alpha-manual-acceptance.md)、[IME/Android補助手順](docs/verification/editor-ime-android-handoff.md) |
 | **CIの構成と証拠の解釈** | [workflow](.github/workflows/alpha-checks.yml)、[検証境界](docs/alpha-check-evidence.md)、[Actions](https://github.com/surumeneco/Eternalia_Novel/actions) |
 | **CAT-TDDのWork/Candidates** | `docs/cat/`、`Lifecycle/`。Draftは正式Confirmedではない |
 | **旧v0.3の視覚資産** | [旧UI資産対応](docs/legacy-ui-asset-map.md) |
