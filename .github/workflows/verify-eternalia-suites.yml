@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # CAT source-deletion checks must reach the declared pre-deletion base_ref.
-          ref: 70ab621b85d56dacaa14d34cd00a0e30f4325e79
+          ref: 9d4d70bb3f59d14e5fa30aa1d0b4d800e077d724
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -61,8 +61,8 @@ jobs:
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
-          test "$(git rev-parse HEAD)" = 70ab621b85d56dacaa14d34cd00a0e30f4325e79
-          test "$(git rev-parse HEAD^{tree})" = 1288be27338985329990d858c9e7bc603d3db9ab
+          test "$(git rev-parse HEAD)" = 9d4d70bb3f59d14e5fa30aa1d0b4d800e077d724
+          test "$(git rev-parse HEAD^{tree})" = 726c91577f242bccd8d8e921ca4b10732fdff2e3
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
           mkdir -p "$RUNNER_TEMP/cat-runner"
@@ -97,7 +97,7 @@ jobs:
           from pathlib import Path
           scripts=Path(os.environ['RUNNER_TEMP'])/'cat-tdd/.cat-system/scripts'
           revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
-          assert revision=='70ab621b85d56dacaa14d34cd00a0e30f4325e79'
+          assert revision=='9d4d70bb3f59d14e5fa30aa1d0b4d800e077d724'
           def read(p):
               return json.loads(Path(p).read_bytes())
           def run_work(f):
@@ -111,6 +111,8 @@ jobs:
               report,=[s for s in repo['allowed_paths'] if s.startswith('.cat-flow/evidence/')]
               owned=read(manifest)['entries']
               prefix,={str(Path(p).parent)+'/' for p in owned}
+              assert not subprocess.run(['git','ls-files','--',report],capture_output=True).stdout
+              subprocess.run(['git','check-ignore','-q',report],check=True)
               check,=[c for c in work['checks'] if c['stage']=='suite-run' and c['runner']=='junit']
               assert not (f.parent/'.cat-flow').exists()
               out=Path(os.environ['RUNNER_TEMP'])/'suite-evidence'/name
@@ -141,6 +143,7 @@ jobs:
                   else:
                       assert r['repo_revision']==revision and r['test_execution']['status']=='test-execution-passed'
                       assert set(r['vector_report_ids'].values())==set(check['test_ids'])
+              assert read(report)==r
               print('Verified targets',name,len(check['test_ids']),flush=True)
               shutil.copyfile(manifest,out/'manifest.json')
               shutil.copyfile(f,out/f.name)
