@@ -78,18 +78,16 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "scripts/run-cat-vitest-suite-junit.mjs",
-        "--report",
-        "{report}",
-        "--process",
-        "eternalia.ui.canonical-create",
-        "--ids",
-        "case.create.child,case.create.denied,case.create.invalid,case.create.root",
-        "--",
+        "node_modules/vitest/vitest.mjs",
+        "run",
         "apps/web/tests/generated/cat_case_create_child_460ece20185a.test.ts",
         "apps/web/tests/generated/cat_case_create_denied_a84ec5f58e87.test.ts",
         "apps/web/tests/generated/cat_case_create_invalid_c134bc29eac0.test.ts",
-        "apps/web/tests/generated/cat_case_create_root_dcf08f38f0ee.test.ts"
+        "apps/web/tests/generated/cat_case_create_root_dcf08f38f0ee.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
       ],
       "input_paths": [
         "apps/web/tests/generated/cat_case_create_child_460ece20185a.test.ts",
@@ -98,14 +96,13 @@
         "apps/web/tests/generated/cat_case_create_root_dcf08f38f0ee.test.ts",
         "apps/web/tests/generated/canonical-create-driver.mjs",
         "apps/web/app/utils/canonical-create-admission.ts",
-        "Lifecycle/Works/New/eternalia.ui.canonical-create-suite/CAT/Binding/driver.json",
-        "scripts/run-cat-vitest-suite-junit.mjs"
+        "Lifecycle/Works/New/eternalia.ui.canonical-create-suite/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "case.create.child",
-        "case.create.denied",
-        "case.create.invalid",
-        "case.create.root"
+        "eternalia.ui.canonical-create CAT symbolic contract > case.create.child",
+        "eternalia.ui.canonical-create CAT symbolic contract > case.create.denied",
+        "eternalia.ui.canonical-create CAT symbolic contract > case.create.invalid",
+        "eternalia.ui.canonical-create CAT symbolic contract > case.create.root"
       ],
       "timeout_seconds": 60
     }

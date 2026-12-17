@@ -92,24 +92,21 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "scripts/run-cat-vitest-suite-junit.mjs",
-        "--report",
-        "{report}",
-        "--process",
-        "eternalia.author.reference-domains",
-        "--ids",
-        "case.context.open",
-        "--",
-        "apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts"
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
       ],
       "test_ids": [
-        "case.context.open"
+        "eternalia.author.reference-domains CAT symbolic contract > case.context.open"
       ],
       "input_paths": [
         "apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts",
         "apps/web/tests/generated/reference-domains-driver.mjs",
         "apps/web/tests/generated/reader-contract-driver.mjs",
-        "scripts/run-cat-vitest-suite-junit.mjs",
         "scripts/check-http-acceptance.mjs",
         "apps/web/app/components/AuthorNodeEditor.vue",
         "apps/web/app/components/AuthorReferencePanel.vue",

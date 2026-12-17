@@ -70,17 +70,15 @@
       "cwd": "@repo:eternalia",
       "argv": [
         "node",
-        "scripts/run-cat-vitest-suite-junit.mjs",
-        "--report",
-        "{report}",
-        "--process",
-        "eternalia.dictionary.reader-spelling-order",
-        "--ids",
-        "case.order.equal,case.order.left,case.order.right",
-        "--",
+        "node_modules/vitest/vitest.mjs",
+        "run",
         "packages/contracts/tests/generated/cat_case_order_left_a731909ff15c.test.ts",
         "packages/contracts/tests/generated/cat_case_order_equal_eb4bff5202a8.test.ts",
-        "packages/contracts/tests/generated/cat_case_order_right_abb312f939f8.test.ts"
+        "packages/contracts/tests/generated/cat_case_order_right_abb312f939f8.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
       ],
       "input_paths": [
         "packages/contracts/tests/generated/cat_case_order_left_a731909ff15c.test.ts",
@@ -88,13 +86,12 @@
         "packages/contracts/tests/generated/cat_case_order_right_abb312f939f8.test.ts",
         "packages/contracts/tests/generated/reader-order-driver.ts",
         "apps/web/app/utils/dictionary-order.ts",
-        "Lifecycle/Works/New/eternalia.dictionary.reader-order-suite/CAT/Binding/driver.json",
-        "scripts/run-cat-vitest-suite-junit.mjs"
+        "Lifecycle/Works/New/eternalia.dictionary.reader-order-suite/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "case.order.left",
-        "case.order.equal",
-        "case.order.right"
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.left",
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.equal",
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.right"
       ],
       "timeout_seconds": 60
     }

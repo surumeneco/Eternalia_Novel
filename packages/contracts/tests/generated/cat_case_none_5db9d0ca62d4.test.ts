@@ -30,7 +30,7 @@ describe("eternalia.dictionary.master-only-create CAT symbolic contract", () => 
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
     const input = {"入力.品詞が所属言語マスタ内":false,"入力.品詞指定あり":false} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("品詞照合", input)
