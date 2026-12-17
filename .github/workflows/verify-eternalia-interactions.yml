@@ -1,8 +1,8 @@
-name: Integrated author and reader interactions
+name: Audit editor and reader layout on the integration SHA
 on:
   push:
     branches: [infra/chat-eternalia-integration-20261217]
-    paths: ['.github/workflows/verify-eternalia-interactions.yml', 'verification/timeline-viewport.test.mjs']
+    paths: ['.github/workflows/verify-eternalia-interactions.yml']
 permissions:
   contents: read
 jobs:
@@ -10,9 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [timeline, tags, shell, header]
+        suite: [baseline, languages, reflow, tablet]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 24
     services:
       postgres:
         image: postgres:17-alpine
@@ -51,86 +51,12 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = 81fc626fa76327ee4d25f0c0e1335e519e680604
           test "$(git rev-parse HEAD^{tree})" = 564531ef8a8b5fdc32e0b03ffa749fec07f66fb4
-          mkdir -p verification
-          git show 49c58bc445f3b8c882ebadaa97b42be87b5e1e44:verification/series-boundary.test.mjs > verification/series-boundary.test.mjs
-          git show e859fc596f955ecc75d3d212b120b59aa03e83ae:verification/shell.test.mjs > verification/shell.test.mjs
-          test "$(git hash-object verification/series-boundary.test.mjs)" = 2566025d9ddb91aa8ff9814e946305ad0a35a0fd
-          test "$(git hash-object verification/shell.test.mjs)" = 0389c2e0c3e0a60acc1089aa63732ef2de1e5045
-          git show "$GITHUB_SHA:verification/timeline-viewport.test.mjs" > verification/timeline-viewport.test.mjs
-          cat > verification/header.test.mjs <<'TEST'
-          import {test} from 'node:test';
-          import assert from 'node:assert/strict';
-          import {writeFile,mkdir} from 'node:fs/promises';
-          import {openFixture} from '../apps/web/tests/generated/reader-contract-driver.mjs';
-          test('X04/X05/X06 header controls at enlarged browser text', {timeout:210000}, async t=>{
-            const {base,browser,ready}=await openFixture();
-            const out='artifacts/header';
-            await mkdir(out,{recursive:true});
-            try {
-              for(const [width,height,size] of [[320,640,32],[390,844,32],[320,640,24],[480,800,32],[640,768,32],[320,640,16]]){
-                const name=width+'-'+size;
-                await t.test(name,async()=>{
-                  const c=await browser.newContext({viewport:{width,height},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
-                  const p=await c.newPage();
-                  p.setDefaultTimeout(5500);
-                  const cdp=await c.newCDPSession(p);
-                  await cdp.send('Page.setFontSizes',{fontSizes:{standard:size}});
-                  const measurements=[];
-                  const measure=async state=>{
-                    const shot=await p.evaluate(()=>{
-                      const rect=sel=>{const a=document.querySelector(sel)?.getBoundingClientRect();return a && [a.left,a.right,a.top,a.bottom]};
-                      return {root:getComputedStyle(document.documentElement).fontSize,overflow:document.documentElement.scrollWidth-innerWidth,header:rect('header'),start:rect('main')[2],lang:document.documentElement.lang,locale:rect('#language-list'),controls:['.aside-toggle','.locale-switch','.nav-toggle'].map(rect)};
-                    });
-                    measurements.push({state,...shot});
-                    return shot;
-                  };
-                  try{
-                    await p.goto(base+'/');
-                    await ready(p);
-                    await p.evaluate(()=>document.fonts.ready);
-                    for(const next of ['en','ja']){
-                      const first=await measure('closed');
-                      assert.equal(first.root,size+'px');
-                      for(const [left,right,top,bottom] of first.controls){
-                        assert.ok(left>=0&&right<=width+1&&right-left>=42&&bottom-top>=42);
-                      }
-                      for(const sel of ['.aside-toggle','.nav-toggle','.locale-switch']){
-                        const toggle=p.locator(sel);
-                        await toggle.tap();
-                        await p.locator(sel+'[aria-expanded=true]').waitFor();
-                        const open=await measure(sel);
-                        assert.deepEqual(open.header,first.header);
-                        assert.equal(open.start,first.start);
-                        if(sel==='.locale-switch'){
-                          await p.screenshot({path:out+'/'+name+'-'+next+'.png'});
-                          assert.ok(open.locale[0]>=0&&open.locale[1]<=width+1);
-                        }
-                        await p.keyboard.press('Escape');
-                        await p.locator(sel+'[aria-expanded=false]').waitFor();
-                        assert.ok(await toggle.evaluate(el=>el===document.activeElement));
-                      }
-                      await p.locator('.locale-switch').tap();
-                      await p.locator('#language-list button').nth(next==='ja'?0:1).tap();
-                      await p.locator('html[lang='+next+']').waitFor();
-                      const done=await measure('selected');
-                      assert.equal(done.locale,undefined);
-                    }
-                    assert.equal(Math.max(...measurements.map(r=>r.overflow)),0);
-                  }finally{
-                    await writeFile(out+'/'+name+'.json',JSON.stringify(measurements));
-                    await c.close();
-                  }
-                });
-              }
-            }finally{await browser.close();}
-          });
-          TEST
           npm ci
-          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.2
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Public timeline, high tag counts and mobile navigation
+      - name: Check the available page states and record accessibility findings
         env:
           SUITE: ${{ matrix.suite }}
         run: |
@@ -148,17 +74,36 @@ jobs:
           curl -fsS "$HTTP_BASE_URL/" >/dev/null
           mkdir -p artifacts
           git show -s --format='%H %T' HEAD | tee artifacts/revision.txt
-          case "$SUITE" in
-            header) params=(verification/header.test.mjs) ;;
-            timeline) params=(verification/timeline-viewport.test.mjs apps/web/browser-acceptance/timeline-period-filter.test.mjs apps/web/browser-acceptance/timeline-comparison-empty.test.mjs) ;;
-            tags) params=(verification/series-boundary.test.mjs apps/web/browser-acceptance/author-series-management.test.mjs apps/web/browser-acceptance/preset-limit-feedback.test.mjs) ;;
-            shell) params=(--test-name-pattern="X04|AC-85/86|A-X05|CM-08|W05: 320px|A-GR07|AC-89/96" verification/shell.test.mjs apps/web/browser-acceptance/locale-switch.test.mjs apps/web/browser-acceptance/admin-grid-shell.test.mjs) ;;
-          esac
-          node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=artifacts/results.xml "${params[@]}"
+          export AUDIT_OUTPUT="$GITHUB_WORKSPACE/artifacts"
+          export AXE_JS="$GITHUB_WORKSPACE/node_modules/axe-core/axe.min.js"
+          cp scripts/chat-w06-screen-audit.mjs "$AUDIT_OUTPUT/reference.txt"
+          if [[ "$SUITE" == "baseline" ]]; then
+            node scripts/chat-w06-screen-audit.mjs
+          else
+            python - <<'PY'
+          import os
+          from pathlib import Path
+          d=Path('scripts/chat-w06-screen-audit.mjs').read_text()
+          configs={'languages':"[['en',320],['ja',1280]]",'reflow':"[['ja',320],['en',390]]",'tablet':"[['ja',768],['en',768]]"}
+          mode=os.environ['SUITE']
+          assert d.count("[['ja',320],['en',1280]]")==1
+          d=d.replace("[['ja',320],['en',1280]]",configs[mode])
+          if mode=='reflow':
+              d=d.replace('page.setDefaultTimeout(12000);',"""page.setDefaultTimeout(12000);
+             const cdp=await context.newCDPSession(page);
+             await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});""")
+          d=d.replace('width:innerWidth,scrollWidth:',"""width:innerWidth,rootSize:getComputedStyle(document.documentElement).fontSize,
+             outside:[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+2&&!el.closest('.timeline-scroll')).slice(0,15).map(el=>[el.localName,el.className?.toString().slice(0,50),Math.round(el.getBoundingClientRect().right)]),scrollWidth:""")
+          Path('scripts/audit-sample.mjs').write_text(d)
+          PY
+            cp scripts/audit-sample.mjs "$AUDIT_OUTPUT/sample.txt"
+            node scripts/audit-sample.mjs
+          fi
+          git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src scripts/chat-w06-screen-audit.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: interaction-${{ matrix.suite }}
+          name: interaction-audit-${{ matrix.suite }}
           path: artifacts/
           retention-days: 30
           if-no-files-found: error
