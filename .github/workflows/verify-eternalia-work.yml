@@ -13,12 +13,11 @@ jobs:
       max-parallel: 12
       matrix:
         include:
-          - {"work": "InProgress/eternalia.ui.form-control-reflow", "setup": "f780762e3d6ef89ab2f0824678545a64a821fe3e", "db": "eternalia_t1", "i": 33}
-          - {"work": "InProgress/eternalia.ui.form-control-consistency", "setup": "f780762e3d6ef89ab2f0824678545a64a821fe3e", "db": "eternalia_t1", "i": 34}
-          - {"work": "InProgress/eternalia.dictionary.duplicate-editor-handoff", "setup": "f780762e3d6ef89ab2f0824678545a64a821fe3e", "db": "eternalia_preview", "i": 10}
-          - {"work": "InProgress/eternalia.author.series-management-ui", "setup": "f780762e3d6ef89ab2f0824678545a64a821fe3e", "db": "eternalia_preview", "i": 12}
-          - {"work": "New/eternalia.dictionary.reader-spelling-order-implementation", "setup": "f780762e3d6ef89ab2f0824678545a64a821fe3e", "db": "eternalia_preview", "i": 17}
-          - {"work": "InProgress/eternalia.author.publication-grid", "setup": "f780762e3d6ef89ab2f0824678545a64a821fe3e", "db": "eternalia_t1", "i": 24}
+          - {"work": "InProgress/eternalia.author.timeline-grid", "setup": "6289abdc6b5604ae5f7cbdfad8e4bba17a08979d", "db": "eternalia_t1", "i": 1}
+          - {"work": "InProgress/eternalia.author.timeline-year-editor", "setup": "6289abdc6b5604ae5f7cbdfad8e4bba17a08979d", "db": "eternalia_t1", "i": 3}
+          - {"work": "InProgress/eternalia.reader.timeline-detail", "setup": "6289abdc6b5604ae5f7cbdfad8e4bba17a08979d", "db": "eternalia_t1", "i": 6}
+          - {"work": "InProgress/eternalia.w04.master-delete-target", "setup": "6289abdc6b5604ae5f7cbdfad8e4bba17a08979d", "db": "eternalia_t1", "i": 28}
+          - {"work": "InProgress/eternalia.w05.chapter-navigation-placement", "setup": "6289abdc6b5604ae5f7cbdfad8e4bba17a08979d", "db": "eternalia_locale", "i": 30}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
@@ -59,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Verify exactly the project revision selected for this run.
-          ref: f780762e3d6ef89ab2f0824678545a64a821fe3e
+          ref: 6289abdc6b5604ae5f7cbdfad8e4bba17a08979d
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -71,8 +70,8 @@ jobs:
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
-          test "$(git rev-parse HEAD)" = f780762e3d6ef89ab2f0824678545a64a821fe3e
-          test "$(git rev-parse HEAD^{tree})" = 4e76f6a6c8cadab9f94c47f7c3ac797d6d241f09
+          test "$(git rev-parse HEAD)" = 6289abdc6b5604ae5f7cbdfad8e4bba17a08979d
+          test "$(git rev-parse HEAD^{tree})" = 81ac8d201a2317c694ac4646d837f2768c855eb8
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
           mkdir -p "$RUNNER_TEMP/cat-runner"
