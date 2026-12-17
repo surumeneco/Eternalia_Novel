@@ -13,16 +13,10 @@ jobs:
       max-parallel: 6
       matrix:
         include:
-          - {"work":"InProgress/eternalia.author.admin-grid-filters","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":22}
-          - {"work":"InProgress/eternalia.author.admin-grid-projection","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":23}
-          - {"work":"InProgress/eternalia.author.publication-grid","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":24}
-          - {"work":"InProgress/eternalia.public.dictionary-filter-history","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":25}
-          - {"work":"InProgress/eternalia.w02.grid-parent-scope","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":26}
-          - {"work":"InProgress/eternalia.w03.reader-domain-list","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":27}
-          - {"work":"InProgress/eternalia.w04.master-delete-target","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":28}
+          - {"work":"InProgress/eternalia.author.admin-grid-filters","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_preview","i":22}
+          - {"work":"InProgress/eternalia.author.admin-grid-projection","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_preview","i":23}
           - {"work":"InProgress/eternalia.w04.publication-batch-selection","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":29}
-          - {"work":"InProgress/eternalia.w05.chapter-navigation-placement","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":30}
-          - {"work":"InProgress/eternalia.w05.locale-dropdown","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":31}
+          - {"work":"InProgress/eternalia.w05.chapter-navigation-placement","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_locale","i":30}
           - {"work":"New/eternalia.ui.mobile-shell-focus","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":32}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -34,6 +28,14 @@ jobs:
           POSTGRES_USER: eternalia
           POSTGRES_PASSWORD: ci-temp-password
         ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d ${{ matrix.db }}" --health-interval 5s --health-timeout 3s --health-retries 12
+      isolated:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ${{ matrix.db }}
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5433:5432']
         options: --health-cmd "pg_isready -U eternalia -d ${{ matrix.db }}" --health-interval 5s --health-timeout 3s --health-retries 12
     env:
       DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/${{ matrix.db }}
@@ -158,7 +160,33 @@ jobs:
               regression, = [c for c in checks if c["stage"] == "regression"]
               if sorted(regression["test_ids"]) != sorted(suite["test_ids"]):
                   raise SystemExit("Regression targets differ from the canonical selection")
-              run("run", "--id", regression["id"], "--execute")
+              if folder.name in ('eternalia.w04.publication-batch-selection','eternalia.w05.chapter-navigation-placement'):
+                  import os,signal,time,urllib.request
+                  assert os.environ['HTTP_ACCEPTANCE_DISPOSABLE_DB']=='1'
+                  assert os.environ['SECOND_DB'].startswith('postgres://eternalia:ci-temp-password@127.0.0.1:5433/')
+                  for name in ('FIRST_API_PID','FIRST_WEB_PID'):
+                      os.kill(int(os.environ[name]),signal.SIGTERM)
+                  time.sleep(2)
+                  os.environ['DATABASE_URL']=os.environ['SECOND_DB']
+                  if folder.name=='eternalia.w04.publication-batch-selection':
+                      subprocess.run(['node','scripts/seed-http-acceptance.mjs'],check=True)
+                  servers=[]
+                  for script,url in [('apps/api/dist/main.js','http://127.0.0.1:34111/api/health'),('apps/web/.output/server/index.mjs','http://127.0.0.1:34110/')]:
+                      child=subprocess.Popen(['node',script],stdout=subprocess.DEVNULL)
+                      servers.append(child)
+                      for _ in range(50):
+                          if child.poll() is not None:raise RuntimeError('service did not start')
+                          try:
+                              with urllib.request.urlopen(url,timeout=4) as res:
+                                  if res.status==200:break
+                          except OSError:time.sleep(1)
+                      else:raise RuntimeError('service timeout')
+                  try:
+                      run("run", "--id", regression["id"], "--execute")
+                  finally:
+                      for child in servers: child.terminate()
+              else:
+                  run("run", "--id", regression["id"], "--execute")
               for check in checks:
                   if check["stage"] == "implementation-conformance":
                       run("run", "--id", check["id"], "--execute")
@@ -206,6 +234,10 @@ jobs:
                        test_ids=[c['test_ids'][0] for c in green],
                        input_paths=list(dict.fromkeys(p for c in green for p in c['input_paths'])))
           w['checks'].append(check)
+          if w['id']=='eternalia.ui.mobile-shell-focus':
+              assert check['argv'][1]=='node_modules/vitest/vitest.mjs'
+              assert 'Vitest' not in w['technologies']
+              w['technologies'].append('Vitest')
           if w['compilation']['queue']=='CAT/Generated/Queue.json':
               assert raw==manifest.read_bytes()
               w['compilation']['queue']='CAT/Generated/VerificationQueue.json'
@@ -225,9 +257,14 @@ jobs:
           set -euo pipefail
           export RD12_MEASUREMENTS="$GITHUB_WORKSPACE/artifacts/timeline-interaction"
           export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
-          node scripts/seed-http-acceptance.mjs
+          export SECOND_DB="${DATABASE_URL/5432/5433}"
+          DATABASE_URL="$SECOND_DB" npm run db:migrate
+          if [[ "$WORK_DIR" != */eternalia.w05.chapter-navigation-placement ]]; then
+            node scripts/seed-http-acceptance.mjs
+          fi
           node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
           node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          export FIRST_API_PID="$api" FIRST_WEB_PID="$web"
           trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
           for i in $(seq 1 60); do
             if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
