@@ -13,10 +13,9 @@ jobs:
       max-parallel: 12
       matrix:
         include:
-          - {"work": "InProgress/eternalia.author.timeline-home", "setup": "7d897e9bbb4ad32d0bf8824c6deb1b4926555c0b", "db": "eternalia_t1", "i": 2}
-          - {"work": "InProgress/eternalia.public.timeline-comparison-empty", "setup": "7d897e9bbb4ad32d0bf8824c6deb1b4926555c0b", "db": "eternalia_t1", "i": 4}
-          - {"work": "InProgress/eternalia.author.tag-selection-order", "setup": "7d897e9bbb4ad32d0bf8824c6deb1b4926555c0b", "db": "eternalia_t1", "i": 19}
-          - {"work": "InProgress/eternalia.public.dictionary-filter-history", "setup": "7d897e9bbb4ad32d0bf8824c6deb1b4926555c0b", "db": "eternalia_t1", "i": 25}
+          - {"work": "InProgress/eternalia.author.admin-grid-filters", "setup": "3885016913c01b55e314e448d9d13c2af5eb3eae", "db": "eternalia_preview", "i": 22}
+          - {"work": "InProgress/eternalia.w05.locale-dropdown", "setup": "3885016913c01b55e314e448d9d13c2af5eb3eae", "db": "eternalia_t1", "i": 31}
+          - {"work": "New/eternalia.ui.mobile-shell-focus", "setup": "3885016913c01b55e314e448d9d13c2af5eb3eae", "db": "eternalia_t1", "i": 32}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
@@ -57,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Verify exactly the project revision selected for this run.
-          ref: 7d897e9bbb4ad32d0bf8824c6deb1b4926555c0b
+          ref: 3885016913c01b55e314e448d9d13c2af5eb3eae
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -69,8 +68,8 @@ jobs:
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
-          test "$(git rev-parse HEAD)" = 7d897e9bbb4ad32d0bf8824c6deb1b4926555c0b
-          test "$(git rev-parse HEAD^{tree})" = fbf07d0d6880855ddb3251ae466e4d1449cedf04
+          test "$(git rev-parse HEAD)" = 3885016913c01b55e314e448d9d13c2af5eb3eae
+          test "$(git rev-parse HEAD^{tree})" = 78c3aff76fbfc4939eaf63affbc171bd5c407af5
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
           mkdir -p "$RUNNER_TEMP/cat-runner"
