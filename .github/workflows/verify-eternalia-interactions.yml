@@ -1,4 +1,4 @@
-name: Check admin SSR access, response caching and client dialogs
+name: Check public author links and wrapped status text
 on:
   push:
     branches: [infra/chat-eternalia-integration-20261217]
@@ -58,7 +58,7 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Exercise all admin route templates on the seeded local service
+      - name: Open the author editor for every published route on the seeded service
         env:
           SUITE: ${{ matrix.suite }}
         run: |
@@ -77,82 +77,96 @@ jobs:
           mkdir -p artifacts
           git show -s --format='%H %T' HEAD | tee artifacts/revision.txt
           export AUDIT_OUTPUT="$GITHUB_WORKSPACE/artifacts"
-          sed '/^const browser=/,$d' scripts/chat-w06-screen-audit.mjs > scripts/chat-boundaries.mjs
-          cat >>scripts/chat-boundaries.mjs <<'BTEST'
-          import {readdir} from 'node:fs/promises';
-          import ts from 'typescript';
-          import {parse} from 'vue/compiler-sfc';
-          const extra=[
-           ['masters','/admin/masters'],['classifications','/admin/masters/classifications'],
-           ['series','/admin/series'],['series-order','/admin/series/order'],['series-create','/admin/series/create'],
-           ['stories',a+'/stories'],['settings',a+'/settings'],['timeline',a+'/timeline'],
-           ...groups.filter(([k])=>!['tip','word'].includes(k)).map(([k,g,id,parent])=>['order-'+k,a+'/order/'+k+'/'+parent])
-          ];
-          const cases=[...authorRoutes,...extra];
-          assert.equal(new Set(cases.map(([k,p])=>p)).size,cases.length);
-          const root='apps/web/app/';
-          const files=(await readdir(root,{recursive:true})).filter(p=>/\.(vue|ts|jsx?|tsx)$/.test(p)).sort();
-          const templates=files.filter(p=>p.startsWith('pages/admin/')&&p.endsWith('.vue')).map(p=>{
-           const route=p.slice(5,-4).replace(/\/index$/,'');
-           const exp=new RegExp('^'+route.replace(/\[[^\]]+\]/g,'[^/]+')+'$');
-           return {file:p,covered:cases.filter(([k,path])=>exp.test(path)).map(([k])=>k)};
-          });
-          assert.ok(templates.every(t=>t.covered.length));
-          const dialogs=[],unload=[],calls=[];
-          for(const file of files) {
-           const raw=await readFile(root+file,'utf8');
-           let parts=[raw];
-           if(file.endsWith('.vue')){
-            const {descriptor:d,errors}=parse(raw,{filename:file});
-            assert.equal(errors.length,0);
-            parts=[d.script,d.scriptSetup].filter(Boolean).map(f=>f.content);
-            if(/(?:^|[^\w$.])(?:alert|confirm|prompt|open)\s*\(|\btarget\s*=\s*['"]_blank/i.test(d.template?.content??''))dialogs.push({file,kind:'template'});
-           }
-           for(const code of parts){
-            const tree=ts.createSourceFile(file+'.ts',code,ts.ScriptTarget.Latest,true);
-            assert.equal(tree.parseDiagnostics.length,0);
-            function walk(node){
-             if(ts.isCallExpression(node)){
-              const expr=node.expression.getText(tree);
-              if(/^(?:(?:window|globalThis|self|global)\.?)?(?:alert|confirm|prompt|open|\[['"](?:alert|confirm|prompt|open)['"]\])$/.test(expr))dialogs.push({file,expr});
-              if(expr==='window.addEventListener'&&node.arguments[0]?.text==='beforeunload')unload.push(file);
-              if(expr==='window.removeEventListener'&&node.arguments[0]?.text==='beforeunload')calls.push(file);
+          sed '/^const browser=/,$d' scripts/chat-w06-screen-audit.mjs > scripts/chat-links.mjs
+          cat >>scripts/chat-links.mjs <<'BTEST'
+          const readerRoutes=publicRoutes.filter(([name])=>!['home','series-list','search','login','private','not-found'].includes(name));
+          const edit=new Map(groups.map(([k,g,id])=>[k,a+'/'+g+'/'+id+'/edit']));
+          function expected(name){
+           if(name==='series')return a+'/edit';
+           if(['settings','stories','dictionaries','timeline'].includes(name))return a+'/'+name;
+           return edit.get(({section:'tipSection',period:'periodization','language-details':'language'})[name]??name);
+          }
+          assert.equal(readerRoutes.length,17);
+          const rows=[],glyphs=[],dialogs=[];
+          const browser=await chromium.launch({headless:true});
+          try{
+           for(const [locale,width] of [['ja',320],['en',1280]]){
+            for(const [role,token] of [['author',f.authorToken],['anonymous',null],['outsider',f.outsiderToken]]){
+             const context=await browser.newContext({locale:locale==='ja'?'ja-JP':'en-US',viewport:{width,height:844}});
+             await context.addCookies([{name:'eternalia-ui-language',value:locale,url:base},...(token?[{name:'eternalia_author',value:token,url:base,httpOnly:true,sameSite:'Lax'}]:[])]);
+             const page=await context.newPage();page.setDefaultTimeout(8000);
+             let active;
+             page.on('dialog',async d=>{dialogs.push({name:active,type:d.type()});await d.dismiss();});
+             page.on('popup',p=>{dialogs.push({name:active,type:'popup'});p.close();});
+             for(const [name,path] of readerRoutes){
+              active=name;
+              const item={name,locale,width,role,ok:false};rows.push(item);
+              try{
+               const res=await page.goto(base+path,{waitUntil:'domcontentloaded'});
+               assert.equal(res.status(),200);
+               assert.ok(await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__)));
+               await page.locator('main h1').first().waitFor();
+               await page.waitForFunction(()=>!document.querySelector('main [aria-busy=true]'));
+               const link=page.locator('main .author-edit-link');
+               const dest=expected(name);assert.ok(dest);
+               if(role==='author'){
+                await link.first().waitFor();
+                item.linkCount=await link.count();
+                assert.equal(item.linkCount,1);
+                item.targetMatches=await link.getAttribute('href')===dest;
+                assert.ok(item.targetMatches);
+                await link.click();
+                const final=name==='timeline'?a+'/timeline/periods':dest;
+                await page.waitForURL(u=>u.pathname===final);
+                await page.locator('main h1').first().waitFor();
+                item.opened=new URL(page.url()).pathname===final;
+                assert.ok(item.opened);
+               }else{
+                await page.waitForFunction(()=>document.querySelector('a[href="/login"]'));
+                await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                item.linkCount=await link.count();
+                assert.equal(item.linkCount,0);
+                assert.equal(await page.locator('main a[href^="/admin"]').count(),0);
+               }
+               item.ok=true;
+              }catch(err){item.error=err.name;item.at=err.stack?.split('\n').find(l=>l.includes('chat-links.mjs'))?.split('mjs:').pop();}
              }
-             ts.forEachChild(node,walk);
+             if(role==='author'&&width===320){
+              const cdp=await context.newCDPSession(page);
+              await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});
+              await page.goto(base+edit.get('tip'));
+              await page.locator('.tip-section-list li > .note').first().waitFor();
+              const facts=await page.locator('.tip-section-list li > .note').evaluateAll(elms=>elms.map(el=>{
+               el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+               const range=document.createRange();range.selectNodeContents(el);
+               const lines=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>{
+                const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+                const hit=document.elementFromPoint(x,y);
+                return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,hit:el.contains(hit),front:hit?.tagName};
+               });
+               return {root:getComputedStyle(document.documentElement).fontSize,fg:getComputedStyle(el).color,lines};
+              }));
+              glyphs.push(...facts);
+             }
+             await context.close();
             }
-            walk(tree);
            }
+          }finally{
+           await browser.close();
+           await writeFile(out+'/links.json',JSON.stringify({rows,glyphs,dialogs},null,2));
           }
-          const rows=[];
-          for(const [role,token] of [['author',f.authorToken],['anonymous',null],['outsider',f.outsiderToken]]){
-           for(const [name,path] of cases){
-            for(const method of ['GET','HEAD']){
-             const headers=token?{cookie:'eternalia_author='+token}:{};
-             const r=await fetch(base+path,{method,headers,redirect:'manual'});
-             const cache=r.headers.get('cache-control')??'',loc=r.headers.get('location');
-             const body=await r.text();
-             const ok=role==='author'?(name==='timeline'?r.status===302&&new URL(loc,base).pathname===a+'/timeline/periods':r.status===200):
-               [302,303,307,308].includes(r.status)&&!!loc&&new URL(loc,base).pathname==='/login'&&!body.includes(f.prefix);
-             rows.push({role,name,method,status:r.status,redirect:loc?new URL(loc,base).pathname==='/login'?'login':'other':null,cache,ok,private:/\bprivate\b/.test(cache),noStore:/\bno-store\b/.test(cache),headOk:method!=='HEAD'||!body.length});
-            }
-           }
-          }
-          const bad=rows.filter(row=>!row.ok||!row.private||!row.noStore||!row.headOk);
-          const summary={templates:templates.length,paths:cases.length,requests:rows.length,bad:bad.length,clientFiles:files.length,dialogs,unload,calls};
-          console.log(summary,bad.slice(0,2));
-          await writeFile(out+'/boundary.json',JSON.stringify({summary,templates,rows},null,2));
-          assert.equal(bad.length,0);
-          assert.deepEqual(dialogs,[]);
-          assert.deepEqual(unload,calls);
+          console.log('public links',rows.length,rows.filter(r=>!r.ok).slice(0,4),'section lines',glyphs);
+          assert.equal(rows.length,102);assert.ok(rows.every(r=>r.ok));assert.equal(dialogs.length,0);
+          assert.ok(glyphs.length&&glyphs.every(g=>g.root==='32px'&&g.lines.length&&g.lines.every(x=>x.hit&&x.left>=-1&&x.right<=321)));
           BTEST
-          cp scripts/chat-boundaries.mjs artifacts/test.txt
-          node scripts/chat-boundaries.mjs
+          cp scripts/chat-links.mjs artifacts/test.txt
+          node scripts/chat-links.mjs
           git diff --exit-code HEAD -- apps/web/app apps/web/server apps/api/src packages/contracts/src
           git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src scripts/chat-w06-screen-audit.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: interaction-boundaries-${{ matrix.suite }}
+          name: interaction-links-${{ matrix.suite }}
           path: artifacts/
           retention-days: 30
           if-no-files-found: error
