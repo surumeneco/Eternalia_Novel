@@ -129,7 +129,10 @@ test('G14: source publication retains the saved spelling, not later private targ
   const ref=add('word',foreign,'al');
   const ref2=add('word',foreign,'era');
   const m1=randomUUID(),m2=randomUUID(),e1=randomUUID(),e2=randomUUID(),e3=randomUUID();
-  const raw=JSON.stringify([{id:m1,partOfSpeechId:noun,definition:'one',etymologies:[{id:e1,languageId:foreign,wordId:ref,note:'空',sourceSpelling:'forged'},{id:e2,languageId:foreign,wordId:ref2,note:'流れ'}]},{id:m2,partOfSpeechId:noun,definition:'two',etymologies:[{id:e3,note:'independent'}]}]);
+  const raw=JSON.stringify([{id:m1,partOfSpeechId:noun,definition:'one',etymologies:[{id:e1,languageId:foreign,wordId:ref,note:'空'},{id:e2,languageId:foreign,wordId:ref2,note:'流れ'}]},{id:m2,partOfSpeechId:noun,definition:'two',etymologies:[{id:e3,note:'independent'}]}]);
+  const forged=JSON.parse(raw);
+  forged[0].etymologies[0].sourceSpelling='forged';
+  assert.throws(()=>add('word',own,'source',{meanings:JSON.stringify(forged)}),e=>e.code==='bad-request');
   const source=add('word',own,'source',{meanings:raw});
   assert.equal(get(db,source).draft.details.meanings,raw);
   assert.equal(get(db,source).draft.etymologySpellings[`${m1}/${e1}`],'al');

@@ -3,6 +3,7 @@
  * normative implementation or proof. Pure functions are shared by the alpha
  * preview and the future Nuxt/Nest/PostgreSQL implementation.
  */
+import { checkDraftDetails } from './draft-details.js';
 import { canReadPublished } from './publication.js';
 import { joinChapterPages, pagesForChapter, validateChapterPages, MAX_CHAPTER_LENGTH, MAX_CHAPTER_PAGES, PAGE_MARKER } from './manuscript-pages.js';
 import { parseWordMeanings, type WordMeaning } from './word-meanings.js';
@@ -391,7 +392,7 @@ function bounded(value: unknown, maximum: number): string {
   if (typeof value !== 'string' || value.length > maximum) domainError('bad-request', '文字数または型が不正です。');
   return value;
 }
-function normalizeContent(raw: unknown, kind: Kind): Content {
+function normalizeContent(raw: unknown, kind: Kind, previous?: Details): Content {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) domainError('bad-request', '入力データが不正です。');
   const value = raw as Record<string, unknown>;
   const title = bounded(value.title, 150).trim();
@@ -415,6 +416,7 @@ function normalizeContent(raw: unknown, kind: Kind): Content {
       details[key] = bounded(val, structured ? 4_000_000 : 10000);
     }
   }
+  checkDraftDetails(kind, details, previous);
   // TL-03: preserve unset year values, but reject non-integer values when
   // provided. RelativeYears and Event.Year remain separate until the approved
   // cross-period conversion contract is decided.
@@ -423,7 +425,7 @@ function normalizeContent(raw: unknown, kind: Kind): Content {
       parseRelativeYear(details[yearKey]) === null) {
     domainError('bad-request', '年数は0と負数を含む整数で入力してください。');
   }
-  if (kind === 'category' && details.presets !== undefined) {
+  if (kind === 'category' && details.presets !== undefined && details.presets !== previous?.presets) {
     details.presets = JSON.stringify(parsePresets(details.presets));
   }
   if (kind === 'chapter') {
@@ -633,7 +635,7 @@ export function editNode(library: Library, id: string, expectedRevision: number,
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== item.revision) domainError('conflict', '他の編集により更新されています。');
   const previousTimelineBase = item.draft.details.timelineBase;
   const wasTimelineBase = previousTimelineBase === 'true';
-  item.draft = normalizeContent(content, item.kind);
+  item.draft = normalizeContent(content, item.kind, item.draft.details);
   if (item.kind === 'periodization') {
     if (item.draft.details.timelineBase !== undefined && item.draft.details.timelineBase !== previousTimelineBase) {
       domainError('bad-request', '基準年代区分の識別は変更できません。');

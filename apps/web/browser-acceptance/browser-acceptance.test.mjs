@@ -1849,7 +1849,7 @@ test('G14: etymology links remain in meaning order; hidden destinations return 4
     await line.getByRole('link', { name: 'al', exact: true }).click();
     await page.waitForURL('**/jump/' + al);
     assert.equal(await page.locator('h1').count(), 1);
-    const edit = await author.request.patch(base + '/api/admin/nodes/' + al, { headers: { Origin: base }, data: { expectedRevision: 2, content: { title: 'private-new-spelling', body: '', details: {} } } });
+    const edit = await author.request.patch(base + '/api/admin/nodes/' + al, { headers: { Origin: base }, data: { expectedRevision: 1, content: { title: 'private-new-spelling', body: '', details: {} } } });
     assert.equal(edit.status(), 200, await edit.text());
     await page.goto(base + '/jump/' + word);
     assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), '語源: al(空) + era(流れ)');

@@ -18,7 +18,7 @@ export const enUiMessages = {
   "loginRetry": "Retry with Discord",
   "presetTitleRequired": "Enter a section name.",
   "pubNow": "Current server time",
-  "pubStartHelp": "Enter a future start time before publishing to schedule the saved draft. Saving only the date keeps the existing published version.",
+  "pubStartHelp": "Enter a future start time before publishing to schedule the saved draft. Saving only the date keeps the existing content.",
   "pubClearHelp": "Saving an empty date sets the start to the current server time.",
   "pubDiscardDate": "Discard date changes",
   "pubDateDiscardConfirm": "Discard the unsaved publication date?",

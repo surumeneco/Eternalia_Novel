@@ -187,3 +187,44 @@ test('W09: concurrent first reservations cannot overwrite one another', async ()
   assert.equal(saved.published.sourceRevision,1);
   assert.equal((await publicItem(id)).status,404);
 });
+
+test('W09 D05: reject unowned draft fields at each depth without losing the prior snapshot', async () => {
+  const {id:series}=await createSeries();
+  const create=(kind,parentId,details={})=>request(web,'POST','/api/admin/nodes',
+    {kind,parentId,content:{title:kind+'-'+randomUUID(),body:'',details}});
+  const make=async(kind,parent,details)=>{
+    const r=await create(kind,parent,details);
+    assert.equal(r.status,201,r.body);
+    return JSON.parse(r.body).id;
+  };
+  const category=await make('category',series);
+  const tip=await make('tip',category);
+  const pos=randomUUID();
+  const language=await make('language',series,{wordClasses:JSON.stringify([{id:pos,name:'noun'}])});
+  const origin={id:randomUUID(),note:' origin '};
+  const meaning={id:randomUUID(),partOfSpeechId:pos,definition:' definition ',etymologies:[origin]};
+  const word=await make('word',language,{meanings:JSON.stringify([meaning])});
+  for(const id of [series,category,tip,language,word]) {
+    assert.equal((await request(web,'POST','/api/admin/nodes/'+id+'/publish',{expectedRevision:1})).status,200);
+  }
+  const before=await readManagedNodes();
+  const readerBefore=await publicItem(word);
+  assert.equal(readerBefore.status,200);
+  const bad=[
+    [series,{year:'3'}],[category,{presets:JSON.stringify([{title:'x',extra:'x'}])}],
+    [tip,{other:'private'}],[language,{wordClasses:JSON.stringify([{id:pos,name:'noun',other:'x'}])}],
+    [language,{characters:JSON.stringify([{id:randomUUID(),glyph:'x',canStart:true,canEnd:true,nextIds:[],extra:true}])}],
+    [word,{meanings:JSON.stringify([{...meaning,extra:'x'}])}],
+    [word,{meanings:JSON.stringify([{...meaning,etymologies:[{...origin,wordTitle:'forged'}]}])}],
+  ];
+  for(const [id,details] of bad){
+    const saved=before.find(n=>n.id===id);
+    const response=await request(api,'PATCH','/api/admin/nodes/'+id,{expectedRevision:saved.revision,
+      content:{...saved.draft,details:{...saved.draft.details,...details}}});
+    assert.equal(response.status,400,JSON.stringify(details));
+  }
+  assert.equal((await create('tip',category,{other:'private'})).status,400);
+  assert.equal((await create('word',language,{meanings:JSON.stringify([{...meaning,extra:'x'}])})).status,400);
+  assert.deepEqual(await readManagedNodes(),before);
+  assert.deepEqual(await publicItem(word),readerBefore);
+});

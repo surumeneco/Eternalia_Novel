@@ -125,7 +125,11 @@ test('language characters, following rules and word classes are published as a s
 
 
 test('language period remains in its own published snapshot, not in draft or other kinds',()=>{
-  let db=newLibrary();const s=create(db,'series',null,'World',{usagePeriod:'private series field'});db=s.db;
+  let db=newLibrary();
+  assert.throws(()=>create(db,'series',null,'World',{usagePeriod:'private series field'}),e=>e.code==='bad-request');
+  const s=create(db,'series',null,'World');db=s.db;
+  // Existing records still require a private reader projection.
+  db.nodes[0].draft.details.usagePeriod='private series field';
   const l=create(db,'language',s.id,'Lang',{usagePeriod:'古代'});db=l.db;
   const other=create(db,'language',s.id,'Other');db=other.db;
   for(const id of [s.id,l.id,other.id])db=publish(db,id);
