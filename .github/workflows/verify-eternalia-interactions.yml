@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [timeline, tags, shell]
+        suite: [timeline, tags, shell, header]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 01380f160a3b09d314eaaf1619bc1b2b8d81adae
+          ref: 81fc626fa76327ee4d25f0c0e1335e519e680604
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -49,14 +49,82 @@ jobs:
       - name: Prepare runtime
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 01380f160a3b09d314eaaf1619bc1b2b8d81adae
-          test "$(git rev-parse HEAD^{tree})" = 682949d8233ecfa880d1b682319cabb098ccad33
+          test "$(git rev-parse HEAD)" = 81fc626fa76327ee4d25f0c0e1335e519e680604
+          test "$(git rev-parse HEAD^{tree})" = 564531ef8a8b5fdc32e0b03ffa749fec07f66fb4
           mkdir -p verification
           git show 49c58bc445f3b8c882ebadaa97b42be87b5e1e44:verification/series-boundary.test.mjs > verification/series-boundary.test.mjs
           git show e859fc596f955ecc75d3d212b120b59aa03e83ae:verification/shell.test.mjs > verification/shell.test.mjs
           test "$(git hash-object verification/series-boundary.test.mjs)" = 2566025d9ddb91aa8ff9814e946305ad0a35a0fd
           test "$(git hash-object verification/shell.test.mjs)" = 0389c2e0c3e0a60acc1089aa63732ef2de1e5045
           git show "$GITHUB_SHA:verification/timeline-viewport.test.mjs" > verification/timeline-viewport.test.mjs
+          cat > verification/header.test.mjs <<'TEST'
+          import {test} from 'node:test';
+          import assert from 'node:assert/strict';
+          import {writeFile,mkdir} from 'node:fs/promises';
+          import {openFixture} from '../apps/web/tests/generated/reader-contract-driver.mjs';
+          test('X04/X05/X06 header controls at enlarged browser text', {timeout:210000}, async t=>{
+            const {base,browser,ready}=await openFixture();
+            const out='artifacts/header';
+            await mkdir(out,{recursive:true});
+            try {
+              for(const [width,height,size] of [[320,640,32],[390,844,32],[320,640,24],[480,800,32],[640,768,32],[320,640,16]]){
+                const name=width+'-'+size;
+                await t.test(name,async()=>{
+                  const c=await browser.newContext({viewport:{width,height},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
+                  const p=await c.newPage();
+                  p.setDefaultTimeout(5500);
+                  const cdp=await c.newCDPSession(p);
+                  await cdp.send('Page.setFontSizes',{fontSizes:{standard:size}});
+                  const measurements=[];
+                  const measure=async state=>{
+                    const shot=await p.evaluate(()=>{
+                      const rect=sel=>{const a=document.querySelector(sel)?.getBoundingClientRect();return a && [a.left,a.right,a.top,a.bottom]};
+                      return {root:getComputedStyle(document.documentElement).fontSize,overflow:document.documentElement.scrollWidth-innerWidth,header:rect('header'),start:rect('main')[2],lang:document.documentElement.lang,locale:rect('#language-list'),controls:['.aside-toggle','.locale-switch','.nav-toggle'].map(rect)};
+                    });
+                    measurements.push({state,...shot});
+                    return shot;
+                  };
+                  try{
+                    await p.goto(base+'/');
+                    await ready(p);
+                    await p.evaluate(()=>document.fonts.ready);
+                    for(const next of ['en','ja']){
+                      const first=await measure('closed');
+                      assert.equal(first.root,size+'px');
+                      for(const [left,right,top,bottom] of first.controls){
+                        assert.ok(left>=0&&right<=width+1&&right-left>=42&&bottom-top>=42);
+                      }
+                      for(const sel of ['.aside-toggle','.nav-toggle','.locale-switch']){
+                        const toggle=p.locator(sel);
+                        await toggle.tap();
+                        await p.locator(sel+'[aria-expanded=true]').waitFor();
+                        const open=await measure(sel);
+                        assert.deepEqual(open.header,first.header);
+                        assert.equal(open.start,first.start);
+                        if(sel==='.locale-switch'){
+                          await p.screenshot({path:out+'/'+name+'-'+next+'.png'});
+                          assert.ok(open.locale[0]>=0&&open.locale[1]<=width+1);
+                        }
+                        await p.keyboard.press('Escape');
+                        await p.locator(sel+'[aria-expanded=false]').waitFor();
+                        assert.ok(await toggle.evaluate(el=>el===document.activeElement));
+                      }
+                      await p.locator('.locale-switch').tap();
+                      await p.locator('#language-list button').nth(next==='ja'?0:1).tap();
+                      await p.locator('html[lang='+next+']').waitFor();
+                      const done=await measure('selected');
+                      assert.equal(done.locale,undefined);
+                    }
+                    assert.equal(Math.max(...measurements.map(r=>r.overflow)),0);
+                  }finally{
+                    await writeFile(out+'/'+name+'.json',JSON.stringify(measurements));
+                    await c.close();
+                  }
+                });
+              }
+            }finally{await browser.close();}
+          });
+          TEST
           npm ci
           npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
           node node_modules/playwright/cli.js install --with-deps chromium
@@ -81,6 +149,7 @@ jobs:
           mkdir -p artifacts
           git show -s --format='%H %T' HEAD | tee artifacts/revision.txt
           case "$SUITE" in
+            header) params=(verification/header.test.mjs) ;;
             timeline) params=(verification/timeline-viewport.test.mjs apps/web/browser-acceptance/timeline-period-filter.test.mjs apps/web/browser-acceptance/timeline-comparison-empty.test.mjs) ;;
             tags) params=(verification/series-boundary.test.mjs apps/web/browser-acceptance/author-series-management.test.mjs apps/web/browser-acceptance/preset-limit-feedback.test.mjs) ;;
             shell) params=(--test-name-pattern="X04|AC-85/86|A-X05|CM-08|W05: 320px|A-GR07|AC-89/96" verification/shell.test.mjs apps/web/browser-acceptance/locale-switch.test.mjs apps/web/browser-acceptance/admin-grid-shell.test.mjs) ;;
