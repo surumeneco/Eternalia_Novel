@@ -52,6 +52,7 @@ jobs:
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
+          git diff --exit-code HEAD -- apps packages db
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
           mkdir -p "$RUNNER_TEMP/cat-runner"
@@ -62,6 +63,9 @@ jobs:
           done
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
+          sha256sum packages/contracts/dist/{novel,word-meanings}.{js,d.ts} > "$RUNNER_TEMP/built-contracts.sha256"
+          npm run build:contracts
+          sha256sum -c "$RUNNER_TEMP/built-contracts.sha256"
           npm run db:migrate
       - name: Run the complete selection and require implementation conformance
         env:
@@ -97,7 +101,10 @@ jobs:
           for old,new in zip(a['checks'],b['checks'][:-1],strict=True):
               assert new == (dict(old,id='verify-'+old['id']) if old['stage']=='green' else old)
           PYTHON
-          git diff --exit-code HEAD -- apps packages db
+          git diff --exit-code HEAD -- apps packages db \
+            ':(exclude)packages/contracts/dist/novel.js' ':(exclude)packages/contracts/dist/novel.d.ts' \
+            ':(exclude)packages/contracts/dist/word-meanings.js' ':(exclude)packages/contracts/dist/word-meanings.d.ts'
+          sha256sum -c "$RUNNER_TEMP/built-contracts.sha256"
           C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
           python "$C" obligations --work "$WORK_DIR/work.json"
           git show "$verification:$WORK_DIR/CAT/Generated/obligations.json" | cmp - "$WORK_DIR/CAT/Generated/obligations.json"
