@@ -115,7 +115,7 @@
       "timeout_seconds": 420
     },
     {
-      "id": "green-auth-attempt-audit",
+      "id": "verify-green-auth-attempt-audit",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -175,6 +175,36 @@
         "AU-05: correlate seven actual authentication attempts without secrets"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.audit.attempts"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -191,7 +221,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

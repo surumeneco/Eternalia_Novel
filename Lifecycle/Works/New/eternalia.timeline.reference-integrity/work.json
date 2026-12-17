@@ -135,7 +135,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-initial",
+      "id": "verify-green-initial",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -193,7 +193,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-second-zero",
+      "id": "verify-green-second-zero",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -251,7 +251,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-offsets",
+      "id": "verify-green-offsets",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -309,7 +309,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-first-invalid",
+      "id": "verify-green-first-invalid",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -367,7 +367,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-offset-missing",
+      "id": "verify-green-offset-missing",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -425,7 +425,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-offset-fraction",
+      "id": "verify-green-offset-fraction",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -483,7 +483,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-offset-range",
+      "id": "verify-green-offset-range",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -543,7 +543,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-cross-series",
+      "id": "verify-green-cross-series",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -605,7 +605,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-root-edit",
+      "id": "verify-green-root-edit",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -667,7 +667,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-root-marker",
+      "id": "verify-green-root-marker",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -729,7 +729,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-root-order",
+      "id": "verify-green-root-order",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -791,7 +791,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-root-delete",
+      "id": "verify-green-root-delete",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -853,7 +853,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-last-delete",
+      "id": "verify-green-last-delete",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -915,7 +915,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-publish-without-base",
+      "id": "verify-green-publish-without-base",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -977,7 +977,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-publish-early",
+      "id": "verify-green-publish-early",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1039,7 +1039,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-publish-equal",
+      "id": "verify-green-publish-equal",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1101,7 +1101,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-hide-base",
+      "id": "verify-green-hide-base",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1163,7 +1163,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-delay-base",
+      "id": "verify-green-delay-base",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1225,7 +1225,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-hide-secondary",
+      "id": "verify-green-hide-secondary",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1287,7 +1287,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-draft-snapshot",
+      "id": "verify-green-draft-snapshot",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1350,7 +1350,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-missing-event",
+      "id": "verify-green-missing-event",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1414,7 +1414,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-exact-extreme",
+      "id": "verify-green-exact-extreme",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1478,7 +1478,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-public-empty",
+      "id": "verify-green-public-empty",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1542,7 +1542,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-invalid-projection",
+      "id": "verify-green-invalid-projection",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1606,7 +1606,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-private-target",
+      "id": "verify-green-private-target",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1670,7 +1670,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-reference-detail",
+      "id": "verify-green-reference-detail",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1734,7 +1734,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "green-concurrent-first",
+      "id": "verify-green-concurrent-first",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1766,7 +1766,7 @@
       "timeout_seconds": 90
     },
     {
-      "id": "runtime-concurrent-first",
+      "id": "runtime-reference-integrity",
       "stage": "implementation-conformance",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -1796,12 +1796,100 @@
         "package.json",
         "package-lock.json",
         "apps/api/package.json",
-        "apps/api/dist/app.module.js"
+        "apps/api/dist/app.module.js",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts"
       ],
       "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.initial",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.second-zero",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offsets",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.first-invalid",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-missing",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-fraction",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-range",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.cross-series",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-edit",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-marker",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-order",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-delete",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.last-delete",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-without-base",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-early",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-equal",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-base",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.delay-base",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-secondary",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.draft-snapshot",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.missing-event",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.exact-extreme",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.public-empty",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.invalid-projection",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.private-target",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.reference-detail",
         "eternalia.timeline.reference-integrity CAT symbolic contract > case.concurrent-first"
       ],
-      "timeout_seconds": 90
+      "timeout_seconds": 1620
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Binding/driver.json",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/reference-integrity-driver.ts",
+        "Lifecycle/Works/New/eternalia.timeline.reference-integrity/CAT/Generated/current.test.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/public-series.controller.ts",
+        "packages/contracts/src/reorder.ts",
+        "apps/api/src/author-order.controller.ts",
+        "packages/contracts/src/timeline.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/library-storage.service.ts"
+      ],
+      "test_ids": [
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.initial",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.second-zero",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offsets",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.first-invalid",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-missing",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-fraction",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.offset-range",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.cross-series",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-edit",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-marker",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-order",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.root-delete",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.last-delete",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-without-base",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-early",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.publish-equal",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-base",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.delay-base",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.hide-secondary",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.draft-snapshot",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.missing-event",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.exact-extreme",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.public-empty",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.invalid-projection",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.private-target",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.reference-detail",
+        "eternalia.timeline.reference-integrity CAT symbolic contract > case.concurrent-first"
+      ],
+      "timeout_seconds": 1620
     }
   ],
   "depends_on": [],
@@ -1812,7 +1900,7 @@
     "tce": "CAT/Confirmed/TCE.md",
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "obligations": "CAT/Generated/obligations.json",
     "allow_draft": false,
     "binding": "CAT/Binding/driver.json",

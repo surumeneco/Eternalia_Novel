@@ -99,7 +99,7 @@
       "timeout_seconds": 60
     },
     {
-      "id": "green-reduced-motion",
+      "id": "verify-green-reduced-motion",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -123,6 +123,32 @@
         "eternalia.ui.reduced-motion CAT symbolic contract > case.motion.reduce"
       ],
       "timeout_seconds": 60
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w05.reduced-motion/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=30000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/assets/css/eternalia.css",
+        "Lifecycle/Works/InProgress/eternalia.w05.reduced-motion/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w05.reduced-motion/CAT/Generated/motion-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w05.reduced-motion/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.reduced-motion CAT symbolic contract > case.motion.reduce"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -133,7 +159,7 @@
     "tce": "@workspace/Lifecycle/CAT/Confirmed/eternalia.ui.reduced-motion/TCE.md",
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "allow_draft": false,
     "allow_partial": false,
     "binding": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w05.reduced-motion/CAT/Binding/driver.json",
