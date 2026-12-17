@@ -1,0 +1,117 @@
+name: RD12 comparison and empty timeline verification
+on:
+  push:
+    branches: ['verification/rd12-reader-comparison-20261217']
+permissions:
+  contents: read
+jobs:
+  verification:
+    strategy:
+      fail-fast: false
+      matrix:
+        work: ['InProgress/eternalia.reader.timeline-comparison', 'InProgress/eternalia.public.timeline-comparison-empty']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia_t1
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_t1" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_t1
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: http://127.0.0.1:34110
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # CAT source-deletion checks must reach the declared pre-deletion base_ref.
+          ref: feature/t1-timeline-reference-contracts-20261211
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare runtime
+        run: |
+          test "$(git rev-parse HEAD)" = ac1efdcd520858b07b33d90e32748a7d1dc21beb
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
+          npm ci
+          # Keep npm-ci product dependencies untouched; runner-only packages live separately.
+          mkdir -p "$RUNNER_TEMP/cat-runner"
+          npm install --prefix "$RUNNER_TEMP/cat-runner" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          for pkg in playwright vitest; do
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/cat-runner/node_modules/$pkg" "node_modules/$pkg"
+          done
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Run the complete selection and require implementation conformance
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+        run: |
+          set -euo pipefail
+          printf '\n/%s/.cat-flow/\n' "$WORK_DIR" >> .git/info/exclude
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          node scripts/seed-http-acceptance.mjs
+          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          # Use the established verification manifest only, never substitute source or browser tests.
+          verification=8febba8a8d91b76bb51391290d37458eb71b1577
+          git show "$verification:scripts/verify-cat-implementation.py" > "$RUNNER_TEMP/verify.py"
+          test "$(git hash-object "$RUNNER_TEMP/verify.py")" = ce9ac7b9ce72c14c49a26da6eb1d924e3fb1b5c6
+          git show "$verification:$WORK_DIR/work.json" > "$WORK_DIR/work.json"
+          python - <<'PYTHON'
+          import pathlib, json, os, subprocess
+          path = os.environ['WORK_DIR'] + '/work.json'
+          a=json.loads(subprocess.check_output(['git','show','HEAD:'+path]))
+          b=json.loads(pathlib.Path(path).read_text())
+          assert a.keys()==b.keys()
+          assert all(a[k]==b[k] for k in a.keys()-{'compilation','checks'})
+          assert {**a['compilation'], 'queue':'CAT/Generated/VerificationQueue.json'} == b['compilation']
+          assert b['checks'][-1]['stage']=='regression'
+          for old,new in zip(a['checks'],b['checks'][:-1],strict=True):
+              assert new == (dict(old,id='verify-'+old['id']) if old['stage']=='green' else old)
+          PYTHON
+          git diff --exit-code HEAD -- apps packages db
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          python "$C" obligations --work "$WORK_DIR/work.json"
+          git show "$verification:$WORK_DIR/CAT/Generated/obligations.json" | cmp - "$WORK_DIR/CAT/Generated/obligations.json"
+          python "$RUNNER_TEMP/verify.py" "$C" "$WORK_DIR/work.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timeline-cat-${{ strategy.job-index }}
+          path: |
+            Lifecycle/Works/${{ matrix.work }}/work.json
+            Lifecycle/Works/${{ matrix.work }}/CAT/Generated/obligations.json
+            Lifecycle/Works/${{ matrix.work }}/.cat-flow/
+            Lifecycle/Works/${{ matrix.work }}/CAT/Generated/VerificationQueue.json
+            Lifecycle/Works/${{ matrix.work }}/CAT/Generated/current.test.ts
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error
