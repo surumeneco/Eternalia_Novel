@@ -1,7 +1,7 @@
 {
   "checks": [
     {
-      "id": "red-grid",
+      "id": "red-review",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -31,12 +31,12 @@
         "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.author.publication-grid CAT symbolic contract > case.grid"
+        "eternalia.author.publication-grid CAT symbolic contract > case.review"
       ],
       "timeout_seconds": 240
     },
     {
-      "id": "green-grid",
+      "id": "green-review",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -66,9 +66,399 @@
         "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.author.publication-grid CAT symbolic contract > case.grid"
+        "eternalia.author.publication-grid CAT symbolic contract > case.review"
       ],
       "timeout_seconds": 240
+    },
+    {
+      "id": "red-cancel",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.cancel"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-cancel",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.cancel"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "red-lost",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.lost"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-lost",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.lost"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "red-retry",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.retry"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-retry",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.retry"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "red-unknown",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.unknown"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-unknown",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.unknown"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "red-ack",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.ack"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "green-ack",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.ack"
+      ],
+      "timeout_seconds": 240
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "--testTimeout=180000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/author-publication-status.ts",
+        "apps/web/app/utils/jst-publication-time.ts",
+        "apps/web/app/composables/useAppDialog.ts",
+        "apps/web/app/components/AppDialogHost.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/browser-acceptance/publication-grid-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Generated/grid-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-grid/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-grid CAT symbolic contract > case.review",
+        "eternalia.author.publication-grid CAT symbolic contract > case.cancel",
+        "eternalia.author.publication-grid CAT symbolic contract > case.lost",
+        "eternalia.author.publication-grid CAT symbolic contract > case.retry",
+        "eternalia.author.publication-grid CAT symbolic contract > case.unknown",
+        "eternalia.author.publication-grid CAT symbolic contract > case.ack"
+      ],
+      "timeout_seconds": 540
     }
   ],
   "entry": "confirmed-spec",
@@ -175,7 +565,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

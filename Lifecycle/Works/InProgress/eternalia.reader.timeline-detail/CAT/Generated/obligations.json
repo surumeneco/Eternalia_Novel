@@ -11,6 +11,15 @@
       "status": "not-run"
     },
     {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.reader.timeline-detail",
+      "status": "not-run"
+    },
+    {
       "category": "capability",
       "id": "capability.closed-set",
       "limitation": "verification has not yet established this obligation",
@@ -101,6 +110,12 @@
       "rule_id": "wrong-route",
       "semantic_role": "source-to-model-frame-correspondence",
       "source_ref": "eternalia.reader.timeline-detail.tce#wrong-route:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "transport-error",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-detail.tce#transport-error:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -108,9 +123,9 @@
   "process": "eternalia.reader.timeline-detail",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.reader.timeline-detail": "e01c7ba3c98be18b5145deef3e58af2ece2442dfa4a34f19ca5e29724feb621d",
-    "eternalia.reader.timeline-detail.pi": "932bf38e69b18703bedff88d5bd1258f13c8d4300c65b7d88e2df48cdd118368",
-    "eternalia.reader.timeline-detail.tce": "841e267e51c07635bbb24f96eceee701e50bf593a245b143d556ea517dc7620e"
+    "eternalia.reader.timeline-detail": "0467c9c1aaa735135f9dd6d6991248c462b4181b8aa92c4b071093c8b6ef73a6",
+    "eternalia.reader.timeline-detail.pi": "6e8efcb4f855f28b61c9b03ff74279e314238367bcd12bfdf746322c0db31527",
+    "eternalia.reader.timeline-detail.tce": "0b7281e52b458a8ac524000264bd455136fd1d267b0cc0ce1316f44d5a69eb82"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

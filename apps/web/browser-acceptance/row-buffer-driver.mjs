@@ -67,7 +67,7 @@ export async function observeMaster() {
     return {...observed,'出力.保存対象だけ反映':persisted};
   });
 }
-export async function observePublication() {
+export async function observePublication(target) {
   return withAuthor(async ({fixture,base,page,request,clickAndReload})=>{
     const path='/api/admin/nodes',unique='row-'+randomUUID();
     const make=async suffix=>{
@@ -84,7 +84,20 @@ export async function observePublication() {
     const date=x=>row(x).locator('input[type="datetime-local"]');
     await date(b).waitFor();
     await date(a).fill('2031-02-03T09:15');await date(b).fill('2032-03-04T21:30');
-    await clickAndReload(row(a).getByRole('button',{name:'日時を保存',exact:true}),path+'/'+a.id+'/visibility','POST','/api/admin/series/'+fixture.seriesA+'/publication');
+    const subject = target === '後続' ? b : a;
+    await clickAndReload(row(subject).getByRole('button',{name:'日時を保存',exact:true}),path+'/'+subject.id+'/visibility','POST','/api/admin/series/'+fixture.seriesA+'/publication');
+    if (target) {
+      const one = await read(a.id), two = await read(b.id);
+      const changedA = one.revision === beforeA.revision+1, changedB = two.revision === beforeB.revision+1;
+      assert.notEqual(changedA, changedB);
+      assert.deepEqual(changedA ? two : one, changedA ? beforeB : beforeA);
+      assert.equal((changedA ? one : two).publicSince, Date.parse(changedA ? '2031-02-03T00:15:00Z' : '2032-03-04T12:30:00Z'));
+      const retained = [];
+      if (!changedA && await date(a).inputValue() === '2031-02-03T09:15') retained.push('先頭');
+      if (!changedB && await date(b).inputValue() === '2032-03-04T21:30') retained.push('後続');
+      assert.equal(retained.length, 1);
+      return { '出力.改訂行': changedA ? '先頭' : '後続', '出力.未保存日時の行': retained[0] };
+    }
     const kept=await date(b).inputValue()==='2032-03-04T21:30';
     const afterA=await read(a.id),afterB=await read(b.id);
     const onlyA=afterA.publicSince===Date.parse('2031-02-03T00:15:00Z')&&afterA.revision===beforeA.revision+1&&JSON.stringify(afterB)===JSON.stringify(beforeB);

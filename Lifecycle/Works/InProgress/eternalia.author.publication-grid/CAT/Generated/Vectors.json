@@ -1,12 +1,52 @@
 {
   "cases": [
     {
-      "id": "case.grid",
+      "id": "case.review",
       "input": {
-        "入力.条件": "同系列と混在結果"
+        "入力.操作": "三件を確認"
       },
       "state": {},
-      "trigger": "公開管理"
+      "trigger": "公開管理操作"
+    },
+    {
+      "id": "case.cancel",
+      "input": {
+        "入力.操作": "取消"
+      },
+      "state": {},
+      "trigger": "公開管理操作"
+    },
+    {
+      "id": "case.lost",
+      "input": {
+        "入力.操作": "競合と応答喪失"
+      },
+      "state": {},
+      "trigger": "公開管理操作"
+    },
+    {
+      "id": "case.retry",
+      "input": {
+        "入力.操作": "失敗分を再試行"
+      },
+      "state": {},
+      "trigger": "公開管理操作"
+    },
+    {
+      "id": "case.unknown",
+      "input": {
+        "入力.操作": "読戻しに失敗"
+      },
+      "state": {},
+      "trigger": "公開管理操作"
+    },
+    {
+      "id": "case.ack",
+      "input": {
+        "入力.操作": "再読込後に確認"
+      },
+      "state": {},
+      "trigger": "公開管理操作"
     }
   ],
   "process": "eternalia.author.publication-grid",

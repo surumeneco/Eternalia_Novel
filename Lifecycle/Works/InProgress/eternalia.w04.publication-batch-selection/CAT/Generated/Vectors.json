@@ -1,10 +1,36 @@
 {
   "cases": [
     {
-      "id": "case.context.open",
-      "input": {},
+      "id": "case.hidden",
+      "input": {
+        "入力.操作": "選択後に絞込"
+      },
       "state": {},
-      "trigger": "文脈表示"
+      "trigger": "公開対象の操作"
+    },
+    {
+      "id": "case.confirm",
+      "input": {
+        "入力.操作": "二件を確認"
+      },
+      "state": {},
+      "trigger": "公開対象の操作"
+    },
+    {
+      "id": "case.cancel",
+      "input": {
+        "入力.操作": "取消"
+      },
+      "state": {},
+      "trigger": "公開対象の操作"
+    },
+    {
+      "id": "case.partial",
+      "input": {
+        "入力.操作": "一件が競合"
+      },
+      "state": {},
+      "trigger": "公開対象の操作"
     }
   ],
   "process": "eternalia.author.publication-batch-selection",

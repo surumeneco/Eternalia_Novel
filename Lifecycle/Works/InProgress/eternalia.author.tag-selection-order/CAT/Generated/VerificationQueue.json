@@ -1,0 +1,88 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.tip.add",
+      "model_ref": "tip.add",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.tip.add"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.tip.remove",
+      "model_ref": "tip.remove",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.tip.remove"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.tip.again",
+      "model_ref": "tip.again",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.tip.again"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.tip.save",
+      "model_ref": "tip.save",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.tip.save"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.tip.open",
+      "model_ref": "tip.open",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.tip.open"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.memo.add",
+      "model_ref": "memo.add",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.memo.add"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.memo.remove",
+      "model_ref": "memo.remove",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.memo.remove"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.memo.again",
+      "model_ref": "memo.again",
+      "order": 8,
+      "status": "pending",
+      "vector_ref": "case.memo.again"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.memo.save",
+      "model_ref": "memo.save",
+      "order": 9,
+      "status": "pending",
+      "vector_ref": "case.memo.save"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.memo.open",
+      "model_ref": "memo.open",
+      "order": 10,
+      "status": "pending",
+      "vector_ref": "case.memo.open"
+    }
+  ],
+  "model_sha256": "b679051c823be006fcec34bf9250fb2c7a091b98b2d602c53d91cb0351aee1a9",
+  "process": "eternalia.author.tag-selection-order",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "344c6f65e8a65e04f4a3eb6dc20fe9ba3388d13d19de8dba98e485b6314af7af"
+}

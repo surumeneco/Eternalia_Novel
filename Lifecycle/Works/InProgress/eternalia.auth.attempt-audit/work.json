@@ -15,7 +15,7 @@
       "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
     },
     {
-      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01e5PvThGlVGx/view"
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
     }
   ],
   "evidence": [
@@ -48,7 +48,13 @@
         "apps/api/tests/discord-oauth-lifecycle.test.mjs",
         "scripts/check-http-acceptance.mjs",
         "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/**",
-        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json"
+      ],
+      "test_support_paths": [
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json"
       ]
     }
   ],
@@ -69,7 +75,7 @@
   },
   "specification": {
     "status": "confirmed",
-    "decision_ref": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
     "artifact_refs": [
       "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Confirmed/Process.md",
       "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Confirmed/PI.md",
@@ -85,7 +91,7 @@
   ],
   "checks": [
     {
-      "id": "red-auth-attempt-audit",
+      "id": "red-start",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -105,17 +111,287 @@
         "apps/api/src/discord-auth.service.ts",
         "apps/api/src/main.ts",
         "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
-        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
         "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
       ],
       "test_ids": [
-        "eternalia.auth.attempt-audit CAT symbolic contract > case.audit.attempts"
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.start"
       ],
       "timeout_seconds": 420
     },
     {
-      "id": "green-auth-attempt-audit",
+      "id": "red-unconfigured",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.unconfigured"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-start-failed",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.start-failed"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-author",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.author"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-replay",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.replay"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-cancel",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.cancel"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-deny",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.deny"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-provider",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.provider"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-unavailable",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.unavailable"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-callback-failed",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.callback-failed"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-start",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -135,12 +411,321 @@
         "apps/api/src/discord-auth.service.ts",
         "apps/api/src/main.ts",
         "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
-        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
         "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
         "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
       ],
       "test_ids": [
-        "eternalia.auth.attempt-audit CAT symbolic contract > case.audit.attempts"
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.start"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-unconfigured",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.unconfigured"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-start-failed",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.start-failed"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-author",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.author"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-replay",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.replay"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-cancel",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.cancel"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-deny",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.deny"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-provider",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.provider"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-unavailable",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.unavailable"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "verify-callback-failed",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.callback-failed"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/auth.controller.ts",
+        "apps/api/http-acceptance/auth-attempt-audit-observer.mjs",
+        "apps/api/src/discord-auth.service.ts",
+        "apps/api/src/main.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Generated/attempt-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.auth.attempt-audit/CAT/Binding/driver.json",
+        "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
+      ],
+      "test_ids": [
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.start",
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.unconfigured",
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.start-failed",
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.author",
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.replay",
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.cancel",
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.deny",
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.provider",
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.unavailable",
+        "eternalia.auth.attempt-audit CAT symbolic contract > case.callback-failed"
       ],
       "timeout_seconds": 420
     },
@@ -172,7 +757,7 @@
         "apps/api/http-acceptance/fixtures/auth-audit-api.mjs"
       ],
       "test_ids": [
-        "AU-05: correlate seven actual authentication attempts without secrets"
+        "AU-05: correlate authentication outcomes and storage failures without secrets"
       ],
       "timeout_seconds": 420
     }
@@ -191,7 +776,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

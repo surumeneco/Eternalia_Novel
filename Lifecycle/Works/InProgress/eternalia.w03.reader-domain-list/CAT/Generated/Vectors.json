@@ -1,10 +1,52 @@
 {
   "cases": [
     {
-      "id": "case.context.open",
-      "input": {},
+      "id": "case.meaning",
+      "input": {
+        "入力.操作": "語義と品詞"
+      },
       "state": {},
-      "trigger": "文脈表示"
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.spelling",
+      "input": {
+        "入力.操作": "綴りと品詞"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.missing",
+      "input": {
+        "入力.操作": "該当なし"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.clear",
+      "input": {
+        "入力.操作": "条件解除"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.empty",
+      "input": {
+        "入力.操作": "空の言語"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.descending",
+      "input": {
+        "入力.操作": "設定を名称降順"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
     }
   ],
   "process": "eternalia.reader.domain-list",

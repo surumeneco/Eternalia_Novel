@@ -13,6 +13,9 @@
     },
     {
       "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view"
     }
   ],
   "evidence": [
@@ -73,7 +76,7 @@
   },
   "specification": {
     "status": "confirmed",
-    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "decision_ref": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view",
     "artifact_refs": [
       "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Confirmed/Process.md",
       "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Confirmed/PI.md",
@@ -88,7 +91,65 @@
   ],
   "checks": [
     {
-      "id": "red-timeline-comparison-empty",
+      "id": "red-none",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.none"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-none",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.none"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-empty",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -117,7 +178,7 @@
       "timeout_seconds": 420
     },
     {
-      "id": "green-timeline-comparison-empty",
+      "id": "green-empty",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -144,6 +205,331 @@
         "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.empty"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "red-without-year",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.without-year"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-without-year",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.without-year"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-select",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.select"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-select",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.select"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-clear",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.clear"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-clear",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.clear"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-failed",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.failed"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-failed",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.failed"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-retry",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.retry"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-retry",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.retry"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/app/composables/useUiLocale.ts",
+        "apps/web/app/composables/ui-messages-en.ts",
+        "apps/web/browser-acceptance/timeline-comparison-empty-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.timeline-comparison-empty/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.none",
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.empty",
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.without-year",
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.select",
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.clear",
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.failed",
+        "eternalia.public.timeline-comparison-empty CAT symbolic contract > case.retry"
+      ],
+      "timeout_seconds": 630
     }
   ],
   "depends_on": [],
@@ -160,7 +546,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

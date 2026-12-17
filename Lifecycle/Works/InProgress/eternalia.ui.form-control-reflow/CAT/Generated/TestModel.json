@@ -1,0 +1,305 @@
+{
+  "coverage_checks": {
+    "必須欄編集": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.操作"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.form-control-consistency.tce#empty:1:1:出力.値あり": {
+      "result": "proved"
+    },
+    "eternalia.ui.form-control-consistency.tce#empty:1:2:出力.必須エラー": {
+      "result": "proved"
+    },
+    "eternalia.ui.form-control-consistency.tce#empty:1:3:出力.エラー説明": {
+      "result": "proved"
+    },
+    "eternalia.ui.form-control-consistency.tce#restore:1:1:出力.値あり": {
+      "result": "proved"
+    },
+    "eternalia.ui.form-control-consistency.tce#restore:1:2:出力.必須エラー": {
+      "result": "proved"
+    },
+    "eternalia.ui.form-control-consistency.tce#restore:1:3:出力.エラー説明": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "空欄を検証",
+          "再入力"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.ui.form-control-consistency.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.値あり",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.form-control-consistency.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.必須エラー",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.form-control-consistency.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.エラー説明",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.form-control-consistency.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.form-control-consistency.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.form-control-consistency.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.form-control-consistency.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.ui"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.ui"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "edit",
+      "source_pi": "eternalia.ui.form-control-consistency.pi",
+      "trigger": "必須欄編集"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.form-control-consistency",
+  "process_interfaces": [
+    "eternalia.ui.form-control-consistency.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.値あり"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.必須エラー"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.エラー説明"
+            }
+          ]
+        }
+      ],
+      "id": "empty",
+      "source_artifact": "eternalia.ui.form-control-consistency.tce",
+      "trigger": "必須欄編集",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "空欄を検証"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.値あり"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.必須エラー"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.エラー説明"
+            }
+          ]
+        }
+      ],
+      "id": "restore",
+      "source_artifact": "eternalia.ui.form-control-consistency.tce",
+      "trigger": "必須欄編集",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "再入力"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.form-control-consistency",
+    "eternalia.ui.form-control-consistency.pi",
+    "eternalia.ui.form-control-consistency.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.form-control-consistency",
+      "kind": "process",
+      "sha256": "61a4ac098f1f50a5c7dd3abb0ba14a1603a5f16de2d53acb407b0ecedeb1ce49"
+    },
+    {
+      "id": "eternalia.ui.form-control-consistency.pi",
+      "kind": "pi",
+      "sha256": "8e47741df50711e6f7507e214e0805d51b4e710cca1de24bcecfac1b788aa7e3"
+    },
+    {
+      "id": "eternalia.ui.form-control-consistency.tce",
+      "kind": "tce",
+      "sha256": "5f6a954311d56ed835ed870882d5a57b55bea904e0d04be060eb3b22869923dd"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.form-control-consistency.pi",
+      "artifacts": [
+        "eternalia.ui.form-control-consistency.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.操作",
+        "出力.値あり",
+        "出力.必須エラー",
+        "出力.エラー説明"
+      ],
+      "operations": [
+        "edit"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.form-control-consistency",
+      "interfaces": [
+        "eternalia.ui.form-control-consistency.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "必須欄編集"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.form-control-consistency.tce",
+        "local_coverage": "closed",
+        "outcome_count": 2,
+        "rules": [
+          "empty",
+          "restore"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "8e47741df50711e6f7507e214e0805d51b4e710cca1de24bcecfac1b788aa7e3",
+    "process": "61a4ac098f1f50a5c7dd3abb0ba14a1603a5f16de2d53acb407b0ecedeb1ce49",
+    "tce": "5f6a954311d56ed835ed870882d5a57b55bea904e0d04be060eb3b22869923dd"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "必須欄編集",
+      "origin": "eternalia.ui.form-control-consistency.pi/edit"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

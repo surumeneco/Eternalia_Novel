@@ -12,8 +12,10 @@ export function createDriver(){
    await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);page=await ctx.newPage();
   },
   async observeState(){return {};},
-  async trigger(name){try{
-   assert.equal(name,'文脈表示');const root='/admin/series/'+f.seriesA;
+  async trigger(name, input){try{
+   assert.equal(name,'親を指定');
+   const actionName = input['入力.操作'];
+   const root='/admin/series/'+f.seriesA;
    const create=async(kind,parentId,title,details={})=>{
     const r=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{kind,parentId,content:{title,body:'',details}}});
     assert.equal(r.status(),201,await r.text());return (await r.json()).id;
@@ -37,16 +39,36 @@ export function createDriver(){
    const foreignChapter=await create('chapter',foreignPart,f.prefix+'-foreign-chapter');
    await open('stories/chapters','stories/chapters',f.chapter);
    await editLink('stories/chapters',chapter2).waitFor();
-   const unselected=await add.count()===0;
+
    const foreignExcluded=await table.locator('a[href$="/'+foreignChapter+'/edit"]').count()===0;
+   assert.ok(foreignExcluded);
+   async function snapshot(isWord = false) {
+     const urls = await add.evaluateAll(links => links.map(a => a.getAttribute('href')));
+     assert.ok(urls.length <= 1);
+     const parent = !urls.length ? 'なし' :
+       urls[0] === root+'/create/chapter/'+part2 ? '部' :
+       urls[0] === root+'/create/word/'+language2 ? '言語' : '不一致';
+     const group = isWord ? 'dictionaries/words' : 'stories/chapters';
+     const old = await editLink(group,isWord ? f.word : f.chapter).count();
+     const selected = await editLink(group,isWord ? word2 : chapter2).count();
+     assert.equal(selected,1);
+     assert.equal(await table.locator('a[href$="/'+foreignChapter+'/edit"]').count(),0);
+     return result({'表示行':old ? '系列内' : isWord ? '選択言語' : '選択部', '追加先':parent});
+   }
+   if (actionName === '章一覧を開く') return await snapshot();
    const v=page.locator('[data-parent-filter="volume"]'),p=page.locator('[data-parent-filter="part"]');
    await v.selectOption(volume2);
    await editLink('stories/chapters',f.chapter).waitFor({state:'detached',timeout:10000});
    const top=await v.inputValue()===volume2&&await editLink('stories/chapters',chapter2).count()===1&&await editLink('stories/chapters',f.chapter).count()===0;
+   assert.ok(top);
+   if (actionName === '編を指定') return await snapshot();
    await p.selectOption(part2);
    await page.locator('main .grid-create a[href="'+root+'/create/chapter/'+part2+'"]').waitFor({timeout:10000});
    const direct=await p.inputValue()===part2&&await table.locator('tbody tr').count()===1&&await editLink('stories/chapters',chapter2).count()===1;
    const match=await add.count()===1&&await add.getAttribute('href')===root+'/create/chapter/'+part2;
+   assert.ok(direct && match);
+   if (actionName === '部を指定') return await snapshot();
+   assert.equal(actionName, '言語を指定');
    await open('dictionaries/words','dictionaries/words',f.word);
    await editLink('dictionaries/words',word2).waitFor();
    const lang=page.locator('[data-parent-filter="language"]');
@@ -54,7 +76,8 @@ export function createDriver(){
    await page.locator('main .grid-create a[href="'+root+'/create/word/'+language2+'"]').waitFor({timeout:10000});
    await editLink('dictionaries/words',f.word).waitFor({state:'detached',timeout:10000});
    const wordMatch=await lang.inputValue()===language2&&await add.count()===1&&await add.getAttribute('href')===root+'/create/word/'+language2&&await table.locator('tbody tr').count()===1&&await editLink('dictionaries/words',word2).count()===1&&await editLink('dictionaries/words',f.word).count()===0;
-   return result({'未選択追加なし':unselected,'上位絞込':top,'直接親絞込':direct,'追加先一致':match,'他系列除外':foreignExcluded,'単語追加先一致':wordMatch});
+   assert.ok(wordMatch);
+   return await snapshot(true);
   }finally{await browser.close()}}
  };
 }

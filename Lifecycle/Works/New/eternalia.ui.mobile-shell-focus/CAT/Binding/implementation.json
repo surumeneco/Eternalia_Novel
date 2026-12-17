@@ -2,14 +2,14 @@
   "schema": "cat-typescript-conformance-binding/v1",
   "repository": "eternalia",
   "source_globs": [
-    "apps/web/app/utils/mobile-shell-background.ts"
+    "apps/web/app/utils/mobile-shell-background.ts",
+    "apps/web/app/layouts/default.vue"
   ],
   "public_entrypoints": [
+    "apps/web/app/layouts/default.vue",
     "apps/web/app/utils/mobile-shell-background.ts"
   ],
-  "interface_symbols": {
-    "mobileBackgroundAllowed": "check"
-  },
+  "interface_symbols": {},
   "capabilities": {},
-  "capability_analysis": "primitive-pure-functions/v1"
+  "capability_analysis": "typed-data-functions/v1"
 }

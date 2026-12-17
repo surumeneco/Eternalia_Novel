@@ -92,7 +92,7 @@
   ],
   "checks": [
     {
-      "id": "red-context",
+      "id": "red-initial",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -113,12 +113,12 @@
         "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.author.grid-parent-scope CAT symbolic contract > case.context.open"
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.initial"
       ],
       "timeout_seconds": 120
     },
     {
-      "id": "green-context",
+      "id": "green-initial",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -139,9 +139,194 @@
         "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.author.grid-parent-scope CAT symbolic contract > case.context.open"
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.initial"
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "red-volume",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/context-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.volume"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-volume",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/context-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.volume"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "red-part",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/context-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.part"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-part",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/context-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.part"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "red-language",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/context-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.language"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-language",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/context-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.language"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=90000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Generated/context-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.initial",
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.volume",
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.part",
+        "eternalia.author.grid-parent-scope CAT symbolic contract > case.language"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -152,7 +337,7 @@
     "tce": "@workspace/Lifecycle/CAT/Confirmed/eternalia.author.grid-parent-scope/TCE.md",
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "allow_draft": false,
     "allow_partial": false,
     "binding": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.w02.grid-parent-scope/CAT/Binding/driver.json",

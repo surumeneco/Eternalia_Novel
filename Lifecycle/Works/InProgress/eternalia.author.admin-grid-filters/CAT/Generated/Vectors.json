@@ -1,0 +1,87 @@
+{
+  "cases": [
+    {
+      "id": "case.filter.reset",
+      "input": {
+        "入力.名称": "なし",
+        "入力.操作": "解除",
+        "入力.期間": "なし"
+      },
+      "state": {},
+      "trigger": "絞込変更"
+    },
+    {
+      "id": "case.filter.name",
+      "input": {
+        "入力.名称": "対象",
+        "入力.操作": "適用",
+        "入力.期間": "なし"
+      },
+      "state": {},
+      "trigger": "絞込変更"
+    },
+    {
+      "id": "case.filter.none",
+      "input": {
+        "入力.名称": "該当なし",
+        "入力.操作": "適用",
+        "入力.期間": "なし"
+      },
+      "state": {},
+      "trigger": "絞込変更"
+    },
+    {
+      "id": "case.filter.unbounded",
+      "input": {
+        "入力.名称": "なし",
+        "入力.操作": "適用",
+        "入力.期間": "なし"
+      },
+      "state": {},
+      "trigger": "絞込変更"
+    },
+    {
+      "id": "case.filter.through",
+      "input": {
+        "入力.名称": "なし",
+        "入力.操作": "適用",
+        "入力.期間": "終了のみ"
+      },
+      "state": {},
+      "trigger": "絞込変更"
+    },
+    {
+      "id": "case.filter.from",
+      "input": {
+        "入力.名称": "なし",
+        "入力.操作": "適用",
+        "入力.期間": "開始のみ"
+      },
+      "state": {},
+      "trigger": "絞込変更"
+    },
+    {
+      "id": "case.filter.point",
+      "input": {
+        "入力.名称": "なし",
+        "入力.操作": "適用",
+        "入力.期間": "同時刻"
+      },
+      "state": {},
+      "trigger": "絞込変更"
+    },
+    {
+      "id": "case.filter.inverted",
+      "input": {
+        "入力.名称": "なし",
+        "入力.操作": "適用",
+        "入力.期間": "逆転"
+      },
+      "state": {},
+      "trigger": "絞込変更"
+    }
+  ],
+  "process": "eternalia.author.admin-grid-filters",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

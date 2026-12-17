@@ -25,15 +25,15 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.ui.locale-dropdown CAT symbolic contract", () => {
-  it("case.locale.dismiss.outside", async () => {
-    // TCE: locale.dismiss.outside
+  it("case.locale.outside", async () => {
+    // TCE: locale.outside
     const driver = createDriver()
     const pre = {"状態.言語":"ja"} as Record<string,unknown>
-    const input = {} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    const input = {"入力.操作":"外側クリック"} as Record<string,unknown>
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of ["状態.言語"]) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("展開中外側クリック", input)
+    const output = await driver.trigger("言語メニュー操作", input)
     const after = await driver.observeState()
     const allowed = [{"output":{"出力.展開":false,"出力.言語":"ja"},"state":{"状態.言語":"ja"}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, ["状態.言語"], [], [])).toBe(true)

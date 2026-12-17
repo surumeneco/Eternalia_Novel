@@ -18,7 +18,7 @@ semantic_contract: markdown-v2
 language: ja
 decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
 ---
-# PI: eternalia.author.grid-parent-scope.pi
+# PI: 親の絞込と追加先
 
 ## 境界
 | 相手Process | 方向 |
@@ -28,17 +28,14 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 出力.未選択追加なし | 送信 | 真偽 | 必須 |
-| 出力.上位絞込 | 送信 | 真偽 | 必須 |
-| 出力.直接親絞込 | 送信 | 真偽 | 必須 |
-| 出力.追加先一致 | 送信 | 真偽 | 必須 |
-| 出力.他系列除外 | 送信 | 真偽 | 必須 |
-| 出力.単語追加先一致 | 送信 | 真偽 | 必須 |
+| 入力.操作 | 受信 | enum{章一覧を開く,編を指定,部を指定,言語を指定} | 必須 |
+| 出力.表示行 | 送信 | enum{系列内,選択部,選択言語} | 必須 |
+| 出力.追加先 | 送信 | enum{なし,部,言語} | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
 | --- | --- | --- |
-| open | 受付 | 文脈表示 |
+| filter | 受付 | 親を指定 |
 
 ## 制約
 | 式 |

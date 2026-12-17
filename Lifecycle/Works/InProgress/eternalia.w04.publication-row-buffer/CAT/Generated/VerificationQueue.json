@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.save.first",
+      "model_ref": "save.first",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.save.first"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.save.second",
+      "model_ref": "save.second",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.save.second"
+    }
+  ],
+  "model_sha256": "4beb63325d8655d09baac18300b3277c9f6c323840a51968910bc3c171484a68",
+  "process": "eternalia.author.publication-row-edit",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "7c270300317e6b1b18ded7c07b7d04ac51e7e804e8eb86e823f61985b3dcf18c"
+}

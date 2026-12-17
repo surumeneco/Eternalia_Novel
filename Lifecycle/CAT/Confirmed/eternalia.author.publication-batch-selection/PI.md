@@ -18,7 +18,7 @@ semantic_contract: markdown-v2
 language: ja
 decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
 ---
-# PI: eternalia.author.publication-batch-selection.pi
+# PI: 一括公開の絞込、確認、取消と競合
 
 ## 境界
 | 相手Process | 方向 |
@@ -28,16 +28,15 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 出力.隠れた選択 | 送信 | 真偽 | 必須 |
-| 出力.確認対象 | 送信 | 真偽 | 必須 |
-| 出力.取消保持 | 送信 | 真偽 | 必須 |
-| 出力.部分成功 | 送信 | 真偽 | 必須 |
-| 出力.失敗保持 | 送信 | 真偽 | 必須 |
+| 入力.操作 | 受信 | enum{選択後に絞込,二件を確認,取消,一件が競合} | 必須 |
+| 出力.確認中 | 送信 | 真偽 | 必須 |
+| 出力.選択 | 送信 | enum{非表示を含む,両行,失敗行} | 必須 |
+| 出力.反映 | 送信 | enum{なし,成功行} | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
 | --- | --- | --- |
-| open | 受付 | 文脈表示 |
+| batch | 受付 | 公開対象の操作 |
 
 ## 制約
 | 式 |

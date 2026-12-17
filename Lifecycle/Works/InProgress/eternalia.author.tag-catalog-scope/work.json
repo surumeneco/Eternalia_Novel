@@ -181,6 +181,34 @@
         "eternalia.author.tag-catalog-scope CAT symbolic contract > case.unresolved"
       ],
       "timeout_seconds": 90
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-catalog-scope/CAT/Generated/current.test.ts",
+        "--testTimeout=30000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.tag-catalog-scope/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-catalog-scope/CAT/Generated/scope-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-catalog-scope/CAT/Generated/scope-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.tag-catalog-scope/CAT/Binding/driver.json",
+        "apps/web/app/components/TipLinksEditor.vue"
+      ],
+      "test_ids": [
+        "eternalia.author.tag-catalog-scope CAT symbolic contract > case.scoped",
+        "eternalia.author.tag-catalog-scope CAT symbolic contract > case.unresolved"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],
@@ -197,7 +225,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

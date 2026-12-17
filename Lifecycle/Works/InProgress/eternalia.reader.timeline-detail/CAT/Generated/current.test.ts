@@ -30,12 +30,12 @@ describe("eternalia.reader.timeline-detail CAT symbolic contract", () => {
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
     const input = {"入力.条件":"区分既知"} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("詳細表示", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.リンク一覧一致":true,"出力.不可視":false,"出力.内部キーなし":true,"出力.年表示一致":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.不可視":false,"出力.出来事リンク数":3,"出力.区分リンク":false,"出力.区分内年":"","出力.取得失敗":false,"出力.基準年":"100"},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

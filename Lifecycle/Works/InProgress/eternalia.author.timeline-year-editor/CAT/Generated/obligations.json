@@ -11,6 +11,15 @@
       "status": "not-run"
     },
     {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.timeline-year-editor",
+      "status": "not-run"
+    },
+    {
       "category": "capability",
       "id": "capability.closed-set",
       "limitation": "verification has not yet established this obligation",
@@ -119,6 +128,18 @@
       "rule_id": "cancel",
       "semantic_role": "source-to-model-frame-correspondence",
       "source_ref": "eternalia.author.timeline-year-editor.tce#cancel:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "create-root",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.timeline-year-editor.tce#create-root:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "edit-root",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.timeline-year-editor.tce#edit-root:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -126,9 +147,9 @@
   "process": "eternalia.author.timeline-year-editor",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.author.timeline-year-editor": "d19a7f0e8ddba32329536fb4d0573389a6b7a64fe91c3a36ba292d9a27452588",
-    "eternalia.author.timeline-year-editor.pi": "6f50ac551883950b247da740908411796289120893e7dd094c90bef407f755db",
-    "eternalia.author.timeline-year-editor.tce": "e6121130a9c1eefaeda52b1072d48ff48e6f96f8d1201f1f8f1e23c8f1f22ea2"
+    "eternalia.author.timeline-year-editor": "2c1db39e2d58ee7bc31eca22918805b95c54a387ac48dc24f955dac442270caf",
+    "eternalia.author.timeline-year-editor.pi": "a2afad17d8d4d9fe001e2166f5867d47494d51d7be7c5270f00c360bd06939c0",
+    "eternalia.author.timeline-year-editor.tce": "330c6bde3ac5c2559460e2f8fb195053a3fcb4dbc2fda328b3c524f781d87947"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

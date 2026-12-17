@@ -15,7 +15,7 @@ semantic_contract: markdown-v2
 language: ja
 decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
 ---
-# PI: シリーズ別管理画面の操作観測
+# PI: シリーズ別の管理先とメモ・タグの変更
 
 ## 境界
 | 相手Process | 方向 |
@@ -25,14 +25,15 @@ decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 入力.条件 | 受信 | enum{シリーズ管理導線,メモの所属保存削除,タグマスタの所属管理} | 必須 |
-| 出力.管理表示一致 | 送信 | 真偽 | 必須 |
-| 出力.所属操作一致 | 送信 | 真偽 | 必須 |
+| 入力.操作 | 受信 | enum{管理先を開く,メモ保存,メモ削除取消,メモ削除,タグ追加} | 必須 |
+| 出力.表示先 | 送信 | enum{タグ,メモ} | 必須 |
+| 出力.メモ | 送信 | enum{元の内容,更新済,なし} | 必須 |
+| 出力.新規タグ | 送信 | 真偽 | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
 | --- | --- | --- |
-| manage | 受付 | 管理操作 |
+| manage | 受付 | 系列管理 |
 
 ## 制約
 | 式 |

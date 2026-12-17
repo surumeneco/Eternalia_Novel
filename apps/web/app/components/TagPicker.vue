@@ -13,11 +13,12 @@ const search = ref('');
 const selectedTagId = ref('');
 const availableTags = computed(() => {
   const query = search.value.trim().toLocaleLowerCase();
-  return props.catalog.filter(tag => !props.modelValue.includes(tag.id) &&
+  const selected = new Set(props.modelValue);
+  return props.catalog.filter(tag => !selected.has(tag.id) &&
     (!query || [tag.name, tag.group].some(value => value.toLocaleLowerCase().includes(query))));
 });
 const catalogById = computed(() => new Map(props.catalog.map(tag => [tag.id, tag])));
-const canAdd = computed(() => props.modelValue.length < 30 && availableTags.value.some(tag => tag.id === selectedTagId.value));
+const canAdd = computed(() => availableTags.value.some(tag => tag.id === selectedTagId.value));
 watch([() => props.resetKey, () => props.seriesId], () => { search.value = ''; selectedTagId.value = ''; });
 watch(availableTags, tags => { if (!tags.some(tag => tag.id === selectedTagId.value)) selectedTagId.value = ''; });
 function addTag() {
@@ -75,7 +76,6 @@ async function requestClose() {
     </div>
     <p v-if="loadError" role="alert" class="error-text">{{ text('タグマスタを取得できません。','Could not load tag catalog.') }}</p>
     <p v-else-if="!catalog.length" class="note">{{ text('選択できるタグがありません。','No tags are available.') }}</p>
-    <p v-if="modelValue.length >= 30" class="note">{{ text('タグは30件まで選択できます。','Up to 30 tags can be selected.') }}</p>
     <p v-if="seriesId" class="note">
       <a :href="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`" aria-haspopup="dialog" @click.prevent="openManager">{{ t('tagMaster') }}</a>
     </p>
@@ -103,7 +103,7 @@ async function requestClose() {
 
 <style scoped>
 .tag-add { display:flex;align-items:end;gap:.5rem;flex-wrap:wrap; }
-.tag-add label { display:block;flex:1;min-width:8rem; }
+.tag-add label { display:block;flex:1;min-width:min(8rem, 100%); }
 .tag-list { list-style:none;padding:0;display:flex;gap:.5rem;flex-wrap:wrap; }
 .tag-list li { display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;overflow-wrap:anywhere; }
 .tag-management-dialog { width:min(56rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;padding:1rem;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);background:var(--color-background-base);color:var(--color-text-base); }

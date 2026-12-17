@@ -1,8 +1,10 @@
 {
   "coverage_checks": {
-    "別行保存": {
+    "行別日時保存": {
       "excluded_by_pi_constraints": false,
-      "guard_refs": [],
+      "guard_refs": [
+        "入力.保存先"
+      ],
       "overlap_count": 0,
       "overlaps": [],
       "result": "proved",
@@ -15,20 +17,44 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
-    "eternalia.author.publication-row-edit.tce#row.save-other:1:1:出力.別行日時保持": {
+    "eternalia.author.publication-row-edit.tce#save.first:1:1:出力.改訂行": {
       "result": "proved"
     },
-    "eternalia.author.publication-row-edit.tce#row.save-other:1:2:出力.保存対象だけ反映": {
+    "eternalia.author.publication-row-edit.tce#save.first:1:2:出力.未保存日時の行": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-row-edit.tce#save.second:1:1:出力.改訂行": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-row-edit.tce#save.second:1:2:出力.未保存日時の行": {
       "result": "proved"
     }
   },
   "fields": [
     {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "先頭",
+          "後続"
+        ]
+      },
+      "id": "入力.保存先",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.publication-row-edit.pi"
+    },
+    {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "enum",
+        "values": [
+          "先頭",
+          "後続"
+        ]
       },
-      "id": "出力.別行日時保持",
+      "id": "出力.改訂行",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.publication-row-edit.pi"
@@ -36,9 +62,13 @@
     {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "enum",
+        "values": [
+          "先頭",
+          "後続"
+        ]
       },
-      "id": "出力.保存対象だけ反映",
+      "id": "出力.未保存日時の行",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.publication-row-edit.pi"
@@ -78,9 +108,9 @@
   "pi_operations": [
     {
       "direction": "accept",
-      "id": "save-other",
+      "id": "save",
       "source_pi": "eternalia.author.publication-row-edit.pi",
-      "trigger": "別行保存"
+      "trigger": "行別日時保存"
     }
   ],
   "presence_unproven": [],
@@ -98,24 +128,68 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "先頭"
               },
-              "target": "出力.別行日時保持"
+              "target": "出力.改訂行"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "後続"
               },
-              "target": "出力.保存対象だけ反映"
+              "target": "出力.未保存日時の行"
             }
           ]
         }
       ],
-      "id": "row.save-other",
+      "id": "save.first",
       "source_artifact": "eternalia.author.publication-row-edit.tce",
-      "trigger": "別行保存",
+      "trigger": "行別日時保存",
       "when": {
-        "literal": true
+        "args": [
+          {
+            "ref": "入力.保存先"
+          },
+          {
+            "literal": "先頭"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "後続"
+              },
+              "target": "出力.改訂行"
+            },
+            {
+              "expr": {
+                "literal": "先頭"
+              },
+              "target": "出力.未保存日時の行"
+            }
+          ]
+        }
+      ],
+      "id": "save.second",
+      "source_artifact": "eternalia.author.publication-row-edit.tce",
+      "trigger": "行別日時保存",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.保存先"
+          },
+          {
+            "literal": "後続"
+          }
+        ],
+        "op": "eq"
       }
     }
   ],
@@ -130,17 +204,17 @@
     {
       "id": "eternalia.author.publication-row-edit",
       "kind": "process",
-      "sha256": "d9308b8590b4f71e28ff612d433b10758beff290f6649260a29c1ff6710fd9f7"
+      "sha256": "c68a6edf0870215135016e4d2386c40ba5dae1d1ead610af3c4a18e91c6aa2d2"
     },
     {
       "id": "eternalia.author.publication-row-edit.pi",
       "kind": "pi",
-      "sha256": "1a3d7af6868165d0ed962be526c808bf17dbd2bf0c49c0ed2cc97220edae8cfd"
+      "sha256": "6a81140d0a61d7728d5d72bc217da022555fea0327485ba94d397283b7b22621"
     },
     {
       "id": "eternalia.author.publication-row-edit.tce",
       "kind": "tce",
-      "sha256": "f809bcc6d75452b14f774ef7ad02ed98ea18109ef03b9bff955dda09b42ff5f2"
+      "sha256": "d99efc9abaf6de0b767807ab8d2b452886a055365369ac2113eb8586d93149a2"
     }
   ],
   "source_semantic_map": {
@@ -157,11 +231,12 @@
       ],
       "constraint_count": 0,
       "fields": [
-        "出力.別行日時保持",
-        "出力.保存対象だけ反映"
+        "入力.保存先",
+        "出力.改訂行",
+        "出力.未保存日時の行"
       ],
       "operations": [
-        "save-other"
+        "save"
       ]
     },
     "process": {
@@ -173,31 +248,32 @@
       "observations": [],
       "state": [],
       "triggers": [
-        "別行保存"
+        "行別日時保存"
       ]
     },
     "tce": [
       {
         "artifact": "eternalia.author.publication-row-edit.tce",
         "local_coverage": "closed",
-        "outcome_count": 1,
+        "outcome_count": 2,
         "rules": [
-          "row.save-other"
+          "save.first",
+          "save.second"
         ]
       }
     ],
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "1a3d7af6868165d0ed962be526c808bf17dbd2bf0c49c0ed2cc97220edae8cfd",
-    "process": "d9308b8590b4f71e28ff612d433b10758beff290f6649260a29c1ff6710fd9f7",
-    "tce": "f809bcc6d75452b14f774ef7ad02ed98ea18109ef03b9bff955dda09b42ff5f2"
+    "pi": "6a81140d0a61d7728d5d72bc217da022555fea0327485ba94d397283b7b22621",
+    "process": "c68a6edf0870215135016e4d2386c40ba5dae1d1ead610af3c4a18e91c6aa2d2",
+    "tce": "d99efc9abaf6de0b767807ab8d2b452886a055365369ac2113eb8586d93149a2"
   },
   "status": "confirmed",
   "triggers": [
     {
-      "id": "別行保存",
-      "origin": "eternalia.author.publication-row-edit.pi/save-other"
+      "id": "行別日時保存",
+      "origin": "eternalia.author.publication-row-edit.pi/save"
     }
   ],
   "unbound_pi_constraints": [],

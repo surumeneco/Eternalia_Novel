@@ -1,64 +1,136 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-all.json",
       "id": "case.all",
       "model_ref": "all",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.all"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-pair.json",
       "id": "case.pair",
       "model_ref": "pair",
       "order": 2,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.pair"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-single.json",
       "id": "case.single",
       "model_ref": "single",
       "order": 3,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.single"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-none.json",
       "id": "case.none",
       "model_ref": "none",
       "order": 4,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.none"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-no-period.json",
       "id": "case.no-period",
       "model_ref": "no-period",
       "order": 5,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.no-period"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-no-event.json",
       "id": "case.no-event",
       "model_ref": "no-event",
       "order": 6,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.no-event"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-error.json",
       "id": "case.error",
       "model_ref": "error",
       "order": 7,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.error"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-base-change.json",
+      "id": "case.base-change",
+      "model_ref": "base-change",
+      "order": 8,
+      "status": "done",
+      "vector_ref": "case.base-change"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-all-off.json",
+      "id": "case.all-off",
+      "model_ref": "all-off",
+      "order": 9,
+      "status": "done",
+      "vector_ref": "case.all-off"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-all-on.json",
+      "id": "case.all-on",
+      "model_ref": "all-on",
+      "order": 10,
+      "status": "done",
+      "vector_ref": "case.all-on"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-individual-from-on.json",
+      "id": "case.individual-from-on",
+      "model_ref": "individual-from-on",
+      "order": 11,
+      "status": "done",
+      "vector_ref": "case.individual-from-on"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-individual-from-off.json",
+      "id": "case.individual-from-off",
+      "model_ref": "individual-from-off",
+      "order": 12,
+      "status": "done",
+      "vector_ref": "case.individual-from-off"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-individual-all-on.json",
+      "id": "case.individual-all-on",
+      "model_ref": "individual-all-on",
+      "order": 13,
+      "status": "done",
+      "vector_ref": "case.individual-all-on"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-base-outside.json",
+      "id": "case.base-outside",
+      "model_ref": "base-outside",
+      "order": 14,
+      "status": "done",
+      "vector_ref": "case.base-outside"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-base-cancel.json",
+      "id": "case.base-cancel",
+      "model_ref": "base-cancel",
+      "order": 15,
+      "status": "done",
+      "vector_ref": "case.base-cancel"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-comparison/.cat-flow/evidence/green-undated-only.json",
+      "id": "case.undated-only",
+      "model_ref": "undated-only",
+      "order": 16,
+      "status": "done",
+      "vector_ref": "case.undated-only"
     }
   ],
-  "model_sha256": "81bdbca4151b7c8f7c1888ef1b2e5bae2973b42ecd1598596344cdc26a32d6d1",
+  "model_sha256": "9472f4910c7640e5a07bc8b6e3faec58796448302843e1a04a4a21c2c6595406",
   "process": "eternalia.reader.timeline-comparison",
   "schema": "cat-tdd-queue/v1",
-  "vectors_sha256": "9617a0a486b4c452e5cef1e44aedab709b1b3e12cc2064d25803ef9362ec8dda"
+  "vectors_sha256": "37bd07dd5c29ef2dcb8d582805f72a1fbdaf9d0fad99bdb143977bee36d68a8b"
 }

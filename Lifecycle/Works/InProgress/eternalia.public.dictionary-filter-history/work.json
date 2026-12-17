@@ -78,7 +78,7 @@
   ],
   "checks": [
     {
-      "id": "red-dictionary-filter-history",
+      "id": "red-back",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -100,12 +100,12 @@
         "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
       ],
       "test_ids": [
-        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.history"
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.back"
       ],
       "timeout_seconds": 420
     },
     {
-      "id": "green-dictionary-filter-history",
+      "id": "green-back",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -127,9 +127,256 @@
         "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
       ],
       "test_ids": [
-        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.history"
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.back"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "red-reload",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/browser-acceptance/dictionary-filter-history-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.reload"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-reload",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/browser-acceptance/dictionary-filter-history-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.reload"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-direct",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/browser-acceptance/dictionary-filter-history-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.direct"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-direct",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/browser-acceptance/dictionary-filter-history-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.direct"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-clear",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/browser-acceptance/dictionary-filter-history-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.clear"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-clear",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/browser-acceptance/dictionary-filter-history-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.clear"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-change",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/browser-acceptance/dictionary-filter-history-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.change"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-change",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/browser-acceptance/dictionary-filter-history-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.change"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/browser-acceptance/dictionary-filter-history-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.public.dictionary-filter-history/CAT/Generated/current.test.ts"
+      ],
+      "test_ids": [
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.back",
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.reload",
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.direct",
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.clear",
+        "eternalia.public.dictionary-filter-history CAT symbolic contract > case.change"
+      ],
+      "timeout_seconds": 450
     }
   ],
   "depends_on": [],
@@ -146,7 +393,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

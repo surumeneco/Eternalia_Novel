@@ -3,11 +3,20 @@
   "items": [
     {
       "category": "interface",
-      "id": "interface.chapter-placement",
+      "id": "interface.read",
       "limitation": "verification has not yet established this obligation",
       "method": "technology-inspector:public-interface",
       "reason": "verification evidence not collected",
-      "source_ref": "eternalia.ui.chapter-navigation-placement.pi#chapter-placement",
+      "source_ref": "eternalia.ui.chapter-navigation-placement.pi#read",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.chapter-navigation-placement",
       "status": "not-run"
     },
     {
@@ -68,9 +77,51 @@
   "model_outcome_frames": [
     {
       "outcome": 1,
-      "rule_id": "chapter.placement",
+      "rule_id": "narrow.first",
       "semantic_role": "source-to-model-frame-correspondence",
-      "source_ref": "eternalia.ui.chapter-navigation-placement.tce#chapter.placement:outcome:1"
+      "source_ref": "eternalia.ui.chapter-navigation-placement.tce#narrow.first:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "narrow.middle",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.chapter-navigation-placement.tce#narrow.middle:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "narrow.last",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.chapter-navigation-placement.tce#narrow.last:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "narrow.only",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.chapter-navigation-placement.tce#narrow.only:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "wide.first",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.chapter-navigation-placement.tce#wide.first:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "wide.middle",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.chapter-navigation-placement.tce#wide.middle:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "wide.last",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.chapter-navigation-placement.tce#wide.last:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "wide.only",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.chapter-navigation-placement.tce#wide.only:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -78,9 +129,9 @@
   "process": "eternalia.ui.chapter-navigation-placement",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.ui.chapter-navigation-placement": "05a5081a9bd8f14785df84362df5b298370985682c936eefd89a2bf1568f9e2b",
-    "eternalia.ui.chapter-navigation-placement.pi": "ec3b4cf685a57299d74c8a2320fab4040b4f5cd8b44578ade1f7b09ebee12390",
-    "eternalia.ui.chapter-navigation-placement.tce": "4b3fe578cbd5595e70ba081d76b9f8ff9d5b79da958fd54d4c938e70cdadae67"
+    "eternalia.ui.chapter-navigation-placement": "5b928fce73e27903cd0ebdd30018861983e43632dc9aed5942f3adcf9ba5b374",
+    "eternalia.ui.chapter-navigation-placement.pi": "7c74175dc06cbcc8862e821e1c7491d3c3836d040ed60b683ce438df1e24cc53",
+    "eternalia.ui.chapter-navigation-placement.tce": "02fe5a66f10b15f14f9823e56eb0755512da5401ad542373069eb3ba9077a78a"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

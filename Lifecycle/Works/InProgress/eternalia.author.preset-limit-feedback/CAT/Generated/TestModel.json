@@ -1,0 +1,639 @@
+{
+  "coverage_checks": {
+    "行編集": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.操作",
+        "状態.件数"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.preset-limit-feedback.tce#append:1:1:出力.追加可": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#append:1:2:出力.理由表示": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#append:1:3:状態.件数": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#empty:1:1:出力.追加可": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#empty:1:2:出力.理由表示": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#empty:1:3:状態.件数": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#full:1:1:出力.追加可": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#full:1:2:出力.理由表示": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#full:1:3:状態.件数": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#reach:1:1:出力.追加可": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#reach:1:2:出力.理由表示": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#reach:1:3:状態.件数": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#remove:1:1:出力.追加可": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#remove:1:2:出力.理由表示": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#remove:1:3:状態.件数": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#restore:1:1:出力.追加可": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#restore:1:2:出力.理由表示": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-limit-feedback.tce#restore:1:3:状態.件数": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "追加",
+          "削除"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.追加可",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.理由表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi"
+    },
+    {
+      "domain": {
+        "max": 30,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "状態.件数",
+      "role": "state"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.preset-limit-feedback.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.preset-limit-feedback.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.preset-limit-feedback.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "edit",
+      "source_pi": "eternalia.author.preset-limit-feedback.pi",
+      "trigger": "行編集"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.preset-limit-feedback",
+  "process_interfaces": [
+    "eternalia.author.preset-limit-feedback.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加可"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.理由表示"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "状態.件数"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "状態.件数"
+            }
+          ]
+        }
+      ],
+      "id": "append",
+      "source_artifact": "eternalia.author.preset-limit-feedback.tce",
+      "trigger": "行編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "追加"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "状態.件数"
+              },
+              {
+                "literal": 29
+              }
+            ],
+            "op": "lt"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.追加可"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.理由表示"
+            },
+            {
+              "expr": {
+                "literal": 30
+              },
+              "target": "状態.件数"
+            }
+          ]
+        }
+      ],
+      "id": "reach",
+      "source_artifact": "eternalia.author.preset-limit-feedback.tce",
+      "trigger": "行編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "追加"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "状態.件数"
+              },
+              {
+                "literal": 29
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.追加可"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.理由表示"
+            },
+            {
+              "expr": {
+                "literal": 30
+              },
+              "target": "状態.件数"
+            }
+          ]
+        }
+      ],
+      "id": "full",
+      "source_artifact": "eternalia.author.preset-limit-feedback.tce",
+      "trigger": "行編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "追加"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "状態.件数"
+              },
+              {
+                "literal": 30
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加可"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.理由表示"
+            },
+            {
+              "expr": {
+                "literal": 29
+              },
+              "target": "状態.件数"
+            }
+          ]
+        }
+      ],
+      "id": "restore",
+      "source_artifact": "eternalia.author.preset-limit-feedback.tce",
+      "trigger": "行編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "削除"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "状態.件数"
+              },
+              {
+                "literal": 30
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加可"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.理由表示"
+            },
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "状態.件数"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "sub"
+              },
+              "target": "状態.件数"
+            }
+          ]
+        }
+      ],
+      "id": "remove",
+      "source_artifact": "eternalia.author.preset-limit-feedback.tce",
+      "trigger": "行編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "削除"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "状態.件数"
+              },
+              {
+                "literal": 0
+              }
+            ],
+            "op": "gt"
+          },
+          {
+            "args": [
+              {
+                "ref": "状態.件数"
+              },
+              {
+                "literal": 30
+              }
+            ],
+            "op": "lt"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.追加可"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.理由表示"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "状態.件数"
+            }
+          ]
+        }
+      ],
+      "id": "empty",
+      "source_artifact": "eternalia.author.preset-limit-feedback.tce",
+      "trigger": "行編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "削除"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "状態.件数"
+              },
+              {
+                "literal": 0
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.preset-limit-feedback",
+    "eternalia.author.preset-limit-feedback.pi",
+    "eternalia.author.preset-limit-feedback.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.preset-limit-feedback",
+      "kind": "process",
+      "sha256": "3f0249ab18bc40a3c10442825dec4cd086122ba1ddf51c3a8e5ba9f7705afa91"
+    },
+    {
+      "id": "eternalia.author.preset-limit-feedback.pi",
+      "kind": "pi",
+      "sha256": "9243af04f884ab44a2aba727850c858d447fbd5f1baadfe028d43e0eebee20a7"
+    },
+    {
+      "id": "eternalia.author.preset-limit-feedback.tce",
+      "kind": "tce",
+      "sha256": "806890f2c7c709139882cd46f42e24ca6040c5918ab9955a58f84f45e1bf1fe6"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.preset-limit-feedback.pi",
+      "artifacts": [
+        "eternalia.author.preset-limit-feedback.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.操作",
+        "出力.追加可",
+        "出力.理由表示"
+      ],
+      "operations": [
+        "edit"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.preset-limit-feedback",
+      "interfaces": [
+        "eternalia.author.preset-limit-feedback.pi"
+      ],
+      "observations": [],
+      "state": [
+        "状態.件数"
+      ],
+      "triggers": [
+        "行編集"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.preset-limit-feedback.tce",
+        "local_coverage": "closed",
+        "outcome_count": 6,
+        "rules": [
+          "append",
+          "reach",
+          "full",
+          "restore",
+          "remove",
+          "empty"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "9243af04f884ab44a2aba727850c858d447fbd5f1baadfe028d43e0eebee20a7",
+    "process": "3f0249ab18bc40a3c10442825dec4cd086122ba1ddf51c3a8e5ba9f7705afa91",
+    "tce": "806890f2c7c709139882cd46f42e24ca6040c5918ab9955a58f84f45e1bf1fe6"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "行編集",
+      "origin": "eternalia.author.preset-limit-feedback.pi/edit"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

@@ -8,6 +8,15 @@
       },
       "state": {},
       "trigger": "区分削除取消"
+    },
+    {
+      "id": "case.delete.unchanged",
+      "input": {
+        "入力.保存名": "削除対象区分",
+        "入力.変更名": "削除対象区分"
+      },
+      "state": {},
+      "trigger": "区分削除取消"
     }
   ],
   "process": "eternalia.author.master-delete-target",

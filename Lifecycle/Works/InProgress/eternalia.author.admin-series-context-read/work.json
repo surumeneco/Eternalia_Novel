@@ -93,7 +93,7 @@
   ],
   "checks": [
     {
-      "id": "red-context",
+      "id": "red-series-present",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -120,12 +120,12 @@
         "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
       ],
       "test_ids": [
-        "eternalia.author.admin-series-context-read CAT symbolic contract > case.context.read"
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.present"
       ],
       "timeout_seconds": 420
     },
     {
-      "id": "green-context",
+      "id": "green-series-present",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -152,9 +152,366 @@
         "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
       ],
       "test_ids": [
-        "eternalia.author.admin-series-context-read CAT symbolic contract > case.context.read"
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.present"
       ],
       "timeout_seconds": 420
+    },
+    {
+      "id": "red-series-deleted",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.deleted"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-series-deleted",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.deleted"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-series-wrong",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.wrong"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-series-wrong",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.wrong"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-series-absent",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.absent"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-series-absent",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.absent"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-series-anonymous",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.anonymous"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-series-anonymous",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.anonymous"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "red-series-outsider",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.outsider"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-series-outsider",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.outsider"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/web/app/composables/useAdminSeriesNavigation.ts",
+        "apps/web/app/pages/admin/series/[id]/index.vue",
+        "apps/web/browser-acceptance/admin-series-context-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-series-context-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.present",
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.deleted",
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.wrong",
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.absent",
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.anonymous",
+        "eternalia.author.admin-series-context-read CAT symbolic contract > case.series.outsider"
+      ],
+      "timeout_seconds": 540
     },
     {
       "id": "runtime-admin-series-context-read",

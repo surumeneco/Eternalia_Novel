@@ -1,0 +1,408 @@
+{
+  "coverage_checks": {
+    "公開資料を開く": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.要求"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.public.reader-screen-context.tce#reader.chapter:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#reader.chapter:1:2:出力.本文あり": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#reader.foreign:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#reader.foreign:1:2:出力.本文あり": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#reader.hidden:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#reader.hidden:1:2:出力.本文あり": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#reader.scheduled:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#reader.scheduled:1:2:出力.本文あり": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#reader.timeline:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.public.reader-screen-context.tce#reader.timeline:1:2:出力.本文あり": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "章詳細",
+          "年表",
+          "非公開設定",
+          "公開前",
+          "別シリーズ"
+        ]
+      },
+      "id": "入力.要求",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.応答",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.本文あり",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.reader-screen-context.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.public.reader-screen-context.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.public.reader-screen-context.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.public.reader-screen-context.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.reader"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "read",
+      "source_pi": "eternalia.public.reader-screen-context.pi",
+      "trigger": "公開資料を開く"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.public.reader-screen-context",
+  "process_interfaces": [
+    "eternalia.public.reader-screen-context.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 200
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.本文あり"
+            }
+          ]
+        }
+      ],
+      "id": "reader.chapter",
+      "source_artifact": "eternalia.public.reader-screen-context.tce",
+      "trigger": "公開資料を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "章詳細"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 200
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.本文あり"
+            }
+          ]
+        }
+      ],
+      "id": "reader.timeline",
+      "source_artifact": "eternalia.public.reader-screen-context.tce",
+      "trigger": "公開資料を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "年表"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 404
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.本文あり"
+            }
+          ]
+        }
+      ],
+      "id": "reader.hidden",
+      "source_artifact": "eternalia.public.reader-screen-context.tce",
+      "trigger": "公開資料を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "非公開設定"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 404
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.本文あり"
+            }
+          ]
+        }
+      ],
+      "id": "reader.scheduled",
+      "source_artifact": "eternalia.public.reader-screen-context.tce",
+      "trigger": "公開資料を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "公開前"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 404
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.本文あり"
+            }
+          ]
+        }
+      ],
+      "id": "reader.foreign",
+      "source_artifact": "eternalia.public.reader-screen-context.tce",
+      "trigger": "公開資料を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "別シリーズ"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.public.reader-screen-context",
+    "eternalia.public.reader-screen-context.pi",
+    "eternalia.public.reader-screen-context.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.public.reader-screen-context",
+      "kind": "process",
+      "sha256": "fa0a66c23d0de48d7801cda5955c51854550901ccea002a390b41153f92a47bd"
+    },
+    {
+      "id": "eternalia.public.reader-screen-context.pi",
+      "kind": "pi",
+      "sha256": "b0662314b7fc3e6fcdbe0dc7679f298ea37f015e9053bbbfa34f692537e81c8e"
+    },
+    {
+      "id": "eternalia.public.reader-screen-context.tce",
+      "kind": "tce",
+      "sha256": "cf30878ea1f67bd63defa505a0fe8581611e636c91dd79ae653ae4851b05dd65"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.public.reader-screen-context.pi",
+      "artifacts": [
+        "eternalia.public.reader-screen-context.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.要求",
+        "出力.応答",
+        "出力.本文あり"
+      ],
+      "operations": [
+        "read"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.public.reader-screen-context",
+      "interfaces": [
+        "eternalia.public.reader-screen-context.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "公開資料を開く"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.public.reader-screen-context.tce",
+        "local_coverage": "closed",
+        "outcome_count": 5,
+        "rules": [
+          "reader.chapter",
+          "reader.timeline",
+          "reader.hidden",
+          "reader.scheduled",
+          "reader.foreign"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "b0662314b7fc3e6fcdbe0dc7679f298ea37f015e9053bbbfa34f692537e81c8e",
+    "process": "fa0a66c23d0de48d7801cda5955c51854550901ccea002a390b41153f92a47bd",
+    "tce": "cf30878ea1f67bd63defa505a0fe8581611e636c91dd79ae653ae4851b05dd65"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "公開資料を開く",
+      "origin": "eternalia.public.reader-screen-context.pi/read"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

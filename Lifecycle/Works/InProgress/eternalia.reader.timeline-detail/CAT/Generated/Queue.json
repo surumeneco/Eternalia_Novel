@@ -1,56 +1,64 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/.cat-flow/evidence/green-period.json",
       "id": "case.period",
       "model_ref": "period",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.period"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/.cat-flow/evidence/green-period-unknown.json",
       "id": "case.period-unknown",
       "model_ref": "period-unknown",
       "order": 2,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.period-unknown"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/.cat-flow/evidence/green-event-negative.json",
       "id": "case.event-negative",
       "model_ref": "event-negative",
       "order": 3,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.event-negative"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/.cat-flow/evidence/green-event-zero.json",
       "id": "case.event-zero",
       "model_ref": "event-zero",
       "order": 4,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.event-zero"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/.cat-flow/evidence/green-event-unplaced.json",
       "id": "case.event-unplaced",
       "model_ref": "event-unplaced",
       "order": 5,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.event-unplaced"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/.cat-flow/evidence/green-wrong-route.json",
       "id": "case.wrong-route",
       "model_ref": "wrong-route",
       "order": 6,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.wrong-route"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-detail/.cat-flow/evidence/green-transport-error.json",
+      "id": "case.transport-error",
+      "model_ref": "transport-error",
+      "order": 7,
+      "status": "done",
+      "vector_ref": "case.transport-error"
     }
   ],
-  "model_sha256": "0b8cccc9ecb8eced23c38955a1227ac5c8b53e3115b08ba9d1e8768e8eba52d0",
+  "model_sha256": "5d5bc710021ec13caa54aaf4e9c4676c557f4e11cf07cfab3a04e22d26d30ce5",
   "process": "eternalia.reader.timeline-detail",
   "schema": "cat-tdd-queue/v1",
-  "vectors_sha256": "d30d0ffe8d407fe306732e404b2925d33983ee890bf22fb1badc7af7f5fc7581"
+  "vectors_sha256": "2ae90add6927d95e208530489b30673d465040a419b5a2562acacb2ab3ea90d8"
 }

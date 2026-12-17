@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 
-export async function observePublicationGrid() {
+export async function observePublicationGrid(action) {
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB, '1');
   const base = process.env.HTTP_BASE_URL;
   assert.match(base ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -92,9 +92,28 @@ export async function observePublicationGrid() {
     await hide.click();await dialog.waitFor();
     const targetList=await dialog.locator('.dialog-targets li').allInnerTexts();
     out['出力.対象固定']=targetList.length===3&&targetList.some(t=>t.includes(prefix+'-category-A')&&t.includes(prefix+'-same-name'))&&targetList.some(t=>t.includes(prefix+'-category-B')&&t.includes(prefix+'-same-name'))&&targetList.some(t=>t.includes(prefix+'-third'));
+    async function snapshot() {
+      const selections = await Promise.all([a,b,c].map(id => check(id).isChecked()));
+      const unknown = await rows.locator('[data-batch-result="unknown"]').count();
+      return {
+        '出力.確認中':await dialog.isVisible(),
+        '出力.選択行数':selections.filter(Boolean).length,
+        '出力.結果未確認':unknown > 0,
+        '出力.別行日時あり':await date(b).inputValue() === unsaved,
+      };
+    }
+    if (action) {
+      for (const field of ['同系列表','資料種別と日時絞込','日時順','範囲逆転','狭幅表操作','非表示選択明示','対象固定'])
+        assert.ok(out['出力.'+field], field);
+    }
+    if (action === '三件を確認') { assert.equal(sent.length,0); return await snapshot(); }
     await dialog.locator('button').first().click();
     await dialog.waitFor({state:'hidden'});
     out['出力.取消保持']=(await Promise.all([a,b,c].map(id=>check(id).isChecked()))).every(Boolean)&&await date(b).inputValue()===unsaved&&sent.length===0;
+    if (action === '取消') {
+      assert.ok(out['出力.取消保持'], '取消保持');
+      return await snapshot();
+    }
     // Definitive conflict for B, real successful mutation with intentionally lost response for C.
     const beforeB=await get(b);
     await request('PATCH','/api/admin/nodes/'+b,{expectedRevision:beforeB.revision,content:{...beforeB.draft,body:'externally edited'}});
@@ -111,12 +130,24 @@ export async function observePublicationGrid() {
     out['出力.別行日時保持']=await date(b).inputValue()===unsaved&&await row(b).getByRole('alert').filter({hasText:'未保存日時を保持しています。'}).count()===1&&after.get(b).publicSince===initial.get(b).publicSince;
     const ack=row(c).getByRole('button',{name:'確認済みとして選択解除',exact:true});
     out['出力.不明再試行保護']=await hide.isDisabled()&&await row(c).getByRole('button',{name:'公開する',exact:true}).isDisabled()&&!(await ack.isDisabled());
+    if (action === '競合と応答喪失') {
+      assert.ok(out['出力.対象固定'], '対象固定');
+      assert.ok(out['出力.部分結果'], '部分結果');
+      assert.ok(out['出力.別行日時保持'], '別行日時保持');
+      assert.ok(out['出力.不明再試行保護'], '不明再試行保護');
+      return await snapshot();
+    }
     await page.unroute(lostRoute);
     await ack.click();await hide.click();await dialog.waitFor();const retryTargets=await dialog.locator('.dialog-targets li').allInnerTexts();await dialog.locator('button.dialog-confirm').click();
     await row(b).locator('[data-batch-result="success"]').waitFor();
     const afterRetry=new Map((await nodes()).map(n=>[n.id,n]));
     out['出力.失敗のみ再試行']=retryTargets.length===1&&retryTargets[0].includes(prefix+'-category-B')&&sent.length===4&&sent[3].id===b&&sent[3].body.expectedRevision===after.get(b).revision&&!afterRetry.get(b).isPublic&&eq(afterRetry.get(c),after.get(c));
     out['出力.別行日時保持']&&=await date(b).inputValue()===unsaved&&afterRetry.get(b).publicSince===initial.get(b).publicSince;
+    if (action === '失敗分を再試行') {
+      assert.ok(out['出力.失敗のみ再試行'], '失敗のみ再試行');
+      assert.ok(out['出力.別行日時保持'], '別行日時保持');
+      return await snapshot();
+    }
     // A confirmed write with a failed subsequent read must remain unverified and non-repeatable.
     await check(a).check();
     const readRoute='**/api/admin/series/'+s+'/publication';
@@ -126,10 +157,18 @@ export async function observePublicationGrid() {
     await row(a).locator('[data-batch-result="unknown"]').waitFor();
     const ackA=row(a).getByRole('button',{name:'確認済みとして選択解除',exact:true});
     out['出力.読戻し失敗保護']=(await get(a)).isPublic&&await check(a).isChecked()&&await ackA.isDisabled()&&await hide.isDisabled()&&await row(b).getByRole('button',{name:'公開する',exact:true}).isDisabled()&&await date(b).inputValue()===unsaved&&await page.getByText('1件：公開しました。',{exact:true}).count()===0;
+    if (action === '読戻しに失敗') {
+      assert.ok(out['出力.読戻し失敗保護'], '読戻し失敗保護');
+      return await snapshot();
+    }
     await page.unroute(readRoute);await page.getByRole('button',{name:'再読込',exact:true}).click();await ackA.waitFor();
     await page.waitForFunction(id=>!document.querySelector('.publication-row input[type=checkbox][value="'+id+'"]').closest('tr').querySelector('button[data-ack-unknown]').disabled,a);
     out['出力.読戻し失敗保護']&&=!(await ackA.isDisabled());await ackA.click();
     out['出力.読戻し失敗保護']&&=!(await check(a).isChecked())&&await date(b).inputValue()===unsaved;
+    if (action === '再読込後に確認') {
+      for (const [field,value] of Object.entries(out)) assert.ok(value,field);
+      return await snapshot();
+    }
     console.log('publication grid observed',JSON.stringify(out));return out;
   } finally { await browser.close(); }
 }

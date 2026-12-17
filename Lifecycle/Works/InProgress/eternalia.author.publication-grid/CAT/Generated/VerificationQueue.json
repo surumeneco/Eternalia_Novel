@@ -1,0 +1,56 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.review",
+      "model_ref": "review",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.review"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.cancel",
+      "model_ref": "cancel",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.cancel"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.lost",
+      "model_ref": "lost",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.lost"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.retry",
+      "model_ref": "retry",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.retry"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.unknown",
+      "model_ref": "unknown",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.unknown"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.ack",
+      "model_ref": "ack",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.ack"
+    }
+  ],
+  "model_sha256": "32f867577658ea490af5f8fbf5bd7e7402a3d69fd7e7e2ebea0e4fdfedfa5c78",
+  "process": "eternalia.author.publication-grid",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "523bf4b6013f9a17ac182b4bb289739e05a56edd506afef7f556121bba43833a"
+}

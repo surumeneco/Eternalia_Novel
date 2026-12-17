@@ -4,8 +4,10 @@
  * Run: node --env-file-if-exists=.env scripts/check-http-acceptance.mjs
  * This is HTTP/SSR integration, not an actual browser or Discord OAuth E2E.
  */
+import { deepStrictEqual } from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { normalizeCatJUnit } from './run-cat-vitest-suite-junit.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -183,6 +185,7 @@ try {
     try { await command(['scripts/run-test-junit.mjs', 'browser-success-feedback', 'apps/web/browser-acceptance/success-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-success-feedback', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-chapter-save-feedback', 'apps/web/browser-acceptance/chapter-save-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-chapter-save-feedback', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-preset-row-identity', 'apps/web/browser-acceptance/preset-row-identity.test.mjs']); } catch (error) { failures.push({ suite: 'browser-preset-row-identity', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-preset-limit-feedback', 'apps/web/browser-acceptance/preset-limit-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-preset-limit-feedback', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-character-following-editor', 'apps/web/browser-acceptance/character-following-editor.test.mjs']); } catch (error) { failures.push({ suite: 'browser-character-following-editor', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-admin-series-context-read', 'apps/web/browser-acceptance/admin-series-context-read.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-series-context-read', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-admin-grid-filters', 'apps/web/browser-acceptance/admin-grid-filters.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-grid-filters', error: String(error) }); console.error(String(error)); }
@@ -205,6 +208,30 @@ try {
     try {
       await command(['scripts/run-cat-vitest-suite-junit.mjs', '--report', 'artifacts/alpha-cat-junit/reference-domains.xml', '--process', 'eternalia.author.reference-domains', '--ids', 'case.context.open', '--', 'apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts']);
     } catch (error) { failures.push({ suite: 'cat-reference-domains', error: String(error) }); console.error(String(error)); }
+    // Keep a separate receipt for each viewport/typography variant.
+    const keyboardIds = ['case.focus.option', 'case.focus.link'];
+    for (const [work, processId, ids, timeout] of [
+      ['eternalia.reader.timeline-keyboard', 'eternalia.reader.timeline-keyboard', keyboardIds, 120000],
+      ['eternalia.reader.timeline-keyboard-reflow', 'eternalia.reader.timeline-keyboard', keyboardIds, 120000],
+      ['eternalia.ui.form-control-reflow', 'eternalia.ui.form-control-consistency', ['case.empty', 'case.restore'], 360000],
+    ]) {
+      const suite = work.split('.').at(-1);
+      try {
+        // current.test.ts follows a single queue item. CI needs the complete generated suite.
+        const generated = `Lifecycle/Works/InProgress/${work}/CAT/Generated`;
+        const vectors = JSON.parse(await readFile(join(generated, 'Vectors.json'), 'utf8'));
+        deepStrictEqual(vectors.cases.map(item => item.id).sort(), [...ids].sort(), `${work} CAT selection changed`);
+        const test = join(generated, 'regression.test.ts');
+        const report = join(tmp, `${suite}.xml`);
+        await command(['node_modules/vitest/vitest.mjs', 'run', test, '--maxWorkers=1',
+          `--testTimeout=${timeout}`, '--reporter=junit', `--outputFile=${report}`]);
+        const xml = normalizeCatJUnit(await readFile(report, 'utf8'), processId, ids);
+        await writeFile(`artifacts/alpha-cat-junit/${suite}.xml`, xml);
+      } catch (error) {
+        failures.push({ suite: `cat-${suite}`, error: String(error) });
+        console.error(error);
+      }
+    }
   }  // Run separate boundary tests before the main suite revokes the synthetic author session.
   await command(['scripts/run-test-junit.mjs', 'http-write-boundary', 'apps/api/http-acceptance/author-write-boundary.test.mjs']);
   await command(['scripts/run-test-junit.mjs', 'http-revision-conflict', 'apps/api/http-acceptance/author-revision-conflict.test.mjs']);

@@ -1,0 +1,56 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.append",
+      "model_ref": "append",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.append"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.reach",
+      "model_ref": "reach",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.reach"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.full",
+      "model_ref": "full",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.full"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.restore",
+      "model_ref": "restore",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.restore"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.remove",
+      "model_ref": "remove",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.remove"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.empty",
+      "model_ref": "empty",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.empty"
+    }
+  ],
+  "model_sha256": "a6a1a40d91748b52f54f069c2755b4a6372ae31f74aec9de81a281634bbbed15",
+  "process": "eternalia.author.preset-limit-feedback",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "b3e2789bde4f21ff13d3fa2b167c8760b0a219749cc82b04ff406e1aa1c4a390"
+}

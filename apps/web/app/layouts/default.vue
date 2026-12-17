@@ -293,4 +293,19 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   .header-nav a, .header-nav button[data-author-logout] { color:var(--color-text-base); }
   .header-nav a:visited { color:var(--color-text-base); }
 }
+/* When the initial text size grows, keep all three controls inside the
+   viewport. The brand gets its own row without reducing text size. */
+@media (width < 20em) and (max-width: 1100px) {
+  .header-inner {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-items: center;
+    padding: 0;
+    gap: 0;
+  }
+  .brand { grid-area: 1 / 1 / 2 / -1; line-height: 1.2; overflow-wrap: anywhere; }
+  .header-actions { display: contents; }
+  .icon-button { width: clamp(44px, 25vw, 2.7rem); height: max(44px, 2rem); padding: 0; line-height: 1; margin: 0; }
+  .language-dropdown { left: 50%; right: auto; transform: translateX(-50%); width: min(10rem, 100vw - 1rem); min-width: 0; }
+}
 </style>

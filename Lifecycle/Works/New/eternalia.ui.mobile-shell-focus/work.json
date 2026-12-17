@@ -73,11 +73,12 @@
   "technologies": [
     "TypeScript",
     "Vue",
+    "Vitest",
     "Playwright"
   ],
   "checks": [
     {
-      "id": "green-background-allowed",
+      "id": "green-closed-primary",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -99,12 +100,12 @@
         "apps/web/app/utils/mobile-shell-background.ts"
       ],
       "test_ids": [
-        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.background.allowed"
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.primary"
       ],
       "timeout_seconds": 120
     },
     {
-      "id": "green-background-blocked",
+      "id": "green-closed-secondary",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -126,9 +127,485 @@
         "apps/web/app/utils/mobile-shell-background.ts"
       ],
       "test_ids": [
-        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.background.blocked"
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.secondary"
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "green-main-primary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.primary"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-main-secondary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.secondary"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-side-primary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.primary"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-side-secondary",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.secondary"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-closed-escape",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.escape"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-main-escape",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.escape"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-side-escape",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.escape"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-closed-backdrop",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.backdrop"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-main-backdrop",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.backdrop"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-side-backdrop",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.backdrop"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-closed-resize",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.resize"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-main-resize",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.resize"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-side-resize",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.resize"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-closed-cycle",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.cycle"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-main-cycle",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.cycle"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "green-side-cycle",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.cycle"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=60000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Generated/mobile-shell-driver.mjs",
+        "Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/CAT/Binding/driver.json",
+        "apps/web/app/layouts/default.vue",
+        "apps/web/app/utils/mobile-shell-background.ts"
+      ],
+      "test_ids": [
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.primary",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.secondary",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.primary",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.secondary",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.primary",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.secondary",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.escape",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.escape",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.escape",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.backdrop",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.backdrop",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.backdrop",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.resize",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.resize",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.resize",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.closed.cycle",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.main.cycle",
+        "eternalia.ui.mobile-shell-focus CAT symbolic contract > case.side.cycle"
+      ],
+      "timeout_seconds": 1620
     }
   ],
   "depends_on": [],
@@ -145,7 +622,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "obligations": "CAT/Generated/obligations.json",
     "allow_draft": false,
     "binding": "CAT/Binding/driver.json",

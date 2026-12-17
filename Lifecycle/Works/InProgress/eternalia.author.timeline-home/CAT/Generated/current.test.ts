@@ -25,17 +25,17 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.author.timeline-home CAT symbolic contract", () => {
-  it("case.home", async () => {
-    // TCE: home
+  it("case.periods", async () => {
+    // TCE: periods
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.条件":"年表管理"} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    const input = {"入力.操作":"年表を開く"} as Record<string,unknown>
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("検証", input)
+    const output = await driver.trigger("管理一覧移動", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.一覧切替":true,"出力.出来事一覧":true,"出力.年代区分一覧":true,"出力.書込みなし":true,"出力.直接一覧入口":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.一覧":"年代区分","出力.追加先":"シリーズ"},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

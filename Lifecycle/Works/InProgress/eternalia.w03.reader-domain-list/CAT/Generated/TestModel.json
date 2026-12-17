@@ -1,8 +1,10 @@
 {
   "coverage_checks": {
-    "文脈表示": {
+    "一覧条件変更": {
       "excluded_by_pi_constraints": false,
-      "guard_refs": [],
+      "guard_refs": [
+        "入力.操作"
+      ],
       "overlap_count": 0,
       "overlaps": [],
       "result": "proved",
@@ -15,32 +17,75 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
-    "eternalia.reader.domain-list.tce#context.open:1:1:出力.語義短文": {
+    "eternalia.reader.domain-list.tce#clear:1:1:出力.内容": {
       "result": "proved"
     },
-    "eternalia.reader.domain-list.tce#context.open:1:2:出力.同義品詞条件": {
+    "eternalia.reader.domain-list.tce#clear:1:2:出力.案内": {
       "result": "proved"
     },
-    "eternalia.reader.domain-list.tce#context.open:1:3:出力.綴り品詞条件": {
+    "eternalia.reader.domain-list.tce#descending:1:1:出力.内容": {
       "result": "proved"
     },
-    "eternalia.reader.domain-list.tce#context.open:1:4:出力.検索解除": {
+    "eternalia.reader.domain-list.tce#descending:1:2:出力.案内": {
       "result": "proved"
     },
-    "eternalia.reader.domain-list.tce#context.open:1:5:出力.名称降順": {
+    "eternalia.reader.domain-list.tce#empty:1:1:出力.内容": {
       "result": "proved"
     },
-    "eternalia.reader.domain-list.tce#context.open:1:6:出力.件数空状態": {
+    "eternalia.reader.domain-list.tce#empty:1:2:出力.案内": {
+      "result": "proved"
+    },
+    "eternalia.reader.domain-list.tce#meaning:1:1:出力.内容": {
+      "result": "proved"
+    },
+    "eternalia.reader.domain-list.tce#meaning:1:2:出力.案内": {
+      "result": "proved"
+    },
+    "eternalia.reader.domain-list.tce#missing:1:1:出力.内容": {
+      "result": "proved"
+    },
+    "eternalia.reader.domain-list.tce#missing:1:2:出力.案内": {
+      "result": "proved"
+    },
+    "eternalia.reader.domain-list.tce#spelling:1:1:出力.内容": {
+      "result": "proved"
+    },
+    "eternalia.reader.domain-list.tce#spelling:1:2:出力.案内": {
       "result": "proved"
     }
   },
   "fields": [
     {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "語義と品詞",
+          "綴りと品詞",
+          "該当なし",
+          "条件解除",
+          "空の言語",
+          "設定を名称降順"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.reader.domain-list.pi"
+    },
+    {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "enum",
+        "values": [
+          "語義一致",
+          "綴り一致",
+          "全語",
+          "なし",
+          "設定降順"
+        ]
       },
-      "id": "出力.語義短文",
+      "id": "出力.内容",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.reader.domain-list.pi"
@@ -48,49 +93,14 @@
     {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "enum",
+        "values": [
+          "なし",
+          "不一致",
+          "公開語なし"
+        ]
       },
-      "id": "出力.同義品詞条件",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.reader.domain-list.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.綴り品詞条件",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.reader.domain-list.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.検索解除",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.reader.domain-list.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.名称降順",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.reader.domain-list.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.件数空状態",
+      "id": "出力.案内",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.reader.domain-list.pi"
@@ -130,9 +140,9 @@
   "pi_operations": [
     {
       "direction": "accept",
-      "id": "open",
+      "id": "list",
       "source_pi": "eternalia.reader.domain-list.pi",
-      "trigger": "文脈表示"
+      "trigger": "一覧条件変更"
     }
   ],
   "presence_unproven": [],
@@ -150,48 +160,212 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "語義一致"
               },
-              "target": "出力.語義短文"
+              "target": "出力.内容"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "なし"
               },
-              "target": "出力.同義品詞条件"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.綴り品詞条件"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.検索解除"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.名称降順"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.件数空状態"
+              "target": "出力.案内"
             }
           ]
         }
       ],
-      "id": "context.open",
+      "id": "meaning",
       "source_artifact": "eternalia.reader.domain-list.tce",
-      "trigger": "文脈表示",
+      "trigger": "一覧条件変更",
       "when": {
-        "literal": true
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "語義と品詞"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "綴り一致"
+              },
+              "target": "出力.内容"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.案内"
+            }
+          ]
+        }
+      ],
+      "id": "spelling",
+      "source_artifact": "eternalia.reader.domain-list.tce",
+      "trigger": "一覧条件変更",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "綴りと品詞"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.内容"
+            },
+            {
+              "expr": {
+                "literal": "不一致"
+              },
+              "target": "出力.案内"
+            }
+          ]
+        }
+      ],
+      "id": "missing",
+      "source_artifact": "eternalia.reader.domain-list.tce",
+      "trigger": "一覧条件変更",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "該当なし"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "全語"
+              },
+              "target": "出力.内容"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.案内"
+            }
+          ]
+        }
+      ],
+      "id": "clear",
+      "source_artifact": "eternalia.reader.domain-list.tce",
+      "trigger": "一覧条件変更",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "条件解除"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.内容"
+            },
+            {
+              "expr": {
+                "literal": "公開語なし"
+              },
+              "target": "出力.案内"
+            }
+          ]
+        }
+      ],
+      "id": "empty",
+      "source_artifact": "eternalia.reader.domain-list.tce",
+      "trigger": "一覧条件変更",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "空の言語"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "設定降順"
+              },
+              "target": "出力.内容"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.案内"
+            }
+          ]
+        }
+      ],
+      "id": "descending",
+      "source_artifact": "eternalia.reader.domain-list.tce",
+      "trigger": "一覧条件変更",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "設定を名称降順"
+          }
+        ],
+        "op": "eq"
       }
     }
   ],
@@ -206,17 +380,17 @@
     {
       "id": "eternalia.reader.domain-list",
       "kind": "process",
-      "sha256": "1558864d5bd117f048ceb74c549d741ed95c884050bfd854ba8a585fb2efad9c"
+      "sha256": "209564b2603031a82e4749a4e349e106d4a0f240d9b8db12a524957620b5956d"
     },
     {
       "id": "eternalia.reader.domain-list.pi",
       "kind": "pi",
-      "sha256": "4629c2421ab7e0aac39ed9003fdbcecf57fb494aa5969959318a1de08914b2a3"
+      "sha256": "656c673058c09399b40eb988933d148b445360d42deff6242c79e14c2a8861eb"
     },
     {
       "id": "eternalia.reader.domain-list.tce",
       "kind": "tce",
-      "sha256": "d7eb3088e0ec562001879b342dee4cba07e13796ce82ae98d41521ec3c8650e0"
+      "sha256": "69827992ec5b1a36017808d3ed9ea7b22368f8b5a86db0d96a6d0b9df82dccc9"
     }
   ],
   "source_semantic_map": {
@@ -233,15 +407,12 @@
       ],
       "constraint_count": 0,
       "fields": [
-        "出力.語義短文",
-        "出力.同義品詞条件",
-        "出力.綴り品詞条件",
-        "出力.検索解除",
-        "出力.名称降順",
-        "出力.件数空状態"
+        "入力.操作",
+        "出力.内容",
+        "出力.案内"
       ],
       "operations": [
-        "open"
+        "list"
       ]
     },
     "process": {
@@ -253,31 +424,36 @@
       "observations": [],
       "state": [],
       "triggers": [
-        "文脈表示"
+        "一覧条件変更"
       ]
     },
     "tce": [
       {
         "artifact": "eternalia.reader.domain-list.tce",
         "local_coverage": "closed",
-        "outcome_count": 1,
+        "outcome_count": 6,
         "rules": [
-          "context.open"
+          "meaning",
+          "spelling",
+          "missing",
+          "clear",
+          "empty",
+          "descending"
         ]
       }
     ],
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "4629c2421ab7e0aac39ed9003fdbcecf57fb494aa5969959318a1de08914b2a3",
-    "process": "1558864d5bd117f048ceb74c549d741ed95c884050bfd854ba8a585fb2efad9c",
-    "tce": "d7eb3088e0ec562001879b342dee4cba07e13796ce82ae98d41521ec3c8650e0"
+    "pi": "656c673058c09399b40eb988933d148b445360d42deff6242c79e14c2a8861eb",
+    "process": "209564b2603031a82e4749a4e349e106d4a0f240d9b8db12a524957620b5956d",
+    "tce": "69827992ec5b1a36017808d3ed9ea7b22368f8b5a86db0d96a6d0b9df82dccc9"
   },
   "status": "confirmed",
   "triggers": [
     {
-      "id": "文脈表示",
-      "origin": "eternalia.reader.domain-list.pi/open"
+      "id": "一覧条件変更",
+      "origin": "eternalia.reader.domain-list.pi/list"
     }
   ],
   "unbound_pi_constraints": [],

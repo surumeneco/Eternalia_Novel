@@ -16,7 +16,7 @@ language: ja
 decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
 ---
 
-# PI: 行別入力と保存結果
+# PI: 選択した公開行だけの日時保存
 
 ## 境界
 | 相手Process | 方向 |
@@ -26,13 +26,14 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 出力.別行日時保持 | 送信 | 真偽 | 必須 |
-| 出力.保存対象だけ反映 | 送信 | 真偽 | 必須 |
+| 入力.保存先 | 受信 | enum{先頭,後続} | 必須 |
+| 出力.改訂行 | 送信 | enum{先頭,後続} | 必須 |
+| 出力.未保存日時の行 | 送信 | enum{先頭,後続} | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
 | --- | --- | --- |
-| save-other | 受付 | 別行保存 |
+| save | 受付 | 行別日時保存 |
 
 ## 制約
 | 式 |

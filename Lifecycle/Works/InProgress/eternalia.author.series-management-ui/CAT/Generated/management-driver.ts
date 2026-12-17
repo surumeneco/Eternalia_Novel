@@ -1,2 +1,12 @@
-import {observeManagement} from './management-observer.mjs';
-export function createDriver(){return {async prepare(_state:Record<string,unknown>,_input:Record<string,unknown>){},async observeState():Promise<Record<string,unknown>>{return {};},async trigger(_operation:string,input:Record<string,unknown>){return await observeManagement(String(input['入力.条件']));}};}
+import { observeManagement } from './management-observer.mjs';
+
+export function createDriver() {
+  return {
+    async prepare() {},
+    async observeState() { return {}; },
+    async trigger(operation: string, input: Record<string, string>) {
+      if (operation !== '系列管理') throw new Error('Unknown management action');
+      return observeManagement(input['入力.操作']);
+    },
+  };
+}

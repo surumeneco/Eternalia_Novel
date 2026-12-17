@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import pg from 'pg';
 
 const paths={series:'',volume:'stories/volumes',part:'stories/parts',chapter:'stories/chapters',category:'settings/categories',tip:'settings/tips',tipSection:'settings/sections',language:'dictionaries',word:'dictionaries/words',grammar:'dictionaries/grammar',periodization:'timeline/periods',event:'timeline/events'};
-export async function observeGridFilters(){
+export async function observeGridFilters(filter){
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
   const base=process.env.HTTP_BASE_URL;assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
@@ -23,7 +23,7 @@ export async function observeGridFilters(){
     const parentKind={series:null,volume:'series',part:'volume',chapter:'part',category:'series',tip:'category',tipSection:'tip',language:'series',word:'language',grammar:'language',periodization:'series',event:'periodization'};
     for(const kind of Object.keys(paths)){
       const parent=parentKind[kind]===null?null:ids[parentKind[kind]];
-      const details=kind==='category'?{presets:'[]'}:kind==='periodization'?{relativeYears:'12'}:kind==='event'?{year:'3'}:{};
+      const details=kind==='category'?{presets:'[]'}:kind==='periodization'?{relativeYears:'0'}:kind==='event'?{year:'3'}:{};
       ids[kind]=await add(kind,parent,'target',details);names[kind]=prefix+'-'+kind+'-target';
       noise[kind]=await add(kind,parent,'noise',details);
     }
@@ -51,6 +51,7 @@ export async function observeGridFilters(){
     const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     let nameCount=0,clearCount=0,scope=true;
     for(const [kind,path] of Object.entries(paths)){
+      if (filter) break;
       const url=kind==='series'?'/admin/series':'/admin/series/'+ids.series+'/'+path;
       const grid=base+'/api/admin/grid/'+kind+(kind==='series'?'':'?seriesId='+ids.series);
       const [res]=await Promise.all([page.waitForResponse(r=>r.url()===grid&&r.status()===200),page.goto(base+url)]);await res.finished();
@@ -72,6 +73,45 @@ export async function observeGridFilters(){
     if(await field.count()===1){
       const from=page.locator('[data-grid-range-start]'),through=page.locator('[data-grid-range-end]');
       const boundary='2026-01-02T12:04:05',noiseName=prefix+'-chapter-noise',legacyName=prefix+'-chapter-legacy';
+      if (filter) {
+        const search = page.locator('main .grid-filters input[type=search]');
+        const term = { なし:'', 対象:names.chapter.toUpperCase(), 先行:noiseName, 該当なし:prefix+'-absent' }[filter['入力.名称']];
+        const range = filter['入力.期間'];
+        assert.notEqual(term, undefined);
+        assert.ok(['なし','終了のみ','開始のみ','同時刻','逆転'].includes(range));
+        await field.selectOption('created');
+        await search.fill(term);
+        if (range !== 'なし' && range !== '終了のみ') await from.fill(boundary);
+        if (range !== 'なし' && range !== '開始のみ')
+          await through.fill(range === '逆転' ? '2026-01-02T12:04:04' : boundary);
+        await settle();
+        if (filter['入力.操作'] === '解除') {
+          // Always start from an empty result, even for an unbounded selection.
+          await search.fill(prefix+'-absent');
+          await settle();
+          assert.deepEqual(await rowNames(), []);
+          await page.locator('main button').filter({hasText:/条件.*解除/}).click();
+          await settle();
+          assert.equal(await search.inputValue(), '');
+          assert.equal(await field.inputValue(), '');
+          assert.equal(await from.count(), 0);
+          assert.equal(await through.count(), 0);
+          await field.selectOption('created');
+          assert.equal(await from.inputValue(), '');
+          assert.equal(await through.inputValue(), '');
+          await field.selectOption('');
+          await settle();
+        }
+        const rows = await rowNames();
+        assert.equal(rows.length, new Set(rows).size);
+        assert.ok(rows.every(name => [names.chapter, noiseName, legacyName].includes(name)));
+        return {
+          '出力.対象行': rows.includes(names.chapter),
+          '出力.先行行': rows.includes(noiseName),
+          '出力.旧行': rows.includes(legacyName),
+          '出力.範囲エラー': await page.locator('[data-grid-range-error]').isVisible(),
+        };
+      }
       const matches=async expected=>JSON.stringify((await rowNames()).sort())===JSON.stringify(expected.slice().sort());
       oneSided=true;
       for(const key of ['created','draft','published','start']){

@@ -25,17 +25,17 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.author.publication-grid CAT symbolic contract", () => {
-  it("case.grid", async () => {
-    // TCE: grid
+  it("case.review", async () => {
+    // TCE: review
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.条件":"同系列と混在結果"} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    const input = {"入力.操作":"三件を確認"} as Record<string,unknown>
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("公開管理", input)
+    const output = await driver.trigger("公開管理操作", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.不明再試行保護":true,"出力.別行日時保持":true,"出力.取消保持":true,"出力.同系列表":true,"出力.失敗のみ再試行":true,"出力.対象固定":true,"出力.日時順":true,"出力.狭幅表操作":true,"出力.範囲逆転":true,"出力.読戻し失敗保護":true,"出力.資料種別と日時絞込":true,"出力.部分結果":true,"出力.非表示選択明示":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.別行日時あり":true,"出力.確認中":true,"出力.結果未確認":false,"出力.選択行数":3},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

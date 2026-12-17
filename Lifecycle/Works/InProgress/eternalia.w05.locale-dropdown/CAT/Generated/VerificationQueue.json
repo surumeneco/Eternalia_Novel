@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.locale.outside",
+      "model_ref": "locale.outside",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.locale.outside"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.locale.escape",
+      "model_ref": "locale.escape",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.locale.escape"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.locale.ja",
+      "model_ref": "locale.ja",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.locale.ja"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.locale.en",
+      "model_ref": "locale.en",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.locale.en"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.locale.nav",
+      "model_ref": "locale.nav",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.locale.nav"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.locale.side",
+      "model_ref": "locale.side",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.locale.side"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.locale.navigate",
+      "model_ref": "locale.navigate",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.locale.navigate"
+    }
+  ],
+  "model_sha256": "4610712db312235e5969049c6a3966d2473f504ddea7bb98afaad27377a16365",
+  "process": "eternalia.ui.locale-dropdown",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "911cf9433a63fa7200da4f2fcd4d09fb7ea5930b181bd43339ddf129fccf23dc"
+}

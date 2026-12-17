@@ -11,6 +11,15 @@
       "status": "not-run"
     },
     {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.timeline-grid",
+      "status": "not-run"
+    },
+    {
       "category": "capability",
       "id": "capability.closed-set",
       "limitation": "verification has not yet established this obligation",
@@ -90,9 +99,9 @@
   "process": "eternalia.author.timeline-grid",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.author.timeline-grid": "ee1947cdac5267a2aa34395ba1d3876b8369fcd920a6fbef1963ac453516bd82",
-    "eternalia.author.timeline-grid.pi": "02c8286005c9071ca030f4eb3ec6706b986e160a36f1483b2765e6e5eb1e1938",
-    "eternalia.author.timeline-grid.tce": "7d49323b001963ae6421a7024a874f6cf0010af29728b31a8a38bff4716e0c00"
+    "eternalia.author.timeline-grid": "ce12cc1e8de3e0bd05a91641377f43ae05583aec901083909becf367e8a45b01",
+    "eternalia.author.timeline-grid.pi": "8ba27bc8a4caa9f86be0eb6ab2a8c3541f4db2956755dd2f863c0147e4e6e26a",
+    "eternalia.author.timeline-grid.tce": "89f17fc1b900b95b8cceb9355bbe703b1e495076f78e1e33ef2766897a4ac4be"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

@@ -5,15 +5,16 @@ id: eternalia.author.timeline-year-editor.pi
 status: confirmed
 process: eternalia.author.timeline-year-editor
 source_refs:
+  - https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
   - https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 refs: []
-base_revision: 154cf0d05293253731d02438fb100f4a6e48b156
+base_revision: 1f40e90df2c0f11d55950f0cdc92cf54ab2e72f4
 semantic_contract: markdown-v2
 language: ja
-decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
+decision_ref: https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view
 ---
-# PI: 作者年表入力の観測
+# PI: 年入力の換算表示、保存と取消
 
 ## 境界
 | 相手Process | 方向 |
@@ -23,10 +24,9 @@ decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 入力.条件 | 受信 | enum{区分新規0,出来事新規負年,区分編集負年,出来事編集0,出来事未設定,親区分基準未設定,不正小数,不正範囲,年数のみ未保存} | 必須 |
-| 出力.年と所属表示 | 送信 | 真偽 | 必須 |
-| 出力.書込み契約 | 送信 | 真偽 | 必須 |
-| 出力.入力保護 | 送信 | 真偽 | 必須 |
+| 入力.条件 | 受信 | enum{区分新規0,出来事新規負年,区分編集負年,出来事編集0,出来事未設定,区分相対年欠損,不正小数,不正範囲,年数のみ未保存,初回基準作成,基準区分編集} | 必須 |
+| 出力.換算表示 | 送信 | 文字列 | 必須 |
+| 出力.保存 | 送信 | enum{新規,更新,なし} | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |

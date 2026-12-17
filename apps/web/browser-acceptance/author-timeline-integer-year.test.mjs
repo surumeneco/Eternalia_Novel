@@ -27,6 +27,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
      data:{expectedRevision:(await get(id)).revision}});
    assert.equal(r.status(),200,await r.text());
   }
+  const baseTitle=(await get(fixture.period)).draft.title;
   const period=await create('periodization',fixture.seriesA,prefix+'-period',{relativeYears:'0'});
   const event=await create('event',period,prefix+'-event',{year:'0'});
   for(const id of [period,event])await publish(id);
@@ -68,12 +69,12 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
    assert.equal(await row.locator('td').nth(index-1).innerText(),expected);
   }
   await page.goto(gridRoot+'/periods');
-  await checkYearCell(prefix+'-period','この区分の0年に当たる共通年','-200');
+  await checkYearCell(prefix+'-period',baseTitle+' — 基準年 (区分内年0)','-200');
   await page.goto(gridRoot+'/events');
   await page.locator('main .admin-node-grid tbody tr').filter({has:page.getByRole('rowheader',{name:prefix+'-event',exact:true})}).getByRole('cell',{name:'閲覧可能',exact:true}).waitFor();
   await page.locator('[data-parent-filter="periodization"]').selectOption(period);
   await checkYearCell(prefix+'-event','区分内年','-1');
-  await checkYearCell(prefix+'-event','共通年','-201');
+  await checkYearCell(prefix+'-event',baseTitle+' — 基準年','-201');
   // Author grid uses drafts without publishing either of the year edits.
   assert.equal((await get(period)).published.value.details.relativeYears,'0');
   assert.equal((await get(event)).published.value.details.year,'0');

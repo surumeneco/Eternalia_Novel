@@ -16,7 +16,7 @@ language: ja
 decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
 
-# PI: eternalia.author.master-delete-target.pi
+# PI: 保存名と編集中の区分名を区別して削除を取り消す
 
 ## 境界
 | 相手Process | 方向 |
@@ -26,8 +26,8 @@ decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 入力.保存名 | 受信 | enum{削除対象区分} | 必須 |
-| 入力.変更名 | 受信 | enum{未保存名称} | 必須 |
+| 入力.保存名 | 受信 | enum{削除対象区分,未保存名称} | 必須 |
+| 入力.変更名 | 受信 | enum{削除対象区分,未保存名称} | 必須 |
 | 出力.確認表示 | 送信 | 真偽 | 必須 |
 | 出力.確認対象名 | 送信 | 文字列 | 必須 |
 | 出力.区分文言 | 送信 | 真偽 | 必須 |

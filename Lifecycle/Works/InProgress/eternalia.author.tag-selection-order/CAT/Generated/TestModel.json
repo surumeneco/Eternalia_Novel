@@ -1,0 +1,808 @@
+{
+  "coverage_checks": {
+    "タグ編集": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.操作",
+        "入力.編集先"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.tag-selection-order.tce#memo.add:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#memo.add:1:2:出力.保存列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#memo.again:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#memo.again:1:2:出力.保存列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#memo.open:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#memo.open:1:2:出力.保存列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#memo.remove:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#memo.remove:1:2:出力.保存列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#memo.save:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#memo.save:1:2:出力.保存列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.add:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.add:1:2:出力.保存列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.again:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.again:1:2:出力.保存列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.open:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.open:1:2:出力.保存列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.remove:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.remove:1:2:出力.保存列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.save:1:1:出力.表示列": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-selection-order.tce#tip.save:1:2:出力.保存列": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "設定",
+          "メモ"
+        ]
+      },
+      "id": "入力.編集先",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.tag-selection-order.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "末尾追加",
+          "途中解除",
+          "再追加",
+          "保存",
+          "再表示"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.tag-selection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "追加後",
+          "解除後",
+          "再追加後"
+        ]
+      },
+      "id": "出力.表示列",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-selection-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "変更前",
+          "選択順"
+        ]
+      },
+      "id": "出力.保存列",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-selection-order.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.tag-selection-order.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.tag-selection-order.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.tag-selection-order.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "edit",
+      "source_pi": "eternalia.author.tag-selection-order.pi",
+      "trigger": "タグ編集"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.tag-selection-order",
+  "process_interfaces": [
+    "eternalia.author.tag-selection-order.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "追加後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "変更前"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "tip.add",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "設定"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "末尾追加"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "解除後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "変更前"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "tip.remove",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "設定"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "途中解除"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "再追加後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "変更前"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "tip.again",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "設定"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "再追加"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "再追加後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "選択順"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "tip.save",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "設定"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "保存"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "再追加後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "選択順"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "tip.open",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "設定"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "再表示"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "追加後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "変更前"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "memo.add",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "メモ"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "末尾追加"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "解除後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "変更前"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "memo.remove",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "メモ"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "途中解除"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "再追加後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "変更前"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "memo.again",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "メモ"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "再追加"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "再追加後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "選択順"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "memo.save",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "メモ"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "保存"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "再追加後"
+              },
+              "target": "出力.表示列"
+            },
+            {
+              "expr": {
+                "literal": "選択順"
+              },
+              "target": "出力.保存列"
+            }
+          ]
+        }
+      ],
+      "id": "memo.open",
+      "source_artifact": "eternalia.author.tag-selection-order.tce",
+      "trigger": "タグ編集",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.編集先"
+              },
+              {
+                "literal": "メモ"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "再表示"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.tag-selection-order",
+    "eternalia.author.tag-selection-order.pi",
+    "eternalia.author.tag-selection-order.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.tag-selection-order",
+      "kind": "process",
+      "sha256": "536a0bcb9124cf3e1544927b0aa12b2de1ad547d1eb1dd689f177d5c80aa7c60"
+    },
+    {
+      "id": "eternalia.author.tag-selection-order.pi",
+      "kind": "pi",
+      "sha256": "2d06a7e708b02dad33fa082e794dafefd505d8227b992008f9ee026f9832d269"
+    },
+    {
+      "id": "eternalia.author.tag-selection-order.tce",
+      "kind": "tce",
+      "sha256": "cdcd4230abe79518938b9eea1e71e453076540c5ab5b9fb0f3d8d2c13d9199b4"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.tag-selection-order.pi",
+      "artifacts": [
+        "eternalia.author.tag-selection-order.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.編集先",
+        "入力.操作",
+        "出力.表示列",
+        "出力.保存列"
+      ],
+      "operations": [
+        "edit"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.tag-selection-order",
+      "interfaces": [
+        "eternalia.author.tag-selection-order.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "タグ編集"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.tag-selection-order.tce",
+        "local_coverage": "closed",
+        "outcome_count": 10,
+        "rules": [
+          "tip.add",
+          "tip.remove",
+          "tip.again",
+          "tip.save",
+          "tip.open",
+          "memo.add",
+          "memo.remove",
+          "memo.again",
+          "memo.save",
+          "memo.open"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "2d06a7e708b02dad33fa082e794dafefd505d8227b992008f9ee026f9832d269",
+    "process": "536a0bcb9124cf3e1544927b0aa12b2de1ad547d1eb1dd689f177d5c80aa7c60",
+    "tce": "cdcd4230abe79518938b9eea1e71e453076540c5ab5b9fb0f3d8d2c13d9199b4"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "タグ編集",
+      "origin": "eternalia.author.tag-selection-order.pi/edit"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

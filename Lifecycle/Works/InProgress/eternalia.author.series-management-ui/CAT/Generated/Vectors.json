@@ -1,28 +1,44 @@
 {
   "cases": [
     {
-      "id": "case.navigation",
+      "id": "case.navigate",
       "input": {
-        "入力.条件": "シリーズ管理導線"
+        "入力.操作": "管理先を開く"
       },
       "state": {},
-      "trigger": "管理操作"
+      "trigger": "系列管理"
     },
     {
-      "id": "case.memo",
+      "id": "case.save",
       "input": {
-        "入力.条件": "メモの所属保存削除"
+        "入力.操作": "メモ保存"
       },
       "state": {},
-      "trigger": "管理操作"
+      "trigger": "系列管理"
     },
     {
-      "id": "case.tag",
+      "id": "case.cancel",
       "input": {
-        "入力.条件": "タグマスタの所属管理"
+        "入力.操作": "メモ削除取消"
       },
       "state": {},
-      "trigger": "管理操作"
+      "trigger": "系列管理"
+    },
+    {
+      "id": "case.remove",
+      "input": {
+        "入力.操作": "メモ削除"
+      },
+      "state": {},
+      "trigger": "系列管理"
+    },
+    {
+      "id": "case.create",
+      "input": {
+        "入力.操作": "タグ追加"
+      },
+      "state": {},
+      "trigger": "系列管理"
     }
   ],
   "process": "eternalia.author.series-management-ui",
