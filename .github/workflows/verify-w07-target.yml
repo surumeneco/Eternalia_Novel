@@ -58,7 +58,9 @@ jobs:
               before=run('rev-parse',ref+':'+path)
               diff=run('diff','--name-status',ref,'HEAD','--',path)
               assert diff=='D\t'+path, diff
-              config=json.loads((manifest.parent/spec['compilation']['technology_constraints']).read_bytes())['projects']
+              raw=spec['compilation']['technology_constraints']
+              config_path=Path(raw.split('/',1)[1]) if raw.startswith(('@repo:eternalia/','@workspace/')) else manifest.parent/raw.removeprefix('@work/')
+              config=json.loads(config_path.read_bytes())['projects']
               assert any(p['config']=='apps/web/tsconfig.json' and p['compiler']=='vue-tsc' for p in config)
               checked[work]=dict(base=ref,original_blob=before,deleted=path,projects=config)
           Path(sys.argv[1],'prior-routes.json').write_text(json.dumps(checked,indent=2))
