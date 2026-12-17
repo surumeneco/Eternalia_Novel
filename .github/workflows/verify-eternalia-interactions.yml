@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 81fc626fa76327ee4d25f0c0e1335e519e680604
+          ref: 47356cd37eabacbca7db7fd5f139df98b559ef96
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -49,8 +49,8 @@ jobs:
       - name: Prepare runtime
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 81fc626fa76327ee4d25f0c0e1335e519e680604
-          test "$(git rev-parse HEAD^{tree})" = 564531ef8a8b5fdc32e0b03ffa749fec07f66fb4
+          test "$(git rev-parse HEAD)" = 47356cd37eabacbca7db7fd5f139df98b559ef96
+          test "$(git rev-parse HEAD^{tree})" = 39448ac8d59c400c2a09474b679de175bc0adcf8
           npm ci
           npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.2
           node node_modules/playwright/cli.js install --with-deps chromium
