@@ -207,16 +207,20 @@ try {
     try {
       await command(['scripts/run-cat-vitest-suite-junit.mjs', '--report', 'artifacts/alpha-cat-junit/reference-domains.xml', '--process', 'eternalia.author.reference-domains', '--ids', 'case.context.open', '--', 'apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts']);
     } catch (error) { failures.push({ suite: 'cat-reference-domains', error: String(error) }); console.error(String(error)); }
-    // Same RD12 operations with default and enlarged browser text.
-    const processId = 'eternalia.reader.timeline-keyboard';
-    for (const suffix of ['', '-reflow']) {
-      const suite = `timeline-keyboard${suffix}`;
+    // Keep a separate receipt for each viewport/typography variant.
+    const keyboardIds = ['case.focus.option', 'case.focus.link'];
+    for (const [work, processId, ids, timeout] of [
+      ['eternalia.reader.timeline-keyboard', 'eternalia.reader.timeline-keyboard', keyboardIds, 120000],
+      ['eternalia.reader.timeline-keyboard-reflow', 'eternalia.reader.timeline-keyboard', keyboardIds, 120000],
+      ['eternalia.ui.form-control-reflow', 'eternalia.ui.form-control-consistency', ['case.form.consistency'], 360000],
+    ]) {
+      const suite = work.split('.').at(-1);
       try {
-        const test = `Lifecycle/Works/InProgress/${processId}${suffix}/CAT/Generated/current.test.ts`;
+        const test = `Lifecycle/Works/InProgress/${work}/CAT/Generated/current.test.ts`;
         const report = join(tmp, `${suite}.xml`);
         await command(['node_modules/vitest/vitest.mjs', 'run', test, '--maxWorkers=1',
-          '--testTimeout=120000', '--reporter=junit', `--outputFile=${report}`]);
-        const xml = normalizeCatJUnit(await readFile(report, 'utf8'), processId, ['case.focus.option', 'case.focus.link']);
+          `--testTimeout=${timeout}`, '--reporter=junit', `--outputFile=${report}`]);
+        const xml = normalizeCatJUnit(await readFile(report, 'utf8'), processId, ids);
         await writeFile(`artifacts/alpha-cat-junit/${suite}.xml`, xml);
       } catch (error) {
         failures.push({ suite: `cat-${suite}`, error: String(error) });

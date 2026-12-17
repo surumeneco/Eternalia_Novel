@@ -73,6 +73,7 @@
   "technologies": [
     "TypeScript",
     "Vue",
+    "Vitest",
     "Playwright"
   ],
   "checks": [

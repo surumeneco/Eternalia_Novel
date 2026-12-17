@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.form.consistency",
+      "input": {
+        "入力.断面": "入力面"
+      },
+      "state": {},
+      "trigger": "入力面閲覧"
+    }
+  ],
+  "process": "eternalia.ui.form-control-consistency",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

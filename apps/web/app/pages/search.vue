@@ -247,7 +247,7 @@ function parentName(node: ReaderNode): string {
 </template>
 
 <style scoped>
-.search-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); gap:var(--space-field-group-gap); margin:1.2rem 0; }
+.search-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(12rem, 100%),1fr)); gap:var(--space-field-group-gap); margin:1.2rem 0; }
 .search-filters label { display:block; min-width:0; }
 .search-result { padding:.8rem 0; overflow-wrap:anywhere; }
 .result-summary { white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical;
