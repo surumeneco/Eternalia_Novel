@@ -100,6 +100,22 @@ watch(basePanel, (panel, _, cleanup) => {
 }, { flush: 'post' });
 watch([activeOption, baseOptions], exposeOption, { flush: 'post' });
 
+function exposeLink(event: FocusEvent) {
+  const link = event.target;
+  const region = event.currentTarget;
+  if (!(link instanceof HTMLAnchorElement) || !(region instanceof HTMLElement) ||
+      !link.matches(':focus-visible')) return;
+  requestAnimationFrame(() => {
+    if (document.activeElement !== link) return;
+    const year = link.closest('tr')?.querySelector('th:first-child');
+    if (!year) return;
+    link.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    const left = Math.max(region.getBoundingClientRect().left, year.getBoundingClientRect().right);
+    const offset = link.getBoundingClientRect().left - left - 3;
+    if (offset < 0) region.scrollBy({ left: offset, behavior: 'instant' });
+  });
+}
+
 function setAll(checked:boolean){allControl.value=checked;selectedPeriodIds.value=checked?null:[];}
 watch(seriesId,()=>{setAll(true);selectedBaseId.value=null;closeBase();});
 const visibleIds = computed(() => new Set(visiblePeriods.value.map(period => period.id)));
@@ -185,7 +201,7 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
             <h2 class="section-heading">{{ t('readerTimelineComparison') }}</h2>
             <p class="note">{{ t('readerTimelineComparisonNote') }}</p>
             <p v-if="!comparison.rows.length" role="status">{{ t(comparison.unplaced.length?'readerNoComparableTimelineEvents':'readerNoTimelineEvents') }}</p>
-            <div class="timeline-scroll" tabindex="0" role="region" :aria-label="t('readerTimelineComparison')">
+            <div class="timeline-scroll" tabindex="0" @focusin="exposeLink" role="region" :aria-label="t('readerTimelineComparison')">
               <table class="timeline-comparison" :style="{minWidth: (9+visiblePeriods.length*11)+'rem'}">
                 <colgroup><col class="common-year-column" /><col v-for="period in visiblePeriods" :key="period.id" /></colgroup>
                 <thead><tr>
