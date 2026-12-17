@@ -5,7 +5,7 @@
  */
 import { checkDraftDetails } from './draft-details.js';
 import { canReadPublished } from './publication.js';
-import { joinChapterPages, pagesForChapter, validateChapterPages, MAX_CHAPTER_LENGTH, MAX_CHAPTER_PAGES, PAGE_MARKER } from './manuscript-pages.js';
+import { joinChapterPages, pagesForChapter, validateChapterPages, MAX_CHAPTER_LENGTH, PAGE_MARKER } from './manuscript-pages.js';
 import { parseWordMeanings, type WordMeaning } from './word-meanings.js';
 import { parseTipTags, parseTipTagIds, parseTipRelationIds } from './tip-links.js';
 import { parseLanguageCharacters, parseLanguageWordClasses } from './language-structure.js';
@@ -405,9 +405,7 @@ function normalizeContent(raw: unknown, kind: Kind, previous?: Details): Content
   const value = raw as Record<string, unknown>;
   const title = bounded(value.title, 150).trim();
   if (!title) domainError('bad-request', 'タイトルを入力してください。');
-  // The derived legacy body may also contain one separator per page boundary.
-  const body = bounded(value.body ?? '', kind === 'chapter'
-    ? MAX_CHAPTER_LENGTH + (MAX_CHAPTER_PAGES - 1) * PAGE_MARKER.length : 100_000);
+  const body = bounded(value.body ?? '', kind === 'chapter' ? MAX_CHAPTER_LENGTH : 100_000);
   const details: Details = {};
   if (value.details !== undefined) {
     if (!value.details || typeof value.details !== 'object' || Array.isArray(value.details)) domainError('bad-request', '詳細データが不正です。');

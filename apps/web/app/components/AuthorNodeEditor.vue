@@ -243,7 +243,7 @@ const selectedPageBody = computed<string>({
   get: () => chapterPages.value[selectedPage.value] ?? '',
   set: value => { chapterPages.value[selectedPage.value] = value; },
 });
-const chapterBodyLength = computed(() => chapterPages.value.reduce((total, page) => total + page.length, 0));
+const chapterBodyLength = computed(() => joinChapterPages(chapterPages.value).length);
 function jumpPage(index: number) {
   if (busy.value || composingBody.value || index < 0 || index >= chapterPages.value.length) return;
   selectedPage.value = index;
@@ -251,7 +251,7 @@ function jumpPage(index: number) {
 }
 function addPageAfter() {
   if (busy.value || composingBody.value || chapterPages.value.length >= 1000 ||
-      chapterBodyLength.value > 100000) {
+      chapterBodyLength.value + '[[page]]'.length > 100000) {
     errorText.value = t('studioBodyTooLong');
     return;
   }

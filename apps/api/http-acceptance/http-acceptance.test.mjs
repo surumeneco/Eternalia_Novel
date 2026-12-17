@@ -790,8 +790,9 @@ test('maximum legal chapter JSON survives proxy and direct API; oversized chapte
     const published = await f.request(root, 'POST', path + '/publish', {expectedRevision:1});
     assert.equal(published.status,200);
     const before = await f.read(id);
-    const pages = [character.repeat(50000),character.repeat(50000)];
+    const pages = [character.repeat(49996),character.repeat(49996)];
     const content = {title, body:pages.join('[[page]]'), pages, details:{}};
+    assert.equal(content.body.length,100000);
     const update = {expectedRevision:before.revision,content};
     assert.ok(Buffer.byteLength(JSON.stringify(update)) > 512 * 1024);
     const saved = await f.request(root, 'PATCH', path, update);
