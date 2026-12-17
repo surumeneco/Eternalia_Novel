@@ -2,12 +2,16 @@
 
 **対象は `apps/preview/` と初期α ZIPに同梱された独立Nodeプレビューのみ**。以下に示す未実装項目、JSONストア、専用キー、旧URLはすべてこの歴史的プレビューの記述であり、現在のNuxt 4/NestJS/PostgreSQL/Discord OAuth2採用版の機能状況を表しません。現行版の起動・受入は [Nuxt/Nest/PG構成](alpha-nuxt-setup.md) と [実機受入台帳](alpha-manual-acceptance.md) を参照してください。
 
-## 用意するもの
+## GitHubから取得した場合
+
+Node.js 22以上とnpmを使い、リポジトリのルートで `npm ci` → `npm run alpha` の順に実行します。共有パッケージは起動時にビルドされます。`start-alpha.cmd` や `start-alpha.sh` を直接使う場合は先に `npm run build:contracts` を実行してください。
+
+## 初期α ZIPを使う場合
 
 - Node.js **22以上**（[公式サイト](https://nodejs.org/)）
 - ダウンロードした ZIPを解凍できるPC。**この検証版ではDB・Docker・npm install不要**
 
-## 起動（Windows）
+### 初期α ZIPの起動（Windows）
 
 1. ZIPを任意のフォルダに解凍する。
 2. `start-alpha.cmd` をダブルクリックする。WindowsのSmartScreen警告が出る場合は内容を確認する。通常のコマンドプロンプトから `node apps\preview\src\server.mjs` と起動してもよい。
