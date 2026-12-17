@@ -506,7 +506,7 @@
       "timeout_seconds": 450
     },
     {
-      "id": "runtime-reader-screen-context",
+      "id": "browser-reader-screen-context",
       "stage": "implementation-conformance",
       "runner": "junit",
       "cwd": "@repo:eternalia",
