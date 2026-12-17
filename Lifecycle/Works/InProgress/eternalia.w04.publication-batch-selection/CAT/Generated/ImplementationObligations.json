@@ -3,11 +3,20 @@
   "items": [
     {
       "category": "interface",
-      "id": "interface.open",
+      "id": "interface.batch",
       "limitation": "verification has not yet established this obligation",
       "method": "technology-inspector:public-interface",
       "reason": "verification evidence not collected",
-      "source_ref": "eternalia.author.publication-batch-selection.pi#open",
+      "source_ref": "eternalia.author.publication-batch-selection.pi#batch",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.publication-batch-selection",
       "status": "not-run"
     },
     {
@@ -68,9 +77,27 @@
   "model_outcome_frames": [
     {
       "outcome": 1,
-      "rule_id": "context.open",
+      "rule_id": "hidden",
       "semantic_role": "source-to-model-frame-correspondence",
-      "source_ref": "eternalia.author.publication-batch-selection.tce#context.open:outcome:1"
+      "source_ref": "eternalia.author.publication-batch-selection.tce#hidden:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "confirm",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.publication-batch-selection.tce#confirm:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "cancel",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.publication-batch-selection.tce#cancel:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "partial",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.publication-batch-selection.tce#partial:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -78,9 +105,9 @@
   "process": "eternalia.author.publication-batch-selection",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.author.publication-batch-selection": "5088d277e66bcc50543272928ecde04155e61c67c8609546fae65fb72e01fcd5",
-    "eternalia.author.publication-batch-selection.pi": "f9855363cebfd1debc0ba8e83580d7769d31b866e99bf838d2daf368dbdac966",
-    "eternalia.author.publication-batch-selection.tce": "c7619cf3e4adfb1c9193f6b76b5ab1983f43fc2be9ffc24d0c566c55993f987b"
+    "eternalia.author.publication-batch-selection": "b0444a6e5e03b0333b84bb4ddb0e11b23a1a95985a20117bb74c4cf5aacb1848",
+    "eternalia.author.publication-batch-selection.pi": "b72cd4f41c31d099c606b8af6305dbfebce902a29823008242f9677b69e5aa81",
+    "eternalia.author.publication-batch-selection.tce": "e46843c580b43d8c861850f4e0ef2bb485a529e48b7a581e7390594b3739f166"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

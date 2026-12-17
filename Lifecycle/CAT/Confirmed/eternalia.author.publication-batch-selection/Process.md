@@ -24,6 +24,8 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 
 根拠: 230 §3・5・6、320 §4.3、420 A-PB09、AC-94。以下は実在する保存済みシリーズについて、正常取得と認証条件を満たす閲覧断面（ヘッダーでは匿名読者と作者の各文脈）を対象とする。各出力は独立の試験フィクスチャと実ブラウザDOMから判定する。認証とサーバー公開判定自体は別責務であり、このWorkだけで全状態の検証完了とはしない。
 
+非表示の選択を明示して処理を止め、非表示分を解除した後に可視の二件を確認する。取消で選択を変えず、一方のみが競合したときは当該行だけを再操作の対象に残す。
+
 ## 契約
 閉世界: 真
 
@@ -47,4 +49,4 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 ## 起点
 | ID | 由来 |
 | --- | --- |
-| 文脈表示 | eternalia.author.publication-batch-selection.pi/open |
+| 公開対象の操作 | eternalia.author.publication-batch-selection.pi/batch |

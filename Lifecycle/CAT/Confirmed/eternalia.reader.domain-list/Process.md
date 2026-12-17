@@ -24,6 +24,8 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 
 根拠: 100 LG-07/ST-09、320 R11/R15/§4.2/§5、420 A-RD04/CW04/CW06。以下は実在する保存済みシリーズと公開・作者データを持つ独立の試験フィクスチャによる各要求断面を対象とする。取得失敗・不存在・非公開・匿名など必要な状態は実際のHTTPとブラウザ観測から判定する。各出力は独立の試験フィクスチャと実ブラウザDOMから判定する。認証とサーバー公開判定自体は別責務であり、このWorkだけで全状態の検証完了とはしない。
 
+辞書では語義と品詞の同時一致、綴り一致、不一致、条件解除、言語に公開語がない状態を区別する。設定一覧では名称の降順を選べる。空表示は未公開と条件不一致とを混同しない。
+
 ## 契約
 閉世界: 真
 
@@ -47,4 +49,4 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 ## 起点
 | ID | 由来 |
 | --- | --- |
-| 文脈表示 | eternalia.reader.domain-list.pi/open |
+| 一覧条件変更 | eternalia.reader.domain-list.pi/list |

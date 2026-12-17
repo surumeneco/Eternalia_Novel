@@ -25,17 +25,17 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.author.grid-parent-scope CAT symbolic contract", () => {
-  it("case.context.open", async () => {
-    // TCE: context.open
+  it("case.initial", async () => {
+    // TCE: initial
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    const input = {"入力.操作":"章一覧を開く"} as Record<string,unknown>
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("文脈表示", input)
+    const output = await driver.trigger("親を指定", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.上位絞込":true,"出力.他系列除外":true,"出力.単語追加先一致":true,"出力.未選択追加なし":true,"出力.直接親絞込":true,"出力.追加先一致":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.表示行":"系列内","出力.追加先":"なし"},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

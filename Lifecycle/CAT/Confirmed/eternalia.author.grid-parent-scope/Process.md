@@ -24,6 +24,8 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 
 根拠: 200 §6、230 §3、320 A05–A15・§5、420 A-GR01/03/04。以下は実在する保存済みシリーズについて、正常取得と認証条件を満たす閲覧断面（ヘッダーでは匿名読者と作者の各文脈）を対象とする。各出力は独立の試験フィクスチャと実ブラウザDOMから判定する。認証とサーバー公開判定自体は別責務であり、このWorkだけで全状態の検証完了とはしない。
 
+親候補が複数の初期状態では追加先を決めない。上位の編で絞った結果、唯一の部が残ればその部が追加先になる。部・言語を明示したときも表示行と追加先の所属を一致させる。
+
 ## 契約
 閉世界: 真
 
@@ -47,4 +49,4 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 ## 起点
 | ID | 由来 |
 | --- | --- |
-| 文脈表示 | eternalia.author.grid-parent-scope.pi/open |
+| 親を指定 | eternalia.author.grid-parent-scope.pi/filter |

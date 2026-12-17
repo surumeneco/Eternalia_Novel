@@ -13,8 +13,10 @@ export function createDriver(){
    await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);page=await ctx.newPage();
   },
   async observeState(){return {};},
-  async trigger(name){try{
-   assert.equal(name,'文脈表示');const root='/admin/series/'+f.seriesA;
+  async trigger(name, input){try{
+   assert.equal(name,'一覧条件変更');
+   const actionName = input['入力.操作'];
+   const root='/admin/series/'+f.seriesA;
    const headers={Origin:base};
    const req=async(method,path,data)=>{const r=await ctx.request.fetch(base+path,{method,headers,data});assert.ok(r.ok(),method+' '+path+': '+await r.text());return r.json()};
    const nodes=()=>req('GET','/api/admin/nodes');
@@ -35,10 +37,39 @@ export function createDriver(){
    const reader=await browser.newContext();const p=await reader.newPage();await open('/series/'+f.seriesA+'/dictionaries/'+lang,p);const links=p.locator('.domain-list a.card-link');await links.first().waitFor();
    const desc=await p.locator('.domain-list').getByRole('link',{name:'alpha',exact:true}).innerText();const summary=desc.includes('名詞：海')&&desc.includes('動詞：走る')&&desc.indexOf('名詞：海')<desc.indexOf('動詞：走る')&&!desc.includes('not-the-meaning');
    const q=p.getByLabel('単語を検索'),pos=p.getByLabel('品詞');await q.fill('走る');await pos.selectOption('名詞');const match=await p.locator('.domain-list').getByRole('link',{name:'beta',exact:true}).count()===1&&await p.locator('.domain-list').getByRole('link',{name:'alpha',exact:true}).count()===0&&await p.locator('.domain-list').getByRole('link',{name:'gamma',exact:true}).count()===0;
-   await q.fill('alpha');const spelling=await p.locator('.domain-list').getByRole('link',{name:'alpha',exact:true}).count()===1;await q.fill('not-existing');const noResults=await p.getByText('条件に一致する公開単語はありません。',{exact:true}).count()===1;const countZero=(await p.locator('[data-result-count]').count()===1)&&((await p.locator('[data-result-count]').innerText()).includes('0'));const clear=p.getByRole('button',{name:'条件を解除',exact:true});let reset=false;if(await clear.count()){await clear.click();reset=await q.inputValue()===''&&await pos.inputValue()===''&&await links.count()===3}
-   await open('/series/'+f.seriesA+'/dictionaries/'+emptyLang,p);const empty=await p.getByText('この言語に公開中の単語はありません。',{exact:true}).count()===1;
-   await open('/series/'+f.seriesA+'/settings/'+cat,p);const sort=p.getByLabel('並び順');await sort.selectOption('title');const asc=await links.evaluateAll(es=>es.map(e=>e.querySelector('.card-link-title').textContent));let descOrder=false;if(await sort.locator('option[value="title-desc"]').count()){await sort.selectOption('title-desc');descOrder=JSON.stringify(await links.evaluateAll(es=>es.map(e=>e.querySelector('.card-link-title').textContent)))===JSON.stringify(['Zulu','Alpha'])}
-   return result({'語義短文':summary,'同義品詞条件':match,'綴り品詞条件':spelling,'検索解除':reset,'名称降順':descOrder&&JSON.stringify(asc)===JSON.stringify(['Alpha','Zulu']),'件数空状態':empty&&noResults&&countZero});
+   assert.ok(summary && match);
+   const noHits = p.getByText('条件に一致する公開単語はありません。',{exact:true});
+   const noWords = p.getByText('この言語に公開中の単語はありません。',{exact:true});
+   async function snapshot() {
+     const titles = await links.locator('.card-link-title').allTextContents();
+     const content = new Map([['beta','語義一致'],['alpha','綴り一致'],['alpha,beta,gamma','全語'],['','なし'],['Zulu,Alpha','設定降順']]);
+     const hints = [];
+     if (await noHits.isVisible()) hints.push('不一致');
+     if (await noWords.isVisible()) hints.push('公開語なし');
+     assert.ok(hints.length <= 1);
+     return result({'内容':content.get(titles.join(',')), '案内':hints[0] ?? 'なし'});
+   }
+   if (actionName === '語義と品詞') return await snapshot();
+   await q.fill('alpha');
+   if (actionName === '綴りと品詞') return await snapshot();
+   await q.fill('not-existing');
+   await noHits.waitFor();
+   assert.match(await p.locator('[data-result-count]').innerText(), /0/);
+   if (actionName === '該当なし') return await snapshot();
+   await p.getByRole('button',{name:'条件を解除',exact:true}).click();
+   assert.equal(await q.inputValue(),'');
+   assert.equal(await pos.inputValue(),'');
+   if (actionName === '条件解除') return await snapshot();
+   await open('/series/'+f.seriesA+'/dictionaries/'+emptyLang,p);
+   await noWords.waitFor();
+   if (actionName === '空の言語') return await snapshot();
+   assert.equal(actionName,'設定を名称降順');
+   await open('/series/'+f.seriesA+'/settings/'+cat,p);
+   const sort = p.getByLabel('並び順');
+   await sort.selectOption('title');
+   assert.deepEqual(await links.locator('.card-link-title').allTextContents(),['Alpha','Zulu']);
+   await sort.selectOption('title-desc');
+   return await snapshot();
   }finally{await browser.close()}}
  };
 }

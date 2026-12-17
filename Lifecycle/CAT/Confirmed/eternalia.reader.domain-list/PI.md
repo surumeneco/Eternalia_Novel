@@ -18,7 +18,7 @@ semantic_contract: markdown-v2
 language: ja
 decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
 ---
-# PI: eternalia.reader.domain-list.pi
+# PI: 公開単語の検索と設定の並び
 
 ## 境界
 | 相手Process | 方向 |
@@ -28,17 +28,14 @@ decision_ref: https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 出力.語義短文 | 送信 | 真偽 | 必須 |
-| 出力.同義品詞条件 | 送信 | 真偽 | 必須 |
-| 出力.綴り品詞条件 | 送信 | 真偽 | 必須 |
-| 出力.検索解除 | 送信 | 真偽 | 必須 |
-| 出力.名称降順 | 送信 | 真偽 | 必須 |
-| 出力.件数空状態 | 送信 | 真偽 | 必須 |
+| 入力.操作 | 受信 | enum{語義と品詞,綴りと品詞,該当なし,条件解除,空の言語,設定を名称降順} | 必須 |
+| 出力.内容 | 送信 | enum{語義一致,綴り一致,全語,なし,設定降順} | 必須 |
+| 出力.案内 | 送信 | enum{なし,不一致,公開語なし} | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |
 | --- | --- | --- |
-| open | 受付 | 文脈表示 |
+| list | 受付 | 一覧条件変更 |
 
 ## 制約
 | 式 |

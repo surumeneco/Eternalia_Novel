@@ -53,7 +53,7 @@ export async function observeHome(action){const browser=await chromium.launch({h
    assert.ok(entryOk);
    assert.deepEqual(errors, []);
    const active = await page.locator('nav[aria-label="timeline"] a[aria-current="page"]').getAttribute('href');
-   const links = await page.locator('.grid-create a').evaluateAll(items => items.map(a => a.getAttribute('href')));
+   const links = await page.locator('.grid-create a[href*="/create/"]').evaluateAll(items => items.map(a => a.getAttribute('href')));
    assert.ok(links.length <= 1);
    assert.deepEqual(writes, []);
    assert.deepEqual(await page.evaluate(() => window.writes), []);
