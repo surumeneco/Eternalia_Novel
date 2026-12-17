@@ -1,53 +1,37 @@
-name: Check confirmed C4 coverage
+name: Integrated author and reader interactions
 on:
   push:
     branches: [infra/chat-eternalia-integration-20261217]
-    paths: [.github/workflows/verify-eternalia-coverage.yml]
+    paths: ['.github/workflows/verify-eternalia-coverage.yml']
 permissions:
   contents: read
 jobs:
-  review:
-    name: ${{ matrix.work }}
+  interaction:
     strategy:
       fail-fast: false
-      max-parallel: 6
       matrix:
-        include:
-          - {"work":"InProgress/eternalia.author.admin-grid-filters","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":22}
-          - {"work":"InProgress/eternalia.author.admin-grid-projection","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":23}
-          - {"work":"InProgress/eternalia.author.publication-grid","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":24}
-          - {"work":"InProgress/eternalia.public.dictionary-filter-history","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":25}
-          - {"work":"InProgress/eternalia.w02.grid-parent-scope","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":26}
-          - {"work":"InProgress/eternalia.w03.reader-domain-list","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":27}
-          - {"work":"InProgress/eternalia.w04.master-delete-target","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":28}
-          - {"work":"InProgress/eternalia.w04.publication-batch-selection","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":29}
-          - {"work":"InProgress/eternalia.w05.chapter-navigation-placement","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":30}
-          - {"work":"InProgress/eternalia.w05.locale-dropdown","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":31}
-          - {"work":"New/eternalia.ui.mobile-shell-focus","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":32}
+        suite: [timeline, tags, shell, header]
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_DB: ${{ matrix.db }}
+          POSTGRES_DB: eternalia_t1
           POSTGRES_USER: eternalia
           POSTGRES_PASSWORD: ci-temp-password
         ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U eternalia -d ${{ matrix.db }}" --health-interval 5s --health-timeout 3s --health-retries 12
+        options: --health-cmd "pg_isready -U eternalia -d eternalia_t1" --health-interval 5s --health-timeout 3s --health-retries 12
     env:
-      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/${{ matrix.db }}
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_t1
       NODE_ENV: test
       HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
-      HTTP_BROWSER_ACCEPTANCE: '1'
-      HTTP_WEB_PORT: '34110'
-      HTTP_API_PORT: '34111'
       HTTP_BASE_URL: http://127.0.0.1:34110
       HTTP_API_URL: http://127.0.0.1:34111
       API_PORT: '34111'
       NITRO_PORT: '34110'
       NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
-      APP_ORIGIN: ${{ matrix.i == 7 && 'http://127.0.0.1:34111' || 'http://127.0.0.1:34110' }}
+      APP_ORIGIN: http://127.0.0.1:34110
       DISCORD_CLIENT_ID: '123456789012345678'
       DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
       DISCORD_AUTHOR_USER_ID: '123456789012345678'
@@ -55,8 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # CAT source-deletion checks must reach the declared pre-deletion base_ref.
-          ref: 81fc626fa76327ee4d25f0c0e1335e519e680604
+          ref: 47356cd37eabacbca7db7fd5f139df98b559ef96
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -65,165 +48,93 @@ jobs:
           cache: npm
       - name: Prepare runtime
         run: |
-          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
-          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
-          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
-          test "$(git rev-parse HEAD)" = 81fc626fa76327ee4d25f0c0e1335e519e680604
-          test "$(git rev-parse HEAD^{tree})" = 564531ef8a8b5fdc32e0b03ffa749fec07f66fb4
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 47356cd37eabacbca7db7fd5f139df98b559ef96
+          test "$(git rev-parse HEAD^{tree})" = 39448ac8d59c400c2a09474b679de175bc0adcf8
+          mkdir -p verification
+          git show 49c58bc445f3b8c882ebadaa97b42be87b5e1e44:verification/series-boundary.test.mjs > verification/series-boundary.test.mjs
+          git show e859fc596f955ecc75d3d212b120b59aa03e83ae:verification/shell.test.mjs > verification/shell.test.mjs
+          test "$(git hash-object verification/series-boundary.test.mjs)" = 2566025d9ddb91aa8ff9814e946305ad0a35a0fd
+          test "$(git hash-object verification/shell.test.mjs)" = 0389c2e0c3e0a60acc1089aa63732ef2de1e5045
+          git show "$GITHUB_SHA:verification/timeline-viewport.test.mjs" > verification/timeline-viewport.test.mjs
+          cat > verification/header.test.mjs <<'TEST'
+          import {test} from 'node:test';
+          import assert from 'node:assert/strict';
+          import {writeFile,mkdir} from 'node:fs/promises';
+          import {openFixture} from '../apps/web/tests/generated/reader-contract-driver.mjs';
+          test('X04/X05/X06 header controls at enlarged browser text', {timeout:210000}, async t=>{
+            const {base,browser,ready}=await openFixture();
+            const out='artifacts/header';
+            await mkdir(out,{recursive:true});
+            try {
+              for(const [width,height,size] of [[320,640,32],[390,844,32],[320,640,24],[480,800,32],[640,768,32],[320,640,16]]){
+                const name=width+'-'+size;
+                await t.test(name,async()=>{
+                  const c=await browser.newContext({viewport:{width,height},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
+                  const p=await c.newPage();
+                  p.setDefaultTimeout(5500);
+                  const cdp=await c.newCDPSession(p);
+                  await cdp.send('Page.setFontSizes',{fontSizes:{standard:size}});
+                  const measurements=[];
+                  const measure=async state=>{
+                    const shot=await p.evaluate(()=>{
+                      const rect=sel=>{const a=document.querySelector(sel)?.getBoundingClientRect();return a && [a.left,a.right,a.top,a.bottom]};
+                      return {root:getComputedStyle(document.documentElement).fontSize,overflow:document.documentElement.scrollWidth-innerWidth,header:rect('header'),start:rect('main')[2],lang:document.documentElement.lang,locale:rect('#language-list'),controls:['.aside-toggle','.locale-switch','.nav-toggle'].map(rect)};
+                    });
+                    measurements.push({state,...shot});
+                    return shot;
+                  };
+                  try{
+                    await p.goto(base+'/');
+                    await ready(p);
+                    await p.evaluate(()=>document.fonts.ready);
+                    for(const next of ['en','ja']){
+                      const first=await measure('closed');
+                      assert.equal(first.root,size+'px');
+                      for(const [left,right,top,bottom] of first.controls){
+                        assert.ok(left>=0&&right<=width+1&&right-left>=42&&bottom-top>=42);
+                      }
+                      for(const sel of ['.aside-toggle','.nav-toggle','.locale-switch']){
+                        const toggle=p.locator(sel);
+                        await toggle.tap();
+                        await p.locator(sel+'[aria-expanded=true]').waitFor();
+                        const open=await measure(sel);
+                        assert.deepEqual(open.header,first.header);
+                        assert.equal(open.start,first.start);
+                        if(sel==='.locale-switch'){
+                          await p.screenshot({path:out+'/'+name+'-'+next+'.png'});
+                          assert.ok(open.locale[0]>=0&&open.locale[1]<=width+1);
+                        }
+                        await p.keyboard.press('Escape');
+                        await p.locator(sel+'[aria-expanded=false]').waitFor();
+                        assert.ok(await toggle.evaluate(el=>el===document.activeElement));
+                      }
+                      await p.locator('.locale-switch').tap();
+                      await p.locator('#language-list button').nth(next==='ja'?0:1).tap();
+                      await p.locator('html[lang='+next+']').waitFor();
+                      const done=await measure('selected');
+                      assert.equal(done.locale,undefined);
+                    }
+                    assert.equal(Math.max(...measurements.map(r=>r.overflow)),0);
+                  }finally{
+                    await writeFile(out+'/'+name+'.json',JSON.stringify(measurements));
+                    await c.close();
+                  }
+                });
+              }
+            }finally{await browser.close();}
+          });
+          TEST
           npm ci
-          # Keep npm-ci product dependencies untouched; runner-only packages live separately.
-          mkdir -p "$RUNNER_TEMP/cat-runner"
-          npm install --prefix "$RUNNER_TEMP/cat-runner" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
-          for pkg in playwright vitest playwright-core; do
-            if [[ "$pkg" == playwright-core && -e "node_modules/$pkg" ]]; then continue; fi
-            test ! -e "node_modules/$pkg"
-            ln -s "$RUNNER_TEMP/cat-runner/node_modules/$pkg" "node_modules/$pkg"
-          done
+          npm install --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
           node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
           npm run db:migrate
-      - name: Check production revision and reuse only scoped verification bindings
+      - name: Public timeline, high tag counts and mobile navigation
         env:
-          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
-          SETUP: ${{ matrix.setup }}
+          SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
-          W="$WORK_DIR/work.json"
-          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
-          git diff --exit-code HEAD -- apps/api/src apps/web/app packages/contracts/src db
-          printf '\n/%s/.cat-flow/\n' "$WORK_DIR" >> .git/info/exclude
-          cat > "$RUNNER_TEMP/verify.py" <<'VERIFY'
-          """Re-evaluate a confirmed Work in a fresh CI checkout, preserving historical receipts."""
-          import json
-          import subprocess
-          import sys
-          from pathlib import Path
-
-
-          def verify(executor, manifest):
-              work = json.loads(manifest.read_bytes())
-              folder = manifest.parent
-              compilation = work["compilation"]
-              queue = folder / compilation["queue"]
-              if queue.exists() or (folder / ".cat-flow").exists():
-                  raise SystemExit("Use a fresh checkout without previous verification records")
-              if work["specification"]["status"] != "confirmed" or compilation["allow_draft"]:
-                  raise SystemExit("Verification requires a confirmed specification")
-
-              def run(command, *args):
-                  proc = subprocess.run([sys.executable, str(executor), command, "--work", str(manifest), *args],
-                                        stdout=subprocess.PIPE, text=True)
-                  if proc.returncode:
-                      print(proc.stdout, flush=True)
-                      proc.check_returncode()
-                  result = json.loads(proc.stdout)
-                  if command == "queue-state":
-                      return result
-                  verdict = result.get("verdict", result.get("status"))
-                  print(command, *args, verdict, flush=True)
-                  if command == "conformance" and args[-1] == "implementation-conformance":
-                      print(json.dumps(result, ensure_ascii=False, indent=2), flush=True)
-                  if verdict != "passed":
-                      # cat_flow can exit 0 for an inconclusive result. Do not accept it.
-                      print(result.get("reason", result.get("stderr", "Missing pass verdict")), flush=True)
-                      raise SystemExit(2)
-                  return result
-
-              run("validate")
-              run("conformance", "--kind", "process-closure")
-              run("compile", "--kind", "model")
-              run("compile", "--kind", "model", "--check")
-              run("conformance", "--kind", "model-conformance")
-              run("compile", "--kind", "vectors")
-              run("compile", "--kind", "vectors", "--check")
-              run("obligations")
-              run("obligations", "--check")
-              run("compile", "--kind", "queue")
-              checks = work["checks"]
-              initial = json.loads(queue.read_bytes())["items"]
-              if not initial or any(item["status"] == "done" for item in initial):
-                  raise SystemExit("Expected a fresh, nonempty verification queue")
-              for item in initial:
-                  current, = [row for row in json.loads(queue.read_bytes())["items"] if row["status"] == "current"]
-                  if current["id"] != item["id"]:
-                      raise SystemExit("Queue order changed")
-                  check, = [c for c in checks if c["stage"] == "green" and len(c["test_ids"]) == 1
-                            and c["test_ids"][0].endswith(" > " + item["vector_ref"])]
-                  run("compile", "--kind", "tests")
-                  run("run", "--id", check["id"], "--execute")
-                  receipt = folder / ".cat-flow" / "evidence" / (check["id"] + ".json")
-                  run("queue-state", "--evidence", str(receipt))
-
-              suite = run("compile", "--kind", "regression")
-              regression, = [c for c in checks if c["stage"] == "regression"]
-              if sorted(regression["test_ids"]) != sorted(suite["test_ids"]):
-                  raise SystemExit("Regression targets differ from the canonical selection")
-              run("run", "--id", regression["id"], "--execute")
-              for check in checks:
-                  if check["stage"] == "implementation-conformance":
-                      run("run", "--id", check["id"], "--execute")
-              run("conformance", "--kind", "implementation-conformance")
-
-
-          if __name__ == "__main__":
-              verify(Path(sys.argv[1]), Path(sys.argv[2]))
-          VERIFY
-          python - <<'PY'
-          from pathlib import Path
-          import subprocess, os, json
-          folder = Path(os.environ['WORK_DIR'])
-          manifest = folder / 'work.json'
-          ref = os.environ['SETUP']
-          def get(path):
-              return subprocess.check_output(['git','show',ref+':'+str(path)])
-          original = json.loads(manifest.read_bytes())
-          raw = get(manifest)
-          w = json.loads(raw)
-          for prop in ['id','flow','work_kind','entry','specification','scope']:
-              assert w[prop] == original[prop], prop
-          for prop in ['process','pi','tce','common_rule','domain_spec']:
-              assert w['compilation'].get(prop) == original['compilation'].get(prop), prop
-          assert w['specification']['status']=='confirmed' and not w['compilation']['allow_draft']
-          assert w['id'] == folder.name
-          subprocess.run(['git','diff','--exit-code',ref,'HEAD','--',str(folder/'CAT/Confirmed')],check=True)
-          # Reuse existing explicit bindings for deleted-source type checks and test integration.
-          extras={
-            'eternalia.timeline.reference-integrity':['Binding/runtime.json'],
-            'eternalia.dictionary.duplicate-editor-handoff':['Binding/driver.json','Binding/typecheck.json','Generated/editor-handoff-driver.ts'],
-            'eternalia.author.series-management-ui':['Binding/typecheck.json'],
-            'eternalia.dictionary.reader-spelling-order-implementation':['Binding/implementation.json']
-          }
-          for name in extras.get(folder.name,[]):
-              p=folder/'CAT'/name
-              p.write_bytes(get(p))
-          assert raw==manifest.read_bytes()
-          assert not [c for c in w['checks'] if c['stage']=='regression']
-          green=[c for c in w['checks'] if c['stage']=='green']
-          assert green and all(len(c['test_ids'])==1 and c['argv']==green[0]['argv'] and c['runner']=='junit' for c in green)
-          # Reuse the full generated test file, original runner and exactly the declared targets.
-          check=dict(green[0])
-          check.update(id='verify-full-suite',stage='regression',
-                       test_ids=[c['test_ids'][0] for c in green],
-                       input_paths=list(dict.fromkeys(p for c in green for p in c['input_paths'])))
-          w['checks'].append(check)
-          if w['compilation']['queue']=='CAT/Generated/Queue.json':
-              assert raw==manifest.read_bytes()
-              w['compilation']['queue']='CAT/Generated/VerificationQueue.json'
-              for c in w['checks']:
-                  if c['stage']=='green':
-                      c['id']='verify-'+c['id']
-              raw=(json.dumps(w,ensure_ascii=False,indent=2)+'\n').encode()
-          assert w['compilation']['queue']=='CAT/Generated/VerificationQueue.json'
-          assert not (folder/w['compilation']['queue']).exists()
-          manifest.write_bytes(raw)
-          PY
-          test ! -e "$WORK_DIR/.cat-flow"
-      - name: Verify Green receipts, full regression and implementation conformance
-        env:
-          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
-        run: |
-          set -euo pipefail
-          export RD12_MEASUREMENTS="$GITHUB_WORKSPACE/artifacts/timeline-interaction"
           export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
           node scripts/seed-http-acceptance.mjs
           node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
@@ -235,39 +146,19 @@ jobs:
           done
           curl -fsS "$HTTP_API_URL/api/health" >/dev/null
           curl -fsS "$HTTP_BASE_URL/" >/dev/null
-          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
-          python "$RUNNER_TEMP/verify.py" "$C" "$WORK_DIR/work.json"
-      - name: Verify unchanged product, CAT sources and original Queue
-        if: always()
-        env:
-          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
-        run: |
-          set -eu
-          git diff --exit-code HEAD -- apps/api/src apps/web/app packages/contracts/src db "$WORK_DIR/CAT/Confirmed" "$WORK_DIR/CAT/Generated/Queue.json"
-          git show -s --format='%H %T' HEAD
-          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
-          python "$C" status --work "$WORK_DIR/work.json" > "$RUNNER_TEMP/status.json"
-          python - "$RUNNER_TEMP/status.json" <<'STATUS'
-          import json,sys
-          with open(sys.argv[1]) as f:
-              status=json.load(f)
-          for stage in ('process-closure','model-conformance','implementation-conformance'):
-              print(stage,status['gates'][stage].get('status'))
-          regression=[c for c in status['checks'].values() if c['stage']=='regression']
-          assert regression and all(c['status']=='passed' for c in regression),regression
-          assert status['gates']['implementation-conformance']['status'] in ('passed','inconclusive')
-          STATUS
-          cp "$RUNNER_TEMP/status.json" "$WORK_DIR/.cat-flow/after-run.json"
+          mkdir -p artifacts
+          git show -s --format='%H %T' HEAD | tee artifacts/revision.txt
+          case "$SUITE" in
+            header) params=(verification/header.test.mjs) ;;
+            timeline) params=(verification/timeline-viewport.test.mjs apps/web/browser-acceptance/timeline-period-filter.test.mjs apps/web/browser-acceptance/timeline-comparison-empty.test.mjs) ;;
+            tags) params=(verification/series-boundary.test.mjs apps/web/browser-acceptance/author-series-management.test.mjs apps/web/browser-acceptance/preset-limit-feedback.test.mjs) ;;
+            shell) params=(--test-name-pattern="X04|AC-85/86|A-X05|CM-08|W05: 320px|A-GR07|AC-89/96" verification/shell.test.mjs apps/web/browser-acceptance/locale-switch.test.mjs apps/web/browser-acceptance/admin-grid-shell.test.mjs) ;;
+          esac
+          node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=artifacts/results.xml "${params[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: verified-work-${{ matrix.i }}
-          path: |
-            Lifecycle/Works/${{ matrix.work }}/.cat-flow/
-            Lifecycle/Works/${{ matrix.work }}/work.json
-            Lifecycle/Works/${{ matrix.work }}/CAT/Generated/
-            Lifecycle/Works/${{ matrix.work }}/CAT/Binding/
-            artifacts/timeline-interaction/
-          include-hidden-files: true
+          name: interaction-${{ matrix.suite }}
+          path: artifacts/
           retention-days: 30
           if-no-files-found: error
