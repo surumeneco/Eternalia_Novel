@@ -1,0 +1,36 @@
+name: W07 verify candidate tree and isolate changes
+on:
+  push:
+    branches: [infra/chat-novel-w07-246177-7e9608]
+    paths: [.github/workflows/verify-w07-target.yml]
+permissions:
+  contents: read
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 945e18eebda6966b2eafd229834298183f8a3532
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check Git identities and collect paths per parent
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = e0aa3c39b11b2f918a3633fe9299f291c6f89a71
+          base=590bc2a4f970be198a42c78d55fc264569af4795
+          mkdir -p "$RUNNER_TEMP/w07"
+          out="$RUNNER_TEMP/w07"
+          git -c core.quotepath=false ls-tree -r HEAD > "$out/tree.tsv"
+          git cat-file commit HEAD > "$out/head.txt"
+          git merge-tree --write-tree "$base" HEAD > "$out/integration.txt"
+          git -c core.quotepath=false diff --name-status "$base"...HEAD > "$out/pr.tsv"
+          git -c core.quotepath=false log --format='%H %P %s' --diff-merges=first-parent --name-status "$base"..HEAD > "$out/units.txt"
+          git -c core.quotepath=false log -n 1500 --format='%H %P %s' --diff-merges=first-parent --name-status HEAD -- apps/web/app apps/api/src packages/contracts/src db > "$out/changes.txt"
+          git diff --check "$base"...HEAD > "$out/whitespace.txt" || test "$?" = 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w07-checkout
+          path: ${{ runner.temp }}/w07
+          retention-days: 7
+          if-no-files-found: error
