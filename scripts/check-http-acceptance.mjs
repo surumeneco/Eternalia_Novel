@@ -5,7 +5,8 @@
  * This is HTTP/SSR integration, not an actual browser or Discord OAuth E2E.
  */
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { normalizeCatJUnit } from './run-cat-vitest-suite-junit.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -183,6 +184,7 @@ try {
     try { await command(['scripts/run-test-junit.mjs', 'browser-success-feedback', 'apps/web/browser-acceptance/success-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-success-feedback', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-chapter-save-feedback', 'apps/web/browser-acceptance/chapter-save-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-chapter-save-feedback', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-preset-row-identity', 'apps/web/browser-acceptance/preset-row-identity.test.mjs']); } catch (error) { failures.push({ suite: 'browser-preset-row-identity', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-preset-limit-feedback', 'apps/web/browser-acceptance/preset-limit-feedback.test.mjs']); } catch (error) { failures.push({ suite: 'browser-preset-limit-feedback', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-character-following-editor', 'apps/web/browser-acceptance/character-following-editor.test.mjs']); } catch (error) { failures.push({ suite: 'browser-character-following-editor', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-admin-series-context-read', 'apps/web/browser-acceptance/admin-series-context-read.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-series-context-read', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-admin-grid-filters', 'apps/web/browser-acceptance/admin-grid-filters.test.mjs']); } catch (error) { failures.push({ suite: 'browser-admin-grid-filters', error: String(error) }); console.error(String(error)); }
@@ -205,6 +207,19 @@ try {
     try {
       await command(['scripts/run-cat-vitest-suite-junit.mjs', '--report', 'artifacts/alpha-cat-junit/reference-domains.xml', '--process', 'eternalia.author.reference-domains', '--ids', 'case.context.open', '--', 'apps/web/tests/generated/cat_case_context_open_0d725f2c3a5c.test.ts']);
     } catch (error) { failures.push({ suite: 'cat-reference-domains', error: String(error) }); console.error(String(error)); }
+    try {
+      // RD12 has one generated regression file containing both keyboard operations.
+      const work = 'eternalia.reader.timeline-keyboard';
+      const test = `Lifecycle/Works/InProgress/${work}/CAT/Generated/current.test.ts`;
+      const report = join(tmp, 'timeline-keyboard.xml');
+      await command(['node_modules/vitest/vitest.mjs', 'run', test, '--maxWorkers=1',
+        '--testTimeout=120000', '--reporter=junit', `--outputFile=${report}`]);
+      const xml = normalizeCatJUnit(await readFile(report, 'utf8'), work, ['case.focus.option', 'case.focus.link']);
+      await writeFile('artifacts/alpha-cat-junit/timeline-keyboard.xml', xml);
+    } catch (error) {
+      failures.push({ suite: 'cat-timeline-keyboard', error: String(error) });
+      console.error(error);
+    }
   }  // Run separate boundary tests before the main suite revokes the synthetic author session.
   await command(['scripts/run-test-junit.mjs', 'http-write-boundary', 'apps/api/http-acceptance/author-write-boundary.test.mjs']);
   await command(['scripts/run-test-junit.mjs', 'http-revision-conflict', 'apps/api/http-acceptance/author-revision-conflict.test.mjs']);

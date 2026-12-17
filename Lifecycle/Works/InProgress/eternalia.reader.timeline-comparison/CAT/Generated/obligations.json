@@ -107,6 +107,60 @@
       "rule_id": "error",
       "semantic_role": "source-to-model-frame-correspondence",
       "source_ref": "eternalia.reader.timeline-comparison.tce#error:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "base-change",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-comparison.tce#base-change:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "all-off",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-comparison.tce#all-off:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "all-on",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-comparison.tce#all-on:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "individual-from-on",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-comparison.tce#individual-from-on:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "individual-from-off",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-comparison.tce#individual-from-off:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "individual-all-on",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-comparison.tce#individual-all-on:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "base-outside",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-comparison.tce#base-outside:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "base-cancel",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-comparison.tce#base-cancel:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "undated-only",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.timeline-comparison.tce#undated-only:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -114,9 +168,9 @@
   "process": "eternalia.reader.timeline-comparison",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.reader.timeline-comparison": "6dc54910d7d685623d6068d48e661306fa3b3b6ef4874e5ed2637d8595a2427f",
-    "eternalia.reader.timeline-comparison.pi": "6f519ca4d77f0049b574bbc406f24488670dc62d4ee96f992d1d89f581ad8715",
-    "eternalia.reader.timeline-comparison.tce": "f657163c088c3c5beada24513dd40b5b5d9ab25c52fdf3dd04b33feb923aef99"
+    "eternalia.reader.timeline-comparison": "c8f4f5cbf6fb9be38a4fbaf7cf2d24729a79dce969322939d8c2c7b8d19b72be",
+    "eternalia.reader.timeline-comparison.pi": "826fa5baaac9cbb5c96b5600e434ad25db37e599e9a4b4a5c3b014976f23df12",
+    "eternalia.reader.timeline-comparison.tce": "1e52d11490538859edc2b8ae0f57f75ca62289e4c268f28ce9ae3196f4b08b8f"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

@@ -35,10 +35,10 @@ export function validateMemo(raw: unknown): MemoContent {
   if (typeof data.body !== 'string' || data.body.length > 100_000) {
     throw new BadRequestException('メモ本文が不正です。');
   }
-  if (!Array.isArray(data.tags) || data.tags.length > 30 ||
+  if (!Array.isArray(data.tags) ||
     !data.tags.every(tag => typeof tag === 'string' &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tag))) {
-    throw new BadRequestException('タグは登録済みのマスタIDで最大30件指定してください。');
+    throw new BadRequestException('タグは登録済みのマスタIDで指定してください。');
   }
   const tags = (data.tags as string[]).map(tag => tag.toLowerCase());
   if (new Set(tags).size !== tags.length) {

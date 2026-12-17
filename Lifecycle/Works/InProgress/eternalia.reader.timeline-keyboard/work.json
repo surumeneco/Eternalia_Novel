@@ -1,0 +1,267 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.reader.timeline-keyboard",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/5",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/pull/323"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/actions/runs/49806985415"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/tree/3a1a4f928de32302b527eba5441423f1a0457491/Lifecycle/CAT/Draft/eternalia.reader.timeline-keyboard"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Sandbox/tree/1de745d113c0d3532ca1e9a2ced1181268fddd6a"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/**",
+        "apps/web/app/pages/series/[[]id]/timeline/index.vue",
+        "scripts/check-timeline-keyboard.py",
+        ".github/workflows/cat-timeline-keyboard.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/pages/series/[[]id]/timeline/index.vue"
+      ],
+      "test_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json"
+      ],
+      "base_ref": "d1c1ef95c76d1f023de13757d5d1fbfed5ec4aed",
+      "test_support_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.reader.timeline-keyboard"
+    ],
+    "changed_ids": [
+      "A-RD12",
+      "AC-42",
+      "TL-03",
+      "TL-04"
+    ],
+    "preserved_ids": [
+      "DS-05",
+      "AC-68",
+      "AC-96",
+      "U25"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Confirmed/TCE.md",
+      "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Confirmed/DomainSpec.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-option",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "--testTimeout=120000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
+      ],
+      "test_ids": [
+        "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.option"
+      ],
+      "timeout_seconds": 285
+    },
+    {
+      "id": "red-link",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "--testTimeout=120000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
+      ],
+      "test_ids": [
+        "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.link"
+      ],
+      "timeout_seconds": 285
+    },
+    {
+      "id": "green-option",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "--testTimeout=120000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
+      ],
+      "test_ids": [
+        "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.option"
+      ],
+      "timeout_seconds": 285
+    },
+    {
+      "id": "green-link",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "--testTimeout=120000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
+      ],
+      "test_ids": [
+        "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.link"
+      ],
+      "timeout_seconds": 285
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "--testTimeout=120000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Generated/keyboard-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/driver.json",
+        "apps/web/app/pages/series/[id]/timeline/index.vue",
+        "apps/web/tests/generated/reader-contract-driver.mjs"
+      ],
+      "test_ids": [
+        "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.option",
+        "eternalia.reader.timeline-keyboard CAT symbolic contract > case.focus.link"
+      ],
+      "timeout_seconds": 285
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "@repo:eternalia/Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/CAT/Binding/typecheck.json",
+    "domain_specs": [
+      "CAT/Confirmed/DomainSpec.md"
+    ]
+  },
+  "acceptance": [
+    "候補の移動中は入力欄の焦点と確定済みの表示基準を保ち、強調と支援技術の対象が一致し、候補を視認できる。",
+    "Tab・Shift+Tabで固定列の向こうへ移るリンクを隠さず、ページ全体を横に広げない。"
+  ]
+}

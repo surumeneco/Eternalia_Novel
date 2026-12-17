@@ -1,80 +1,96 @@
 {
   "items": [
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-create-period.json",
       "id": "case.create-period",
       "model_ref": "create-period",
       "order": 1,
-      "status": "current",
+      "status": "done",
       "vector_ref": "case.create-period"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-create-event.json",
       "id": "case.create-event",
       "model_ref": "create-event",
       "order": 2,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.create-event"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-edit-period.json",
       "id": "case.edit-period",
       "model_ref": "edit-period",
       "order": 3,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.edit-period"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-edit-event.json",
       "id": "case.edit-event",
       "model_ref": "edit-event",
       "order": 4,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.edit-event"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-unset.json",
       "id": "case.unset",
       "model_ref": "unset",
       "order": 5,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.unset"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-unknown.json",
       "id": "case.unknown",
       "model_ref": "unknown",
       "order": 6,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.unknown"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-invalid.json",
       "id": "case.invalid",
       "model_ref": "invalid",
       "order": 7,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.invalid"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-unsafe.json",
       "id": "case.unsafe",
       "model_ref": "unsafe",
       "order": 8,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.unsafe"
     },
     {
-      "evidence_ref": null,
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-cancel.json",
       "id": "case.cancel",
       "model_ref": "cancel",
       "order": 9,
-      "status": "pending",
+      "status": "done",
       "vector_ref": "case.cancel"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-create-root.json",
+      "id": "case.create-root",
+      "model_ref": "create-root",
+      "order": 10,
+      "status": "done",
+      "vector_ref": "case.create-root"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.timeline-year-editor/.cat-flow/evidence/green-edit-root.json",
+      "id": "case.edit-root",
+      "model_ref": "edit-root",
+      "order": 11,
+      "status": "done",
+      "vector_ref": "case.edit-root"
     }
   ],
-  "model_sha256": "0a366738325cd98131f019b150aef030182ff26ec807cffe20fd7faf968f8994",
+  "model_sha256": "2da6cdf5499b5aaaeb98a4168061a9d93f56aa05b3eec3f400db588bd516a6ed",
   "process": "eternalia.author.timeline-year-editor",
   "schema": "cat-tdd-queue/v1",
-  "vectors_sha256": "ddaf5ad8443dda3213e6ad32499af0abee9d00d4967d9b3736a4129300fe9e0c"
+  "vectors_sha256": "702a0c7271524d466d0c1600956e533430755498f6808e764004c2bfb575a749"
 }

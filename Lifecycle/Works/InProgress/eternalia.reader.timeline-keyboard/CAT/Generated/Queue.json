@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/.cat-flow/evidence/green-option.json",
+      "id": "case.focus.option",
+      "model_ref": "focus.option",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.focus.option"
+    },
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.reader.timeline-keyboard/.cat-flow/evidence/green-link.json",
+      "id": "case.focus.link",
+      "model_ref": "focus.link",
+      "order": 2,
+      "status": "done",
+      "vector_ref": "case.focus.link"
+    }
+  ],
+  "model_sha256": "fafe16629cc0237cdae17b124eeeb0fdd7b8ee6951c1e38303e2164d81604051",
+  "process": "eternalia.reader.timeline-keyboard",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "710c3ff5c24b92b72ac1649b4dc0ed3cf1c3dabd4cc4f77da3d00afdfb9f1e9b"
+}

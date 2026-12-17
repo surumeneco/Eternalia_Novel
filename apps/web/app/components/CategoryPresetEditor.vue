@@ -74,6 +74,7 @@ function edit(index: number, field: keyof Preset, event: Event) {
     </div>
     <template v-else>
       <button ref="addButton" type="button" class="inline-action" :disabled="rows.length >= 30" @click="add">{{ t('studioAddItem') }}</button>
+      <p v-if="rows.length >= 30" class="note">{{ t('presetLimit') }}</p>
       <ol ref="list" class="preset-list">
         <li v-for="(preset, index) in rows" :key="preset.key" class="preset-item">
           <label>{{ t('presetName') }}

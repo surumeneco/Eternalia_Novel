@@ -27,7 +27,7 @@
     {
       "id": "case.none",
       "input": {
-        "入力.条件": "選択なし"
+        "入力.条件": "全個別未選択"
       },
       "state": {},
       "trigger": "年表比較"
@@ -52,6 +52,78 @@
       "id": "case.error",
       "input": {
         "入力.条件": "取得失敗"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.base-change",
+      "input": {
+        "入力.条件": "表示基準変更"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.all-off",
+      "input": {
+        "入力.条件": "全件OFF"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.all-on",
+      "input": {
+        "入力.条件": "全件ON"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.individual-from-on",
+      "input": {
+        "入力.条件": "個別変更後全件ON"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.individual-from-off",
+      "input": {
+        "入力.条件": "個別変更後全件OFF"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.individual-all-on",
+      "input": {
+        "入力.条件": "個別全選択後全件OFF"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.base-outside",
+      "input": {
+        "入力.条件": "比較列外の表示基準"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.base-cancel",
+      "input": {
+        "入力.条件": "表示基準選択取消"
+      },
+      "state": {},
+      "trigger": "年表比較"
+    },
+    {
+      "id": "case.undated-only",
+      "input": {
+        "入力.条件": "未配置のみ"
       },
       "state": {},
       "trigger": "年表比較"

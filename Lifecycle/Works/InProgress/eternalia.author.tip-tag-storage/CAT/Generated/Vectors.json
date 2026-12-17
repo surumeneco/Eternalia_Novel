@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.storage",
+      "input": {
+        "入力.操作": "保存"
+      },
+      "state": {},
+      "trigger": "設定タグ保存"
+    }
+  ],
+  "process": "eternalia.author.tip-tag-storage",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -8,6 +8,7 @@ import {
 const now=1_800_000_000_000;
 const id={
   series:'11111111-1111-4111-8111-111111111111',
+  base:'44444444-4444-4444-8444-444444444444',
   period:'22222222-2222-4222-8222-222222222222',
   event:'33333333-3333-4333-8333-333333333333',
 };
@@ -24,11 +25,14 @@ test('TL-03: integer years include zero/negative but not decimals, exponents or 
 test('TL-03: period offset and event year remain separate, lossless, unpublished drafts',()=>{
  let db=newLibrary();
  db=createNode(db,{id:id.series,kind:'series',content:content('世界'),now});
+ db=createNode(db,{id:id.base,kind:'periodization',parentId:id.series,content:content('基準暦'),now});
+ assert.equal(db.nodes.find(n=>n.id===id.base).draft.details.timelineBase,'true');
+ assert.equal(db.nodes.find(n=>n.id===id.base).draft.details.relativeYears,'0');
  db=createNode(db,{id:id.period,kind:'periodization',parentId:id.series,content:content('暦A',{relativeYears:'-42'}),now});
  db=createNode(db,{id:id.event,kind:'event',parentId:id.period,content:content('年0',{year:'0'}),now});
  assert.equal(db.nodes.find(n=>n.id===id.period).draft.details.relativeYears,'-42');
  assert.equal(db.nodes.find(n=>n.id===id.event).draft.details.year,'0');
- for(const k of ['series','period','event'])db=publishNode(db,id[k],db.nodes.find(n=>n.id===id[k]).revision,now+1);
+ for(const k of ['series','base','period','event'])db=publishNode(db,id[k],db.nodes.find(n=>n.id===id[k]).revision,now+1);
  assert.equal(toReader(db,id.event,now+2)?.content.details.year,'0');
  db=editNode(db,id.event,db.nodes.find(n=>n.id===id.event).revision,
   content('前年',{year:'-1'}),now+3);

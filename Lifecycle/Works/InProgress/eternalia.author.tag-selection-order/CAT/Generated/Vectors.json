@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.shared",
+      "input": {
+        "入力.操作": "共用"
+      },
+      "state": {},
+      "trigger": "共通タグ編集"
+    }
+  ],
+  "process": "eternalia.author.tag-selection-order",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}
