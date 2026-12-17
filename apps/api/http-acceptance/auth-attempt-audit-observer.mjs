@@ -15,6 +15,12 @@ export async function observeAuthAttempt(scenario) {
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB, '1');
   assert.ok(process.env.DATABASE_URL);
   const configured = !['未設定開始', '未設定'].includes(scenario);
+  // Force real SQL writes to fail only in this child, without changing the
+  // database, role or other requests' connections.
+  const db = new URL(process.env.DATABASE_URL);
+  if (scenario === '開始時障害' || scenario === '完了時障害') {
+    db.searchParams.set('options', '-c default_transaction_read_only=on');
+  }
   const marker = 'private-' + randomUUID();
   const secrets = [marker, '123456789012345678', '987654321098765432', 'private-provider-error',
     Buffer.from('audit-client:' + marker).toString('base64')];
@@ -25,7 +31,7 @@ export async function observeAuthAttempt(scenario) {
   await new Promise((resolve, reject) => socket.close(e => e ? reject(e) : resolve()));
   const origin = 'http://127.0.0.1:' + port;
   const child = spawn(process.execPath, ['apps/api/http-acceptance/fixtures/auth-audit-api.mjs'], {
-    env: { ...process.env, NODE_ENV: 'test', API_PORT: String(port), APP_ORIGIN: origin,
+    env: { ...process.env, DATABASE_URL: db.href, NODE_ENV: 'test', API_PORT: String(port), APP_ORIGIN: origin,
       DISCORD_CLIENT_ID: configured ? 'audit-client' : '', DISCORD_CLIENT_SECRET: marker,
       DISCORD_AUTHOR_USER_ID: '123456789012345678', NO_COLOR: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -81,8 +87,15 @@ export async function observeAuthAttempt(scenario) {
   }
   async function exercise() {
     if (scenario === '未設定') return request(callback + '?code=' + marker);
+    if (scenario === '完了時障害') {
+      // Matching state/cookie reach the redemption query, which must fail
+      // before a missing state could be classified as an invalid callback.
+      const state = randomUUID().replaceAll('-', '') + randomUUID().replaceAll('-', '');
+      secrets.push(state);
+      return request(callback + '?state=' + state + '&code=' + marker, stateName + state);
+    }
     const begin = await request(start);
-    if (scenario === '設定済開始' || scenario === '未設定開始') return begin;
+    if (['設定済開始', '未設定開始', '開始時障害'].includes(scenario)) return begin;
     assert.ok(begin.stateCookie && !begin.session);
     const state = begin.stateCookie.slice(stateName.length);
     const suffix = { 本人: 'success', 使用済み: 'success', 別人: 'denied', 提供元障害: 'provider' }[scenario];

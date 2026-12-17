@@ -5,11 +5,9 @@ function encode(text: string) {
 }
 
 function scenarioFor(trigger: string, input: Record<string, [string, unknown]>) {
-  if (trigger === '認証開始') {
-    const [type, configured] = input['入力.設定済']!;
-    if (type === 'boolean' && typeof configured === 'boolean') return configured ? '設定済開始' : '未設定開始';
-  } else if (trigger === '認証完了') {
-    const [type, points] = input['入力.応答']!;
+  const field = trigger === '認証開始' ? '入力.開始条件' : trigger === '認証完了' ? '入力.応答' : null;
+  if (field) {
+    const [type, points] = input[field]!;
     if (type === 'string' && Array.isArray(points)) return String.fromCodePoint(...points);
   }
   throw new Error('Unrecognized authentication request');

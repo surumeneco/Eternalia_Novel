@@ -8,7 +8,7 @@ source_refs:
   - https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view
   - https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
-base_revision: 945e18eebda6966b2eafd229834298183f8a3532
+base_revision: ae12b9ad962a274b3f301a0937c3a9694e6d62f4
 semantic_contract: markdown-v2
 language: ja
 refs: ["eternalia.auth.attempt-audit.pi", "eternalia.auth.attempt-audit.tce"]
