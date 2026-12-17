@@ -1,4 +1,4 @@
-name: Check public author links and wrapped status text
+name: Diagnose TypeScript discovery output on the mobile menu Work
 on:
   push:
     branches: [infra/chat-eternalia-integration-20261217]
@@ -6,167 +6,70 @@ on:
 permissions:
   contents: read
 jobs:
-  interaction:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {suite: candidate, source: 47356cd37eabacbca7db7fd5f139df98b559ef96, tree: 39448ac8d59c400c2a09474b679de175bc0adcf8}
-          - {suite: develop, source: e7b278a62c69558db6788f8dadf89800ea1a5ef9, tree: 7ea54e616d90d61e079b535944ef9b012e9dbea0}
+  stream:
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: eternalia_t1
-          POSTGRES_USER: eternalia
-          POSTGRES_PASSWORD: ci-temp-password
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U eternalia -d eternalia_t1" --health-interval 5s --health-timeout 3s --health-retries 12
-    env:
-      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia_t1
-      NODE_ENV: test
-      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
-      HTTP_BASE_URL: http://127.0.0.1:34110
-      HTTP_API_URL: http://127.0.0.1:34111
-      API_PORT: '34111'
-      NITRO_PORT: '34110'
-      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
-      APP_ORIGIN: http://127.0.0.1:34110
-      DISCORD_CLIENT_ID: '123456789012345678'
-      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
-      DISCORD_AUTHOR_USER_ID: '123456789012345678'
-      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.source }}
-          fetch-depth: 0
+          ref: 47356cd37eabacbca7db7fd5f139df98b559ef96
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-      - name: Prepare runtime
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = ${{ matrix.source }}
-          test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
+      - run: |
+          set -eu
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
+          test "$(git rev-parse HEAD)" = 47356cd37eabacbca7db7fd5f139df98b559ef96
+          test "$(git rev-parse HEAD^{tree})" = 39448ac8d59c400c2a09474b679de175bc0adcf8
           npm ci
-          npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.2
-          node node_modules/playwright/cli.js install --with-deps chromium
           npm run build
-          npm run db:migrate
-      - name: Open the author editor for every published route on the seeded service
-        env:
-          SUITE: ${{ matrix.suite }}
+      - name: Compare identical inputs with a pipe and a regular file
         run: |
-          set -euo pipefail
-          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
-          node scripts/seed-http-acceptance.mjs
-          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
-          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
-          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
-          for i in $(seq 1 60); do
-            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
-            sleep 1
-          done
-          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
-          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          set -eu
           mkdir -p artifacts
-          git show -s --format='%H %T' HEAD | tee artifacts/revision.txt
-          export AUDIT_OUTPUT="$GITHUB_WORKSPACE/artifacts"
-          sed '/^const browser=/,$d' scripts/chat-w06-screen-audit.mjs > scripts/chat-links.mjs
-          cat >>scripts/chat-links.mjs <<'BTEST'
-          const readerRoutes=publicRoutes.filter(([name])=>!['home','series-list','search','login','private','not-found'].includes(name));
-          const edit=new Map(groups.map(([k,g,id])=>[k,a+'/'+g+'/'+id+'/edit']));
-          function expected(name){
-           if(name==='series')return a+'/edit';
-           if(['settings','stories','dictionaries','timeline'].includes(name))return a+'/'+name;
-           return edit.get(({section:'tipSection',period:'periodization','language-details':'language'})[name]??name);
-          }
-          assert.equal(readerRoutes.length,17);
-          const rows=[],glyphs=[],dialogs=[];
-          const browser=await chromium.launch({headless:true});
-          try{
-           for(const [locale,width] of [['ja',320],['en',1280]]){
-            for(const [role,token] of [['author',f.authorToken],['anonymous',null],['outsider',f.outsiderToken]]){
-             const context=await browser.newContext({locale:locale==='ja'?'ja-JP':'en-US',viewport:{width,height:844}});
-             await context.addCookies([{name:'eternalia-ui-language',value:locale,url:base},...(token?[{name:'eternalia_author',value:token,url:base,httpOnly:true,sameSite:'Lax'}]:[])]);
-             const page=await context.newPage();page.setDefaultTimeout(8000);
-             let active;
-             page.on('dialog',async d=>{dialogs.push({name:active,type:d.type()});await d.dismiss();});
-             page.on('popup',p=>{dialogs.push({name:active,type:'popup'});p.close();});
-             for(const [name,path] of readerRoutes){
-              active=name;
-              const item={name,locale,width,role,ok:false};rows.push(item);
-              try{
-               const res=await page.goto(base+path,{waitUntil:'domcontentloaded'});
-               assert.equal(res.status(),200);
-               assert.ok(await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__)));
-               await page.locator('main h1').first().waitFor();
-               await page.waitForFunction(()=>!document.querySelector('main [aria-busy=true]'));
-               const link=page.locator('main .author-edit-link');
-               const dest=expected(name);assert.ok(dest);
-               if(role==='author'){
-                await link.first().waitFor();
-                item.linkCount=await link.count();
-                assert.equal(item.linkCount,1);
-                item.targetMatches=await link.getAttribute('href')===dest;
-                assert.ok(item.targetMatches);
-                await link.click();
-                const final=name==='timeline'?a+'/timeline/periods':dest;
-                await page.waitForURL(u=>u.pathname===final);
-                await page.locator('main h1').first().waitFor();
-                item.opened=new URL(page.url()).pathname===final;
-                assert.ok(item.opened);
-               }else{
-                await page.waitForFunction(()=>document.querySelector('a[href="/login"]'));
-                await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-                item.linkCount=await link.count();
-                assert.equal(item.linkCount,0);
-                assert.equal(await page.locator('main a[href^="/admin"]').count(),0);
-               }
-               item.ok=true;
-              }catch(err){item.error=err.name;item.at=err.stack?.split('\n').find(l=>l.includes('chat-links.mjs'))?.split('mjs:').pop();}
-             }
-             if(role==='author'&&width===320){
-              const cdp=await context.newCDPSession(page);
-              await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});
-              await page.goto(base+edit.get('tip'));
-              await page.locator('.tip-section-list li > .note').first().waitFor();
-              const facts=await page.locator('.tip-section-list li > .note').evaluateAll(elms=>elms.map(el=>{
-               el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
-               const range=document.createRange();range.selectNodeContents(el);
-               const lines=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>{
-                const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
-                const hit=document.elementFromPoint(x,y);
-                return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,hit:el.contains(hit),front:hit?.tagName};
-               });
-               return {root:getComputedStyle(document.documentElement).fontSize,fg:getComputedStyle(el).color,lines};
-              }));
-              glyphs.push(...facts);
-             }
-             await context.close();
-            }
-           }
-          }finally{
-           await browser.close();
-           await writeFile(out+'/links.json',JSON.stringify({rows,glyphs,dialogs},null,2));
-          }
-          console.log('public links',rows.length,rows.filter(r=>!r.ok).slice(0,4),'section lines',glyphs);
-          assert.equal(rows.length,102);assert.ok(rows.every(r=>r.ok));assert.equal(dialogs.length,0);
-          assert.ok(glyphs.length&&glyphs.every(g=>g.root==='32px'&&g.lines.length&&g.lines.every(x=>x.hit&&x.left>=-1&&x.right<=321)));
-          BTEST
-          cp scripts/chat-links.mjs artifacts/test.txt
-          node scripts/chat-links.mjs
-          git diff --exit-code HEAD -- apps/web/app apps/web/server apps/api/src packages/contracts/src
-          git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src scripts/chat-w06-screen-audit.mjs
+          git show -s --format='%H %T' HEAD >artifacts/revision.txt
+          cat > "$RUNNER_TEMP/check.py" <<'PY'
+          from pathlib import Path
+          import hashlib,os,sys,json,subprocess,tempfile
+          repo=Path.cwd()
+          root=Path(os.environ['RUNNER_TEMP'])/'cat-tdd/.cat-system/skills/tech-typescript/scripts'
+          script=root/'cat_typed_data_capabilities.mjs'
+          source=repo/'apps/web/app/utils/mobile-shell-background.ts'
+          work=json.loads((repo/'Lifecycle/Works/New/eternalia.ui.mobile-shell-focus/work.json').read_text())
+          assert source.relative_to(repo).as_posix() in work['repositories'][0]['production_paths']
+          args=['node',str(script),str(repo),'--discover',str(source)]
+          def info(raw):
+              meta={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+              try:
+                  d=json.loads(raw)
+                  meta.update(valid=True,status=d['status'],source=d.get('source_discovery',{}).get('source_files',[]))
+              except json.decoder.JSONDecodeError as e:
+                  meta.update(valid=False,error=e.msg,offset=e.pos)
+              return meta
+          with tempfile.TemporaryFile() as f:
+              run=subprocess.run(args,stdout=f,stderr=subprocess.PIPE,check=True,timeout=60)
+              f.seek(0)
+              full=f.read()
+          pipes=[]
+          for attempt in range(3):
+              proc=subprocess.run(args,capture_output=True,check=True,timeout=60)
+              pipes.append(dict(**info(proc.stdout),exact_prefix=full.startswith(proc.stdout)))
+          report={'node':subprocess.check_output(['node','-v'],text=True).strip(),'checker':hashlib.sha256(script.read_bytes()).hexdigest(),'input':hashlib.sha256(source.read_bytes()).hexdigest(),'regular_file':info(full),'pipes':pipes}
+          print(report)
+          Path('artifacts/transport.json').write_text(json.dumps(report,indent=2))
+          assert info(full).get('valid')
+          PY
+          python "$RUNNER_TEMP/check.py"
+          cp "$RUNNER_TEMP/check.py" artifacts/compare.txt
+          git diff --exit-code HEAD -- apps/web/app apps/api/src packages/contracts/src
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: interaction-links-${{ matrix.suite }}
+          name: interaction-discovery-stream
           path: artifacts/
           retention-days: 30
           if-no-files-found: error
