@@ -110,12 +110,16 @@ export class AdminNodesController {
 
   @Get('series/:seriesId/references')
   async referenceSearch(@Param('seriesId') seriesId:string,@Query('kind') kind:unknown,@Query('q') q:unknown,
-    @Query('excludeId') excludeId:unknown,@Res({passthrough:true}) response:{setHeader(name:string,value:string):void}) {
+    @Query('excludeId') excludeId:unknown,@Query('offset') offset:unknown,
+    @Res({passthrough:true}) response:{setHeader(name:string,value:string):void}) {
     if(kind!=='materials'&&kind!=='memo'&&!isMaterialReferenceKind(kind))throw new BadRequestException('資料の種類が不正です。');
     if((q!==undefined&&typeof q!=='string')||(excludeId!==undefined&&typeof excludeId!=='string'))throw new BadRequestException('検索条件が不正です。');
+    if(offset!==undefined && (typeof offset!=='string'||!/^(0|[1-9]\d{0,9})$/.test(offset)))throw new BadRequestException('検索条件が不正です。');
     response.setHeader('Cache-Control','no-store');
-    const query=q??'';
-    return kind==='memo'?this.memos.searchReferences(seriesId,query):this.storage.searchAuthorReferences(seriesId,kind,query,excludeId);
+    const query=q??'',start=Number(offset??0);
+    const matches=kind==='memo'?await this.memos.searchReferences(seriesId,query):await this.storage.searchAuthorReferences(seriesId,kind,query,excludeId);
+    response.setHeader('X-Total-Count',String(matches.length));
+    return matches.slice(start,start+100);
   }
   @Get('series/:seriesId/references/:kind/:id')
   async referenceDetail(@Param('seriesId') seriesId:string,@Param('kind') kind:string,@Param('id') id:string,

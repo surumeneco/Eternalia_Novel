@@ -182,3 +182,81 @@ test('W09 ST-02/PB-14: inline section drafts save independently of the parent an
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   } finally {await browser.close();}
 });
+
+test('W09: reference results after the first hundred stay reachable, scoped and read-only', {timeout:90000}, async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {base,author,anon,browser,request,create,ready}=await openFixture();
+  try {
+    const series=await create('series',null,'page-'+randomUUID());
+    const category=await create('category',series,'資料');
+    const tip=await create('tip',category,'開いている設定');
+    const title='同じ題名';
+    const root='/api/admin/series/'+series;
+    const ids={tip:[],memo:[]};
+    for(let i=0;i<101;i++){
+      const body='秘密の本文 '+i;
+      ids.tip.push(await create('tip',category,title,body));
+      ids.memo.push((await request('POST',root+'/memos',{title,body,tags:[]})).id);
+    }
+    const search=(kind,offset)=>root+'/references?kind='+kind+'&q='+encodeURIComponent(title)+'&offset='+offset;
+    assert.equal((await anon.request.get(base+search('memo',100))).status(),401);
+    for(const kind of ['tip','memo']){
+      const first=await author.request.get(base+search(kind,0));
+      assert.equal(first.headers()['x-total-count'],'101');
+      const a=await first.json(),b=await request('GET',search(kind,100));
+      assert.equal(a.length,100);assert.equal(b.length,1);
+      assert.deepEqual([...a,...b].map(row=>row.id),ids[kind].sort());
+      assert.ok(!JSON.stringify([...a,...b]).includes('秘密の本文'));
+      assert.deepEqual(await request('GET',search(kind,101)),[]);
+    }
+    for(const bad of ['-1','1.2','1&offset=1','10000000000000000000'])
+      assert.equal((await author.request.get(base+search('tip',bad))).status(),400);
+    const page=await author.newPage();page.setDefaultTimeout(6000);
+    await page.goto(base+'/admin/series/'+series+'/settings/tips/'+tip+'/edit');await ready(page);
+    const body=page.locator('.studio-editor form textarea[rows="14"]');
+    await body.fill('執筆中');
+    const panel=page.locator('.author-reference');
+    await panel.locator('summary').click();
+    const input=panel.locator('input[type=search]');
+    await input.fill(title);
+    await panel.locator('.reference-count').getByText('200 / 202',{exact:true}).waitFor();
+    await panel.locator('.reference-more').click();
+    await panel.locator('.reference-count').getByText('202 / 202',{exact:true}).waitFor();
+    const rows=panel.locator('.reference-list button');
+    assert.equal(await rows.count(),202);
+    await rows.last().click();
+    await panel.locator('.reference-body').filter({hasText:'秘密の本文'}).waitFor();
+    await input.fill('秘密の本文 100');
+    await panel.locator('.reference-count').getByText('2 / 2',{exact:true}).waitFor();
+    assert.equal(await rows.count(),2);
+    assert.equal(await panel.locator('.reference-more').count(),0);
+    assert.equal(await body.inputValue(),'執筆中');
+  }finally{await browser.close();}
+});
+
+test('W09: filter related settings by category or title without losing link order', {timeout:60000},async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {base,author,browser,create,get,ready}=await openFixture();
+  try {
+    const series=await create('series',null,'relation-'+randomUUID());
+    const region=await create('category',series,'地理'),people=await create('category',series,'人物');
+    const source=await create('tip',region,'村'),town=await create('tip',region,'Harbor'),person=await create('tip',people,'旅人');
+    const page=await author.newPage();page.setDefaultTimeout(5000);
+    await page.goto(base+'/admin/series/'+series+'/settings/tips/'+source+'/edit');await ready(page);
+    const form=page.locator('.studio-editor > form'),select=form.locator('.related-add select');
+    const search=form.locator('.related-search input'),add=form.locator('.related-add button');
+    const options=()=>select.locator('option').evaluateAll(rows=>rows.map(row=>row.value));
+    await select.selectOption(town);
+    await search.fill('　人物　');await search.press('Enter');
+    assert.deepEqual(await options(),['',person]);assert.ok(await add.isDisabled());
+    assert.equal((await get(source)).revision,1);
+    await select.selectOption(person);await add.click();
+    await search.fill('HARB');assert.deepEqual(await options(),['',town]);
+    await select.selectOption(town);await add.click();
+    await search.clear();assert.deepEqual(await options(),['']);
+    await form.getByRole('button',{name:'下書きを保存',exact:true}).click();
+    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
+    assert.deepEqual(JSON.parse((await get(source)).draft.details.relatedTipIds),[person,town]);
+    assert.equal((await get(person)).revision,1);
+  }finally{await browser.close();}
+});

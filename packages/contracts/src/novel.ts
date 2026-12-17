@@ -357,6 +357,10 @@ export function authorReferenceLabelIds(rows:AuthorReferenceRow[],id:string):str
 }
 export function authorReferenceSummaries(rows:AuthorReferenceRow[],kind:MaterialReferenceFilter,query:string,excludeId?:string):AuthorReferenceSummary[]{
   const byId=new Map(rows.map(n=>[n.id,n])),needle=referenceNeedle(query);
+  const sectionMatches=new Set<string>();
+  if(needle) for(const row of rows){
+    if(row.kind==='tipSection' && row.parentId && referenceMatches([row.title,row.body],needle))sectionMatches.add(row.parentId);
+  }
   return rows.filter(n=>{
     if(n.id===excludeId||!isMaterialReferenceKind(n.kind)||(kind!=='materials'&&n.kind!==kind))return false;
     if(!needle)return true;
@@ -366,9 +370,13 @@ export function authorReferenceSummaries(rows:AuthorReferenceRow[],kind:Material
       const years=referenceYears(n,byId);
       for(const y of [years.offset,years.local,years.common])if(y!==null)fields.push(String(y));
     }
-    if(n.kind==='tip')for(const section of rows)if(section.kind==='tipSection'&&section.parentId===n.id)fields.push(section.title,section.body);
+    if(n.kind==='tip' && sectionMatches.has(n.id))return true;
     return referenceMatches(fields,needle);
-  }).map(n=>referenceSummary(n,byId)).sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100);
+  }).map(n=>referenceSummary(n,byId)).sort(compareAuthorReferences);
+}
+// Equal titles need a stable tie-breaker across requests, including private memos.
+export function compareAuthorReferences(a:AuthorReferenceSummary,b:AuthorReferenceSummary):number {
+  return a.title.localeCompare(b.title,'ja') || a.id.localeCompare(b.id,'en');
 }
 export function authorReferenceDetail(rows:AuthorReferenceRow[],kind:MaterialReferenceKind,id:string,labels:AuthorReferenceRow[]=[]):AuthorReferenceDetail|null {
   const row=rows.find(n=>n.id===id&&n.kind===kind);if(!row)return null;

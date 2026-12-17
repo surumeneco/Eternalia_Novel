@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AuthorReferenceKind, AuthorReferenceSummary, AuthorReferenceDetail, MaterialReferenceFilter } from '@eternalia/contracts';
-import { materialReferenceKinds } from '@eternalia/contracts';
+import { compareAuthorReferences, materialReferenceKinds } from '@eternalia/contracts';
 const { t } = useUiLocale();
 const props=defineProps<{seriesId:string;selectedId:string}>();
 const query=ref('');
@@ -19,6 +19,8 @@ const kindFilter=ref<'all'|AuthorReferenceKind>('all');
 const highlightedKey=ref('');
 const materialEntries=ref<AuthorReferenceSummary[]>([]);
 const memoEntries=ref<AuthorReferenceSummary[]>([]);
+const materialTotal=ref(0),memoTotal=ref(0);
+const materialOffset=ref(0),memoOffset=ref(0);
 type LoadStatus='idle'|'loading'|'ready'|'failed';
 const materialStatus=ref<LoadStatus>('idle'),memoStatus=ref<LoadStatus>('idle'),detailStatus=ref<LoadStatus>('idle');
 const detail=ref<AuthorReferenceDetail|null>(null);
@@ -26,25 +28,40 @@ const root=computed(()=>'/api/admin/series/'+encodeURIComponent(props.seriesId)+
 const wantsMaterials=computed(()=>kindFilter.value!=='memo');
 const wantsMemos=computed(()=>kindFilter.value==='all'||kindFilter.value==='memo');
 const entryKey=(entry:AuthorReferenceSummary)=>entry.kind+':'+entry.id;
-const entries=computed(()=>[...materialEntries.value,...memoEntries.value].sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100));
+const entries=computed(()=>[...materialEntries.value,...memoEntries.value].sort(compareAuthorReferences));
+const resultsReady=computed(()=>(!wantsMaterials.value||materialStatus.value==='ready')&&(!wantsMemos.value||memoStatus.value==='ready'));
+const hasMore=computed(()=>materialOffset.value<materialTotal.value||memoOffset.value<memoTotal.value);
 const active=computed(()=>entries.value.find(entry=>entryKey(entry)===highlightedKey.value)??null);
 let generation=0,detailGeneration=0,mounted=false,timer:ReturnType<typeof setTimeout>|undefined;
 async function fetchGroup(group:'materials'|'memo',request:number){
   const scope=props.seriesId,kind=group==='memo'?'memo':kindFilter.value==='all'?'materials':kindFilter.value as MaterialReferenceFilter;
   const rows=group==='memo'?memoEntries:materialEntries,status=group==='memo'?memoStatus:materialStatus;
-  rows.value=[];status.value='loading';
+  const total=group==='memo'?memoTotal:materialTotal,offset=group==='memo'?memoOffset:materialOffset;
+  status.value='loading';
   try{
-    const result=await $fetch<AuthorReferenceSummary[]>(root.value,{query:{kind,q:query.value,excludeId:props.selectedId}});
+    const response=await $fetch.raw<AuthorReferenceSummary[]>(root.value,{query:{kind,q:query.value,excludeId:props.selectedId,offset:offset.value}});
     if(!mounted||request!==generation||scope!==props.seriesId)return;
-    rows.value=result;status.value='ready';
+    const result=response._data,count=response.headers.get('X-Total-Count');
+    if(!Array.isArray(result)||count===null||!/^\d+$/.test(count))throw new Error('Incomplete reference page');
+    const seen=new Set(rows.value.map(entryKey));
+    rows.value=[...rows.value,...result.filter(entry=>!seen.has(entryKey(entry)))];
+    offset.value+=result.length;
+    total.value=Number(count);
+    status.value='ready';
   }catch{
     if(mounted&&request===generation&&scope===props.seriesId)status.value='failed';
   }
+}
+function loadMore(){
+  if(!expanded.value||!resultsReady.value)return;
+  if(materialOffset.value<materialTotal.value)void fetchGroup('materials',generation);
+  if(memoOffset.value<memoTotal.value)void fetchGroup('memo',generation);
 }
 function scheduleSearch(){
   if(!mounted||!expanded.value)return;
   clearTimeout(timer);const request=++generation;
   materialEntries.value=[];memoEntries.value=[];
+  materialOffset.value=0;memoOffset.value=0;materialTotal.value=0;memoTotal.value=0;
   materialStatus.value=props.seriesId&&wantsMaterials.value?'loading':'idle';
   memoStatus.value=props.seriesId&&wantsMemos.value?'loading':'idle';
   if(!props.seriesId)return;
@@ -101,7 +118,8 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
     <p v-if="memoStatus==='failed'" class="error-text" role="alert">
       {{ t('memoLoadError') }} <button type="button" class="inline-action" @click="fetchGroup('memo',generation)">{{ t('retry') }}</button>
     </p>
-    <p v-if="!entries.length&&(!wantsMaterials||materialStatus==='ready')&&(!wantsMemos||memoStatus==='ready')" class="note">{{ t('readerRefNone') }}</p>
+    <p v-if="resultsReady && !entries.length" class="note">{{ t('readerRefNone') }}</p>
+    <p v-else-if="resultsReady" class="reference-count note" role="status">{{ t('readerRefCount') }} <span>{{ entries.length }} / {{ materialTotal + memoTotal }}</span></p>
     <ul v-if="entries.length" class="reference-list">
       <li v-for="entry in entries" :key="entryKey(entry)">
         <button type="button" class="inline-action" :aria-pressed="highlightedKey===entryKey(entry)"
@@ -112,6 +130,7 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
         <span v-if="entry.parentLabel" :id="'reference-parent-'+entry.kind+'-'+entry.id" class="note reference-parent">{{ entry.parentLabel }}</span>
       </li>
     </ul>
+    <button v-if="hasMore" type="button" class="reference-more inline-action" :disabled="!resultsReady" @click="loadMore">{{ t('readerRefMore') }}</button>
     <p v-if="active&&detailStatus==='loading'" role="status">{{ t('loading') }}</p>
     <p v-else-if="active&&detailStatus==='failed'" class="error-text" role="alert">
       {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="loadDetail">{{ t('retry') }}</button>
