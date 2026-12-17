@@ -8,7 +8,7 @@ source_refs:
   - https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
   - https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view
 refs: ["eternalia.author.tip-tag-storage.pi", "eternalia.author.tip-tag-storage.tce"]
-base_revision: 7158816b07e440432b1490359ab86dc45bcb886a
+base_revision: 945e18eebda6966b2eafd229834298183f8a3532
 semantic_contract: markdown-v2
 language: ja
 decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view
@@ -42,4 +42,5 @@ CM-12、ST-04、AC-48。設定の作成・更新時、正しい同一シリー�
 ## 起点
 | ID | 由来 |
 | --- | --- |
-| 設定タグ保存 | eternalia.author.tip-tag-storage.pi/operate |
+| 設定作成 | eternalia.author.tip-tag-storage.pi/create |
+| 設定更新 | eternalia.author.tip-tag-storage.pi/edit |

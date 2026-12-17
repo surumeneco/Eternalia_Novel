@@ -5,61 +5,133 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 
-// Real HTTP/DB, only the external Discord provider is replaced. Never run on production.
-export async function observeAuthAttemptAudit() {
+const start = '/api/auth/discord';
+const callback = start + '/callback';
+const sessionName = 'eternalia_author=';
+const stateName = 'eternalia_oauth_state=';
+
+// Use a real Nest process and a disposable database. Only Discord is replaced.
+export async function observeAuthAttempt(scenario) {
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB, '1');
   assert.ok(process.env.DATABASE_URL);
+  const configured = !['未設定開始', '未設定'].includes(scenario);
   const marker = 'private-' + randomUUID();
-  const expected = [], secrets = [marker, '123456789012345678', '987654321098765432', 'private-provider-error'];
-  let logs = '';
-  async function withApi(configured, run) {
-    const socket = createServer(); socket.listen(0, '127.0.0.1'); await once(socket,'listening');
-    const port = socket.address().port; await new Promise((resolve,reject)=>socket.close(e=>e?reject(e):resolve()));
-    const origin = `http://127.0.0.1:${port}`;
-    const child = spawn(process.execPath,['apps/api/http-acceptance/fixtures/auth-audit-api.mjs'],{
-      env:{...process.env,NODE_ENV:'test',API_PORT:String(port),APP_ORIGIN:origin,DISCORD_CLIENT_ID:configured?'audit-client':'',DISCORD_CLIENT_SECRET:marker,DISCORD_AUTHOR_USER_ID:'123456789012345678',NO_COLOR:'1'},
-      stdio:['ignore','pipe','pipe'],
-    });
-    const closed = once(child,'close');
-    child.stdout.on('data',b=>{logs+=b.toString();}); child.stderr.on('data',b=>{logs+=b.toString();});
-    try {
-      let ready=false;
-      for(let i=0;i<100;i++){
-        if(child.exitCode!==null)break;
-        try{if((await fetch(origin+'/api/health',{signal:AbortSignal.timeout(500)})).ok){ready=true;break;}}catch{}
-        await delay(100);
-      }
-      assert.ok(ready,'isolated API did not start');
-      await run(origin);
-    } finally { child.kill(); await closed; }
+  const secrets = [marker, '123456789012345678', '987654321098765432', 'private-provider-error',
+    Buffer.from('audit-client:' + marker).toString('base64')];
+  const socket = createServer();
+  socket.listen(0, '127.0.0.1');
+  await once(socket, 'listening');
+  const port = socket.address().port;
+  await new Promise((resolve, reject) => socket.close(e => e ? reject(e) : resolve()));
+  const origin = 'http://127.0.0.1:' + port;
+  const child = spawn(process.execPath, ['apps/api/http-acceptance/fixtures/auth-audit-api.mjs'], {
+    env: { ...process.env, NODE_ENV: 'test', API_PORT: String(port), APP_ORIGIN: origin,
+      DISCORD_CLIENT_ID: configured ? 'audit-client' : '', DISCORD_CLIENT_SECRET: marker,
+      DISCORD_AUTHOR_USER_ID: '123456789012345678', NO_COLOR: '1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const closed = once(child, 'close');
+  let stdout = '', stderr = '';
+  child.stdout.setEncoding('utf8').on('data', data => { stdout += data; });
+  child.stderr.setEncoding('utf8').on('data', data => { stderr += data; });
+
+  const requests = new Map();
+  async function request(path, cookie) {
+    const before = Date.now();
+    const r = await fetch(origin + path, { redirect: 'manual', signal: AbortSignal.timeout(10000),
+      headers: { 'X-Request-Id': marker, ...(cookie ? { Cookie: cookie } : {}) } });
+    const after = Date.now();
+    assert.equal(r.status, 302);
+    const id = r.headers.get('x-request-id');
+    assert.match(id, /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/);
+    assert.ok(!requests.has(id), 'server reused the correlation ID');
+    const location = r.headers.get('location');
+    const cookies = r.headers.getSetCookie();
+    const sessions = cookies.filter(c => c.startsWith(sessionName));
+    assert.ok(sessions.length <= 1);
+    const session = sessions[0]?.split(';')[0];
+    if (session) secrets.push(session.slice(sessionName.length));
+    let destination, stateCookie;
+    if (location === origin + '/admin') {
+      destination = '管理画面';
+    } else if (location?.startsWith('/login?failure=')) {
+      destination = location.slice('/login?failure='.length);
+    } else {
+      const url = new URL(location);
+      assert.equal(url.origin + url.pathname, 'https://discord.com/oauth2/authorize');
+      const state = url.searchParams.get('state');
+      assert.match(state, /^[a-f0-9]{64}$/);
+      secrets.push(state);
+      stateCookie = cookies.find(c => c.startsWith(stateName))?.split(';')[0];
+      assert.ok(stateCookie === stateName + state, 'OAuth cookie differs from redirect state');
+      destination = 'Discord';
+    }
+    if (path.startsWith(callback)) {
+      assert.ok(cookies.some(c => c.startsWith(stateName + ';') && /Max-Age=0/i.test(c)),
+        'callback must expire the attempt cookie');
+    }
+    const response = { before, after, destination, session, stateCookie, records: [] };
+    requests.set(id, response);
+    return response;
   }
-  async function request(origin,path,cookie,reason,stage='callback') {
-    const before=Date.now();const r=await fetch(origin+path,{redirect:'manual',headers:{'X-Request-Id':marker,...(cookie?{Cookie:cookie}:{})}});
-    const after=Date.now();assert.equal(r.status,302);const id=r.headers.get('x-request-id');assert.match(id,/^[a-f0-9-]{36}$/);assert.notEqual(id,marker);
-    if(reason){assert.equal(r.headers.get('location'),reason==='success'?origin+'/admin':'/login?failure='+reason);expected.push({stage,reason,id,before,after});}
-    return r;
+  async function verifySession(session) {
+    assert.ok(session, 'missing author session');
+    const me = await fetch(origin + '/api/auth/me', { headers: { Cookie: session }, signal: AbortSignal.timeout(5000) });
+    assert.equal((await me.json()).authenticated, true);
   }
-  await withApi(true,async origin=>{
-    async function begin(){const r=await request(origin,'/api/auth/discord');const state=new URL(r.headers.get('location')).searchParams.get('state');assert.match(state,/^[a-f0-9]{64}$/);secrets.push(state);return {state,cookie:'eternalia_oauth_state='+state};}
-    async function complete(reason){const {state,cookie}=await begin();const code=marker+'-'+reason;const path='/api/auth/discord/callback?state='+state+'&code='+code;
-      const r=await request(origin,path,cookie,reason);
-      return {r,path,cookie};}
-    const {r,path,cookie}=await complete('success');
-    const session=r.headers.getSetCookie().find(v=>v.startsWith('eternalia_author=')).split(';')[0];secrets.push(session.split('=')[1]);
-    assert.equal((await (await fetch(origin+'/api/auth/me',{headers:{Cookie:session}})).json()).authenticated,true);
-    await request(origin,path,cookie,'invalid');
-    assert.equal((await (await fetch(origin+'/api/auth/me',{headers:{Cookie:session}})).json()).authenticated,true);
-    const cancelled=await begin();await request(origin,'/api/auth/discord/callback?state='+cancelled.state+'&error=access_denied&error_description='+marker,cancelled.cookie,'cancelled');
-    await complete('denied');await complete('provider');
-  });
-  await withApi(false,async origin=>{
-    await request(origin,'/api/auth/discord',undefined,'unavailable','start');
-    await request(origin,'/api/auth/discord/callback?code='+marker,undefined,'unavailable');
-  });
-  const records=logs.split(/\r?\n/).flatMap(line=>{const pos=line.indexOf('{"event":"auth.attempt"');return pos<0?[]:[JSON.parse(line.slice(pos))];});
-  const correlated=records.length===expected.length&&records.every((r,i)=>{
-    const e=expected[i];const t=Date.parse(r.at);return r.requestId===e.id&&r.stage===e.stage&&r.reason===e.reason&&r.outcome===(e.reason==='success'?'success':'failure')&&t>=e.before-1000&&t<=e.after+1000&&Object.keys(r).sort().join(',')==='at,event,outcome,reason,requestId,stage';
-  });
-  const result={'出力.認証動作維持':true,'出力.記録件数':records.length,'出力.相関と最小記録':correlated,'出力.秘密値非記録':secrets.every(s=>!logs.includes(s))};
-  console.log('auth audit observed '+JSON.stringify(result));return result;
+  async function exercise() {
+    if (scenario === '未設定') return request(callback + '?code=' + marker);
+    const begin = await request(start);
+    if (scenario === '設定済開始' || scenario === '未設定開始') return begin;
+    assert.ok(begin.stateCookie && !begin.session);
+    const state = begin.stateCookie.slice(stateName.length);
+    const suffix = { 本人: 'success', 使用済み: 'success', 別人: 'denied', 提供元障害: 'provider' }[scenario];
+    assert.ok(suffix || scenario === '取消', 'unknown callback scenario');
+    const query = suffix ? '&code=' + marker + '-' + suffix : '&error=access_denied&error_description=' + marker;
+    const path = callback + '?state=' + state + query;
+    const first = await request(path, begin.stateCookie);
+    if (scenario === '本人' || scenario === '使用済み') await verifySession(first.session);
+    if (scenario !== '使用済み') return first;
+    assert.equal(first.destination, '管理画面');
+    const replay = await request(path, begin.stateCookie);
+    await verifySession(first.session);
+    return replay;
+  }
+
+  let selected;
+  try {
+    let ready = false;
+    for (let i = 0; i < 100 && child.exitCode === null; i++) {
+      try {
+        ready = (await fetch(origin + '/api/health', { signal: AbortSignal.timeout(500) })).ok;
+      } catch { /* Nest may still be binding its port. */ }
+      if (ready) break;
+      await delay(100);
+    }
+    assert.ok(ready, 'isolated API did not start');
+    selected = await exercise();
+  } finally {
+    child.kill();
+    await closed;
+  }
+
+  assert.ok(secrets.every(s => !stdout.includes(s) && !stderr.includes(s)), 'credential or identity appeared in logs');
+  assert.ok(!stderr.includes('auth.attempt'), 'attempt record went to stderr');
+  for (const line of stdout.split(/\r?\n/)) {
+    if (!line.includes('auth.attempt')) continue;
+    const record = JSON.parse(line);
+    assert.equal(record.event, 'auth.attempt');
+    assert.deepEqual(Object.keys(record).sort(), ['at', 'event', 'outcome', 'reason', 'requestId', 'stage']);
+    const owner = requests.get(record.requestId);
+    assert.ok(owner, 'record without a matching server request ID');
+    const time = Date.parse(record.at);
+    assert.ok(time >= owner.before - 1000 && time <= owner.after + 1000, 'event outside request interval');
+    for (const field of ['stage', 'outcome', 'reason']) assert.match(record[field], /^[a-z]+$/);
+    owner.records.push([record.stage, record.outcome, record.reason].join('/'));
+  }
+  // Preparation requests also have to respect the recording policy.
+  for (const r of requests.values()) {
+    if (r !== selected) assert.deepEqual(r.records, r.stateCookie ? [] : ['callback/success/success']);
+  }
+  return { destination: selected.destination, issued: Boolean(selected.session), records: selected.records };
 }

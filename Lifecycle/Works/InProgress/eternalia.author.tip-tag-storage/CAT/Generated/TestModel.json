@@ -1,9 +1,21 @@
 {
   "coverage_checks": {
-    "設定タグ保存": {
+    "設定作成": {
       "excluded_by_pi_constraints": false,
       "guard_refs": [
-        "入力.操作"
+        "入力.タグ列"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    },
+    "設定更新": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.タグ列"
       ],
       "overlap_count": 0,
       "overlaps": [],
@@ -17,16 +29,40 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
-    "eternalia.author.tip-tag-storage.tce#storage:1:1:出力.作成順": {
+    "eternalia.author.tip-tag-storage.tce#create.duplicate:1:1:出力.結果": {
       "result": "proved"
     },
-    "eternalia.author.tip-tag-storage.tce#storage:1:2:出力.更新順": {
+    "eternalia.author.tip-tag-storage.tce#create.duplicate:1:2:出力.保存内容": {
       "result": "proved"
     },
-    "eternalia.author.tip-tag-storage.tce#storage:1:3:出力.重複拒否": {
+    "eternalia.author.tip-tag-storage.tce#create.malformed:1:1:出力.結果": {
       "result": "proved"
     },
-    "eternalia.author.tip-tag-storage.tce#storage:1:4:出力.形式拒否": {
+    "eternalia.author.tip-tag-storage.tce#create.malformed:1:2:出力.保存内容": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-tag-storage.tce#create.valid:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-tag-storage.tce#create.valid:1:2:出力.保存内容": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-tag-storage.tce#edit.duplicate:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-tag-storage.tce#edit.duplicate:1:2:出力.保存内容": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-tag-storage.tce#edit.malformed:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-tag-storage.tce#edit.malformed:1:2:出力.保存内容": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-tag-storage.tce#edit.valid:1:1:出力.結果": {
+      "result": "proved"
+    },
+    "eternalia.author.tip-tag-storage.tce#edit.valid:1:2:出力.保存内容": {
       "result": "proved"
     }
   },
@@ -36,10 +72,12 @@
       "domain": {
         "type": "enum",
         "values": [
-          "保存"
+          "有効",
+          "重複",
+          "形式不正"
         ]
       },
-      "id": "入力.操作",
+      "id": "入力.タグ列",
       "presence": "required",
       "role": "input",
       "source_pi": "eternalia.author.tip-tag-storage.pi"
@@ -47,9 +85,13 @@
     {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "enum",
+        "values": [
+          "保存",
+          "bad-request"
+        ]
       },
-      "id": "出力.作成順",
+      "id": "出力.結果",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.tip-tag-storage.pi"
@@ -57,29 +99,14 @@
     {
       "direction": "send",
       "domain": {
-        "type": "boolean"
+        "type": "enum",
+        "values": [
+          "入力順",
+          "未作成",
+          "変更前"
+        ]
       },
-      "id": "出力.更新順",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.tip-tag-storage.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.重複拒否",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.tip-tag-storage.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.形式拒否",
+      "id": "出力.保存内容",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.tip-tag-storage.pi"
@@ -119,9 +146,15 @@
   "pi_operations": [
     {
       "direction": "accept",
-      "id": "operate",
+      "id": "create",
       "source_pi": "eternalia.author.tip-tag-storage.pi",
-      "trigger": "設定タグ保存"
+      "trigger": "設定作成"
+    },
+    {
+      "direction": "accept",
+      "id": "edit",
+      "source_pi": "eternalia.author.tip-tag-storage.pi",
+      "trigger": "設定更新"
     }
   ],
   "presence_unproven": [],
@@ -139,41 +172,209 @@
           "write": [
             {
               "expr": {
-                "literal": true
+                "literal": "保存"
               },
-              "target": "出力.作成順"
+              "target": "出力.結果"
             },
             {
               "expr": {
-                "literal": true
+                "literal": "入力順"
               },
-              "target": "出力.更新順"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.重複拒否"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.形式拒否"
+              "target": "出力.保存内容"
             }
           ]
         }
       ],
-      "id": "storage",
+      "id": "create.valid",
       "source_artifact": "eternalia.author.tip-tag-storage.tce",
-      "trigger": "設定タグ保存",
+      "trigger": "設定作成",
       "when": {
         "args": [
           {
-            "ref": "入力.操作"
+            "ref": "入力.タグ列"
           },
           {
-            "literal": "保存"
+            "literal": "有効"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "bad-request"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": "未作成"
+              },
+              "target": "出力.保存内容"
+            }
+          ]
+        }
+      ],
+      "id": "create.duplicate",
+      "source_artifact": "eternalia.author.tip-tag-storage.tce",
+      "trigger": "設定作成",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.タグ列"
+          },
+          {
+            "literal": "重複"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "bad-request"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": "未作成"
+              },
+              "target": "出力.保存内容"
+            }
+          ]
+        }
+      ],
+      "id": "create.malformed",
+      "source_artifact": "eternalia.author.tip-tag-storage.tce",
+      "trigger": "設定作成",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.タグ列"
+          },
+          {
+            "literal": "形式不正"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "保存"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": "入力順"
+              },
+              "target": "出力.保存内容"
+            }
+          ]
+        }
+      ],
+      "id": "edit.valid",
+      "source_artifact": "eternalia.author.tip-tag-storage.tce",
+      "trigger": "設定更新",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.タグ列"
+          },
+          {
+            "literal": "有効"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "bad-request"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": "変更前"
+              },
+              "target": "出力.保存内容"
+            }
+          ]
+        }
+      ],
+      "id": "edit.duplicate",
+      "source_artifact": "eternalia.author.tip-tag-storage.tce",
+      "trigger": "設定更新",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.タグ列"
+          },
+          {
+            "literal": "重複"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "bad-request"
+              },
+              "target": "出力.結果"
+            },
+            {
+              "expr": {
+                "literal": "変更前"
+              },
+              "target": "出力.保存内容"
+            }
+          ]
+        }
+      ],
+      "id": "edit.malformed",
+      "source_artifact": "eternalia.author.tip-tag-storage.tce",
+      "trigger": "設定更新",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.タグ列"
+          },
+          {
+            "literal": "形式不正"
           }
         ],
         "op": "eq"
@@ -191,17 +392,17 @@
     {
       "id": "eternalia.author.tip-tag-storage",
       "kind": "process",
-      "sha256": "5cd976dd2cc660cea8e5e4c0f19432a3c0289a298e9f80636db77b03dcb2f284"
+      "sha256": "60992b8372fe23960e7bc501f2cd42e4fc40afa33a5d62e61ec584d164fd98c2"
     },
     {
       "id": "eternalia.author.tip-tag-storage.pi",
       "kind": "pi",
-      "sha256": "54459266e8497b6ca523ecba309ee4f50c4461dc9903da9c76b86b77baf51809"
+      "sha256": "8bad82fa1bcb8b8c4a2abaf2758cbe95ff5f1e441d3cb7ae5ded7cbd714b78c9"
     },
     {
       "id": "eternalia.author.tip-tag-storage.tce",
       "kind": "tce",
-      "sha256": "76eb11758fb24f0b04b9ef8eb4a2f40662d7419bb17b50e337e1662e8a4062f3"
+      "sha256": "975df8b6869d55a1727de0e6336d997835e59f93d31c4697db79177fabd00aa9"
     }
   ],
   "source_semantic_map": {
@@ -218,14 +419,13 @@
       ],
       "constraint_count": 0,
       "fields": [
-        "入力.操作",
-        "出力.作成順",
-        "出力.更新順",
-        "出力.重複拒否",
-        "出力.形式拒否"
+        "入力.タグ列",
+        "出力.結果",
+        "出力.保存内容"
       ],
       "operations": [
-        "operate"
+        "create",
+        "edit"
       ]
     },
     "process": {
@@ -237,31 +437,41 @@
       "observations": [],
       "state": [],
       "triggers": [
-        "設定タグ保存"
+        "設定作成",
+        "設定更新"
       ]
     },
     "tce": [
       {
         "artifact": "eternalia.author.tip-tag-storage.tce",
         "local_coverage": "closed",
-        "outcome_count": 1,
+        "outcome_count": 6,
         "rules": [
-          "storage"
+          "create.valid",
+          "create.duplicate",
+          "create.malformed",
+          "edit.valid",
+          "edit.duplicate",
+          "edit.malformed"
         ]
       }
     ],
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "54459266e8497b6ca523ecba309ee4f50c4461dc9903da9c76b86b77baf51809",
-    "process": "5cd976dd2cc660cea8e5e4c0f19432a3c0289a298e9f80636db77b03dcb2f284",
-    "tce": "76eb11758fb24f0b04b9ef8eb4a2f40662d7419bb17b50e337e1662e8a4062f3"
+    "pi": "8bad82fa1bcb8b8c4a2abaf2758cbe95ff5f1e441d3cb7ae5ded7cbd714b78c9",
+    "process": "60992b8372fe23960e7bc501f2cd42e4fc40afa33a5d62e61ec584d164fd98c2",
+    "tce": "975df8b6869d55a1727de0e6336d997835e59f93d31c4697db79177fabd00aa9"
   },
   "status": "confirmed",
   "triggers": [
     {
-      "id": "設定タグ保存",
-      "origin": "eternalia.author.tip-tag-storage.pi/operate"
+      "id": "設定作成",
+      "origin": "eternalia.author.tip-tag-storage.pi/create"
+    },
+    {
+      "id": "設定更新",
+      "origin": "eternalia.author.tip-tag-storage.pi/edit"
     }
   ],
   "unbound_pi_constraints": [],
