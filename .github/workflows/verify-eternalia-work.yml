@@ -31,9 +31,10 @@ jobs:
           - {"work":"InProgress/eternalia.w04.publication-row-buffer","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":15}
           - {"work":"InProgress/eternalia.w05.reduced-motion","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":16}
           - {"work":"New/eternalia.dictionary.reader-spelling-order-implementation","setup":"38c0b4c237081e437ae64c4bd7fe63466818819a","db":"eternalia_preview","i":17}
-          - {"work":"InProgress/eternalia.reader.timeline-keyboard","setup":"01380f160a3b09d314eaaf1619bc1b2b8d81adae","db":"eternalia_t1","i":18}
-          - {"work":"InProgress/eternalia.author.tag-selection-order","setup":"01380f160a3b09d314eaaf1619bc1b2b8d81adae","db":"eternalia_t1","i":19}
-          - {"work":"InProgress/eternalia.author.tip-tag-storage","setup":"01380f160a3b09d314eaaf1619bc1b2b8d81adae","db":"eternalia_t1","i":20}
+          - {"work":"InProgress/eternalia.reader.timeline-keyboard","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":18}
+          - {"work":"InProgress/eternalia.author.tag-selection-order","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":19}
+          - {"work":"InProgress/eternalia.author.tip-tag-storage","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":20}
+          - {"work":"InProgress/eternalia.reader.timeline-keyboard-reflow","setup":"81fc626fa76327ee4d25f0c0e1335e519e680604","db":"eternalia_t1","i":21}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
@@ -66,7 +67,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # CAT source-deletion checks must reach the declared pre-deletion base_ref.
-          ref: 01380f160a3b09d314eaaf1619bc1b2b8d81adae
+          ref: 81fc626fa76327ee4d25f0c0e1335e519e680604
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -78,8 +79,8 @@ jobs:
           git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
           git -C "$RUNNER_TEMP/cat-tdd" checkout --detach c048a721fe50f96bb2ab40b114dd3f4abb6f542e
           test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = d61f7228cbd41edba58abcf8a3ed7bd96248196a
-          test "$(git rev-parse HEAD)" = 01380f160a3b09d314eaaf1619bc1b2b8d81adae
-          test "$(git rev-parse HEAD^{tree})" = 682949d8233ecfa880d1b682319cabb098ccad33
+          test "$(git rev-parse HEAD)" = 81fc626fa76327ee4d25f0c0e1335e519e680604
+          test "$(git rev-parse HEAD^{tree})" = 564531ef8a8b5fdc32e0b03ffa749fec07f66fb4
           npm ci
           # Keep npm-ci product dependencies untouched; runner-only packages live separately.
           mkdir -p "$RUNNER_TEMP/cat-runner"
@@ -247,7 +248,18 @@ jobs:
           git diff --exit-code HEAD -- apps/api/src apps/web/app packages/contracts/src db "$WORK_DIR/CAT/Confirmed" "$WORK_DIR/CAT/Generated/Queue.json"
           git show -s --format='%H %T' HEAD
           C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
-          python "$C" status --work "$WORK_DIR/work.json" > "$WORK_DIR/after-run.json"
+          python "$C" status --work "$WORK_DIR/work.json" > "$RUNNER_TEMP/status.json"
+          python - "$RUNNER_TEMP/status.json" <<'STATUS'
+          import json,sys
+          with open(sys.argv[1]) as f:
+              status=json.load(f)
+          for stage in ('process-closure','model-conformance','implementation-conformance'):
+              print(stage,status['gates'][stage].get('status'))
+          regression=[c for c in status['checks'].values() if c['stage']=='regression']
+          assert regression and all(c['status']=='passed' for c in regression),regression
+          assert status['gates']['implementation-conformance']['status'] in ('passed','inconclusive')
+          STATUS
+          cp "$RUNNER_TEMP/status.json" "$WORK_DIR/.cat-flow/after-run.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -257,7 +269,6 @@ jobs:
             Lifecycle/Works/${{ matrix.work }}/work.json
             Lifecycle/Works/${{ matrix.work }}/CAT/Generated/
             Lifecycle/Works/${{ matrix.work }}/CAT/Binding/
-            Lifecycle/Works/${{ matrix.work }}/after-run.json
             artifacts/timeline-interaction/
           include-hidden-files: true
           retention-days: 30
