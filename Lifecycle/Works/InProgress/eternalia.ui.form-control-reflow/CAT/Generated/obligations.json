@@ -3,11 +3,11 @@
   "items": [
     {
       "category": "interface",
-      "id": "interface.open",
+      "id": "interface.edit",
       "limitation": "verification has not yet established this obligation",
       "method": "technology-inspector:public-interface",
       "reason": "verification evidence not collected",
-      "source_ref": "eternalia.ui.form-control-consistency.pi#open",
+      "source_ref": "eternalia.ui.form-control-consistency.pi#edit",
       "status": "not-run"
     },
     {
@@ -77,9 +77,15 @@
   "model_outcome_frames": [
     {
       "outcome": 1,
-      "rule_id": "form.consistency",
+      "rule_id": "empty",
       "semantic_role": "source-to-model-frame-correspondence",
-      "source_ref": "eternalia.ui.form-control-consistency.tce#form.consistency:outcome:1"
+      "source_ref": "eternalia.ui.form-control-consistency.tce#empty:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "restore",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.form-control-consistency.tce#restore:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -87,9 +93,9 @@
   "process": "eternalia.ui.form-control-consistency",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.ui.form-control-consistency": "25b9e54d6e1940bd96fb426209fe048c2b8883c16eb757993df229331101ab1f",
-    "eternalia.ui.form-control-consistency.pi": "0a0ee60297a538aa0d8f1879bba9d95ce4bc2bd337905a46963bb0f8a1813828",
-    "eternalia.ui.form-control-consistency.tce": "cb9a79666cd9b1dd0a6f6ce8081efcb97bdf21170e199981a3bf44123f55d144"
+    "eternalia.ui.form-control-consistency": "61a4ac098f1f50a5c7dd3abb0ba14a1603a5f16de2d53acb407b0ecedeb1ce49",
+    "eternalia.ui.form-control-consistency.pi": "8e47741df50711e6f7507e214e0805d51b4e710cca1de24bcecfac1b788aa7e3",
+    "eternalia.ui.form-control-consistency.tce": "5f6a954311d56ed835ed870882d5a57b55bea904e0d04be060eb3b22869923dd"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
-export async function observeFormControlConsistency() {
+export async function observeFormControlConsistency(action) {
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
   const base=process.env.HTTP_BASE_URL;
@@ -74,6 +74,7 @@ export async function observeFormControlConsistency() {
       const id=e.getAttribute('aria-describedby');
       return {invalid:e.getAttribute('aria-invalid')==='true',message:!!id&&!!document.getElementById(id)?.textContent.trim()};
     });
+    const empty = await title.inputValue();
     await title.fill(prior);
     await title.focus();const focus=await title.evaluate(e=>{const s=getComputedStyle(e);return s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2});
     const vals=records.flatMap(r=>r.fields);
@@ -87,6 +88,20 @@ export async function observeFormControlConsistency() {
       '出力.入力状態維持':error.invalid&&error.message&&focus&&await title.inputValue()===prior
     };
     console.log('form control evidence',JSON.stringify({records,shapes:[...shapes],gaps:[...gaps],error,focus}));
+    if (action) {
+      for (const [field,ok] of Object.entries(result)) assert.ok(ok,field);
+      if (action === '空欄を検証') {
+        return { '出力.値あり':!!empty, '出力.必須エラー':error.invalid, '出力.エラー説明':error.message };
+      }
+      assert.equal(action, '再入力');
+      await title.evaluate(e => e.reportValidity());
+      await settle();
+      return title.evaluate(e => {
+        const ids = (e.getAttribute('aria-describedby') || '').split(/\s+/);
+        return { '出力.値あり':!!e.value, '出力.必須エラー':e.getAttribute('aria-invalid') === 'true',
+          '出力.エラー説明':ids.some(id => !!document.getElementById(id)?.textContent.trim()) };
+      });
+    }
     console.log('form control observed',JSON.stringify(result));return result;
   } finally {await browser.close();}
 }

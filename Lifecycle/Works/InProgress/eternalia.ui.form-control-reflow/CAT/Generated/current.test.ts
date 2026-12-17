@@ -25,17 +25,17 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.ui.form-control-consistency CAT symbolic contract", () => {
-  it("case.form.consistency", async () => {
-    // TCE: form.consistency
+  it("case.empty", async () => {
+    // TCE: empty
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.断面":"入力面"} as Record<string,unknown>
+    const input = {"入力.操作":"空欄を検証"} as Record<string,unknown>
     await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("入力面閲覧", input)
+    const output = await driver.trigger("必須欄編集", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.ラベル間隔":true,"出力.入力境界の視認性":true,"出力.入力状態維持":true,"出力.同役割の枠と余白":true,"出力.狭幅収容":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.エラー説明":true,"出力.値あり":false,"出力.必須エラー":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

@@ -69,7 +69,8 @@
   "technologies": [
     "TypeScript",
     "Vue",
-    "Vitest"
+    "Vitest",
+    "Playwright"
   ],
   "checks": [
     {
@@ -227,6 +228,34 @@
         "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.right"
       ],
       "timeout_seconds": 60
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/reader-order-driver.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.left",
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.equal",
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.right"
+      ],
+      "timeout_seconds": 420
     }
   ],
   "depends_on": [],

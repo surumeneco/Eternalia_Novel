@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "id": "case.empty",
+      "input": {
+        "入力.操作": "空欄を検証"
+      },
+      "state": {},
+      "trigger": "必須欄編集"
+    },
+    {
+      "id": "case.restore",
+      "input": {
+        "入力.操作": "再入力"
+      },
+      "state": {},
+      "trigger": "必須欄編集"
+    }
+  ],
+  "process": "eternalia.ui.form-control-consistency",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

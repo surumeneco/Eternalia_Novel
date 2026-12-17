@@ -2,10 +2,12 @@
   "schema": "cat-typescript-conformance-binding/v1",
   "repository": "eternalia",
   "source_globs": [
-    "apps/web/app/utils/dictionary-order.ts"
+    "apps/web/app/utils/dictionary-order.ts",
+    "apps/web/app/components/ReaderDomainListing.vue"
   ],
   "public_entrypoints": [
-    "apps/web/app/utils/dictionary-order.ts"
+    "apps/web/app/utils/dictionary-order.ts",
+    "apps/web/app/components/ReaderDomainListing.vue"
   ],
   "interface_symbols": {
     "compareDictionaryWordSpelling": "compare"

@@ -1,9 +1,9 @@
 {
   "coverage_checks": {
-    "公開管理": {
+    "公開管理操作": {
       "excluded_by_pi_constraints": false,
       "guard_refs": [
-        "入力.条件"
+        "入力.操作"
       ],
       "overlap_count": 0,
       "overlaps": [],
@@ -17,43 +17,76 @@
   "coverage_requirement": "closed",
   "definitions": [],
   "effect_checks": {
-    "eternalia.author.publication-grid.tce#grid:1:10:出力.不明再試行保護": {
+    "eternalia.author.publication-grid.tce#ack:1:1:出力.確認中": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:11:出力.失敗のみ再試行": {
+    "eternalia.author.publication-grid.tce#ack:1:2:出力.選択行数": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:12:出力.別行日時保持": {
+    "eternalia.author.publication-grid.tce#ack:1:3:出力.結果未確認": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:13:出力.読戻し失敗保護": {
+    "eternalia.author.publication-grid.tce#ack:1:4:出力.別行日時あり": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:1:出力.同系列表": {
+    "eternalia.author.publication-grid.tce#cancel:1:1:出力.確認中": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:2:出力.資料種別と日時絞込": {
+    "eternalia.author.publication-grid.tce#cancel:1:2:出力.選択行数": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:3:出力.日時順": {
+    "eternalia.author.publication-grid.tce#cancel:1:3:出力.結果未確認": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:4:出力.範囲逆転": {
+    "eternalia.author.publication-grid.tce#cancel:1:4:出力.別行日時あり": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:5:出力.狭幅表操作": {
+    "eternalia.author.publication-grid.tce#lost:1:1:出力.確認中": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:6:出力.非表示選択明示": {
+    "eternalia.author.publication-grid.tce#lost:1:2:出力.選択行数": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:7:出力.取消保持": {
+    "eternalia.author.publication-grid.tce#lost:1:3:出力.結果未確認": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:8:出力.対象固定": {
+    "eternalia.author.publication-grid.tce#lost:1:4:出力.別行日時あり": {
       "result": "proved"
     },
-    "eternalia.author.publication-grid.tce#grid:1:9:出力.部分結果": {
+    "eternalia.author.publication-grid.tce#retry:1:1:出力.確認中": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#retry:1:2:出力.選択行数": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#retry:1:3:出力.結果未確認": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#retry:1:4:出力.別行日時あり": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#review:1:1:出力.確認中": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#review:1:2:出力.選択行数": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#review:1:3:出力.結果未確認": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#review:1:4:出力.別行日時あり": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#unknown:1:1:出力.確認中": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#unknown:1:2:出力.選択行数": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#unknown:1:3:出力.結果未確認": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-grid.tce#unknown:1:4:出力.別行日時あり": {
       "result": "proved"
     }
   },
@@ -63,10 +96,15 @@
       "domain": {
         "type": "enum",
         "values": [
-          "同系列と混在結果"
+          "三件を確認",
+          "取消",
+          "競合と応答喪失",
+          "失敗分を再試行",
+          "読戻しに失敗",
+          "再読込後に確認"
         ]
       },
-      "id": "入力.条件",
+      "id": "入力.操作",
       "presence": "required",
       "role": "input",
       "source_pi": "eternalia.author.publication-grid.pi"
@@ -76,7 +114,17 @@
       "domain": {
         "type": "boolean"
       },
-      "id": "出力.同系列表",
+      "id": "出力.確認中",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.publication-grid.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.選択行数",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.publication-grid.pi"
@@ -86,7 +134,7 @@
       "domain": {
         "type": "boolean"
       },
-      "id": "出力.資料種別と日時絞込",
+      "id": "出力.結果未確認",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.publication-grid.pi"
@@ -96,107 +144,7 @@
       "domain": {
         "type": "boolean"
       },
-      "id": "出力.日時順",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.範囲逆転",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.狭幅表操作",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.非表示選択明示",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.取消保持",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.対象固定",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.部分結果",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.不明再試行保護",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.失敗のみ再試行",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.別行日時保持",
-      "presence": "required",
-      "role": "output",
-      "source_pi": "eternalia.author.publication-grid.pi"
-    },
-    {
-      "direction": "send",
-      "domain": {
-        "type": "boolean"
-      },
-      "id": "出力.読戻し失敗保護",
+      "id": "出力.別行日時あり",
       "presence": "required",
       "role": "output",
       "source_pi": "eternalia.author.publication-grid.pi"
@@ -236,9 +184,9 @@
   "pi_operations": [
     {
       "direction": "accept",
-      "id": "manage",
+      "id": "batch",
       "source_pi": "eternalia.author.publication-grid.pi",
-      "trigger": "公開管理"
+      "trigger": "公開管理操作"
     }
   ],
   "presence_unproven": [],
@@ -258,93 +206,279 @@
               "expr": {
                 "literal": true
               },
-              "target": "出力.同系列表"
+              "target": "出力.確認中"
+            },
+            {
+              "expr": {
+                "literal": 3
+              },
+              "target": "出力.選択行数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.結果未確認"
             },
             {
               "expr": {
                 "literal": true
               },
-              "target": "出力.資料種別と日時絞込"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.日時順"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.範囲逆転"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.狭幅表操作"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.非表示選択明示"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.取消保持"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.対象固定"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.部分結果"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.不明再試行保護"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.失敗のみ再試行"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.別行日時保持"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.読戻し失敗保護"
+              "target": "出力.別行日時あり"
             }
           ]
         }
       ],
-      "id": "grid",
+      "id": "review",
       "source_artifact": "eternalia.author.publication-grid.tce",
-      "trigger": "公開管理",
+      "trigger": "公開管理操作",
       "when": {
         "args": [
           {
-            "ref": "入力.条件"
+            "ref": "入力.操作"
           },
           {
-            "literal": "同系列と混在結果"
+            "literal": "三件を確認"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.確認中"
+            },
+            {
+              "expr": {
+                "literal": 3
+              },
+              "target": "出力.選択行数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.結果未確認"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別行日時あり"
+            }
+          ]
+        }
+      ],
+      "id": "cancel",
+      "source_artifact": "eternalia.author.publication-grid.tce",
+      "trigger": "公開管理操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "取消"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.確認中"
+            },
+            {
+              "expr": {
+                "literal": 2
+              },
+              "target": "出力.選択行数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.結果未確認"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別行日時あり"
+            }
+          ]
+        }
+      ],
+      "id": "lost",
+      "source_artifact": "eternalia.author.publication-grid.tce",
+      "trigger": "公開管理操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "競合と応答喪失"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.確認中"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.選択行数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.結果未確認"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別行日時あり"
+            }
+          ]
+        }
+      ],
+      "id": "retry",
+      "source_artifact": "eternalia.author.publication-grid.tce",
+      "trigger": "公開管理操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "失敗分を再試行"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.確認中"
+            },
+            {
+              "expr": {
+                "literal": 1
+              },
+              "target": "出力.選択行数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.結果未確認"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別行日時あり"
+            }
+          ]
+        }
+      ],
+      "id": "unknown",
+      "source_artifact": "eternalia.author.publication-grid.tce",
+      "trigger": "公開管理操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "読戻しに失敗"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.確認中"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.選択行数"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.結果未確認"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.別行日時あり"
+            }
+          ]
+        }
+      ],
+      "id": "ack",
+      "source_artifact": "eternalia.author.publication-grid.tce",
+      "trigger": "公開管理操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "再読込後に確認"
           }
         ],
         "op": "eq"
@@ -362,17 +496,17 @@
     {
       "id": "eternalia.author.publication-grid",
       "kind": "process",
-      "sha256": "3581c121cfdc76ab6e23748d49133552d27aee15051470b2c7bc4c8dda09f8c6"
+      "sha256": "cf588a63fef05b805ac144fedbd4fe8fc2f659156f6cd4d22adc789d75d5b664"
     },
     {
       "id": "eternalia.author.publication-grid.pi",
       "kind": "pi",
-      "sha256": "7bdbb4ac08cf0af239df1ac7cb09bdb0cbd1e9f181065f17cbe0ede9592023ea"
+      "sha256": "133e5e2539bcb1e1ce6cd25b405e3238c7b371cbe7fd0dcbf56b693dbfc6cfea"
     },
     {
       "id": "eternalia.author.publication-grid.tce",
       "kind": "tce",
-      "sha256": "f9cd8519e171ff417ddc8bf521f121d3f61e53129511b6c1607f04d7e26899b6"
+      "sha256": "9f4ac2405b8cfca52d84b6df49bd5fc473df87e6ad8d1f4ba7874b41bed0e354"
     }
   ],
   "source_semantic_map": {
@@ -389,23 +523,14 @@
       ],
       "constraint_count": 0,
       "fields": [
-        "入力.条件",
-        "出力.同系列表",
-        "出力.資料種別と日時絞込",
-        "出力.日時順",
-        "出力.範囲逆転",
-        "出力.狭幅表操作",
-        "出力.非表示選択明示",
-        "出力.取消保持",
-        "出力.対象固定",
-        "出力.部分結果",
-        "出力.不明再試行保護",
-        "出力.失敗のみ再試行",
-        "出力.別行日時保持",
-        "出力.読戻し失敗保護"
+        "入力.操作",
+        "出力.確認中",
+        "出力.選択行数",
+        "出力.結果未確認",
+        "出力.別行日時あり"
       ],
       "operations": [
-        "manage"
+        "batch"
       ]
     },
     "process": {
@@ -417,31 +542,36 @@
       "observations": [],
       "state": [],
       "triggers": [
-        "公開管理"
+        "公開管理操作"
       ]
     },
     "tce": [
       {
         "artifact": "eternalia.author.publication-grid.tce",
         "local_coverage": "closed",
-        "outcome_count": 1,
+        "outcome_count": 6,
         "rules": [
-          "grid"
+          "review",
+          "cancel",
+          "lost",
+          "retry",
+          "unknown",
+          "ack"
         ]
       }
     ],
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "7bdbb4ac08cf0af239df1ac7cb09bdb0cbd1e9f181065f17cbe0ede9592023ea",
-    "process": "3581c121cfdc76ab6e23748d49133552d27aee15051470b2c7bc4c8dda09f8c6",
-    "tce": "f9cd8519e171ff417ddc8bf521f121d3f61e53129511b6c1607f04d7e26899b6"
+    "pi": "133e5e2539bcb1e1ce6cd25b405e3238c7b371cbe7fd0dcbf56b693dbfc6cfea",
+    "process": "cf588a63fef05b805ac144fedbd4fe8fc2f659156f6cd4d22adc789d75d5b664",
+    "tce": "9f4ac2405b8cfca52d84b6df49bd5fc473df87e6ad8d1f4ba7874b41bed0e354"
   },
   "status": "confirmed",
   "triggers": [
     {
-      "id": "公開管理",
-      "origin": "eternalia.author.publication-grid.pi/manage"
+      "id": "公開管理操作",
+      "origin": "eternalia.author.publication-grid.pi/batch"
     }
   ],
   "unbound_pi_constraints": [],

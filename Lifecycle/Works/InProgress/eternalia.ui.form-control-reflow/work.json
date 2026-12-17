@@ -95,7 +95,7 @@
   ],
   "checks": [
     {
-      "id": "red-form",
+      "id": "red-empty",
       "stage": "red",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -130,12 +130,12 @@
         "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.ui.form-control-consistency CAT symbolic contract > case.form.consistency"
+        "eternalia.ui.form-control-consistency CAT symbolic contract > case.empty"
       ],
       "timeout_seconds": 420
     },
     {
-      "id": "green-form",
+      "id": "green-empty",
       "stage": "green",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -170,12 +170,92 @@
         "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.ui.form-control-consistency CAT symbolic contract > case.form.consistency"
+        "eternalia.ui.form-control-consistency CAT symbolic contract > case.empty"
       ],
       "timeout_seconds": 420
     },
     {
-      "id": "regression-form",
+      "id": "red-restore",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/assets/css/eternalia.css",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/components/AuthorReferencePanel.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/pages/search.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/browser-acceptance/form-control-consistency-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Generated/state-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.form-control-consistency CAT symbolic contract > case.restore"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-restore",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/assets/css/eternalia.css",
+        "apps/web/app/components/AdminNodeGrid.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/components/AuthorReferencePanel.vue",
+        "apps/web/app/components/TagPicker.vue",
+        "apps/web/app/components/TipLinksEditor.vue",
+        "apps/web/app/components/CategoryPresetEditor.vue",
+        "apps/web/app/components/AuthorMemoEditor.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminMasterCatalog.vue",
+        "apps/web/app/pages/search.vue",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/LanguageStructureEditor.vue",
+        "apps/web/browser-acceptance/form-control-consistency-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Generated/state-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.ui.form-control-consistency CAT symbolic contract > case.restore"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "regression-all",
       "stage": "regression",
       "runner": "junit",
       "cwd": "@repo:eternalia",
@@ -210,7 +290,8 @@
         "Lifecycle/Works/InProgress/eternalia.ui.form-control-reflow/CAT/Binding/driver.json"
       ],
       "test_ids": [
-        "eternalia.ui.form-control-consistency CAT symbolic contract > case.form.consistency"
+        "eternalia.ui.form-control-consistency CAT symbolic contract > case.empty",
+        "eternalia.ui.form-control-consistency CAT symbolic contract > case.restore"
       ],
       "timeout_seconds": 420
     }
@@ -229,7 +310,7 @@
     ],
     "model": "CAT/Generated/TestModel.json",
     "vectors": "CAT/Generated/Vectors.json",
-    "queue": "CAT/Generated/Queue.json",
+    "queue": "CAT/Generated/VerificationQueue.json",
     "binding": "CAT/Binding/driver.json",
     "tests_output": "CAT/Generated/current.test.ts",
     "obligations": "CAT/Generated/obligations.json",

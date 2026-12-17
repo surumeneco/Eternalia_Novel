@@ -1,0 +1,176 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.create.success",
+      "model_ref": "create.success",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.create.success"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.empty",
+      "model_ref": "create.empty",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.create.empty"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.missing",
+      "model_ref": "create.missing",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.create.missing"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.ineligible",
+      "model_ref": "create.ineligible",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.create.ineligible"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.limit",
+      "model_ref": "create.limit",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.create.limit"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.invalid-handoff",
+      "model_ref": "create.invalid-handoff",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.create.invalid-handoff"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.nav-fail",
+      "model_ref": "create.nav-fail",
+      "order": 7,
+      "status": "pending",
+      "vector_ref": "case.create.nav-fail"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.read-fail",
+      "model_ref": "create.read-fail",
+      "order": 8,
+      "status": "pending",
+      "vector_ref": "case.create.read-fail"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.retry",
+      "model_ref": "create.retry",
+      "order": 9,
+      "status": "pending",
+      "vector_ref": "case.create.retry"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.changed",
+      "model_ref": "create.changed",
+      "order": 10,
+      "status": "pending",
+      "vector_ref": "case.create.changed"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.success",
+      "model_ref": "rename.success",
+      "order": 11,
+      "status": "pending",
+      "vector_ref": "case.rename.success"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.empty",
+      "model_ref": "rename.empty",
+      "order": 12,
+      "status": "pending",
+      "vector_ref": "case.rename.empty"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.missing",
+      "model_ref": "rename.missing",
+      "order": 13,
+      "status": "pending",
+      "vector_ref": "case.rename.missing"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.ineligible",
+      "model_ref": "rename.ineligible",
+      "order": 14,
+      "status": "pending",
+      "vector_ref": "case.rename.ineligible"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.limit",
+      "model_ref": "rename.limit",
+      "order": 15,
+      "status": "pending",
+      "vector_ref": "case.rename.limit"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.invalid-handoff",
+      "model_ref": "rename.invalid-handoff",
+      "order": 16,
+      "status": "pending",
+      "vector_ref": "case.rename.invalid-handoff"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.nav-fail",
+      "model_ref": "rename.nav-fail",
+      "order": 17,
+      "status": "pending",
+      "vector_ref": "case.rename.nav-fail"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.read-fail",
+      "model_ref": "rename.read-fail",
+      "order": 18,
+      "status": "pending",
+      "vector_ref": "case.rename.read-fail"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.retry",
+      "model_ref": "rename.retry",
+      "order": 19,
+      "status": "pending",
+      "vector_ref": "case.rename.retry"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.changed",
+      "model_ref": "rename.changed",
+      "order": 20,
+      "status": "pending",
+      "vector_ref": "case.rename.changed"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.rename.nonmeaning-changed",
+      "model_ref": "rename.nonmeaning-changed",
+      "order": 21,
+      "status": "pending",
+      "vector_ref": "case.rename.nonmeaning-changed"
+    }
+  ],
+  "model_sha256": "9125226839ce3fe2d952a006769c0f7221d875742d57048409fc5838bed3bf9c",
+  "process": "eternalia.dictionary.duplicate-editor-handoff",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "d5fda625aa315443ba96c6265d862b7b8da8b4cb24285e595e3e77852838b2dc"
+}

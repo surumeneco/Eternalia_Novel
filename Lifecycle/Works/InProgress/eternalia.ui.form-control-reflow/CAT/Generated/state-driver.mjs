@@ -68,10 +68,11 @@ export function createDriver() {
   return {
     async prepare() {},
     async observeState() { return {}; },
-    async trigger() {
-      const result = await observeFormControlConsistency();
-      const fits = await enlargedFields();
-      return { ...result, '出力.狭幅収容': result['出力.狭幅収容'] && fits };
+    async trigger(operation, input) {
+      assert.equal(operation,'必須欄編集');
+      const output = await observeFormControlConsistency(input['入力.操作']);
+      assert.ok(await enlargedFields(), 'search and tag controls must fit their container');
+      return output;
     },
   };
 }
