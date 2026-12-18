@@ -12,10 +12,7 @@ async function resolveDestination(){
 }
 async function retry(){await refresh();await resolveDestination();}
 if(destination.value) await resolveDestination();
-else if(import.meta.server){
-  const event=useRequestEvent();
-  if(event)setResponseStatus(event,unavailable.value?404:503);
-}
+else usePublicDocumentStatus(unavailable.value,error.value);
 </script>
 <template><div><ReaderPanel>
   <ReadingSkeleton v-if="pending" :label="t('loading')" />

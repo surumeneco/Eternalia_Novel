@@ -447,6 +447,7 @@ export const enUiMessages = {
   "readerLoadingSeries": "Loading series…",
   "readerErrorSeries": "Unable to display series",
   "readerLoadFailure": "Unable to load content",
+  "readerPageNotFound": "Page not found",
   "readerErrorNotPublic": "This content may not exist or may not be published.",
   "readerSeriesAreas": "Series materials",
   "readerStoryToc": "Story table of contents",

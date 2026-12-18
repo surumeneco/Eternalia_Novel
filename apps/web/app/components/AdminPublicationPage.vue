@@ -3,7 +3,7 @@ import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, 
 import { adminEditPath } from '~/utils/admin-node-route';
 import { localizeApiError, localizeMutationError } from '~/utils/api-error-localization';
 import { matchesPublication, publicationSuccess, planPublication, savedSchedule, type PublicationPlan, type PublicationResult } from '~/utils/publication-update';
-import { parseJstLocalDateTime, formatJstDisplay } from '~/utils/jst-publication-time';
+import { parseJstLocalDateTime, formatJstDisplay, parseJstRangeEnd } from '~/utils/jst-publication-time';
 import type { AdminManagementNode } from '@eternalia/contracts';
 import type { ReaderKind } from '~/types/reader';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
@@ -31,7 +31,7 @@ const rangeEnd = ref('');
 const sortMode = ref<'hierarchy' | 'date-desc' | 'date-asc' | 'kind' | 'status'>('hierarchy');
 const dateRange = computed(() => {
   const start = rangeStart.value ? parseJstLocalDateTime(rangeStart.value) : null;
-  const end = rangeEnd.value ? parseJstLocalDateTime(rangeEnd.value) : null;
+  const end = parseJstRangeEnd(rangeEnd.value);
   const error = (rangeStart.value && start === null) || (rangeEnd.value && end === null) ? 'invalid'
     : start !== null && end !== null && start > end ? 'reverse' : null;
   return { start, end, error };
@@ -176,7 +176,7 @@ function status(node: AdminManagementNode): string {
     const blocked = state.ancestor;
     return t(state.label) + '：' + types.value[blocked.kind] + ' ' + (blocked.published?.value.title ?? blocked.draft.title);
   }
-  return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value) : t(state.label);
+  return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value,'second') : t(state.label);
 }
 const filtered = computed(() => nodes.value.filter(node => {
   // Public management is per-series. Never interleave unrelated worlds.
@@ -536,7 +536,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
               <td>{{ node.isPublic ? t('pubPublic') : t('pubPrivate') }}</td>
               <td>{{ node.published ? t('pubYes') : t('pubNo') }}</td>
               <td class="publication-date">
-                <p>{{ node.publicSince === null ? t('pubUnset') : formatJstDisplay(node.publicSince, language) }}</p>
+                <p>{{ node.publicSince === null ? t('pubUnset') : formatJstDisplay(node.publicSince, language, 'second') }}</p>
                 <label class="schedule-field">{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
                   <input :key="dateKeys[node.id]" v-model="scheduled[node.id]" type="datetime-local" step="1"
                     :disabled="rowMutationDisabled(node.id)" :aria-invalid="invalidDate[node.id] || undefined"

@@ -8,6 +8,7 @@ const {data:item,pending,error,refresh,clear}=await useFetch<ReaderNode>(
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>item.value?.kind==='series'&&item.value.id===id.value?item.value:undefined);
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!series.value));
+usePublicDocumentStatus(unavailable.value, error.value);
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&!!series.value);
 const areas=computed(()=>[
   {label:t('stories'),to:'/series/'+id.value+'/stories'},

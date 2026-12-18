@@ -17,6 +17,7 @@ const valid=computed(()=>{
   return item.value?.kind===props.kind&&(props.kind==='word'||typeof item.value.content.body==='string')&&path===route.path;
 });
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!valid.value));
+usePublicDocumentStatus(unavailable.value, error.value);
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&valid.value);
 const byId=computed(()=>new Map((tree.value??[]).map(n=>[n.id,n])));
 const crumbs=computed(()=>{

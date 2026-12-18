@@ -82,7 +82,7 @@ function statusFor(node: AdminEditorNode) {
   if (state.label === 'pubAncestorPrivate') {
     return t(state.label) + '：' + kinds.value[state.ancestor.kind] + ' ' + (state.ancestor.published?.value.title ?? state.ancestor.draft.title);
   }
-  return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value) : t(state.label);
+  return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value,'second') : t(state.label);
 }
 const publicationStatus = computed(() => selected.value ? statusFor(selected.value) : '');
 // Publication settings belong to the individual editor, not exclusively to
@@ -1352,7 +1352,7 @@ async function softDeleteSelected() {
                 <p class="note">{{ t('studioPublicationNote') }}</p>
                 <p class="publication-effective-status" role="status">{{ publicationStatus }}</p>
                 <p class="note">{{ t('pubSelfLabel') }}{{ selected.isPublic ? t('pubPublic') : t('pubPrivate') }} ／ {{ t('pubSnapshotLabel') }}{{ selected.published ? t('pubYes') : t('pubNo') }}</p>
-                <p class="note">{{ t('pubDateLabel') }}{{ selected.publicSince === null ? t('pubUnset') : formatJstDisplay(selected.publicSince, language) }}</p>
+                <p class="note">{{ t('pubDateLabel') }}{{ selected.publicSince === null ? t('pubUnset') : formatJstDisplay(selected.publicSince, language, 'second') }}</p>
                 <p class="note">{{ t('pubStartHelp') }}</p>
                 <div class="action-row">
                   <button v-if="individualPublicationActions(selected).snapshot" type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"

@@ -15,6 +15,7 @@ const series = computed(() => tree.value?.find(node =>
   node.kind === 'series' && node.id === seriesId.value,
 ));
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!series.value));
+usePublicDocumentStatus(unavailable.value, error.value);
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&!!series.value);
 // The bulk control records its own last operation; individual changes never alter it.
 const allControl = ref(true);
