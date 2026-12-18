@@ -1,3 +1,4 @@
+import { invalidInput } from './author-input-error';
 /**
  * PostgreSQL-backed alpha repository. Draft and published snapshot are separate
  * relations. All mutations are serialized and committed transactionally.
@@ -571,11 +572,11 @@ export class PostgresLibraryService implements OnModuleDestroy {
           if (records.rows.some(tag =>
             (draftIds.includes(tag.id) && tag.series_id !== draftSeries) ||
             (publishedIds.includes(tag.id) && tag.series_id !== publishedSeries))) {
-            throw new BadRequestException('タグは同一シリーズから選択してください。');
+            throw invalidInput('tag-unavailable','タグは同一シリーズから選択してください。');
           }
           for (const record of records.rows) names.set(record.id, record.name);
           if (names.size !== requested.length) {
-            throw new BadRequestException('未登録のタグIDは設定に指定できません。');
+            throw invalidInput('tag-unavailable','未登録のタグIDは設定に指定できません。');
           }
         }
         if (publicationChanged && node.published) {

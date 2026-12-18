@@ -1,3 +1,4 @@
+import { invalidInput } from './author-input-error';
 /**
  * Protected author CRUD over PostgreSQL transactions.
  * No browser-held key, mock login or trust in client-supplied user IDs.
@@ -24,7 +25,9 @@ function record(input: unknown): Record<string, unknown> {
 function translate(error: unknown): never {
   const value = error as Partial<DomainError> | null;
   if (value && typeof value.message === 'string') {
-    if (value.code === 'bad-request') throw new BadRequestException(value.message);
+    if (value.code === 'bad-request') {
+      throw value.reason ? invalidInput(value.reason,value.message) : new BadRequestException(value.message);
+    }
     if (value.code === 'not-found') throw new NotFoundException(value.message);
     if (value.code === 'conflict') throw new ConflictException(value.message);
     if (value.code === 'duplicate-spelling') throw new ConflictException({

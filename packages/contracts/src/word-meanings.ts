@@ -1,3 +1,4 @@
+import { rejectAuthorInput } from './author-input.js';
 /**
  * Domain shape for a single word's independently identified meanings.
  * Etymologies belong to a meaning (not merely to a spelling or part of speech).
@@ -37,7 +38,8 @@ function reference(value: unknown, label: string): string | undefined {
 export function parseWordMeanings(raw: string): WordMeaning[] {
   let decoded: unknown;
   try { decoded = JSON.parse(raw); } catch { invalid('単語の意味データがJSONではありません。'); }
-  if (!Array.isArray(decoded) || decoded.length > 30) invalid('意味は最大30件です。');
+  if (!Array.isArray(decoded)) invalid('意味データが不正です。');
+  if (decoded.length>30) rejectAuthorInput('word-meaning-limit','意味は最大30件です。');
   const ids = new Set<string>();
   return decoded.map((input: unknown) => {
     if (!input || typeof input !== 'object' || Array.isArray(input)) invalid('意味データが不正です。');
@@ -49,9 +51,8 @@ export function parseWordMeanings(raw: string): WordMeaning[] {
     const partOfSpeechId = reference(value.partOfSpeechId, '品詞マスタID') ?? '';
     const definition = boundedText(value.definition ?? '', 2000, '意味');
     if (!partOfSpeechId && !definition.trim()) invalid('意味または品詞を入力してください。');
-    if (!Array.isArray(value.etymologies) || value.etymologies.length > 12) {
-      invalid('語源は意味ごとに最大12件です。');
-    }
+    if (!Array.isArray(value.etymologies)) invalid('語源の形式が不正です。');
+    if (value.etymologies.length>12) rejectAuthorInput('word-origin-limit','語源は意味ごとに最大12件です。');
     const etymologyIds = new Set<string>();
     const etymologies = value.etymologies.map((source: unknown) => {
       if (!source || typeof source !== 'object' || Array.isArray(source)) invalid('語源の形式が不正です。');
