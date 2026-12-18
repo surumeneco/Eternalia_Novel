@@ -8,8 +8,11 @@ import { publicAreaRoute, publicNodeRoute, belongsToPublicSeries } from '~/utils
 const props=defineProps<{ seriesId:string; area:'stories'|'settings'|'dictionaries'; parentId?:string }>();
 const { t, language }=useUiLocale();
 const route=useRoute();
+const settingsRoot=computed(()=>props.area==='settings'&&!props.parentId);
+const across=computed(()=>settingsRoot.value&&route.query.scope==='tips');
+const view=computed(()=>across.value?'setting-tags':props.area);
 const { data:tree,pending,error,refresh,clear }=await useFetch<ReaderScreenNode[]>(
-  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/screen/'+props.area+'/'+encodeURIComponent(props.parentId??props.seriesId));
+  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/screen/'+view.value+'/'+encodeURIComponent(props.parentId??props.seriesId));
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>tree.value?.find(n=>n.kind==='series'&&n.id===props.seriesId));
 const summaries=computed(()=>publicChildSummaries(tree.value??[]));
@@ -33,7 +36,7 @@ const valid=computed(()=>!!series.value&&(!props.parentId||!!current.value&&
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!valid.value));
 usePublicDocumentStatus(unavailable.value, error.value);
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&valid.value);
-const childKind=computed<ReaderKind>(()=>!props.parentId?expectedKind.value:props.area==='stories'?
+const childKind=computed<ReaderKind>(()=>across.value?'tip':!props.parentId?expectedKind.value:props.area==='stories'?
   current.value?.kind==='volume'?'part':'chapter':props.area==='settings'?'tip':'word');
 const rootCreateLabel=computed(()=>props.area==='stories'?t('studioNewVolume'):props.area==='settings'?t('studioNewCategory'):t('studioNewLanguage'));
 const childCreateLabel=computed(()=>{
@@ -44,7 +47,10 @@ const childCreateLabel=computed(()=>{
     default:return null;
   }
 });
+const categories=computed(()=>new Map((tree.value??[]).filter(n=>n.kind==='category'&&n.parentId===props.seriesId)
+  .map(n=>[n.id,n.content.title])));
 const entries=computed(()=>{
+  if(across.value)return (tree.value??[]).filter(n=>n.kind==='tip'&&n.parentId&&categories.value.has(n.parentId));
   const children=(tree.value??[]).filter(n=>n.parentId===(props.parentId??props.seriesId)&&n.kind===childKind.value);
   if(childKind.value==='word'){
     const compare=createDictionarySpellingComparator(dictionaryCharacters(current.value?.content.details.characters));
@@ -53,44 +59,64 @@ const entries=computed(()=>{
   return children.sort((a,b)=>a.order-b.order||a.content.title.localeCompare(b.content.title,'ja'));
 });
 const router=useRouter();
-const dictionaryPath=computed(()=>props.area==='dictionaries'&&props.parentId
-  ? publicAreaRoute(props.seriesId,'dictionaries')+'/'+encodeURIComponent(props.parentId):null);
-function dictionaryFilters(values:typeof route.query){
-  return {query:typeof values.q==='string'?values.q:'',speech:typeof values.pos==='string'?values.pos:''};
+const filterPath=computed(()=>{
+  if(across.value)return publicAreaRoute(props.seriesId,'settings');
+  if(!props.parentId||props.area==='stories')return null;
+  return publicAreaRoute(props.seriesId,props.area)+'/'+encodeURIComponent(props.parentId);
+});
+function inScope(location:Pick<typeof route,'path'|'query'>){
+  return filterPath.value===location.path&&(!settingsRoot.value||location.query.scope==='tips');
 }
-const initialFilters=dictionaryPath.value===route.path?dictionaryFilters(route.query):{query:'',speech:''};
-const query=ref(initialFilters.query);const speech=ref(initialFilters.speech);
-const selectedTag=ref('');const tipOrder=ref('manual');
+const defaultOrder=computed(()=>across.value?'title':'manual');
+function readFilters(values:typeof route.query){
+  const settings=props.area==='settings';
+  const order=values.sort;
+  return {
+    query:typeof values.q==='string'?values.q:'',
+    speech:!settings&&typeof values.pos==='string'?values.pos:'',
+    tag:settings&&typeof values.tag==='string'?values.tag:'',
+    order:settings&&(order==='title'||order==='title-desc'||order==='recent')?order:defaultOrder.value,
+    nameOnly:settings&&!across.value&&values.field==='name',
+  };
+}
+const initial=readFilters(inScope(route)?route.query:{});
+const query=ref(initial.query),speech=ref(initial.speech);
+const selectedTag=ref(initial.tag),tipOrder=ref<string>(initial.order),nameOnly=ref(initial.nameOnly);
 let pendingReplace:object|null=null;
 let restoringFilters=false;
-function restoreDictionaryFilters(filters:{query:string;speech:string}){
+function restoreFilters(filters:ReturnType<typeof readFilters>){
   restoringFilters=true;
-  try{query.value=filters.query;speech.value=filters.speech;}finally{restoringFilters=false;}
+  try{
+    query.value=filters.query;speech.value=filters.speech;selectedTag.value=filters.tag;
+    tipOrder.value=filters.order;nameOnly.value=filters.nameOnly;
+  }finally{restoringFilters=false;}
 }
-watch(()=>[props.seriesId,props.area,props.parentId],()=>{
+watch(()=>[props.seriesId,props.area,props.parentId,across.value],()=>{
   pendingReplace=null;
   const current=router.currentRoute.value;
-  restoreDictionaryFilters(dictionaryPath.value===current.path?dictionaryFilters(current.query):{query:'',speech:''});
-  selectedTag.value='';tipOrder.value='manual';
+  restoreFilters(readFilters(inScope(current)?current.query:{}));
 });
-// Replace the current history entry; a superseded navigation must not undo newer input.
+// Replacing the current history entry keeps the latest filters when returning from a detail.
 watch(()=>router.currentRoute.value,(next,previous)=>{
-  if(next.path!==dictionaryPath.value)return;
+  if(!inScope(next))return;
   if(pendingReplace&&next.path===previous.path)return;
-  restoreDictionaryFilters(dictionaryFilters(next.query));
+  restoreFilters(readFilters(next.query));
 },{flush:'sync'});
-watch([query,speech],()=>{
+watch([query,speech,selectedTag,tipOrder,nameOnly],()=>{
   if(restoringFilters)return;
   const current=router.currentRoute.value;
-  if(current.path!==dictionaryPath.value)return;
-  const prior=dictionaryFilters(current.query);
-  if(!pendingReplace&&prior.query===query.value&&prior.speech===speech.value)return;
+  if(!inScope(current))return;
+  const prior=readFilters(current.query);
+  if(!pendingReplace&&prior.query===query.value&&prior.speech===speech.value&&prior.tag===selectedTag.value&&
+    prior.order===tipOrder.value&&prior.nameOnly===nameOnly.value)return;
   const request={};pendingReplace=request;
-  void router.replace({path:current.path,query:{...current.query,q:query.value||undefined,pos:speech.value||undefined}}).then(()=>{
+  const filters=props.area==='settings'?{tag:selectedTag.value||undefined,field:nameOnly.value?'name':undefined,
+    sort:tipOrder.value!==defaultOrder.value?tipOrder.value:undefined}:{pos:speech.value||undefined};
+  void router.replace({path:current.path,hash:current.hash,query:{...current.query,q:query.value||undefined,...filters}}).then(()=>{
     if(pendingReplace!==request)return;
     pendingReplace=null;
     const actual=router.currentRoute.value;
-    if(actual.path===dictionaryPath.value)restoreDictionaryFilters(dictionaryFilters(actual.query));
+    if(inScope(actual))restoreFilters(readFilters(actual.query));
   });
 },{flush:'sync'});
 function tipTags(node:ReaderScreenNode):string[]{
@@ -129,11 +155,12 @@ function itemSummary(node:ReaderScreenNode){
   const description=richContentExcerpt(node.content.body??'');
   const itemTags=node.kind==='tip'?tipTags(node):[];
   const usagePeriod=node.kind==='language'?node.content.details.usagePeriod:'';
-  return [usagePeriod?t('languageUsagePeriod')+'：'+usagePeriod:'',description,itemTags.length?t('readerTags')+'：'+itemTags.join('、'):''].filter(Boolean).join('\n');
+  const category=across.value&&node.parentId?categories.value.get(node.parentId):'';
+  return [category,usagePeriod?t('languageUsagePeriod')+'：'+usagePeriod:'',description,itemTags.length?t('readerTags')+'：'+itemTags.join('、'):''].filter(Boolean).join('\n');
 }
-const hasFilters=computed(()=>!!query.value.trim()||!!speech.value||!!selectedTag.value||tipOrder.value!=='manual');
+const hasFilters=computed(()=>!!query.value.trim()||!!speech.value||!!selectedTag.value||nameOnly.value||tipOrder.value!==defaultOrder.value);
 const showsFilters=computed(()=>childKind.value==='word'||childKind.value==='tip');
-function clearFilters(){query.value='';speech.value='';selectedTag.value='';tipOrder.value='manual';}
+function clearFilters(){query.value='';speech.value='';selectedTag.value='';tipOrder.value=defaultOrder.value;nameOnly.value=false;}
 const filtered=computed(()=>{
   const q=query.value.trim().toLocaleLowerCase();
   const result=entries.value.filter(node=>{
@@ -144,9 +171,12 @@ const filtered=computed(()=>{
     }
     if(node.kind==='tip'){
       if(selectedTag.value&&!tipTags(node).includes(selectedTag.value))return false;
-      const sections=(tree.value??[]).filter(n=>n.kind==='tipSection'&&n.parentId===node.id);
-      return !q||[current.value?.content.title??'',node.content.title,node.content.body??'',...tipTags(node),
-        ...sections.flatMap(n=>[n.content.title,n.content.body??''])].some(s=>s.toLocaleLowerCase().includes(q));
+      if(!q||includesText(node.content.title,q))return true;
+      if(nameOnly.value)return false;
+      if(tipTags(node).some(tag=>includesText(tag,q)))return true;
+      if(across.value)return false;
+      return includesText(node.content.body??'',q)||(tree.value??[]).some(n=>n.kind==='tipSection'&&n.parentId===node.id&&
+        (includesText(n.content.title,q)||includesText(n.content.body??'',q)));
     }
     return !q||[node.content.title,node.content.body??'',...wordMeanings(node).map(m=>m.definition??'')]
       .some(s=>s.toLocaleLowerCase().includes(q));
@@ -159,7 +189,7 @@ const filtered=computed(()=>{
   return result;
 });
 const emptyMessage=computed(()=>childKind.value==='word'?(entries.value.length&&hasFilters.value?'readerNoWords':'readerNoWordsInLanguage'):
-  childKind.value==='tip'?(entries.value.length&&hasFilters.value?'readerNoTipsMatch':'readerNoTipsInCategory'):
+  childKind.value==='tip'?(entries.value.length&&hasFilters.value?'readerNoTipsMatch':across.value?'readerNoPublicInSection':'readerNoTipsInCategory'):
   childKind.value==='volume'?'readerNoVolumes':childKind.value==='chapter'?'readerNoChapters':
   childKind.value==='language'?'readerNoLanguages':childKind.value==='category'?'readerNoCategories':'readerNoPublicInSection');
 const parentCrumbs=computed(()=>{
@@ -204,10 +234,12 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
           <template #actions>
             <AuthorEditLink v-if="current" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" :area="parentId?undefined:area" />
             <AuthorCreateLink v-if="parentId && childCreateLabel" :kind="childKind" :parent-id="parentId" :series-id="seriesId" :label="childCreateLabel" />
-            <AuthorCreateLink v-if="!parentId" :kind="childKind" :parent-id="seriesId" :series-id="seriesId" :label="rootCreateLabel" />
+            <AuthorCreateLink v-if="!parentId" :kind="expectedKind" :parent-id="seriesId" :series-id="seriesId" :label="rootCreateLabel" />
             <AuthorCreateLink v-else-if="area==='settings'" kind="tip" :parent-id="parentId" :series-id="seriesId" :label="t('tipAddInCategory')" />
           </template>
         </PageTitle>
+        <NuxtLink v-if="settingsRoot" class="inline-action settings-scope"
+          :to="{path:route.path,query:across?{}:{scope:'tips'}}">{{ t(across?'readerCategoryIndex':'readerSettingsAcross') }}</NuxtLink>
         <RichContent v-if="parentId&&current?.content.body" :source="current.content.body" />
         <NuxtLink v-if="area==='dictionaries'&&parentId" :to="publicAreaRoute(seriesId,'dictionaries')+'/'+encodeURIComponent(parentId)+'/details'">
           {{ t('readerKindLanguage') }} — {{ t('readerDetails') }}
@@ -220,17 +252,19 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
           </select></label>
         </div>
         <div v-if="childKind==='tip'" class="domain-filters">
-          <label>{{ t('readerTipSearch') }}<input v-model="query" type="search" :aria-label="t('readerTipSearch')" :placeholder="t('readerTipSearchPlaceholder')" /></label>
+          <label>{{ t('readerTipSearch') }}<input v-model="query" type="search" :aria-label="t('readerTipSearch')" :placeholder="t(nameOnly?'readerSettingName':across?'readerSettingNameTag':'readerTipSearchPlaceholder')" /></label>
           <label>{{ t('readerTagFilter') }}<select v-model="selectedTag" :aria-label="t('readerTagFilter')">
             <option value="">{{ t('readerAllTags') }}</option>
+            <option v-if="selectedTag&&!tags.includes(selectedTag)" disabled :value="selectedTag">{{ t('readerTagUnavailable') }}</option>
             <option v-for="tag in tags" :key="tag" :value="tag">{{ tag }}</option>
           </select></label>
           <label>{{ t('readerSortFilter') }}<select v-model="tipOrder" :aria-label="t('readerSortFilter')">
-            <option value="manual">{{ t('searchManual') }}</option>
+            <option v-if="!across" value="manual">{{ t('searchManual') }}</option>
             <option value="title">{{ t('readerTitleAscending') }}</option>
             <option value="title-desc">{{ t('readerTitleDescending') }}</option>
             <option value="recent">{{ t('searchRecent') }}</option>
           </select></label>
+          <label v-if="!across" class="name-only"><input type="checkbox" v-model="nameOnly" />{{ t('readerOnlySettingName') }}</label>
         </div>
         <div v-if="showsFilters" class="domain-results">
           <p class="note" data-result-count aria-live="polite">{{ t('readerResultCount') }}：{{ filtered.length }}</p>
@@ -281,4 +315,7 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
 .domain-results p { margin:0; }
 .domain-filters { display:flex;flex-wrap:wrap;gap:var(--space-field-group-gap); }
 .domain-filters label { flex:1 1 12rem;min-width:0; }
+.settings-scope { display:inline-flex; margin-bottom:var(--space-field-group-gap); }
+.domain-filters .name-only { display:flex; gap:.5rem; align-items:center; align-self:end; min-height:44px; }
+.name-only input { width:auto; margin:0; }
 </style>

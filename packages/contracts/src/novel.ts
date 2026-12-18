@@ -51,7 +51,7 @@ export interface PublicReadNode extends Pick<NovelNode,'id'|'kind'|'parentId'|'o
   }) | null;
 }
 export interface PublicReadLibrary<T extends PublicReadNode = PublicReadNode> { nodes: T[]; }
-export const publicScreenViews = ['stories','settings','dictionaries','timeline','detail'] as const;
+export const publicScreenViews = ['stories','settings','setting-tags','dictionaries','timeline','detail'] as const;
 export type PublicScreenView = typeof publicScreenViews[number];
 export type PublicScreenRead = { mode:'screen'; id:string; view:PublicScreenView; targetId:string };
 export type PublicRead = { mode:'series'|'recent' } | { mode:'item'|'path'|'tree'; id:string } | PublicScreenRead;
@@ -1071,6 +1071,9 @@ export function publicScreenPlan(library: PublicReadLibrary, read: PublicScreenR
       if(target.kind==='volume')return plan(['part','chapter'],['part']);
       if(target.kind==='part')return plan(['chapter'],['chapter']);
       break;
+    case 'setting-tags':
+      if(target.kind==='series')return plan(['category','tip'],['tip'],false);
+      break;
     case 'settings':
       if(target.kind==='series')return plan(['category','tip'],['category'],false);
       if(target.kind==='category')return plan(['tip','tipSection'],['tip','tipSection']);
@@ -1121,7 +1124,10 @@ export function publicScreen(library: PublicReadLibrary, read: PublicScreenRead,
     const timelineNode = node.kind === 'periodization' || node.kind === 'event';
     const metadata:ReaderScreenNode={id,kind:node.kind,parentId:snapshot.parentId!==undefined?snapshot.parentId:node.parentId,
       order:snapshot.order??node.order,publicSince:node.publicSince,publishedAt:snapshot.publishedAt,content:{title:snapshot.value.title,details}};
-    if((id===read.targetId&&plan.targetDocument)||plan.documents.includes(node.kind)){
+    if(read.view==='setting-tags' && node.kind==='tip'){
+      const tags=snapshot.value.details?.tags;
+      if(tags!==undefined)details.tags=JSON.stringify(parseTipTags(tags));
+    } else if((id===read.targetId&&plan.targetDocument)||plan.documents.includes(node.kind)){
       const document=projectReader(library, id, now, indexed, timelines);
       if(!document)return [];
       if(read.view==='detail'&&id===read.targetId){result.push(document);continue;}

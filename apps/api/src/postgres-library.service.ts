@@ -184,7 +184,10 @@ export class PostgresLibraryService implements OnModuleDestroy {
           )`;
         // Full snapshot only for the actual detail target. List descriptions
         // carry no chapter pages, related IDs or author-only category presets.
-        const screenContent=`CASE WHEN $7='detail' AND n.id=$4::uuid THEN p.snapshot ELSE
+        const screenContent=`CASE WHEN $7='detail' AND n.id=$4::uuid THEN p.snapshot
+          WHEN $7='setting-tags' THEN jsonb_strip_nulls(jsonb_build_object('title',p.snapshot->'title',
+            'details',jsonb_build_object('tags',p.snapshot->'details'->'tags')))
+          ELSE
           jsonb_strip_nulls(jsonb_build_object('title',p.snapshot->'title','body',p.snapshot->'body','details',
             CASE n.kind WHEN 'tip' THEN jsonb_strip_nulls(jsonb_build_object('tags',p.snapshot->'details'->'tags'))
               WHEN 'word' THEN jsonb_strip_nulls(jsonb_build_object('meanings',p.snapshot->'details'->'meanings'))
