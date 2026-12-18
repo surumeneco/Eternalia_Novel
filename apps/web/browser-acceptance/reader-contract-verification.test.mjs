@@ -46,3 +46,103 @@ test('A-RD01: home and series list failures hide stale content and retry publish
   }
  }finally{await browser.close();}
 });
+
+test('W09 N22/N24: category filters survive detail, back and reload while optional name search excludes prose', {timeout:45000},async()=>{
+  const {base,browser,anon,create,publish,ready,tag}=await openFixture();
+  try{
+    const series=await create('series',null,'Filters '+randomUUID());
+    const cat=await create('category',series,'Fixed category');
+    const label='海と空',tags={tagIds:JSON.stringify([(await tag(series,label)).id])};
+    const a=await create('tip',cat,'Sea A','plain',tags);
+    const b=await create('tip',cat,'B','Sea',tags);
+    const c=await create('tip',cat,'Sea C','plain');
+    const section=await create('tipSection',b,'Sea','text');
+    for(const id of [series,cat,a,b,c,section])await publish(id);
+    const page=await anon.newPage();
+    const url=base+'/series/'+series+'/settings/'+cat;
+    await page.goto(url+'?source=index');await ready(page);
+    const main=page.locator('main');
+    const q=main.getByLabel('設定を検索',{exact:true});
+    const names=main.getByRole('checkbox',{name:'設定名のみ検索'});
+    const tagsInput=main.getByLabel('タグ',{exact:true}),sort=main.getByLabel('並び順',{exact:true});
+    const titles=main.locator('.domain-list .card-link-title');
+    await q.fill('Sea');
+    assert.deepEqual(await titles.allTextContents(),['Sea A','B','Sea C']);
+    assert.equal(await names.count(),1);
+    await names.check();
+    await sort.selectOption('title-desc');
+    assert.deepEqual(await titles.allTextContents(),['Sea C','Sea A']);
+    await tagsInput.selectOption(label);
+    await page.waitForURL(u=>u.searchParams.get('tag')===label&&u.searchParams.get('sort')==='title-desc'&&u.searchParams.get('field')==='name');
+    const filtered=page.url();
+    assert.deepEqual(await titles.allTextContents(),['Sea A']);
+    await titles.first().click();await page.waitForURL(u=>u.pathname.endsWith('/'+a));
+    await page.goBack();await page.waitForURL(filtered);
+    for(const reload of [false,true]){
+      if(reload){await page.reload();await ready(page);}
+      await q.waitFor();
+      assert.equal(await names.isChecked(),true);
+      assert.equal(await q.inputValue(),'Sea');
+      assert.equal(await tagsInput.inputValue(),label);
+      assert.equal(await sort.inputValue(),'title-desc');
+      assert.deepEqual(await titles.allTextContents(),['Sea A']);
+    }
+    await main.getByRole('button',{name:'条件を解除'}).click();
+    await page.waitForURL(url+'?source=index');
+    assert.equal(await titles.count(),3);
+    await q.fill('Fixed category');
+    assert.equal(await titles.count(),0);
+    await page.goto(url+'?tag=unavailable');
+    await ready(page);
+    assert.equal(await tagsInput.locator('option:checked').innerText(),'選択したタグは現在利用できません');
+    assert.equal(await titles.count(),0);
+    await tagsInput.selectOption('');
+    await page.waitForURL(url);
+    assert.equal(await titles.count(),3);
+  }finally{await browser.close();}
+});
+
+test('W09 N24: a tag finds public settings across categories without reading other documents', {timeout:45000},async()=>{
+  const {base,browser,anon,create,publish,tag,ready}=await openFixture();
+  try{
+    const series=await create('series',null,'Across '+randomUUID());
+    const [x,y,z]=[await create('category',series,'East'),await create('category',series,'West'),await create('category',series,'Hidden')];
+    const label='地理',tagId=(await tag(series,label)).id,tags={tagIds:JSON.stringify([tagId])};
+    const a=await create('tip',x,'A','secret prose',tags),b=await create('tip',y,'B','more text',tags);
+    const c=await create('tip',y,'C'),hidden=await create('tip',z,'not visible','',tags);
+    await create('tip',x,'unpublished','',tags);
+    for(const id of [series,x,y,a,b,c,hidden])await publish(id);
+    const page=await anon.newPage();
+    const url=base+'/series/'+series+'/settings';
+    await page.goto(url);await ready(page);
+    const main=page.locator('main');
+    const cross=main.getByRole('link',{name:'カテゴリを横断して設定を探す'});
+    assert.equal(await cross.count(),1);
+    const response=page.waitForResponse(r=>r.url().endsWith('/screen/setting-tags/'+series));
+    await cross.click();
+    const options=await (await response).json();
+    assert.deepEqual(options.map(n=>n.id).sort(),[series,x,y,a,b,c].sort());
+    for(const n of options){
+      assert.deepEqual(Object.keys(n.content).sort(),['details','title']);
+      assert.ok(Object.keys(n.content.details).every(key=>n.kind==='tip'&&key==='tags'));
+    }
+    assert.equal(JSON.stringify(options).includes(tagId),false);
+    const select=main.getByLabel('タグ',{exact:true});
+    await select.selectOption(label);
+    await page.waitForURL(u=>u.searchParams.get('tag')===label&&u.searchParams.get('scope')==='tips');
+    const titles=main.locator('.domain-list .card-link-title');
+    assert.deepEqual(await titles.allTextContents(),['A','B']);
+    assert.match(await main.locator('.domain-list').innerText(),/East/);
+    assert.match(await main.locator('.domain-list').innerText(),/West/);
+    await page.reload();await ready(page);
+    assert.equal(await select.inputValue(),label);
+    assert.deepEqual(await titles.allTextContents(),['A','B']);
+    await titles.last().click();await page.waitForURL(url+'/'+y+'/'+b);
+    await page.goBack();await select.waitFor();
+    assert.equal(await select.inputValue(),label);
+    await main.getByRole('link',{name:'カテゴリ一覧に戻る'}).click();
+    await page.waitForURL(url);
+    await main.locator('[data-public-setting-count]').first().waitFor();
+    assert.deepEqual(await titles.allTextContents(),['East','West']);
+  }finally{await browser.close();}
+});
