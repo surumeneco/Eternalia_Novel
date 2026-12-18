@@ -1,8 +1,10 @@
+import assert from 'node:assert/strict';
 import {observeProfile} from './profile-observer.mjs';
 import {newLibrary,createNode,editNode,publishNode,toReader,publicTree,setVisibility} from '../../../../../../packages/contracts/src/index';
 export function createDriver(){return {async prepare(){},async observeState(){return {};},async trigger(){
  const now=1000, s='10000000-0000-4000-8000-000000000001',l='10000000-0000-4000-8000-000000000002',other='10000000-0000-4000-8000-000000000003';
- let db=createNode(newLibrary(),{id:s,kind:'series',content:{title:'World',body:'',details:{usagePeriod:'別種別秘密'}},now});
+ assert.throws(()=>createNode(newLibrary(),{id:s,kind:'series',content:{title:'World',body:'',details:{usagePeriod:'別種別秘密'}},now}),{code:'bad-request'});
+ let db=createNode(newLibrary(),{id:s,kind:'series',content:{title:'World',body:'',details:{}},now});
  db=createNode(db,{id:l,kind:'language',parentId:s,content:{title:'Language',body:'概要',details:{usagePeriod:'古代',characters:'[]',wordClasses:'[]'}},now});
  db=createNode(db,{id:other,kind:'language',parentId:s,content:{title:'Hidden language',body:'',details:{usagePeriod:'非公開秘密'}},now});
  const unpublished=toReader(db,l,now)===null;db=publishNode(db,s,1,now);db=publishNode(db,l,1,now);const before=toReader(db,l,now+1)?.content.details.usagePeriod;

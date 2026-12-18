@@ -8,7 +8,8 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 const repo=fileURLToPath(new URL('../../../../../../',import.meta.url));
 const app=resolve(repo,'apps/web/app');
-const globals=`import {ref,computed,reactive,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
+const globals=`import {useRecoveryConfirmation,useAuthorRecovery} from '~/composables/useAuthorRecovery';
+import {ref,computed,reactive,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
 const useRoute=()=>({params:{id:window.fixture.series},path:'/admin/series/'+window.fixture.series});
 const useAppDialog=()=>({confirm:async(message,details)=>{window.confirmations.push({message,details});return window.accept;}});
@@ -41,7 +42,11 @@ root.component('NuxtLink',{props:['to'],setup(p,ctx){return ()=>h('a',{href:p.to
   const result=await build({stdin:{contents:entry,resolveDir:app,loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'return-sfc',setup(b){
     b.onResolve({filter:/^~\//},a=>b.resolve(resolve(app,a.path.slice(2)),{kind:a.kind,resolveDir:a.resolveDir}));
     b.onResolve({filter:/^@eternalia\/contracts$/},()=>({path:resolve(repo,'packages/contracts/src/index.ts')}));
-    b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);return {contents:globals+'\n'+compileScript(descriptor,{id:a.path,inlineTemplate:true}).content,loader:'ts',resolveDir:resolve(a.path,'..')};});
+ b.onLoad({filter:/useAuthorRecovery\.ts$/},async a=>{
+   const imports=globals.split('\n').filter(line=>/^const use(UiLocale|AppDialog)=|^import \{translateUiMessage\}/.test(line)).join('\n');
+   return {contents:imports+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')};
+ });
+ b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);return {contents:globals+'\n'+compileScript(descriptor,{id:a.path,inlineTemplate:true}).content,loader:'ts',resolveDir:resolve(a.path,'..')};});
   }}]});return result.outputFiles[0].text;
 }
 const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
@@ -54,7 +59,7 @@ async function observeEditor(browser,script,kind,operation,success){
   await page.setContent('<div style="height:350px"></div><div id="root"></div><div style="height:1000px"></div>');await page.addScriptTag({content:script});await page.evaluate(({f,kind})=>window.mountEditor(f,kind),{f,kind});
   if(kind==='memo'){await page.getByRole('button',{name:/Own memo/}).click();}
   const parent=page.locator(kind==='memo'?'.memo-editor':'.test-parent');
-  await parent.locator(kind==='memo'?'input[maxlength="150"]':'.test-title').fill('Changed title / 未保存');
+  await parent.locator(kind==='memo'?'input[data-field="title"]':'.test-title').fill('Changed title / 未保存');
   await parent.locator('textarea').fill('Changed body / 未保存\nsecond line');
   const picker=parent.locator(kind==='memo'?'.memo-tag-selector':'.tip-links-editor');
   const select=picker.locator(kind==='memo'?'select':'.tag-add select');

@@ -10,7 +10,8 @@ import {parse,compileScript,compileTemplate} from '@vue/compiler-sfc';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=resolve(repo,'apps/web/app');
-const globals=`import {ref,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
+const globals=`import {useRecoveryConfirmation,useAuthorRecovery} from '~/composables/useAuthorRecovery';
+import {ref,shallowRef,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
 const useAppDialog=()=>({confirm:async()=>{window.stats.confirmations++;return false;}});
 const useRoute=()=>window.route;
@@ -58,7 +59,7 @@ let mounted;window.mountStudio=f=>{
  const initialEdit=!f.create&&q.mode==='edit'&&q.seriesId===f.series&&q.id===f.nodeId;
  const createdEdit=f.create&&q.mode==='edit'&&q.seriesId===(f.series??f.newId)&&q.id===f.newId&&nodes.some(n=>n.id===f.newId);
  if(!initialCreate&&!initialEdit&&!createdEdit)throw Error('Unexpected editor query '+JSON.stringify(q));
- window.stats.reads++;return {_data:structuredClone(nodes),headers:new Headers({'X-Eternalia-Server-Time':'1000'})};
+ window.stats.reads++;return {_data:structuredClone(nodes).map(n=>({...n,editable:q.mode==='edit'&&n.id===q.id})),headers:new Headers({'X-Eternalia-Server-Time':'1000'})};
  };
  window.navigate=async(path)=>{window.stats.nav.push(path);return undefined;};
  const pass={setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}},empty={setup(){return ()=>null;}},reference={props:['selectedId','nodes'],setup(p){return ()=>h('div',{'data-fixture-reference':p.selectedId});}};
@@ -70,8 +71,12 @@ let bundleCache;
 async function bundle(){if(bundleCache)return bundleCache;const result=await build({stdin:{contents:entry,resolveDir:app,sourcefile:'cat-studio-entry.ts',loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'actual-studio',setup(b){
  b.onResolve({filter:/^~\//},a=>b.resolve(resolve(app,a.path.slice(2)),{kind:a.kind,resolveDir:a.resolveDir}));
  b.onResolve({filter:/^@eternalia\/contracts$/},()=>({path:resolve(repo,'packages/contracts/src/index.ts')}));
+ b.onLoad({filter:/useAuthorRecovery\.ts$/},async a=>{
+   const imports=globals.split('\n').filter(line=>/^const use(UiLocale|AppDialog)=|^import \{translateUiMessage\}/.test(line)).join('\n');
+   return {contents:imports+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')};
+ });
  b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);if(!descriptor.script&&!descriptor.scriptSetup){const tpl=compileTemplate({source:descriptor.template.content,filename:a.path,id:a.path});assert.deepEqual(tpl.errors,[]);return {contents:tpl.code+'\nexport default {render};',loader:'js',resolveDir:resolve(a.path,'..')};}const script=compileScript(descriptor,{id:a.path,inlineTemplate:true});return {contents:globals+'\n'+script.content,loader:'ts',resolveDir:resolve(a.path,'..')};});
- b.onLoad({filter:/useDuplicateWordHandoff\.ts$/},async a=>({contents:globals+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')}));
+ b.onLoad({filter:/(useDuplicateWordHandoff|useWordInput)\.ts$/},async a=>({contents:globals+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')}));
  }}]});bundleCache=result.outputFiles[0].text;return bundleCache;}
 const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const series=uid(1),volume=uid(2),part=uid(3),language=uid(4),grammar=uid(5),newId=uid(90);
@@ -81,7 +86,7 @@ export async function observeProse(){
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.route('http://fixture.invalid/',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));await page.goto('http://fixture.invalid/');await page.addScriptTag({content:await bundle()});
+  await page.route('https://fixture.invalid/',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));await page.goto('https://fixture.invalid/');await page.addScriptTag({content:await bundle()});
   const results={},root='/admin/series/'+series;
   for(const [kind,parent,id,label,key,group] of [
    ['series',null,series,'studioOverviewLabel','系列概要',null],['volume',series,volume,'studioOverviewLabel','編概要','stories/volumes'],['part',volume,part,'studioSynopsisLabel','部梗概','stories/parts'],['grammar',language,grammar,'studioGrammarExplanationLabel','文法解説','dictionaries/grammar']]){
@@ -90,7 +95,7 @@ export async function observeProse(){
    if(await field.count()===1){
     await field.fill(input);await form.getByRole('button',{name:'studioCancel',exact:true}).click();
     const held=await field.inputValue()===input&&(await page.evaluate(()=>window.stats.confirmations))===1&&(await page.evaluate(()=>window.stats.writes.length))===0;
-    await form.locator('input[maxlength="150"]').fill('New '+kind);await form.getByRole('button',{name:'studioCreate',exact:true}).click();await page.waitForFunction(()=>window.stats.writes.length>0&&window.stats.pending===0);
+    await form.locator('input[data-field="title"]').fill('New '+kind);await form.getByRole('button',{name:'studioCreate',exact:true}).click();await page.waitForFunction(()=>window.stats.writes.length>0&&window.stats.pending===0);
     const sent=(await page.evaluate(()=>window.stats.writes))[0];saved=held&&sent.method==='POST'&&sent.body.kind===kind&&sent.body.parentId===parent&&sent.body.content.body===input;
    }
    await page.evaluate(f=>window.mountStudio(f),{...fixture,create:false,series,path:kind==='series'?root+'/edit':root+'/'+group+'/'+id+'/edit'});const edit=page.locator('.studio-editor > form');await edit.waitFor();const edited=edit.getByLabel(label,{exact:true});

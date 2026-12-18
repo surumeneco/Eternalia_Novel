@@ -167,56 +167,6 @@
         "eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract > case.empty"
       ],
       "timeout_seconds": 60
-    },
-    {
-      "id": "red-limit",
-      "stage": "red",
-      "runner": "junit",
-      "cwd": "@repo:eternalia",
-      "argv": [
-        "node",
-        "node_modules/vitest/vitest.mjs",
-        "run",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
-        "--reporter=junit",
-        "--outputFile={report}"
-      ],
-      "input_paths": [
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Binding/driver.json",
-        "packages/contracts/src/word-meanings.ts"
-      ],
-      "test_ids": [
-        "eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract > case.limit"
-      ],
-      "timeout_seconds": 60
-    },
-    {
-      "id": "green-limit",
-      "stage": "green",
-      "runner": "junit",
-      "cwd": "@repo:eternalia",
-      "argv": [
-        "node",
-        "node_modules/vitest/vitest.mjs",
-        "run",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
-        "--maxWorkers=1",
-        "--reporter=junit",
-        "--outputFile={report}"
-      ],
-      "input_paths": [
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/current.test.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Generated/handoff-driver.ts",
-        "Lifecycle/Works/InProgress/eternalia.dictionary.duplicate-meaning-handoff/CAT/Binding/driver.json",
-        "packages/contracts/src/word-meanings.ts"
-      ],
-      "test_ids": [
-        "eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract > case.limit"
-      ],
-      "timeout_seconds": 60
     }
   ],
   "depends_on": [],

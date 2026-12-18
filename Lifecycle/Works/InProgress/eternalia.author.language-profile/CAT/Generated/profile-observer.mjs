@@ -10,7 +10,8 @@ import {parse,compileScript,compileTemplate} from '@vue/compiler-sfc';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=resolve(repo,'apps/web/app');
-const globals=`import {ref,shallowRef,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick,watchEffect,toRef,unref} from 'vue';
+const globals=`import {useRecoveryConfirmation,useAuthorRecovery} from '~/composables/useAuthorRecovery';
+import {ref,shallowRef,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick,watchEffect,toRef,unref} from 'vue';
 const useUiLocale=()=>({t:key=>key,language:ref('ja')});
 const useAppDialog=()=>({confirm:async()=>{window.stats.confirmations++;return false;}});
 const useRoute=()=>window.route;
@@ -62,7 +63,7 @@ let mounted;window.mountStudio=f=>{
  const initialEdit=!f.create&&q.mode==='edit'&&q.seriesId===f.series&&q.id===f.nodeId;
  const createdEdit=f.create&&q.mode==='edit'&&q.seriesId===(f.series??f.newId)&&q.id===f.newId&&nodes.some(n=>n.id===f.newId);
  if(!initialCreate&&!initialEdit&&!createdEdit)throw Error('Unexpected editor query '+JSON.stringify(q));
- window.stats.reads++;return {_data:structuredClone(nodes),headers:new Headers({'X-Eternalia-Server-Time':'1000'})};
+ window.stats.reads++;return {_data:structuredClone(nodes).map(n=>({...n,editable:q.mode==='edit'&&n.id===q.id})),headers:new Headers({'X-Eternalia-Server-Time':'1000'})};
  };
  window.navigate=async(path)=>{window.stats.nav.push(path);return undefined;};
  const pass={setup(_,ctx){return ()=>h('div',ctx.slots.default?.());}},empty={setup(){return ()=>null;}},reference={props:['selectedId','nodes'],setup(p){return ()=>h('div',{'data-fixture-reference':p.selectedId});}};
@@ -74,8 +75,12 @@ let bundleCache;
 async function bundle(){if(bundleCache)return bundleCache;const result=await build({stdin:{contents:entry,resolveDir:app,sourcefile:'cat-studio-entry.ts',loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'actual-studio',setup(b){
  b.onResolve({filter:/^~\//},a=>b.resolve(resolve(app,a.path.slice(2)),{kind:a.kind,resolveDir:a.resolveDir}));
  b.onResolve({filter:/^@eternalia\/contracts$/},()=>({path:resolve(repo,'packages/contracts/src/index.ts')}));
+ b.onLoad({filter:/useAuthorRecovery\.ts$/},async a=>{
+   const imports=globals.split('\n').filter(line=>/^const use(UiLocale|AppDialog)=|^import \{translateUiMessage\}/.test(line)).join('\n');
+   return {contents:imports+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')};
+ });
  b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);if(!descriptor.script&&!descriptor.scriptSetup){const tpl=compileTemplate({source:descriptor.template.content,filename:a.path,id:a.path});assert.deepEqual(tpl.errors,[]);return {contents:tpl.code+'\nexport default {render};',loader:'js',resolveDir:resolve(a.path,'..')};}const script=compileScript(descriptor,{id:a.path,inlineTemplate:true});return {contents:globals+'\n'+script.content,loader:'ts',resolveDir:resolve(a.path,'..')};});
- b.onLoad({filter:/useDuplicateWordHandoff\.ts$/},async a=>({contents:globals+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')}));
+ b.onLoad({filter:/(useDuplicateWordHandoff|useWordInput)\.ts$/},async a=>({contents:globals+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')}));
  }}]});bundleCache=result.outputFiles[0].text;return bundleCache;}
 const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const series=uid(1),lang=uid(2),other=uid(3),grammar=uid(4),foreignGrammar=uid(5),secondGrammar=uid(6),newId=uid(90);
@@ -85,7 +90,7 @@ export async function observeProfile(publicNodes){
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.route('http://fixture.invalid/',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));await page.goto('http://fixture.invalid/');await page.addScriptTag({content:await bundle()});
+  await page.route('https://fixture.invalid/',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));await page.goto('https://fixture.invalid/');await page.addScriptTag({content:await bundle()});
   const root='/admin/series/'+series, path=root+'/create/language/'+series, edit=root+'/dictionaries/languages/'+lang+'/edit';
   const mount=async create=>{await page.evaluate(f=>window.mountStudio(f),{series,parent:series,nodeId:lang,kind:'language',create,path:create?path:edit,tagApi:`/api/admin/series/${series}/masters/tags`,catalog:[],nodes,newId});const form=page.locator(create?'form.create-form':'.studio-editor > form');await form.waitFor();return form;};
   let form=await mount(true);let field=form.getByLabel('languageUsagePeriod',{exact:true});let overview=form.getByLabel('studioOverviewLabel',{exact:true});
@@ -93,7 +98,7 @@ export async function observeProfile(publicNodes){
   if(await field.count()===1&&await overview.count()===1){
     await field.fill('古代〜中世');await form.getByRole('button',{name:'studioCancel',exact:true}).click();
     cancelOk=await field.inputValue()==='古代〜中世'&&(await page.evaluate(()=>window.stats.confirmations))===1&&(await page.evaluate(()=>window.stats.writes.length))===0;
-    await form.locator('input[maxlength="150"]').fill('New language');await overview.fill('説明');await form.getByRole('button',{name:'studioCreate',exact:true}).click();
+    await form.locator('input[data-field="title"]').fill('New language');await overview.fill('説明');await form.getByRole('button',{name:'studioCreate',exact:true}).click();
     await page.waitForFunction(()=>window.stats.writes.length>0&&window.stats.pending===0);
     const sent=(await page.evaluate(()=>window.stats.writes))[0];createOk=sent.method==='POST'&&sent.body.kind==='language'&&sent.body.parentId===series&&sent.body.content.body==='説明'&&sent.body.content.details.usagePeriod==='古代〜中世'&&sent.body.content.details.characters==='[]'&&sent.body.content.details.wordClasses==='[]';
   }

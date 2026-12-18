@@ -10,7 +10,8 @@ import {parse,compileScript} from '@vue/compiler-sfc';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 const repo=fileURLToPath(new URL('../../../../../../',import.meta.url)),app=resolve(repo,'apps/web/app');
-const globals=`import {ref,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
+const globals=`import {useRecoveryConfirmation,useAuthorRecovery} from '~/composables/useAuthorRecovery';
+import {ref,shallowRef,reactive,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
 import {translateUiMessage} from '~/composables/useUiLocale';
 const useUiLocale=()=>({t:key=>translateUiMessage(key,window.locale),language:ref(window.locale)});
 const refreshNuxtData=async()=>{};
@@ -46,7 +47,7 @@ let mounted;window.mountStudio=f=>{
       while(node){
         const target=mode==='edit'&&node.id===id;
         const draft=target?structuredClone(node.draft):{title:node.draft.title,details:node.kind==='periodization'&&f.kind==='event'?{relativeYears:node.draft.details.relativeYears}: {}};
-        context.push({...structuredClone(node),draft,published:node.published?{...node.published,value:{title:node.published.value.title}}:null});
+        context.push({...structuredClone(node),editable:target,draft,published:node.published?{...node.published,value:{title:node.published.value.title}}:null});
         node=nodes.find(n=>n.id===node.parentId);
       }
       return context.reverse();
@@ -75,8 +76,12 @@ let bundleCache;
 async function bundle(){if(bundleCache)return bundleCache;const result=await build({stdin:{contents:entry,resolveDir:app,sourcefile:'cat-studio-entry.ts',loader:'ts'},absWorkingDir:app,bundle:true,format:'iife',platform:'browser',write:false,logLevel:'silent',define:{'process.env.NODE_ENV':'"development"',__VUE_OPTIONS_API__:'true',__VUE_PROD_DEVTOOLS__:'false',__VUE_PROD_HYDRATION_MISMATCH_DETAILS__:'false'},plugins:[{name:'actual-studio',setup(b){
  b.onResolve({filter:/^~\//},a=>b.resolve(resolve(app,a.path.slice(2)),{kind:a.kind,resolveDir:a.resolveDir}));
  b.onResolve({filter:/^@eternalia\/contracts$/},()=>({path:resolve(repo,'packages/contracts/src/index.ts')}));
+ b.onLoad({filter:/useAuthorRecovery\.ts$/},async a=>{
+   const imports=globals.split('\n').filter(line=>/^const use(UiLocale|AppDialog)=|^import \{translateUiMessage\}/.test(line)).join('\n');
+   return {contents:imports+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')};
+ });
  b.onLoad({filter:/\.vue$/},async a=>{const {descriptor,errors}=parse(await readFile(a.path,'utf8'),{filename:a.path});assert.deepEqual(errors,[]);const script=compileScript(descriptor,{id:a.path,inlineTemplate:true});return {contents:globals+'\n'+script.content,loader:'ts',resolveDir:resolve(a.path,'..')};});
- b.onLoad({filter:/useDuplicateWordHandoff\.ts$/},async a=>({contents:globals+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')}));
+ b.onLoad({filter:/(useDuplicateWordHandoff|useWordInput)\.ts$/},async a=>({contents:globals+'\n'+await readFile(a.path,'utf8'),loader:'ts',resolveDir:resolve(a.path,'..')}));
  }}]});bundleCache=result.outputFiles[0].text;return bundleCache;}
 const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const kinds=['series','volume','part','chapter','category','tip','tipSection','language','word','grammar','periodization','event'];
@@ -93,8 +98,8 @@ export async function observeFields(){
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.route('http://fixture.invalid/',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));
-  await page.goto('http://fixture.invalid/');await page.addScriptTag({content:await bundle()});
+  await page.route('https://fixture.invalid/',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));
+  await page.goto('https://fixture.invalid/');await page.addScriptTag({content:await bundle()});
   const result={'出力.必須欄特定':true,'出力.整数欄特定':true,'出力.日時欄特定':true,'出力.入力保持':true,'出力.不正時書込なし':true,'出力.修正後解除':true};
   const check=(key,value,context)=>{if(!value)console.log('field validation mismatch',key,context);result[key]&&=!!value;};
   for(const locale of ['ja','en']){
@@ -103,8 +108,8 @@ export async function observeFields(){
     const fixtureNodes=structuredClone(nodes);const event=fixtureNodes.find(n=>n.id===ids.event);event.published={value:event.draft,sourceRevision:1,publishedAt:1,parentId:event.parentId,order:0};event.isPublic=true;
     await page.evaluate(f=>window.mountStudio(f),{locale,series:ids.series,parent:ids.periodization,nodeId:ids.event,kind,create,path:create?root+'/create/event/'+ids.periodization:root+'/timeline/events/'+ids.event+'/edit',tagApi:`/api/admin/series/${ids.series}/masters/tags`,catalog:[],nodes:fixtureNodes,newId:uid(90)});
     const form=page.locator(create?'form.create-form':'.studio-editor > form');await form.waitFor({timeout:5000}).catch(async e=>{throw Error(String(e)+'; page errors='+JSON.stringify(errors)+'; body='+ (await page.locator('body').innerText()).slice(0,500));});
-    const title=form.locator('input[required][maxlength="150"]'),year=form.locator('.timeline-year-editor input'),body=form.locator('textarea').first(),submit=form.locator('button[type="submit"]');
-    const label=locale==='ja'?(create?'タイトル':'名称・見出し'):(create?'Title':'Name or heading');
+    const title=form.locator('input[required][data-field="title"]'),year=form.locator('.timeline-year-editor input'),body=form.locator('textarea').first(),submit=form.locator('button[type="submit"]');
+    const label=locale==='ja'?'出来事名':'Event name';
     await body.fill('Preserve input');await year.fill('0');await title.fill('');await submit.click();
     const blank=await associated(title);check('出力.必須欄特定',blank.invalid&&blank.focused&&blank.text.includes(label),{locale,create,blank});
     await title.fill('   ');await submit.click();await page.waitForTimeout(100);
@@ -130,8 +135,8 @@ export async function observeFields(){
    const root='/admin/series/'+ids.series;
    await page.evaluate(f=>window.mountStudio(f),{locale,series:ids.series,nodeId:ids.chapter,kind:'chapter',create:false,path:root+'/stories/chapters/'+ids.chapter+'/edit',tagApi:`/api/admin/series/${ids.series}/masters/tags`,catalog:[],nodes,newId:uid(90)});
    const manuscript=page.locator('.studio-editor > form textarea.manuscript-body');await manuscript.waitFor({timeout:5000}).catch(async e=>{throw Error(String(e)+'; page errors='+JSON.stringify(errors)+'; body='+ (await page.locator('body').innerText()).slice(0,500));});
-   const chapterTitle=page.locator('.studio-editor > form input[required][maxlength="150"]');await chapterTitle.fill('   ');await manuscript.fill('Unsaved manuscript');await page.waitForTimeout(1800);
-   const ct=await associated(chapterTitle);check('出力.必須欄特定',ct.invalid&&ct.text.includes(locale==='ja'?'名称・見出し':'Name or heading')&&!ct.focused,{locale,ct});
+   const chapterTitle=page.locator('.studio-editor > form input[required][data-field="title"]');await chapterTitle.fill('   ');await manuscript.fill('Unsaved manuscript');await page.waitForTimeout(1800);
+   const ct=await associated(chapterTitle);check('出力.必須欄特定',ct.invalid&&ct.text.includes(locale==='ja'?'章の題名':'Chapter title')&&!ct.focused,{locale,ct});
    check('出力.入力保持',ct.value==='   '&&await manuscript.inputValue()==='Unsaved manuscript',{locale,ct});check('出力.不正時書込なし',await page.evaluate(()=>window.stats.writes.length)===0,{locale,ct});
   }
   assert.deepEqual(errors,[]);return {output:result};

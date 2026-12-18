@@ -51,8 +51,8 @@ export async function observeSharedTags(subject, action) {
       page.setDefaultTimeout(10000);
       await page.setViewportSize({ width: 390, height: 844 });
       const form = page.locator(isTip ? '.studio-editor form' : '.memo-editor');
-      const title = form.locator('input[maxlength="150"]');
-      const body = form.locator(isTip ? 'textarea[maxlength="100000"]' : 'textarea');
+      const title = form.locator('input[data-field="title"]');
+      const body = form.locator('textarea[data-field="body"]');
       const picker = form.locator('.tag-picker');
       const select = picker.locator('select');
       const values = () => select.locator('option').evaluateAll(nodes => nodes.map(n => n.value).filter(Boolean));
