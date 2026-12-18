@@ -40,12 +40,19 @@ export function formatJstLocalDateTime(timestamp: number): string | null {
   return iso.endsWith(':00') ? iso.slice(0, 16) : iso;
 }
 
-export function formatJstDisplay(timestamp: number, language: string): string | null {
+/** The author filters select whole seconds. Stored instants retain their milliseconds. */
+export function parseJstRangeEnd(input: string): number | null {
+  const second = parseJstLocalDateTime(input);
+  return second === null ? null : second + 999;
+}
+
+export function formatJstDisplay(timestamp: number, language: string, precision: 'minute' | 'second' = 'minute'): string | null {
   if (!Number.isSafeInteger(timestamp) || timestamp < 0) return null;
   const date = new Date(timestamp);
   if (!Number.isFinite(date.getTime())) return null;
   return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'ja-JP', {
     timeZone: 'Asia/Tokyo', year: 'numeric', month: 'short', day: 'numeric',
     hour: '2-digit', minute: '2-digit', hour12: false,
+    ...(precision === 'second' ? {second: '2-digit'} : {}),
   }).format(date);
 }

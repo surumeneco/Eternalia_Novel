@@ -399,6 +399,7 @@ export const uiMessages = {
     readerLoadingSeries: "シリーズを読み込んでいます。",
     readerErrorSeries: "シリーズを表示できません",
     readerLoadFailure: "読み込めませんでした",
+    readerPageNotFound: "ページが見つかりません",
     readerErrorNotPublic: "存在しないか、現在公開されていない可能性があります。",
     readerSeriesAreas: "シリーズ内の資料",
     readerStoryToc: "ストーリーの目次",

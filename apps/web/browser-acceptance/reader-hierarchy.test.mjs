@@ -99,7 +99,7 @@ test('AC-80/95: actual links traverse settings, dictionary and timeline', {timeo
   });
 });
 
-test('AC-82/95: wrong ancestor or series cannot open a canonical item and legacy area URLs redirect', {timeout: 90000}, async () => {
+test('AC-82/95: wrong ancestors, invisible items and retired paths return 404', {timeout: 90000}, async () => {
   await withReader(async page => {
     for (const path of [
       foreign + '/stories/' + fixture.volume,
@@ -110,7 +110,8 @@ test('AC-82/95: wrong ancestor or series cannot open a canonical item and legacy
       part + '/chapters/' + fixture.scheduled,
       category + '/' + fixture.unpublishedTip,
     ]) {
-      await page.goto(base + path);
+      const response=await page.goto(base + path);
+      assert.equal(response.status(),404,path);
       await page.locator('main [role="alert"]').waitFor();
       assert.equal(await page.locator('main article').count(), 0, path);
       const body = await page.locator('main').innerText();
@@ -146,6 +147,28 @@ async function publish(id){
 async function hide(id){
   await author('POST','/api/admin/nodes/'+id+'/visibility',{expectedRevision:await revision(id),isPublic:false,publicSince:null});
 }
+
+test('W09 N26/N32: missing reader routes return a localized page with a way home', async () => {
+  const absent='/series/'+randomUUID();
+  for(const path of [absent,absent+'/timeline',absent+'/settings',category+'/'+fixture.unpublishedTip,
+      dictionaries+'/'+fixture.language+'/words/'+fixture.grammar,'/jump/'+fixture.unpublishedTip,'/unknown-page']) {
+    const response=await fetch(base+path);
+    assert.equal(response.status,404,path);
+    assert.match(response.headers.get('cache-control')??'',/private, no-store/,path);
+    const html=await response.text();
+    assert.match(html,/<main[\s\S]*?role="alert"/,path);
+    assert.ok(!html.includes(title('unpublished-tip')),path);
+  }
+  await withReader(async page=>{
+    await page.context().addCookies([{name:'eternalia-ui-language',value:'en',url:base}]);
+    const response=await page.goto(base+'/unknown-page');
+    assert.equal(response.status(),404);
+    await page.getByRole('heading',{name:'Page not found',exact:true}).waitFor({timeout:5000});
+    await page.locator('main [role="alert"] a[href="/"]').click();
+    await page.waitForURL(base+'/');
+    await page.locator('main a[href="'+root+'"]').first().waitFor();
+  });
+});
 
 test('AC-92/95: chapter links cross parts and volumes, omit unpublished chapters and support browser history', {timeout:120000},async()=>{
   const prefix=fixture.prefix+'-chapter-cross-'+randomUUID().slice(0,8);

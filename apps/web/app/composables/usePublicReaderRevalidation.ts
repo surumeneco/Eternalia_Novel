@@ -70,3 +70,15 @@ export function isPublicUnavailable(error: unknown): boolean {
   const status = response.statusCode ?? response.status ?? response.response?.status;
   return status === 404 || status === 403 || status === 401;
 }
+
+/** Only the initial document has an HTTP response. A failed refresh stays retryable. */
+export function usePublicDocumentStatus(unavailable: boolean, error: unknown) {
+  if (import.meta.server && (unavailable || error)) {
+    const event = useRequestEvent();
+    if (event) {
+      // Even an unknown URL renders the shared recent list and author navigation.
+      useResponseHeader('Cache-Control').value = 'private, no-store';
+      setResponseStatus(event, unavailable ? 404 : 503);
+    }
+  }
+}

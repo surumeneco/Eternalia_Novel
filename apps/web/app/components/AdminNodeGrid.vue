@@ -6,7 +6,7 @@ import { createDictionarySpellingComparator, dictionaryCharacters } from '~/util
 import { timelineYearIn, parseRelativeYear, parseTipTagIds, parseWordMeanings, parseLanguageWordClasses, type LanguageWordClass } from '@eternalia/contracts';
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
-import { formatJstDisplay, formatJstLocalDateTime, parseJstLocalDateTime } from '~/utils/jst-publication-time';
+import { formatJstDisplay, formatJstLocalDateTime, parseJstLocalDateTime, parseJstRangeEnd } from '~/utils/jst-publication-time';
 const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; editRoot?:string }>();
 const {t,language}=useUiLocale();
 const upperFilter=ref('');
@@ -20,7 +20,7 @@ const rangeStart=ref('');
 const rangeEnd=ref('');
 const dateRange=computed(()=>{
   const start=rangeStart.value?parseJstLocalDateTime(rangeStart.value):null;
-  const end=rangeEnd.value?parseJstLocalDateTime(rangeEnd.value):null;
+  const end=parseJstRangeEnd(rangeEnd.value);
   const invalid=(!!rangeStart.value&&start===null)||(!!rangeEnd.value&&end===null);
   const reversed=start!==null&&end!==null&&start>end;
   return {start,end,error:invalid?'gridDateRangeInvalid' as const:reversed?'gridDateRangeReverse' as const:null};
@@ -300,7 +300,7 @@ function draftCommonYear(node:AdminGridNode):string|null{
 function effectiveStatus(node:AdminGridNode):string{
   const status=authorPublicationStatus(node,byId.value,authorityNow.value);
   if(status.label==='pubAncestorPrivate')return t(status.label)+'：'+parentHeading(status.ancestor.kind)+' '+(status.ancestor.published?.value.title??status.ancestor.draft.title);
-  if(status.label==='pubPending')return t(status.label)+'：'+(formatJstDisplay(status.startsAt,language.value)??t('pubUnset'))+' JST';
+  if(status.label==='pubPending')return t(status.label)+'：'+(formatJstDisplay(status.startsAt,language.value,'second')??t('pubUnset'))+' JST';
   return t(status.label);
 }
 function editorPath(node:AdminGridNode):string{
