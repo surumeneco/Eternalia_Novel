@@ -87,6 +87,7 @@ export const enUiMessages = {
   "apiPresetCountLimit": "Use no more than 30 preset sections.",
   "apiPresetBodyLimit": "Use no more than 10,000 characters for each preset body.",
   "apiWordClassInvalid": "Choose a registered part of speech from this language for each meaning.",
+  "apiWordClassUnpublished": "A part of speech used by this word is missing from the published language. Publish the language changes first.",
   "apiWordClassInUse": "A draft or saved publication still uses this part of speech. Update the word and its published version before removing it.",
   "apiErrorInvalid": "The request could not be accepted. Review the input.",
   "apiErrorUnauthenticated": "Your session has expired or you are not signed in. Sign in again.",

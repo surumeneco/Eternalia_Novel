@@ -10,7 +10,13 @@ for(const key of ['characters','wordClasses','meanings','presets']){
     assert.deepEqual(await createDriver().trigger('最大入力登録',{'入力.種類':key}),{'出力.作成保持':true,'出力.編集保持':true});
   });
   test(`A-BE04 ${key}: excessive counts, malformed JSON, and excessive element lengths fail atomically`,()=>{
-    const f=capacityFixture(key);const created=create(f);const before=publishNode(created,f.id,1,now);const snapshot=structuredClone(before);
+    const f=capacityFixture(key);
+    let created=create(f);
+    if(f.kind==='word'){
+      const language=f.db.nodes[f.parent-1];
+      created=publishNode(created,language.id,language.revision,now);
+    }
+    const before=publishNode(created,f.id,1,now);const snapshot=structuredClone(before);
     const count=[...f.entries,structuredClone(f.entries[0])];
     const long=structuredClone(f.entries);
     const field={characters:'glyph',wordClasses:'description',meanings:'definition',presets:'body'}[key];long[0][field]+='文';

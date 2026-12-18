@@ -55,6 +55,7 @@ test('N29: only known author reasons and matching statuses select a translated r
   assert.equal(translate(400,'preset-title-required'),'Enter a section name for each preset.');
   assert.equal(translate(400,'preset-count-limit'),'Use no more than 30 preset sections.');
   assert.match(translate(400,'word-class-invalid'),/part of speech/);
+  assert.equal(translate(400,'word-class-unpublished'),'A part of speech used by this word is missing from the published language. Publish the language changes first.');
   assert.match(translate(409,'tag-delete-blocked'),/deleting/);
   for(const code of ['constructor','__proto__','not-a-known-code','tag-delete-blocked']){
     assert.equal(translate(400,code),tr('en')('apiErrorInvalid'));

@@ -490,14 +490,21 @@ function captureEtymologySpellings(library: Library, content: Content, publishin
   else delete content.etymologySpellings;
 }
 /** Require stable POS IDs against the owning language's draft master at persistence boundaries. */
-function validateWordClassIds(library: Library, languageId: string, content: Content): void {
+function validateWordClassIds(library: Library, languageId: string, content: Content, phase: 'draft' | 'publication' = 'draft'): void {
   if (content.details.meanings === undefined) return;
   const language = find(library, languageId);
   const classes = parseLanguageWordClasses(language.draft.details.wordClasses ?? '[]');
   const ids = new Set(classes.map(entry => entry.id));
+  // The master snapshot supplies public labels. Draft renames keep the same ID.
+  const publishedIds = phase === 'publication'
+    ? new Set(parseLanguageWordClasses(language.published?.value.details.wordClasses ?? '[]').map(entry => entry.id))
+    : null;
   for (const meaning of parseWordMeanings(content.details.meanings)) {
     if (!isRegisteredCreateWordPartOfSpeech(Boolean(meaning.partOfSpeechId), ids.has(meaning.partOfSpeechId))) {
       rejectAuthorInput('word-class-invalid', '品詞は所属言語の品詞マスタから選択してください。');
+    }
+    if (publishedIds && !publishedIds.has(meaning.partOfSpeechId)) {
+      rejectAuthorInput('word-class-unpublished', '単語で使用している品詞が言語の公開版にありません。先に言語の公開版を更新してください。');
     }
   }
 }
@@ -783,7 +790,7 @@ export function moveTip(library: Library, id: string, expectedRevision: number, 
 function capturePublishedSnapshot(next: Library, item: NovelNode, now: number): void {
   const id = item.id;
   // Legacy incomplete meanings remain readable, but may not become a new snapshot.
-  if (item.kind === 'word' && item.parentId) validateWordClassIds(next, item.parentId, item.draft);
+  if (item.kind === 'word' && item.parentId) validateWordClassIds(next, item.parentId, item.draft, 'publication');
   // An explicitly published category switch appends the Tip in the destination;
   // the earlier draft move must not change the old public list ordering.
   if (item.kind === 'tip' && item.published && item.published.parentId !== undefined &&
