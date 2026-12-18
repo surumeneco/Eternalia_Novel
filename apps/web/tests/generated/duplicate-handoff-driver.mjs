@@ -28,6 +28,7 @@ export async function observeHandoff(entry,condition){
     const sourceMeanings=empty?[]:[meaning(verb,'original',[{id:randomUUID(),languageId:language,wordId:origin,note:'source origin'}]),meaning(noun,'second',[{id:randomUUID(),note:'free origin'}]),meaning(adj,'third')];
     const source=await create('word',language,mark+'-source','',{meanings:JSON.stringify(sourceMeanings)});
     // Collision against the retained published spelling X while draft is Y.
+    await publish(language);
     await publish(target);
     const old=await get(target);
     await request('PATCH','/api/admin/nodes/'+target,{expectedRevision:old.revision,content:{...old.draft,title:mark+'-Y'}});

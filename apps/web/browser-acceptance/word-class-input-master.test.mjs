@@ -170,6 +170,8 @@ test('LG-05/D09: a draft-only POS can be saved but blocks word publication until
     await batch.locator('.batch-toolbar').getByRole('button',{name:'公開する',exact:true}).click();
     await batch.locator('dialog[open]').getByRole('button',{name:'公開する',exact:true}).click();
     await batch.getByRole('alert').filter({hasText:'単語で使用している品詞が言語の公開版にありません。先に言語の公開版を更新してください。'}).waitFor();
+    // The row error can render before later requests and the final readback finish.
+    await batch.getByRole('status').filter({hasText:'失敗 1件、結果未確認 0件'}).waitFor();
     assert.equal(await check(word).isChecked(),true);
     assert.equal(await check(control).isChecked(),false);
     assert.equal((await reader.request.get(base+'/api/public/items/'+control)).status(),200);
