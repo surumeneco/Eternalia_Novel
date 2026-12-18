@@ -137,6 +137,35 @@
       "timeout_seconds": 90
     },
     {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/api/src/main.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/web/server/api/[...path].ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/manuscript-pages.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs",
+        "Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.content.http-capacity CAT symbolic contract > case.capacity.chapter"
+      ],
+      "timeout_seconds": 90
+    },
+    {
       "id": "runtime-http-capacity",
       "stage": "implementation-conformance",
       "runner": "junit",
