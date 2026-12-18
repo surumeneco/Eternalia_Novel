@@ -17,6 +17,10 @@ const source=ref<AdminEditorTarget|null>(null);
 const title=ref(''),body=ref('');
 const working=ref(false),unconfirmed=ref(false),saved=ref(false);
 const error=ref('');
+const titleErrorId=useId();
+const validateTitle=ref(false);
+const titleError=computed(()=>validateTitle.value && !title.value.trim()
+  ? t('studioRequiredField').replace('{field}',t('presetName')) : '');
 const dirty=computed(()=>opened.value && (title.value!==(source.value?.draft.title??'') ||
   body.value!==(source.value?.draft.body??'') || unconfirmed.value));
 const locked=computed(()=>props.disabled || working.value);
@@ -28,7 +32,7 @@ function preventSubmit(event:KeyboardEvent) {
 function reset() {
   opened.value=false;
   source.value=null;
-  title.value=''; body.value='';
+  title.value=''; body.value=''; validateTitle.value=false;
   error.value=''; saved.value=false; unconfirmed.value=false;
 }
 defineExpose({dirty,working,reset});
@@ -78,7 +82,8 @@ async function save() {
   if(locked.value || !dirty.value || unconfirmed.value || changedElsewhere.value)return;
   const original=source.value;
   const content={title:title.value.trim(),body:body.value,details:{...original?.draft.details}};
-  if(!content.title){error.value=t('studioCreateTitleRequired');field.value?.focus();return;}
+  validateTitle.value=true;
+  if(!content.title){error.value='';field.value?.focus();return;}
   working.value=true; saved.value=false; error.value='';
   try {
     let id:string;
@@ -137,8 +142,10 @@ async function save() {
       <legend>{{ source?.draft.title ?? t('tipSectionAdd') }}</legend>
       <label>{{ t('presetName') }}
         <input ref="field" v-model="title" maxlength="150" aria-required="true" @keydown.enter="preventSubmit"
+          :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined"
           @input="saved=false" />
       </label>
+      <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
       <label>{{ t('sectionBody') }}<textarea v-model="body" rows="7" maxlength="100000" @input="saved=false" /></label>
       <p v-if="error || changedElsewhere" class="error-text" role="alert">{{ error || t('apiErrorConflict') }}</p>
       <p v-else-if="saved" role="status">{{ t('sectionSaved') }}</p>

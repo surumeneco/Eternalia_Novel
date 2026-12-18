@@ -85,7 +85,7 @@ test('AC-09: published X/draft Y conflict redirects to Y editor without saving o
     await page.locator('[data-parent-filter="language"]').selectOption(language);
     await page.locator('.grid-create a[href="/admin/series/' + series + '/create/word/' + language + '"]').click();
     await page.locator('form.create-form').waitFor();
-    await page.getByRole('textbox', { name: 'タイトル' }).fill(publishedX);
+    await page.getByRole('textbox', { name: '綴り' }).fill(publishedX);
     await page.getByRole('combobox', { name: '新しい意味の品詞' }).selectOption(nounId);
     await page.getByRole('textbox', { name: '新しい意味・説明' }).fill('追加した未保存の意味');
     await page.getByRole('button', { name: '作成', exact: true }).click();

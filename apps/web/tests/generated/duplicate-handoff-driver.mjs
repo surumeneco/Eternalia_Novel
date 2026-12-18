@@ -42,14 +42,14 @@ export async function observeHandoff(entry,condition){
     const changedDate='2099-02-03T09:15:12';
     if(creating){
       await page.locator('form.create-form').waitFor();
-      title=page.getByRole('textbox',{name:'タイトル',exact:true});
+      title=page.getByRole('textbox',{name:'綴り',exact:true});
       definition=page.getByRole('textbox',{name:'新しい意味・説明'});
       pos=page.getByRole('combobox',{name:'新しい意味の品詞'});if(!empty)await pos.selectOption(noun);
       visibility=page.getByRole('checkbox',{name:'新規単語を公開設定で作成'});await visibility.uncheck();
       button=page.getByRole('button',{name:'作成',exact:true});
     }else{
       await page.getByRole('heading',{name:'単語：'+mark+'-source',exact:true}).waitFor();
-      title=page.getByRole('textbox',{name:'名称・見出し',exact:true});
+      title=page.getByRole('textbox',{name:'綴り',exact:true});
       if(!empty){
         definition=page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'});
         await page.locator('.word-meaning').first().getByRole('textbox',{name:'語源の説明'}).fill('edited origin');
@@ -151,7 +151,7 @@ export async function observeHandoff(entry,condition){
       if(creating)retained=(await title.inputValue())===mark+'-X'&&(await definition.inputValue())===(empty?'':latestInput)&&(empty||await pos.inputValue()===noun)&&!(await visibility.isChecked());
       else retained=(await title.inputValue())===mark+'-X'&&equal(await readMeanings(page),expectedSource)&&(!date||await date.inputValue()===changedDate);
     }
-    if(screen==='衝突先')exact=(await page.getByRole('textbox',{name:'名称・見出し',exact:true}).inputValue())===mark+'-Y'&&equal(await readMeanings(page),expectedTarget);
+    if(screen==='衝突先')exact=(await page.getByRole('textbox',{name:'綴り',exact:true}).inputValue())===mark+'-Y'&&equal(await readMeanings(page),expectedTarget);
     if(['missing','ineligible','invalid'].includes(condition))assert.equal(faults,1);
     if(condition==='nav-fail')assert.equal(await page.evaluate(()=>window.catNavigationFaults),1);
     if(['read-fail','retry'].includes(condition)){assert.ok(faults>=1);assert.equal(faults,reads-1);}

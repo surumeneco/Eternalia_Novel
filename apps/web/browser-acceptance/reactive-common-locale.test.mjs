@@ -25,13 +25,29 @@ test('LABEL-01/02/03/04: writer canonical context/kind labels and public fixed d
     const breadcrumb=page.locator('main nav.topic-path');
     await breadcrumb.getByRole('link',{name:'設定集',exact:true}).waitFor();
     assert.equal(await breadcrumb.getByRole('link',{name:'設定集',exact:true}).getAttribute('href'),contextPath);
-    const input=page.getByRole('textbox',{name:'名称・見出し'});
+    const input=page.getByRole('textbox',{name:'設定名'});
     await input.fill(title+'-local-unsaved');
+    await page.getByRole('button',{name:'ここで項目を追加'}).click();
+    const section=page.locator('.section-draft');
+    const field=section.getByRole('textbox',{name:'項目名',exact:true});
+    await field.fill('   ');
+    await section.getByRole('button',{name:'この項目を保存'}).click();
+    assert.equal(await field.getAttribute('aria-invalid'),'true');
+    assert.equal(await field.evaluate(el=>el===document.activeElement),true);
+    const message=section.getByRole('alert');
+    assert.equal(await message.innerText(),'項目名を入力してください。');
+    assert.equal(await field.getAttribute('aria-describedby'),await message.getAttribute('id'));
     await selectUiLanguage(page, 'en');
+    assert.equal(await message.innerText(),'Section name is required.');
+    const translated=section.getByRole('textbox',{name:'Section name',exact:true});
+    await translated.fill('Section');
+    assert.equal(await translated.getAttribute('aria-invalid'),null);
+    assert.equal(await translated.getAttribute('aria-describedby'),null);
+    assert.equal(await message.count(),0);
     await breadcrumb.getByRole('link',{name:'Worldbuilding',exact:true}).waitFor();
     assert.equal(await breadcrumb.getByRole('link',{name:'Worldbuilding',exact:true}).getAttribute('href'),contextPath);
     await page.getByRole('heading',{name:'Setting：'+title}).waitFor();
-    assert.equal(await page.getByRole('textbox',{name:'Name or heading'}).inputValue(),
+    assert.equal(await page.getByRole('textbox',{name:'Setting name'}).inputValue(),
       title+'-local-unsaved','language switch must preserve unsaved author input');
     await selectUiLanguage(page, 'ja');
     await page.getByRole('heading',{name:'設定：'+title}).waitFor();

@@ -284,7 +284,16 @@ const createTitle = ref('');
 const titleField = ref<HTMLInputElement|null>(null);
 const titleErrorId = useId();
 const titleValidationRequested = ref(false);
-const titleLabel = computed(() => t(createOpen.value ? 'studioTitleLabel' : 'studioNameHeading'));
+const titleKeys = {
+  series:'studioSeriesName', volume:'studioVolumeTitle', part:'studioPartTitle', chapter:'studioChapterTitle',
+  category:'studioCategoryName', tip:'readerSettingName', tipSection:'presetName',
+  language:'studioLanguageName', word:'studioWordSpelling', grammar:'studioGrammarName',
+  periodization:'studioPeriodName', event:'studioEventName',
+} as const satisfies Record<ReaderKind,string>;
+const titleLabel = computed(() => {
+  const kind = createOpen.value ? createKind.value : selected.value?.kind;
+  return kind ? t(titleKeys[kind]) : '';
+});
 const titleProblem = computed(() => {
   const value = createOpen.value ? createTitle.value : form.title;
   return !value.trim() ? 'required' : value.length > 150 ? 'tooLong' : null;
@@ -310,12 +319,12 @@ const createBody = ref('');
 const createUsagePeriod = ref('');
 const createCharacters = ref('[]');
 const createClasses = ref('[]');
-function initialBodyLabel(kind:ReaderKind):'studioOverviewLabel'|'studioSynopsisLabel'|'studioGrammarExplanationLabel'|'studioBodyLabel'|null {
+function initialBodyLabel(kind:ReaderKind):'studioOverviewLabel'|'studioSynopsisLabel'|'studioGrammarExplanationLabel'|'sectionBody'|null {
   switch(kind){
-    case 'series': case 'volume': case 'language': return 'studioOverviewLabel';
+    case 'series': case 'volume': case 'language': case 'tip': case 'periodization': case 'event': return 'studioOverviewLabel';
     case 'part': return 'studioSynopsisLabel';
     case 'grammar': return 'studioGrammarExplanationLabel';
-    case 'tip': case 'tipSection': case 'periodization': case 'event': return 'studioBodyLabel';
+    case 'tipSection': return 'sectionBody';
     default: return null;
   }
 }

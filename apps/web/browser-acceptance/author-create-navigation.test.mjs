@@ -14,12 +14,18 @@ const types={
   timeline:{kind:'periodization',label:'このシリーズに新しい年代区分を作成'},
 };
 const kindLabels={series:'シリーズ',volume:'編',part:'部',chapter:'章',category:'カテゴリ',tip:'設定',tipSection:'設定項目',language:'言語',word:'単語',grammar:'文法',periodization:'年代区分',event:'出来事'};
+const titleLabels={series:'シリーズ名',volume:'編の題名',part:'部の題名',chapter:'章の題名',
+  category:'カテゴリ名',tip:'設定名',tipSection:'項目名',language:'言語名',word:'綴り',
+  grammar:'項目名',periodization:'年代区分名',event:'出来事名'};
 async function assertFixedKind(form,kind){
+  await form.locator('input[required][maxlength="150"]').waitFor();
+  assert.equal(await form.getByRole('textbox',{name:titleLabels[kind],exact:true}).count(),1,kind);
   assert.equal(await form.locator('.create-kind').innerText(),'種類：'+kindLabels[kind]);
   assert.equal(await form.locator(':scope > label').getByRole('combobox',{name:'種類',exact:true}).count(),0,
     'canonical creation must not offer a disabled or editable kind selector');
 }
 async function assertParentContext(page,kind,parents,create){
+  if(!create)await page.locator('main .studio-editor').getByRole('textbox',{name:titleLabels[kind],exact:true}).waitFor();
   if(kind==='event'){
     assert.deepEqual(await page.locator('.timeline-year-editor .year-information').first().locator('dd').allTextContents(),parents.map(n=>n.draft.title));
   }else if(kind==='tipSection'&&!create){
