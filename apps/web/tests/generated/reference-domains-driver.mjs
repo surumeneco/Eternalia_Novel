@@ -35,7 +35,7 @@ export async function observeReferenceDomains(){
     await page.goto(base+'/admin/series/'+f.seriesA+'/'+route+'/'+id+'/edit');await ready(page);
     const panel=page.locator('.author-reference');await panel.waitFor();
     if(!await panel.locator('details').evaluate(el=>el.open))await panel.locator('summary').click();
-    const title=page.locator('.studio-editor form input[maxlength="150"]').first(),body=page.locator(screen==='word'?'.word-meaning textarea[maxlength="2000"]':'.studio-editor form textarea[rows="14"]').first();
+    const title=page.locator('.studio-editor form input[data-field="title"]').first(),body=page.locator(screen==='word'?'.word-meaning textarea[data-field="description"]':'.studio-editor form textarea[rows="14"]').first();
     await body.waitFor();const originalTitle=await title.inputValue(),originalBody=await body.inputValue();
     const pending=originalBody+'\n'+Array.from({length:30},(_,i)=>'未保存 '+i+' '+mark).join('\n');
     // Chapter autosave may normally run; the composition guard is a separately

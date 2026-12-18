@@ -69,6 +69,16 @@ const wording = (ja: string, en: string) => language.value === 'en' ? en : ja;
 const api = computed(()=>isTag.value
   ?(props.seriesId?'/api/admin/series/'+encodeURIComponent(props.seriesId)+'/masters/tags':null)
   :'/api/admin/masters/classifications');
+const recovery=useAuthorRecovery(()=>hasUnsavedChanges.value?{
+  fresh:{...newRow},changes:dirtyRows.value.map(row=>({row,base:baseline[row.id]!}))
+}:null, draft=>{
+  for(const field of Object.keys(newRow) as (keyof typeof newRow)[])Object.assign(newRow,{[field]:draft.fresh[field]});
+  for(const {row,base} of draft.changes){
+    if(row.id!==base.id || !Object.hasOwn(latest,row.id))continue;
+    const found=rows.value.find(item=>item.id===row.id);
+    if(found){baseline[row.id]=base;Object.assign(found,row);}
+  }
+});
 async function confirmLeaving(): Promise<boolean> {
   if (pending.value) return false;
   if (!hasUnsavedChanges.value) return true;
@@ -78,10 +88,12 @@ async function confirmLeaving(): Promise<boolean> {
     return [owner, saved?.name ?? row.name].filter(Boolean).join(' / ');
   });
   if (newRowDirty.value) details.push(wording('新規項目','New entry') + ': ' + newRow.name);
-  return await showConfirmation(
+  const leave=await showConfirmation(
     wording(title.value + 'の未保存の変更を破棄しますか？', 'Discard unsaved changes to ' + title.value + '?'),
     details, { cancel: wording('編集を続ける','Keep editing'), accept: wording('変更を破棄して移動','Discard and leave') },
   );
+  if(leave)recovery.leave();
+  return leave;
 }
 onBeforeRouteLeave(confirmLeaving);
 onBeforeRouteUpdate((to, from) => to.path === from.path ? true : confirmLeaving());
@@ -174,7 +186,7 @@ async function remove(row: MasterRow) {
     errorText.value = localizeMutationError(error, language.value, t, t('studioSaveError'), t('apiMutationResultUnknown'));
   } finally { pending.value = false; removingId.value = null; }
 }
-onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) await load(); });
+onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && await load())await recovery.start('masters:'+api.value); });
 </script>
 
 <template>
@@ -186,7 +198,8 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
       <p v-if="isTag" class="note">{{ wording('このシリーズで設定とメモが共用するタグです。','Tags shared by settings and notes in this series.') }}</p>
       <p v-else class="note">{{ wording('共通マスタはシリーズを横断する選択肢です。作品・資料の所属や公開状態は変更しません。',
         'This catalog supplies options across series; it does not change content ownership or publication.') }}</p>
-      <p v-if="errorText" role="alert" class="error-text">{{ errorText }}</p>
+      <AuthorRecoveryNotice :recovery="recovery" :disabled="pending" />
+        <p v-if="errorText" role="alert" class="error-text">{{ errorText }}</p>
       <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
       <button type="button" class="inline-action" :disabled="pending" @click="load">{{ t('studioReload') }}</button>
       <div class="master-table-wrap management-table-scroll" tabindex="0" role="region" :aria-label="title">
@@ -200,19 +213,19 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
           </tr></thead>
           <tbody>
             <tr>
-              <td><input v-if="isTag" v-model="newRow.group" maxlength="100" :aria-label="wording('新規タググループ','New tag group')" />
-                  <input v-else v-model="newRow.kind" maxlength="100" :aria-label="wording('新規区分種別','New division kind')" required /></td>
-              <td><input v-model="newRow.name" maxlength="100" :aria-label="wording('新規名称','New name')" required /></td>
-              <td v-if="!isTag"><input v-model="newRow.value" maxlength="500" :aria-label="wording('新規区分値','New division value')" /></td>
-              <td><input v-model.number="newRow.order" type="number" min="0" max="1000000" step="1" :aria-label="wording('新規表示順','New order')" /></td>
+              <td><input v-if="isTag" v-model="newRow.group" :aria-label="wording('新規タググループ','New tag group')" />
+                  <input v-else v-model="newRow.kind" :aria-label="wording('新規区分種別','New division kind')" required /></td>
+              <td><input v-model="newRow.name" :aria-label="wording('新規名称','New name')" required /></td>
+              <td v-if="!isTag"><input v-model="newRow.value" :aria-label="wording('新規区分値','New division value')" /></td>
+              <td><input v-model.number="newRow.order" type="number" min="0" step="1" :aria-label="wording('新規表示順','New order')" /></td>
               <td><button class="inline-action action-primary" type="button" :disabled="pending || !newRow.name.trim() || (!isTag && !newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
             </tr>
             <tr v-for="row in rows" :key="row.id">
-              <td><input v-if="isTag" v-model="row.group" :disabled="removingId === row.id" maxlength="100" :aria-label="wording('タググループ','Tag group')" />
-                  <input v-else v-model="row.kind" :disabled="removingId === row.id" maxlength="100" :aria-label="wording('区分種別','Division kind')" /></td>
-              <td><input v-model="row.name" :disabled="removingId === row.id" maxlength="100" :aria-label="wording('名称','Name')" /></td>
-              <td v-if="!isTag"><input v-model="row.value" :disabled="removingId === row.id" maxlength="500" :aria-label="wording('値','Value')" /></td>
-              <td><input v-model.number="row.order" :disabled="removingId === row.id" type="number" min="0" max="1000000" step="1" :aria-label="wording('表示順','Order')" /></td>
+              <td><input v-if="isTag" v-model="row.group" :disabled="removingId === row.id" :aria-label="wording('タググループ','Tag group')" />
+                  <input v-else v-model="row.kind" :disabled="removingId === row.id" :aria-label="wording('区分種別','Division kind')" /></td>
+              <td><input v-model="row.name" :disabled="removingId === row.id" :aria-label="wording('名称','Name')" /></td>
+              <td v-if="!isTag"><input v-model="row.value" :disabled="removingId === row.id" :aria-label="wording('値','Value')" /></td>
+              <td><input v-model.number="row.order" :disabled="removingId === row.id" type="number" min="0" step="1" :aria-label="wording('表示順','Order')" /></td>
               <td class="master-actions">
                 <button class="inline-action action-primary" type="button" :disabled="pending || conflicted(row)" @click="save(row)">{{ wording('保存','Save') }}</button>
                 <button class="inline-action action-danger" type="button" :disabled="pending || conflicted(row)" @click="remove(row)"><i class="bi bi-trash" aria-hidden="true" />{{ wording('削除','Delete') }}</button>

@@ -28,7 +28,7 @@ export async function observeWordPosFields(){
    };
    {
     const {page,writes}=await newPage(root+'/create/word/'+lang),form=page.locator('form.create-form');
-    await form.waitFor();const title=form.locator('input[maxlength="150"]'),pos=form.locator('select'),def=form.locator('textarea[maxlength="2000"]');
+    await form.waitFor();const title=form.locator('input[data-field="title"]'),pos=form.locator('select'),def=form.locator('textarea[data-field="description"]');
     await title.fill(prefix+'-created');await def.fill('retained new definition');await submit(page,form);
     const state=await inspect(pos);
     check('出力.欄別修正案内',state.invalid&&state.focused&&state.description.includes(m.create),{locale,mode:'create',state});
@@ -42,7 +42,7 @@ export async function observeWordPosFields(){
    }
    {
     const {page,writes}=await newPage(root+'/dictionaries/words/'+word+'/edit'),form=page.locator('.studio-editor > form');
-    await form.waitFor();const rows=form.locator('.word-meaning'),first=rows.nth(0).locator('select').first(),second=rows.nth(1).locator('select').first(),def=rows.nth(1).locator('textarea[maxlength="2000"]');
+    await form.waitFor();const rows=form.locator('.word-meaning'),first=rows.nth(0).locator('select').first(),second=rows.nth(1).locator('select').first(),def=rows.nth(1).locator('textarea[data-field="description"]');
     await second.selectOption('');await def.fill('retained second definition');await submit(page,form);
     const a=await inspect(first),b=await inspect(second);
     check('出力.欄別修正案内',!a.invalid&&b.invalid&&b.focused&&b.description.includes(m.edit),{locale,mode:'edit',a,b});
@@ -57,7 +57,7 @@ export async function observeWordPosFields(){
    }
    {
     const {page,writes}=await newPage(root+'/create/word/'+empty),form=page.locator('form.create-form');
-    await form.waitFor();const title=form.locator('input[maxlength="150"]'),pos=form.locator('select'),def=form.locator('textarea[maxlength="2000"]');
+    await form.waitFor();const title=form.locator('input[data-field="title"]'),pos=form.locator('select'),def=form.locator('textarea[data-field="description"]');
     await title.fill(prefix+'-empty-word');await def.fill('cannot store without class');await submit(page,form);
     const state=await inspect(pos),link=page.getByRole('link',{name:m.manage,exact:true});
     check('出力.空マスタ案内',await pos.isDisabled()&&await page.getByText(m.empty,{exact:true}).count()===1&&await link.getAttribute('href')===root+'/dictionaries/languages/'+empty+'/edit'&&state.invalid&&state.description.includes(m.empty),{locale,state});

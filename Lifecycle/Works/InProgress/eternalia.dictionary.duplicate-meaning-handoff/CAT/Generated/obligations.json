@@ -11,6 +11,15 @@
       "status": "not-run"
     },
     {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.dictionary.duplicate-meaning-handoff",
+      "status": "not-run"
+    },
+    {
       "category": "capability",
       "id": "capability.closed-set",
       "limitation": "verification has not yet established this obligation",
@@ -59,12 +68,6 @@
       "rule_id": "empty",
       "semantic_role": "source-to-model-frame-correspondence",
       "source_ref": "eternalia.dictionary.duplicate-meaning-handoff.tce#empty:outcome:1"
-    },
-    {
-      "outcome": 1,
-      "rule_id": "limit",
-      "semantic_role": "source-to-model-frame-correspondence",
-      "source_ref": "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:outcome:1"
     }
   ],
   "model_semantic_authority": "cat-markdown/v2",
@@ -72,9 +75,9 @@
   "process": "eternalia.dictionary.duplicate-meaning-handoff",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.dictionary.duplicate-meaning-handoff": "e5bd22b25c3a0154675becff8abbdb4a8f473c7da451b045d00b9c294e15aaa6",
-    "eternalia.dictionary.duplicate-meaning-handoff.pi": "e2b4dd191bf12d8530cd7aa79e7796b4153ead847251991b33d07586ccb29b3e",
-    "eternalia.dictionary.duplicate-meaning-handoff.tce": "6c4da118ecc0aff11bf96d3d8042504fbfd1355bd3d2327dbb2e771b63a91b6d"
+    "eternalia.dictionary.duplicate-meaning-handoff": "961742a012701a8eb1c4ce52af14df460df999cb9626d4d7277fff6ac374af64",
+    "eternalia.dictionary.duplicate-meaning-handoff.pi": "d8181f051f8b7b98b394eba662cc7115cfd8ad377715519a56af9ce116c063aa",
+    "eternalia.dictionary.duplicate-meaning-handoff.tce": "02f346cdffb4aa3c2ad68e7fb0fb3063ae2b6cfda8fa441fa60b77b4706f5dff"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

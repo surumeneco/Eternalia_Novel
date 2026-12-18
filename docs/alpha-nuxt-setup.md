@@ -32,11 +32,12 @@ npm run db:migrate
 `npm run db:migrate` は未適用のSQLを順に実行します。移行後、検証用のDBで次の照会を行い、末尾3件を確認してください。
 
 ```sql
-SELECT filename FROM schema_migrations ORDER BY filename DESC LIMIT 3;
+SELECT filename FROM schema_migrations ORDER BY filename DESC LIMIT 4;
 ```
 
 | 移行 | 検証する内容 |
 | --- | --- |
+| `014_author_editions.sql` | 現行版と予約版の時刻別読取り、メモとマスタの可変長入力、シリーズ内のタグ名と区分内の名称の重複防止 |
 | `013_series_tag_name.sql` | グループの有無や違いにかかわらず、タグ名はシリーズ内で一意 |
 | `012_optional_tag_group.sql` | グループを省略してタグを作成でき、後から設定・解除できる |
 | `011_catalog_required_series.sql` | タグとメモのシリーズ所属が必須 |

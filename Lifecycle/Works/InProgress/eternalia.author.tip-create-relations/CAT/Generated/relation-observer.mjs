@@ -23,7 +23,7 @@ export async function observeTip(mode,condition){
   });
   await page.goto(base+path);await ready(page);
   const form=page.locator('form.create-form');await form.waitFor();
-  const title=form.locator('input[maxlength="150"]').first(),body=form.locator('textarea[maxlength="100000"]').first(),picker=form.locator('.tag-picker'),tags=picker.locator('select'),relations=form.locator('.related-add select'),rows=form.locator('.related-list li'),selectedTags=()=>picker.locator('.tag-list li span').allTextContents();
+  const title=form.locator('input[data-field="title"]').first(),body=form.locator('textarea[data-field="body"]').first(),picker=form.locator('.tag-picker'),tags=picker.locator('select'),relations=form.locator('.related-add select'),rows=form.locator('.related-list li'),selectedTags=()=>picker.locator('.tag-list li span').allTextContents();
   const opts=sel=>sel.locator('option').evaluateAll(xs=>xs.filter(x=>x.value).map(x=>({id:x.value,label:x.textContent.trim()})));
   const optionIds=async sel=>(await opts(sel)).map(x=>x.id).sort();
   await tags.locator('option[value="'+own.id+'"]').waitFor({state:'attached'});

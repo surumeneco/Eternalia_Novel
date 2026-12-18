@@ -21,7 +21,7 @@ export async function observeMutationFeedback() {
     const original=await create(prefix+'-original','original body');
     async function open(){const p=await context.newPage();p.setDefaultTimeout(15000);await p.goto(base+path);await p.locator('.memo-list button').filter({hasText:original.title}).waitFor();return p;}
     const editor=p=>p.locator('.memo-editor');
-    const name=p=>editor(p).locator('input[maxlength="150"]');
+    const name=p=>editor(p).locator('input[data-field="title"]');
     const body=p=>editor(p).locator('textarea');
     const save=p=>editor(p).getByRole('button',{name:'保存',exact:true});
     const done=async p=>p.waitForFunction(()=>{const main=document.querySelector('main.site-main');const b=main?.querySelector('.memo-editor button[type=submit]');return main&&(!b||!b.disabled)&&Array.from(main.querySelectorAll('[role=alert],[role=status]')).some(e=>e.textContent.trim()&&!['読み込み中です。','読み込み中…','読み込み中...','Loading…','Loading...'].includes(e.textContent.trim()));});

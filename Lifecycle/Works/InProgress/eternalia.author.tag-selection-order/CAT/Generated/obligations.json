@@ -141,7 +141,7 @@
   "process": "eternalia.author.tag-selection-order",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.author.tag-selection-order": "536a0bcb9124cf3e1544927b0aa12b2de1ad547d1eb1dd689f177d5c80aa7c60",
+    "eternalia.author.tag-selection-order": "a74e4714baf8d59ab8314956e1799927b78f1eba6174a068ff68b2e48235a5c7",
     "eternalia.author.tag-selection-order.pi": "2d06a7e708b02dad33fa082e794dafefd505d8227b992008f9ee026f9832d269",
     "eternalia.author.tag-selection-order.tce": "cdcd4230abe79518938b9eea1e71e453076540c5ab5b9fb0f3d8d2c13d9199b4"
   },

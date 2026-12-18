@@ -30,7 +30,7 @@ describe("eternalia.ui.reading-page-controls CAT symbolic contract", () => {
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
     const input = {"入力.総ページ数":2} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("本文ページ往復", input)

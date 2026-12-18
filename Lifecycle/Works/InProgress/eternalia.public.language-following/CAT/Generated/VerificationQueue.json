@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.language.following",
+      "model_ref": "language.following",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.language.following"
+    }
+  ],
+  "model_sha256": "4d0e17d82e3b3d935b476d1e0b638042d50cba2b62202564f5534353bca89935",
+  "process": "eternalia.public.language-following",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "e2fdf4a0a3814ee31ec31648ffdd1a05137c23ba072cd6d3d568633b398d7247"
+}

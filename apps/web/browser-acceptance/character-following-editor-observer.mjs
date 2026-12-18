@@ -18,7 +18,7 @@ export async function observeCharacterFollowingEditor() {
       await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
       const prefix='following-'+randomUUID(),headers={Origin:base};
       const request=async(method,path,data)=>{const r=await ctx.request.fetch(base+path,{method,headers,data});assert.ok(r.ok(),method+' '+path+' '+await r.text());return r.json();};
-      const chars=Array.from({length:120},(_,i)=>({id:randomUUID(),glyph:String.fromCodePoint(0x4e00+Math.max(0,i-1)),pronunciation:'sound-'+i,canStart:true,canEnd:i%2===0,nextIds:[]}));
+      const chars=Array.from({length:120},(_,i)=>({id:randomUUID(),glyph:String.fromCodePoint(0x4e00+i),pronunciation:'sound-'+i,canStart:true,canEnd:i%2===0,nextIds:[]}));
       chars[0].nextIds=[chars[1].id];chars[2].nextIds=[chars[1].id,chars[2].id];chars[119].nextIds=[chars[2].id];
       const s=(await request('POST','/api/admin/nodes',{kind:'series',parentId:null,content:{title:prefix,body:'',details:{}}})).id;
       const l=(await request('POST','/api/admin/nodes',{kind:'language',parentId:s,content:{title:prefix,body:'',details:{characters:JSON.stringify(chars),wordClasses:'[]'}}})).id;
@@ -46,23 +46,23 @@ export async function observeCharacterFollowingEditor() {
       const distinctTargets=await panel.locator('label').evaluateAll(es=>es.length===120&&es[0].textContent.trim()!==es[1].textContent.trim());
       const firstInitial=await panel.locator('input').nth(1).isChecked();
       await panel.locator('input').nth(0).check();await panel.locator('input').nth(119).check();
-      await rows.nth(0).locator('input[maxlength="100"]').fill('sound changed');
+      await rows.nth(0).locator('input[data-field="pronunciation"]').fill('sound changed');
       await rows.nth(0).locator('input[type=checkbox]').first().uncheck();
       panel=await select(119);await observeCounts();
       const sourceLast=(await legend()).includes('文字 120 '+chars[119].glyph);
       const lastInitial=await panel.locator('input').nth(2).isChecked();
       await panel.locator('input').nth(0).check();await panel.locator('input').nth(1).check();
       panel=await select(0);await observeCounts();
-      const switched=await panel.locator('input').nth(0).isChecked()&&await panel.locator('input').nth(1).isChecked()&&await panel.locator('input').nth(119).isChecked()&&await rows.nth(0).locator('input[maxlength="100"]').inputValue()==='sound changed';
+      const switched=await panel.locator('input').nth(0).isChecked()&&await panel.locator('input').nth(1).isChecked()&&await panel.locator('input').nth(119).isChecked()&&await rows.nth(0).locator('input[data-field="pronunciation"]').inputValue()==='sound changed';
       await rows.nth(1).getByRole('button',{name:'文字を削除',exact:true}).click();
       await rows.nth(119).waitFor({state:'detached'});assert.equal(await rows.count(),119);
       panel=await select(0);await observeCounts();
       const cleaned=await panel.locator('input').count()===119&&await panel.locator('input').first().isChecked()&&await panel.locator('input').last().isChecked();
       await rows.nth(0).locator('.adjacent-order-actions button').last().click();
-      await page.waitForFunction(g=>document.querySelector('.language-structure > fieldset:first-child .symbol-entry input[maxlength="40"]')?.value===g,chars[2].glyph);
+      await page.waitForFunction(g=>document.querySelector('.language-structure > fieldset:first-child .symbol-entry input[data-field="glyph"]')?.value===g,chars[2].glyph);
       const selectedAfterMove=await rows.nth(1).locator('button[aria-expanded="true"]').count()===1;
       panel=await select(1);await observeCounts();
-      const afterMove=await panel.locator('input').nth(1).isChecked()&&await panel.locator('input').last().isChecked()&&await rows.nth(1).locator('input[maxlength="100"]').inputValue()==='sound changed';
+      const afterMove=await panel.locator('input').nth(1).isChecked()&&await panel.locator('input').last().isChecked()&&await rows.nth(1).locator('input[data-field="pronunciation"]').inputValue()==='sound changed';
       const layout=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.following-grid')].every(e=>e.scrollWidth<=e.clientWidth+1));
       const expected=structuredClone(chars);
       expected[0].pronunciation='sound changed';expected[0].canStart=false;expected[0].nextIds.push(chars[0].id,chars[119].id);expected[119].nextIds.push(chars[0].id,chars[1].id);
@@ -75,7 +75,7 @@ export async function observeCharacterFollowingEditor() {
       records.push({width,counts,singlePanels,sourceFirst,sourceLast,distinctTargets,selectedAfterMove,layout,firstInitial,lastInitial,switched,cleaned,afterMove,persisted});
       await ctx.close();
     }
-    const result={'出力.最大件数時の後続欄限定':records.every(r=>Math.max(...r.counts)===120&&r.singlePanels.every(n=>n===1)),
+    const result={'出力.選択文字の後続欄限定':records.every(r=>Math.max(...r.counts)===120&&r.singlePanels.every(n=>n===1)),
       '出力.選択元と後続先の識別':records.every(r=>r.sourceFirst&&r.sourceLast&&r.distinctTargets&&r.selectedAfterMove&&r.layout),
       '出力.入力と関係の保存維持':records.every(r=>r.firstInitial&&r.lastInitial&&r.switched&&r.cleaned&&r.afterMove&&r.persisted)};
     console.log('character following evidence',JSON.stringify(records));

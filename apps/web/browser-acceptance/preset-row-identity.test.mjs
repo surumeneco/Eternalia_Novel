@@ -9,9 +9,9 @@ test('A-LC05: preset edits retain row identity, focus and persisted values', {ti
   const result=await observePresetRowIdentity();assert.ok(Object.values(result).every(Boolean),JSON.stringify(result));
 });
 
-/** ST-03 / AC-50 / A-LC05: verify the existing 30-row ceiling through
+/** ST-03 / AC-50 / A-LC05: cross the former 30-row threshold with
  * a real saved category revision and old/new TipSection snapshots. */
-test('A-LC05: 30 preset rows survive capacity recovery, save and future-only copying', {timeout:180000}, async()=>{
+test('A-LC05: 31 preset rows survive deletion, save and future-only copying', {timeout:180000}, async()=>{
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
   const base=process.env.HTTP_BASE_URL;assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
@@ -47,11 +47,11 @@ test('A-LC05: 30 preset rows survive capacity recovery, save and future-only cop
         await page.goto(base+'/admin/series/'+series+'/settings/categories/'+category+'/edit');
         await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
         const editor=page.locator('.presets-editor'),rows=editor.locator('.preset-item');
-        const add=editor.getByRole('button',{name:'項目を追加',exact:true});
+        const add=editor.getByRole('button',{name:'末尾に追加',exact:true});
         await rows.nth(29).waitFor();assert.equal(await rows.count(),30);
         const fields=()=>rows.evaluateAll(es=>es.map(e=>({title:e.querySelector('input').value,body:e.querySelector('textarea').value})));
         assert.deepEqual(await fields(),original);
-        assert.equal(await add.isDisabled(),true,'addition disabled at 30');
+        assert.ok(await add.isEnabled());
         await rows.nth(14).locator('.preset-actions button').last().click();
         await rows.nth(29).waitFor({state:'detached'});
         assert.equal(await rows.count(),29);assert.equal(await add.isEnabled(),true);
@@ -63,11 +63,15 @@ test('A-LC05: 30 preset rows survive capacity recovery, save and future-only cop
           const rect=input.getBoundingClientRect();
           return document.activeElement===input && rect.top>=0 && rect.bottom<=innerHeight;
         }));
-        assert.equal(await add.isDisabled(),true,'addition disabled again at 30');
+        assert.ok(await add.isEnabled());
         const replacement={title:'追加した項目',body:'追加した本文'};
         await rows.last().locator('input').fill(replacement.title);
         await rows.last().locator('textarea').fill(replacement.body);
-        const expected=[...retained,replacement];assert.deepEqual(await fields(),expected);
+        await add.click();await rows.nth(30).waitFor();
+        const extra={title:'次の項目',body:'次の本文'};
+        await rows.last().locator('input').fill(extra.title);
+        await rows.last().locator('textarea').fill(extra.body);
+        const expected=[...retained,replacement,extra];assert.deepEqual(await fields(),expected);
         const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/api/admin/nodes/'+category);
         await page.locator('.studio-editor').getByRole('button',{name:'下書きを保存',exact:true}).click();
         const response=await saved;assert.ok(response.ok(),await response.text());
@@ -77,9 +81,9 @@ test('A-LC05: 30 preset rows survive capacity recovery, save and future-only cop
         assert.deepEqual(await sections(existing),oldSnapshot,'existing section identities, drafts and published snapshots remain unchanged');
         const future=await create('tip',category,prefix+'-future');
         const copied=await sections(future);assert.deepEqual(values(copied),expected);
-        assert.equal(new Set(copied.map(n=>n.id)).size,30);
+        assert.equal(new Set(copied.map(n=>n.id)).size,31);
         assert.ok(copied.every(n=>!n.isPublic&&n.published===null&&!oldSnapshot.some(o=>o.id===n.id)));
-        console.log('preset capacity evidence',JSON.stringify({width,initial:30,removed:29,restored:30,saved:30,existingUnchanged:30,futureCopied:30}));
+        console.log('preset capacity evidence',JSON.stringify({width,initial:30,removed:29,restored:30,saved:31,existingUnchanged:30,futureCopied:31}));
       }finally{await context.close();}
     }
   }finally{await browser.close();}

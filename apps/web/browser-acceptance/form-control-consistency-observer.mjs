@@ -66,8 +66,8 @@ export async function observeFormControlConsistency(action) {
       }
     }
     await page.setViewportSize({width:1280,height:900});
-    await page.goto(base+admin+'/settings/tips/'+f.tip+'/edit');await page.locator('main .studio-editor input[required][maxlength="150"]').first().waitFor();await settle();
-    const title=page.locator('main .studio-editor input[required][maxlength="150"]').first();
+    await page.goto(base+admin+'/settings/tips/'+f.tip+'/edit');await page.locator('main .studio-editor input[required][data-field="title"]').first().waitFor();await settle();
+    const title=page.locator('main .studio-editor input[required][data-field="title"]').first();
     const prior=await title.inputValue();await title.fill('');await title.evaluate(e=>e.reportValidity());
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const error=await title.evaluate(e=>{

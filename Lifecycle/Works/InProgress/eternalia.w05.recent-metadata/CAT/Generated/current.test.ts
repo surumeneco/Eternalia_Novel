@@ -30,7 +30,7 @@ describe("eternalia.public.recent-metadata CAT symbolic contract", () => {
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
     const input = {"入力.公開版更新":0,"入力.公開開始":0,"入力.所属名":"a","入力.種別":"chapter"} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("公開項目の表示", input)

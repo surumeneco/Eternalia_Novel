@@ -35,7 +35,7 @@ describe("eternalia.author.preset-limit-feedback CAT symbolic contract", () => {
     for (const id of ["状態.件数"]) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("行編集", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.理由表示":false,"出力.追加可":true},"state":{"状態.件数":1}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.追加可":true},"state":{"状態.件数":1}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, ["状態.件数"], [], [])).toBe(true)
   })
 })

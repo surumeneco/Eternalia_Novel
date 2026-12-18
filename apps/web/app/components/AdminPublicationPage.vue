@@ -55,8 +55,18 @@ function scheduleDirty(id:string) {
   return !!scheduleBaseline[id] && (invalidDate[id] || scheduled[id] !== scheduleBaseline[id]!.value);
 }
 const hasUnsavedDates = computed(() => Object.keys(scheduleBaseline).some(scheduleDirty));
-function confirmLeave() {
-  return !hasUnsavedDates.value || showConfirmation(t('studioUnsavedDiscard'));
+const recovery=useAuthorRecovery(()=>hasUnsavedDates.value ? Object.keys(scheduleBaseline).filter(scheduleDirty).map(id=>({
+  id,base:scheduleBaseline[id]!,date:scheduled[id]??'',invalid:invalidDate[id]??false,
+})) : null, changes=>{
+  for(const {id,base,date,invalid} of changes){
+    if(!Object.hasOwn(scheduleBaseline,id))continue;
+    scheduleBaseline[id]=base;scheduled[id]=date;invalidDate[id]=invalid;
+  }
+});
+async function confirmLeave() {
+  if(!hasUnsavedDates.value)return true;
+  if(!await showConfirmation(t('studioUnsavedDiscard')))return false;
+  recovery.leave();return true;
 }
 onBeforeRouteLeave(confirmLeave);
 onBeforeRouteUpdate((to,from) => to.path === from.path || confirmLeave());
@@ -176,6 +186,8 @@ function status(node: AdminManagementNode): string {
     const blocked = state.ancestor;
     return t(state.label) + '：' + types.value[blocked.kind] + ' ' + (blocked.published?.value.title ?? blocked.draft.title);
   }
+  if(state.label==='pubVisible' && node.live && node.publicSince!==null && authorityNow.value!==null && node.publicSince>authorityNow.value)
+    return t('pubVisible')+(language.value==='en'?' · Next edition ':'・次稿予約 ')+formatJstDisplay(node.publicSince,language.value,'second');
   return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value,'second') : t(state.label);
 }
 const filtered = computed(() => nodes.value.filter(node => {
@@ -254,6 +266,7 @@ async function load(): Promise<boolean> {
 onMounted(async () => {
   await refreshAuth();
   if (!auth.value?.authenticated || !await load()) return;
+  await recovery.start('publication:'+props.seriesId);
   const requestedTarget = typeof route.query.target === 'string' ? byId.value.get(route.query.target) : undefined;
   if (requestedTarget && requestedTarget.kind !== 'series' && selectedSeriesId.value && ancestry(requestedTarget)[0]?.id === selectedSeriesId.value) {
     section.value = sectionForKind(requestedTarget.kind);
@@ -500,6 +513,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
         <p v-if="successText" class="status-success" role="status">{{ successText }}</p>
         <p v-if="batchSummary && (batchSummary.failed || batchSummary.unknown)" role="status">{{ wording('失敗 '+batchSummary.failed+'件、結果未確認 '+batchSummary.unknown+'件', 'Failed: '+batchSummary.failed+', unverified: '+batchSummary.unknown) }}</p>
         <p v-if="loadedOnce && !lastLoadSucceeded && !loading" role="status">{{ wording('最新の状態を確認できません。再読込するまで更新できません。','The latest state could not be verified. Reload before making changes.') }}</p>
+        <AuthorRecoveryNotice :recovery="recovery" :disabled="mutationDisabled" />
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <div v-for="[id, saved] in missingSchedules" :key="id" role="alert">
           {{ wording('削除された行の未保存日時：','Unsaved date for deleted row: ') }}{{ saved.title }} — {{ scheduled[id] }}

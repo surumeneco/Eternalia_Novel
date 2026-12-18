@@ -18,7 +18,7 @@ const titleLabels={series:'シリーズ名',volume:'編の題名',part:'部の�
   category:'カテゴリ名',tip:'設定名',tipSection:'項目名',language:'言語名',word:'綴り',
   grammar:'項目名',periodization:'年代区分名',event:'出来事名'};
 async function assertFixedKind(form,kind){
-  await form.locator('input[required][maxlength="150"]').waitFor();
+  await form.locator('input[required][data-field="title"]').waitFor();
   assert.equal(await form.getByRole('textbox',{name:titleLabels[kind],exact:true}).count(),1,kind);
   assert.equal(await form.locator('.create-kind').innerText(),'種類：'+kindLabels[kind]);
   assert.equal(await form.locator(':scope > label').getByRole('combobox',{name:'種類',exact:true}).count(),0,
@@ -68,7 +68,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     await assertFixedKind(page.locator('form.create-form'),'series');
     await assertParentContext(page,'series',[],true);
     const newSeries=fixture.prefix+'-created-from-home';
-    await page.locator('form.create-form input[maxlength="150"]').fill(newSeries);
+    await page.locator('form.create-form input[data-field="title"]').fill(newSeries);
     await page.locator('form.create-form').getByLabel('概要',{exact:true}).fill('シリーズ概要');
     await page.getByRole('button',{name:'作成',exact:true}).click();
     await page.getByRole('heading',{name:'シリーズ：'+newSeries}).waitFor();
@@ -100,7 +100,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       await assertParentContext(page,expected.kind,[],true);
       if(area==='stories'){
         const newArc=fixture.prefix+'-created-from-collection';
-        await page.locator('form.create-form input[maxlength="150"]').fill(newArc);
+        await page.locator('form.create-form input[data-field="title"]').fill(newArc);
         await page.locator('form.create-form').getByLabel('概要',{exact:true}).fill('編概要');
         await page.getByRole('button',{name:'作成',exact:true}).click();
         await page.getByRole('heading',{name:'編：'+newArc}).waitFor();
@@ -136,7 +136,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     await assertFixedKind(createForm,'word');
     const languageParent=(await list()).find(n=>n.id===fixture.language);
     await assertParentContext(page,'word',[languageParent],true);
-    await createForm.locator('input[maxlength="150"]').fill(fixture.prefix+'-canonical-new-word');
+    await createForm.locator('input[data-field="title"]').fill(fixture.prefix+'-canonical-new-word');
     await createForm.getByRole('button',{name:'作成',exact:true}).click();
     await page.getByRole('heading',{name:'単語：'+fixture.prefix+'-canonical-new-word'}).waitFor();
     const createdWord=(await list()).find(n=>n.draft.title===fixture.prefix+'-canonical-new-word');
@@ -183,7 +183,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       const directParent=snapshot.find(n=>n.id===parent);
       const expectedParents=kind==='chapter'?[snapshot.find(n=>n.id===directParent.parentId),directParent]:directParent.kind==='series'?[]:[directParent];
       await assertParentContext(page,kind,expectedParents,true);
-      await form.locator('input[maxlength="150"]').fill(title);
+      await form.locator('input[data-field="title"]').fill(title);
       if(kind==='periodization') await form.locator('.timeline-year-editor input').fill('12');
       if(kind==='part') await form.getByLabel('あらすじ',{exact:true}).fill('部あらすじ');
       if(kind==='grammar') await form.getByLabel('解説',{exact:true}).fill('文法解説');
@@ -199,7 +199,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         assert.equal(ownResponse.status(),201,await ownResponse.text());assert.equal(foreignResponse.status(),201,await foreignResponse.text());
         const own=await ownResponse.json(),foreign=await foreignResponse.json();
         const picker=form.locator('.tag-picker');const select=picker.locator('select');
-        await form.locator('textarea[maxlength="100000"]').fill('creation summary');
+        await form.locator('textarea[data-field="body"]').fill('creation summary');
         await picker.getByRole('button',{name:'再読込',exact:true}).click();
         await select.locator('option[value="'+own.id+'"]').waitFor({state:'attached'});
         assert.equal(await select.locator('option[value="'+foreign.id+'"]').count(),0);
@@ -214,8 +214,8 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();await manager.waitFor({state:'hidden'});
         const added=(await (await context.request.get(tagApi(fixture.seriesA))).json()).find(tag=>tag.name===fixture.prefix+'-create-from-modal');assert.ok(added);
         await select.locator('option[value="'+added.id+'"]').waitFor({state:'attached'});
-        assert.equal(await form.locator('input[maxlength="150"]').inputValue(),title);
-        assert.equal(await form.locator('textarea[maxlength="100000"]').inputValue(),'creation summary');
+        assert.equal(await form.locator('input[data-field="title"]').inputValue(),title);
+        assert.equal(await form.locator('textarea[data-field="body"]').inputValue(),'creation summary');
         assert.ok((await picker.locator('.tag-list').innerText()).includes(own.name));
         assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2);
         assert.ok(!(await list()).some(n=>n.draft.title===title),'tag management must not create a setting');
@@ -235,7 +235,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         await selectedRelations.nth(1).getByRole('button',{name:sharedTitle+'を上へ',exact:true}).click();
         assert.ok((await selectedRelations.nth(0).innerText()).includes(categoryB));
         assert.ok((await selectedRelations.nth(1).innerText()).includes(categoryA));
-        assert.equal(await form.locator('input[maxlength="150"]').inputValue(),title);
+        assert.equal(await form.locator('input[data-field="title"]').inputValue(),title);
         assert.deepEqual(await picker.locator('.tag-list li span').allTextContents(),[own.name,added.name]);
         expectedRelatedIds=[b,a];
       }

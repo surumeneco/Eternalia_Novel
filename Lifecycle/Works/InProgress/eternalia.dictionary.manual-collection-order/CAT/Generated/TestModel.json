@@ -1,7 +1,7 @@
 {
   "coverage_checks": {
     "行移動": {
-      "abstract_state_count": 600,
+      "abstract_state_count": 54,
       "excluded_by_pi_constraints": true,
       "guard_refs": [
         "入力.位置",
@@ -361,7 +361,6 @@
     {
       "direction": "receive",
       "domain": {
-        "max": 119,
         "min": 0,
         "type": "integer"
       },
@@ -373,7 +372,6 @@
     {
       "direction": "receive",
       "domain": {
-        "max": 119,
         "min": 0,
         "type": "integer"
       },
@@ -509,72 +507,6 @@
       "triggers": [
         "行移動"
       ]
-    },
-    {
-      "expr": {
-        "args": [
-          {
-            "args": [
-              {
-                "ref": "入力.対象"
-              },
-              {
-                "literal": "意味"
-              }
-            ],
-            "op": "ne"
-          },
-          {
-            "args": [
-              {
-                "ref": "入力.末尾位置"
-              },
-              {
-                "literal": 29
-              }
-            ],
-            "op": "le"
-          }
-        ],
-        "op": "or"
-      },
-      "source_pi": "eternalia.dictionary.manual-collection-order.pi",
-      "triggers": [
-        "行移動"
-      ]
-    },
-    {
-      "expr": {
-        "args": [
-          {
-            "args": [
-              {
-                "ref": "入力.対象"
-              },
-              {
-                "literal": "語源"
-              }
-            ],
-            "op": "ne"
-          },
-          {
-            "args": [
-              {
-                "ref": "入力.末尾位置"
-              },
-              {
-                "literal": 11
-              }
-            ],
-            "op": "le"
-          }
-        ],
-        "op": "or"
-      },
-      "source_pi": "eternalia.dictionary.manual-collection-order.pi",
-      "triggers": [
-        "行移動"
-      ]
     }
   ],
   "pi_constraints": [
@@ -588,60 +520,6 @@
         }
       ],
       "op": "le"
-    },
-    {
-      "args": [
-        {
-          "args": [
-            {
-              "ref": "入力.対象"
-            },
-            {
-              "literal": "意味"
-            }
-          ],
-          "op": "ne"
-        },
-        {
-          "args": [
-            {
-              "ref": "入力.末尾位置"
-            },
-            {
-              "literal": 29
-            }
-          ],
-          "op": "le"
-        }
-      ],
-      "op": "or"
-    },
-    {
-      "args": [
-        {
-          "args": [
-            {
-              "ref": "入力.対象"
-            },
-            {
-              "literal": "語源"
-            }
-          ],
-          "op": "ne"
-        },
-        {
-          "args": [
-            {
-              "ref": "入力.末尾位置"
-            },
-            {
-              "literal": 11
-            }
-          ],
-          "op": "le"
-        }
-      ],
-      "op": "or"
     }
   ],
   "pi_operations": [
@@ -672,10 +550,10 @@
                     "ref": "入力.位置"
                   },
                   {
-                    "literal": 1
+                    "literal": -1
                   }
                 ],
-                "op": "sub"
+                "op": "add"
               },
               "target": "出力.移動後位置"
             },
@@ -686,10 +564,10 @@
                     "ref": "入力.位置"
                   },
                   {
-                    "literal": 1
+                    "literal": -1
                   }
                 ],
-                "op": "sub"
+                "op": "add"
               },
               "target": "出力.表示位置"
             },
@@ -1100,10 +978,10 @@
                     "ref": "入力.位置"
                   },
                   {
-                    "literal": 1
+                    "literal": -1
                   }
                 ],
-                "op": "sub"
+                "op": "add"
               },
               "target": "出力.移動後位置"
             },
@@ -1114,10 +992,10 @@
                     "ref": "入力.位置"
                   },
                   {
-                    "literal": 1
+                    "literal": -1
                   }
                 ],
-                "op": "sub"
+                "op": "add"
               },
               "target": "出力.表示位置"
             },
@@ -1528,10 +1406,10 @@
                     "ref": "入力.位置"
                   },
                   {
-                    "literal": 1
+                    "literal": -1
                   }
                 ],
-                "op": "sub"
+                "op": "add"
               },
               "target": "出力.移動後位置"
             },
@@ -1542,10 +1420,10 @@
                     "ref": "入力.位置"
                   },
                   {
-                    "literal": 1
+                    "literal": -1
                   }
                 ],
-                "op": "sub"
+                "op": "add"
               },
               "target": "出力.表示位置"
             },
@@ -1955,17 +1833,17 @@
     {
       "id": "eternalia.dictionary.manual-collection-order",
       "kind": "process",
-      "sha256": "4cd6521d51b655cd8e2546b9387c87aba01e60d32a6f98685b60b34013b19f1a"
+      "sha256": "0f01cce1666760384b03cd6ce91cf58bea70e0d54a630c17fe7e6407fe45a34f"
     },
     {
       "id": "eternalia.dictionary.manual-collection-order.pi",
       "kind": "pi",
-      "sha256": "37c3ffc9be586c43f6efe44786e3ba889e363d2cc8f302904e1328b1ab96f7ea"
+      "sha256": "5fc6b5e733d70650674d88f8c56dc9d020f145738c8a720c04e000591e9280af"
     },
     {
       "id": "eternalia.dictionary.manual-collection-order.tce",
       "kind": "tce",
-      "sha256": "61682fc68cc3de7334d1659c3937ab2b9388be74978352371503889996663767"
+      "sha256": "43bd076801c03a6a1b888f62c1ab246d75c97d130f783fffa3207382374bcd5c"
     }
   ],
   "source_semantic_map": {
@@ -1980,7 +1858,7 @@
       "artifacts": [
         "eternalia.dictionary.manual-collection-order.pi"
       ],
-      "constraint_count": 3,
+      "constraint_count": 1,
       "fields": [
         "入力.対象",
         "入力.方向",
@@ -2035,9 +1913,9 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "37c3ffc9be586c43f6efe44786e3ba889e363d2cc8f302904e1328b1ab96f7ea",
-    "process": "4cd6521d51b655cd8e2546b9387c87aba01e60d32a6f98685b60b34013b19f1a",
-    "tce": "61682fc68cc3de7334d1659c3937ab2b9388be74978352371503889996663767"
+    "pi": "5fc6b5e733d70650674d88f8c56dc9d020f145738c8a720c04e000591e9280af",
+    "process": "0f01cce1666760384b03cd6ce91cf58bea70e0d54a630c17fe7e6407fe45a34f",
+    "tce": "43bd076801c03a6a1b888f62c1ab246d75c97d130f783fffa3207382374bcd5c"
   },
   "status": "confirmed",
   "triggers": [

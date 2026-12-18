@@ -68,7 +68,7 @@ test('A-ED07: rejected individual input is associated with its field, retained a
         const form=page.locator(create?'form.create-form':'.studio-editor > form');await form.waitFor();
         await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
         if(await page.locator('html').getAttribute('lang')!==locale)await selectUiLanguage(page,locale);
-        const title=form.locator('input[required][maxlength="150"]'),year=form.locator('.timeline-year-editor input'),body=form.locator('textarea').first(),submit=form.locator('button[type="submit"]');
+        const title=form.locator('input[required][data-field="title"]'),year=form.locator('.timeline-year-editor input'),body=form.locator('textarea').first(),submit=form.locator('button[type="submit"]');
         const assertError=async(field,text)=>{
           await field.evaluate(el=>{if(el.getAttribute('aria-invalid')!=='true')throw Error('invalid state not exposed');});
           const id=await field.getAttribute('aria-describedby');assert.ok(id);
@@ -118,15 +118,16 @@ test('W09 N29: label, length, order and duplicate errors stay distinct without l
     const rejected=page.waitForResponse(r=>r.url()===url&&r.status()===400);
     await add.click();
     assert.equal((await (await rejected).json()).code,'invalid-master-order');
-    await page.getByText('Enter a whole number from 0 to 1,000,000 for the display order.').waitFor();
+    await page.getByText('Enter a nonnegative whole number for the display order.').waitFor();
     assert.equal(await field.inputValue(),name);
     assert.equal(await order.inputValue(),'-1');
-    const invalid=[['   ','master-name-required'],['a'.repeat(101),'master-name-limit']];
+    const invalid=[['   ','master-name-required']];
     for(const [label,code] of invalid){
       const rejection=await send({name:label,order:0});
       assert.equal(rejection.status(),400);
       assert.equal((await rejection.json()).code,code);
     }
+    assert.equal((await send({name:'a'.repeat(101)+name,order:1000001})).status(),201);
     const result=await send({name,order:0});
     assert.equal(result.status(),201);
     await order.fill('1');
@@ -141,9 +142,7 @@ test('W09 N29: label, length, order and duplicate errors stay distinct without l
     assert.equal(await group.inputValue(),'new group');
     assert.equal(await field.inputValue(),name);
     assert.equal((await (await ctx.request.get(url)).json()).filter(row=>row.name===name).length,1);
-    for(const [presets,code] of [[[ {title:' ',body:''} ],'preset-title-required'],
-      [[{title:'a'.repeat(151),body:''}],'preset-title-limit'],
-      [Array.from({length:31},()=>({title:'A',body:''})),'preset-count-limit']]){
+    for(const [presets,code] of [[[ {title:' ',body:''} ],'preset-title-required']]){
       const invalid=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{
         kind:'category',parentId:fixture.seriesA,content:{title:name,details:{presets:JSON.stringify(presets)}}}});
       assert.equal(invalid.status(),400);

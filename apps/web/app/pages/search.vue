@@ -6,7 +6,7 @@ import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { isPublicUnavailable } from '~/composables/usePublicReaderRevalidation';
 
 type Domain = 'all' | 'stories' | 'tips' | 'dictionaries' | 'timeline';
-type SortOrder = 'recent' | 'title' | 'manual';
+type SortOrder = 'recent' | 'title';
 const { t, language } = useUiLocale();
 const route = useRoute();
 const router = useRouter();
@@ -15,9 +15,9 @@ function filtersFromUrl(values: typeof route.query): { query: string; domain: Do
   const domain = values.domain;
   const sort = values.sort;
   return {
-    query: typeof values.q === 'string' ? values.q.slice(0, 150) : '',
+    query: typeof values.q === 'string' ? values.q : '',
     domain: domain === 'stories' || domain === 'tips' || domain === 'dictionaries' || domain === 'timeline' ? domain : 'all',
-    sort: sort === 'title' || sort === 'manual' ? sort : 'recent',
+    sort: sort === 'title' ? sort : 'recent',
   };
 }
 const initialFilters = filtersFromUrl(route.query);
@@ -100,37 +100,10 @@ function clearFilters() {
   domain.value = 'all';
   sortOrder.value = 'recent';
 }
-const kindOrder: Record<ReaderKind, number> = {
-  series: -1, volume: 0, part: 0, chapter: 0,
-  category: 1, tip: 0, tipSection: 0,
-  language: 2, word: 0, grammar: 1,
-  periodization: 3, event: 0,
-};
-function manualPath(node: ReaderNode): number[] {
-  const path = [kindOrder[node.kind], node.order];
-  const visited = new Set<string>([node.id]);
-  let parentId = node.parentId;
-  while (parentId && !visited.has(parentId) && path.length < 24) {
-    visited.add(parentId);
-    const parent = byId.value.get(parentId);
-    if (!parent || parent.kind === 'series') break;
-    path.unshift(kindOrder[parent.kind], parent.order);
-    parentId = parent.parentId;
-  }
-  return path;
-}
-function manualOrder(a: ReaderNode, b: ReaderNode): number {
-  const left = manualPath(a), right = manualPath(b);
-  for (let i = 0; i < Math.min(left.length, right.length); i++) {
-    if (left[i] !== right[i]) return left[i]! - right[i]!;
-  }
-  return left.length - right.length || a.id.localeCompare(b.id);
-}
 function searchFields(node: ReaderNode): string[] {
   const fields = [node.content.title];
-  if (node.content.body) fields.push(node.content.body);
   const parent = node.parentId ? byId.value.get(node.parentId) : null;
-  if (parent) fields.push(parent.content.title);
+  if (node.kind==='tip' && parent?.kind==='category') fields.push(parent.content.title);
   if (node.kind === 'tip' && node.content.details.tags) {
     try {
       const tags: unknown = JSON.parse(node.content.details.tags);
@@ -144,7 +117,6 @@ function searchFields(node: ReaderNode): string[] {
         if (meaning && typeof meaning === 'object') {
           const sense = meaning as Record<string, unknown>;
           if (typeof sense.definition === 'string') fields.push(sense.definition);
-          if (typeof sense.partOfSpeech === 'string') fields.push(sense.partOfSpeech);
         }
       }
     } catch { /* Ignore unsupported legacy data. */ }
@@ -160,8 +132,7 @@ const results = computed(() => scopedTree.value
     .some(value => value.toLocaleLowerCase().includes(normalizedQuery.value)))
   .sort((a, b) => {
     if (sortOrder.value === 'recent') return b.publishedAt - a.publishedAt || a.id.localeCompare(b.id);
-    if (sortOrder.value === 'title') return a.content.title.localeCompare(b.content.title, 'ja') || a.id.localeCompare(b.id);
-    return manualOrder(a, b);
+    return a.content.title.localeCompare(b.content.title, 'ja') || a.id.localeCompare(b.id);
   }));
 function itemLink(node: ReaderNode): string {
   return publicNodeRoute(scopedTree.value,node.id) ?? '/jump/' + encodeURIComponent(node.id);
@@ -203,7 +174,7 @@ function parentName(node: ReaderNode): string {
       <template v-else>
         <div class="search-filters">
           <label>{{ t('searchQueryLabel') }}
-            <input v-model="query" type="search" maxlength="150" :placeholder="t('searchPlaceholder')" />
+            <input v-model="query" type="search" :placeholder="t('searchPlaceholder')" />
           </label>
           <label>{{ t('shellResourceTypes') }}
             <select id="public-search-domain" v-model="domain">
@@ -214,7 +185,6 @@ function parentName(node: ReaderNode): string {
             <select id="public-search-sort" v-model="sortOrder">
               <option value="recent">{{ t('searchRecent') }}</option>
               <option value="title">{{ t('searchTitleSort') }}</option>
-              <option value="manual">{{ t('searchManual') }}</option>
             </select>
           </label>
         </div>

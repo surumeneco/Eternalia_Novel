@@ -24,8 +24,8 @@ decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 入力.既存件数 | 受信 | integer[0..30] | 必須 |
-| 入力.追加件数 | 受信 | integer[0..30] | 必須 |
+| 入力.既存件数 | 受信 | integer[0..] | 必須 |
+| 入力.追加件数 | 受信 | integer[0..] | 必須 |
 | 出力.受理 | 送信 | 真偽 | 必須 |
 | 出力.返却件数 | 送信 | integer | 必須 |
 | 出力.入力不変 | 送信 | 真偽 | 必須 |

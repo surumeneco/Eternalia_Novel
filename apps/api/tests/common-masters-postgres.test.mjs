@@ -110,8 +110,8 @@ test('W09 D01/D06: names are unique per series, regardless of optional group', a
     const race=await Promise.allSettled(['A','B'].map(group=>master.create('tags',{group,name:'同時',order:1},a)));
     assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
     assert.ok(duplicate(race.find(x=>x.status==='rejected').reason));
-    await assert.rejects(db.query("INSERT INTO common_master_tags(id,series_id,group_name,name,sort_order) VALUES($1,$2,'X',$3,0)",[randomUUID(),a,entry.name]),e=>e.code==='23505');
-    await assert.rejects(db.query("INSERT INTO common_master_tags(id,series_id,name,sort_order) VALUES($1,$2,$3,0)",[randomUUID(),a,entry.name]),e=>e.code==='23505');
+    await assert.rejects(db.query("INSERT INTO common_master_tags(id,series_id,group_name,name,sort_order) VALUES($1,$2,'X',$3,0)",[randomUUID(),a,entry.name]),e=>e.code==='23P01');
+    await assert.rejects(db.query("INSERT INTO common_master_tags(id,series_id,name,sort_order) VALUES($1,$2,$3,0)",[randomUUID(),a,entry.name]),e=>e.code==='23P01');
   } finally {
     await db.query('DELETE FROM common_master_tags WHERE series_id=ANY($1::uuid[])',[series]);
     await db.query('DELETE FROM content_nodes WHERE id=ANY($1::uuid[])',[series]);

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.editor.context",
+      "input": {
+        "入力.断面": "全種正規文脈"
+      },
+      "state": {},
+      "trigger": "正規編集読取"
+    }
+  ],
+  "process": "eternalia.author.admin-editor-context",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

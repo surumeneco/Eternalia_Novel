@@ -366,7 +366,7 @@ test('W09 N09/N36: the first chapter save retains inserted pages, ruby and liter
     await at(0);await split.tap();
     assert.equal(await pages.inputValue(),'1');
     assert.equal(await editor.inputValue(),'前｜漢字《かんじ》👨‍👩‍👧');
-    await form.locator('input[maxlength="150"]').first().fill(title);
+    await form.locator('input[data-field="title"]').first().fill(title);
     const created=page.waitForResponse(r=>r.request().method()==='POST'&&r.url()===base+'/api/admin/nodes');
     await form.locator('button[type="submit"]').tap();
     const response=await created;assert.equal(response.status(),201,await response.text());
@@ -398,12 +398,12 @@ test('W09 N09: create a language with ordered characters and parts of speech in 
     const form=page.locator('form.create-form');
     await form.waitFor();
     assert.equal(await form.locator('.language-structure').count(),1);
-    await form.locator('input[maxlength="150"]').first().fill(fixture.prefix+'-language-create');
+    await form.locator('input[data-field="title"]').first().fill(fixture.prefix+'-language-create');
     await form.getByRole('button',{name:'文字を追加',exact:true}).first().tap();
-    await form.locator('input[maxlength="40"]').fill('α');
+    await form.locator('input[data-field="glyph"]').fill('α');
     await form.getByRole('button',{name:'品詞を追加',exact:true}).first().tap();
     await form.locator('button[type="submit"]').tap();
-    const pos=form.locator('input[maxlength="80"]');
+    const pos=form.locator('input[data-field="class-name"]');
     assert.equal(await pos.getAttribute('aria-invalid'),'true');
     await pos.fill('名詞');
     const created=page.waitForResponse(r=>r.request().method()==='POST'&&r.url()===base+'/api/admin/nodes');
@@ -413,8 +413,8 @@ test('W09 N09: create a language with ordered characters and parts of speech in 
     await page.waitForURL(await adminEditorUrl(page,base,id));
     await page.reload();
     await page.locator('.language-structure').waitFor();
-    assert.equal(await page.locator('input[maxlength="40"]').inputValue(),'α');
-    assert.equal(await page.locator('input[maxlength="80"]').inputValue(),'名詞');
+    assert.equal(await page.locator('input[data-field="glyph"]').inputValue(),'α');
+    assert.equal(await page.locator('input[data-field="class-name"]').inputValue(),'名詞');
     assert.equal((await author.request.get(base+'/api/public/items/'+id)).status(),404);
   }finally{await browser.close();}
 });
@@ -427,10 +427,10 @@ test('W09 N09: pending creation locks fields, failed saves retain the entire dra
       const page=await author.newPage();
       await page.goto(base+'/admin/series/'+fixture.seriesA+'/create/'+kind+'/'+parent);
       const form=page.locator('form.create-form');
-      const title=form.locator('input[maxlength="150"]').first();
+      const title=form.locator('input[data-field="title"]').first();
       await title.fill(fixture.prefix+'-pending-'+kind);
       if(kind==='language')await form.getByRole('button',{name:'文字を追加',exact:true}).first().tap();
-      const field=form.locator(kind==='language'?'input[maxlength="40"]':'textarea.manuscript-body');
+      const field=form.locator(kind==='language'?'input[data-field="glyph"]':'textarea.manuscript-body');
       await field.fill('原稿');
       const pending=Promise.withResolvers(),release=Promise.withResolvers();
       await page.route('**/api/admin/nodes',async route=>{
@@ -485,7 +485,7 @@ test('W09 N09: failed readback opens the saved draft without a second creation',
     const title=fixture.prefix+'-retry-read';
     await page.goto(base+'/admin/series/'+fixture.seriesA+'/create/chapter/'+fixture.part);
     const form=page.locator('form.create-form');
-    await form.locator('input[maxlength="150"]').first().fill(title);
+    await form.locator('input[data-field="title"]').first().fill(title);
     await form.locator('textarea.manuscript-body').fill('保存済みの原稿');
     const path='**/api/admin/editor-context?*';
     await page.route(path,route=>route.fulfill({status:503,json:{}}));

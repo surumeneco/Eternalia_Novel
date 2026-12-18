@@ -23,7 +23,7 @@ export async function observeStructuredFields(){
  };
  const observations=[]; const labels=locale==='ja'?{glyph:'文字・表記',class:'品詞名',origin:'語源の説明'}:{glyph:'Character or spelling',class:'Name of part of speech',origin:'Etymology note'};
  const {page,form,writes}=await open('/dictionaries/languages/'+lang+'/edit',lang);
- const original=await get(lang),glyphField=form.locator('.language-structure input[maxlength="40"]').first(),classField=form.locator('.language-structure input[maxlength="80"]').first(),description=form.locator('.language-structure textarea[maxlength="2000"]').first();
+ const original=await get(lang),glyphField=form.locator('.language-structure input[data-field="glyph"]').first(),classField=form.locator('.language-structure input[data-field="class-name"]').first(),description=form.locator('.language-structure textarea[data-field="description"]').first();
  await description.fill('retained changed description');
  for(const [kind,field,correct] of [['glyph',glyphField,'b'],['class',classField,'verb']]){
  for(const bad of ['', '   ']){
@@ -43,7 +43,7 @@ export async function observeStructuredFields(){
  const w=await open('/dictionaries/words/'+word+'/edit',word),before=await get(word);
  const meaning=w.form.locator('.word-meaning').first();
  await meaning.locator('button').filter({hasText:locale==='ja'?'語源を追加':'Add etymology'}).first().click();
- const origin=meaning.locator('.word-origin').first(),note=origin.locator('textarea'),def=meaning.locator('textarea[maxlength="2000"]');
+ const origin=meaning.locator('.word-origin').first(),note=origin.locator('textarea'),def=meaning.locator('textarea[data-field="description"]');
  await def.fill('retained edit');await note.fill('   ');
  await w.form.locator('button[type=submit]').click();await w.page.locator('main [role=alert]').first().waitFor();
  const state=await observe(note),alerts=await w.page.locator('main [role=alert]').allTextContents();

@@ -59,7 +59,7 @@ export async function observeEditorRouteTransition() {
     await page.getByRole('heading',{name:'設定項目：'+stamp+'-section',exact:true}).waitFor();
     const form=page.locator('.admin-editor-page .studio-editor > form');
     const text='独立して編集した本文';
-    await form.locator('textarea[maxlength="100000"]').fill(text);
+    await form.locator('textarea[data-field="body"]').fill(text);
     const responsePromise=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.startsWith('/api/admin/nodes/'));
     await form.getByRole('button',{name:'下書きを保存',exact:true}).click();
     const response=await responsePromise;

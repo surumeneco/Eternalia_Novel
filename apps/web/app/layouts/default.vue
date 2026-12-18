@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RecentReaderNode } from '~/types/reader';
+import { authorRecoveryPrefix, clearAuthorInput } from '~/composables/useAuthorRecovery';
 import { chapterRecoveryPrefix } from '~/utils/chapter-autosave';
 import { mobileBackgroundAllowed } from '~/utils/mobile-shell-background';
 const { t, language } = useUiLocale();
@@ -95,6 +96,7 @@ async function signOut() {
     await $fetch('/api/auth/logout', { method: 'POST', body: {} });
     try {
       for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith(authorRecoveryPrefix)) clearAuthorInput(key);
         if (key.startsWith(chapterRecoveryPrefix)) sessionStorage.removeItem(key);
       }
     } catch { /* storage unavailable */ }

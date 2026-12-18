@@ -12,13 +12,12 @@ test('LG-08: preserve complete existing and incoming records, noncontiguous POS 
   assert.deepEqual(incoming,copy);
   assert.equal(raw,JSON.stringify(existing));
 });
-test('LG-08: each legal count pair, including exact capacity and no-op, preserves the complete ordered record set',()=>{
+test('LG-08: each legal count pair, including beyond the former cap and no-op, preserves the complete ordered record set',()=>{
   for(let a=0;a<=30;a++)for(let b=0;b<=30;b++){
     const existing=Array.from({length:a},(_,i)=>meaning(i+1,100+i%3));
     const incoming=Array.from({length:b},(_,i)=>meaning(i+31,100+i%5));
     const raw=JSON.stringify(existing),before=JSON.stringify(incoming);
-    if(a+b>30)assert.throws(()=>read(raw,incoming),e=>e.code==='bad-request'&&e.message.includes('30'));
-    else {
+    {
       const merged=read(raw,incoming),existingIds=new Set(existing.map(e=>e.id));
       assert.equal(merged.length,a+b);
       assert.deepEqual(merged.filter(e=>existingIds.has(e.id)),existing);

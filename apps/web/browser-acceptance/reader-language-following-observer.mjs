@@ -15,7 +15,7 @@ export async function observeReaderLanguageFollowing(){
   assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
   assert.ok(['127.0.0.1','localhost'].includes(db.hostname));
   const prefix='language-following-'+randomUUID(),now=Date.now()-10000;
-  const chars=Array.from({length:120},(_,i)=>({id:randomUUID(),glyph:String.fromCodePoint(0x4e00+Math.max(0,i-1)),pronunciation:'sound-'+i,canStart:i%2===0,canEnd:i%3===0,nextIds:[]}));
+  const chars=Array.from({length:120},(_,i)=>({id:randomUUID(),glyph:String.fromCodePoint(0x4e00+i),pronunciation:'sound-'+i,canStart:i%2===0,canEnd:i%3===0,nextIds:[]}));
   for(const c of chars)c.nextIds=chars.map(x=>x.id).reverse();
   chars[1].nextIds=[];
   chars[119].nextIds=[chars[1].id,chars[119].id,chars[0].id];

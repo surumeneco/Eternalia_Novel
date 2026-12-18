@@ -1,7 +1,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { canReadPublished } from '@eternalia/contracts';
 import type { AdminManagementNode } from '@eternalia/contracts';
-type PublicationNode = Pick<AdminManagementNode,'id'|'kind'|'parentId'|'draft'|'published'|'isPublic'|'publicSince'>;
+type PublicationNode = Pick<AdminManagementNode,'id'|'kind'|'parentId'|'draft'|'published'|'live'|'isPublic'|'publicSince'>;
 
 export type AuthorPublicationStatus<T extends PublicationNode = PublicationNode> =
   | { label: 'pubNoSnapshot' | 'pubSelfPrivate' | 'pubDateUnset' | 'pubVisible' | 'gridStatusUnavailable' }
@@ -15,10 +15,12 @@ export function authorPublicationStatus<T extends PublicationNode>(node: T, byId
   if (now === null || !Number.isFinite(now)) return { label: 'gridStatusUnavailable' };
   // Draft moves cannot change the published ancestor chain. Missing legacy
   // snapshot-parent data retains the existing draft-parent fallback.
+  const active = (item:PublicationNode) => item.publicSince !== null && item.publicSince > now ? item.live : undefined;
   const path = [node], seen = new Set([node.id]);
   let current = node;
   while (true) {
-    const parentId = current.published?.parentId !== undefined ? current.published.parentId : current.parentId;
+    const old = active(current);
+    const parentId = old ? old.parentId : current.published?.parentId !== undefined ? current.published.parentId : current.parentId;
     if (parentId === null) break;
     const parent = byId.get(parentId);
     if (!parent || seen.has(parentId)) return { label: 'gridStatusUnavailable' };
@@ -27,10 +29,10 @@ export function authorPublicationStatus<T extends PublicationNode>(node: T, byId
     current = parent;
   }
   if (current.kind !== 'series') return { label: 'gridStatusUnavailable' };
-  const gate = (item: PublicationNode) => ({ isPublic: item.isPublic, publicSinceEpochMs: item.publicSince });
+  const gate = (item: PublicationNode) => ({ isPublic: item.isPublic, publicSinceEpochMs: active(item)?.since ?? item.publicSince });
   const blocked = path.slice(0, -1).find(item => !canReadPublished([gate(item)], item.published !== null, now));
   if (blocked) return { label: 'pubAncestorPrivate', ancestor: blocked };
-  if (node.publicSince > now) return { label: 'pubPending', startsAt: node.publicSince };
+  if (!active(node) && node.publicSince > now) return { label: 'pubPending', startsAt: node.publicSince };
   return { label: canReadPublished(path.map(gate), path.every(item => item.published !== null), now) ? 'pubVisible' : 'gridStatusUnavailable' };
 }
 

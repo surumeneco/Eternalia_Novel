@@ -39,7 +39,7 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
     assert.equal(await page.locator('.memo-list button').filter({hasText:'other-'+title}).count(),0);
     await page.getByRole('button',{name:'新規メモ',exact:true}).click();
     const editor=page.locator('.memo-editor');
-    await editor.locator('input[maxlength="150"]').fill(title);
+    await editor.locator('input[data-field="title"]').fill(title);
     await editor.locator('textarea').fill('scoped original');
     const select=editor.locator('select');
     assert.ok(!(await select.locator('option').allTextContents()).some(x=>x.includes(otherTag)));
@@ -62,7 +62,7 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
     await manager.waitFor({state:'hidden'});
     await select.locator('option').filter({hasText:'from-memo-'+token}).waitFor({state:'attached'});
     assert.equal(new URL(page.url()).pathname,root(a)+'/memos');
-    assert.equal(await editor.locator('input[maxlength="150"]').inputValue(),title);
+    assert.equal(await editor.locator('input[data-field="title"]').inputValue(),title);
     assert.equal(await editor.locator('textarea').inputValue(),'scoped original');
     assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,'parent scroll is retained');
     assert.ok((await editor.locator('.tag-list').innerText()).includes(ownTag));
@@ -114,7 +114,7 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     await page.goto(base+root);await ready(page);
     await page.locator('.memo-list button').filter({hasText:mark}).click();
     const editor=page.locator('.memo-editor'),picker=editor.locator('.tag-picker');
-    const title=editor.locator('input[maxlength="150"]'),body=editor.locator('textarea');
+    const title=editor.locator('input[data-field="title"]'),body=editor.locator('textarea');
     const select=picker.locator('select'),options=()=>select.locator('option').evaluateAll(xs=>xs.filter(x=>x.value).map(x=>x.value));
     const selected=()=>picker.locator('.tag-list li span').allTextContents();
     await select.locator('option[value="'+tags[3].id+'"]').waitFor({state:'attached'});
@@ -201,8 +201,8 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
         await page.setViewportSize({width:320,height:740});
         await page.goto(base+path);await ready(page);
         const form=page.locator(creating?'form.create-form':'.studio-editor form');
-        const title=form.locator('input[maxlength="150"]');
-        const body=form.locator('textarea[maxlength="100000"]');
+        const title=form.locator('input[data-field="title"]');
+        const body=form.locator('textarea[data-field="body"]');
         const picker=form.locator('.tag-picker');
         const select=picker.getByRole('combobox',{name:'タグを選択'});
         const options=()=>select.locator('option').evaluateAll(xs=>xs.filter(x=>x.value).map(x=>x.value));

@@ -29,7 +29,7 @@ describe("eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract", 
     // TCE: create.limit
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.条件":"上限超過","入力.経路":"新規"} as Record<string,unknown>
+    const input = {"入力.条件":"多数の語義","入力.経路":"新規"} as Record<string,unknown>
     await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
@@ -37,7 +37,7 @@ describe("eternalia.dictionary.duplicate-editor-handoff CAT symbolic contract", 
     expect(typeof (driver as {triggerProvidedOperation?: unknown}).triggerProvidedOperation).toBe("function")
     const output = await (driver as {triggerProvidedOperation:(operation: string, trigger: string, input: Record<string,unknown>) => Promise<Record<string,unknown>>}).triggerProvidedOperation("handoff-result","同綴拒否",input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.元入力保持":true,"出力.失敗表示":true,"出力.意味内容一致":false,"出力.成功表示":false,"出力.画面":"元入力","出力.追加書込なし":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.元入力保持":false,"出力.失敗表示":false,"出力.意味内容一致":true,"出力.成功表示":true,"出力.画面":"衝突先","出力.追加書込なし":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

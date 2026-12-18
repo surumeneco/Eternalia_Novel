@@ -49,7 +49,7 @@
       "vector_ref": "case.edit.malformed"
     }
   ],
-  "model_sha256": "8a01e44292203f6b6a06e91e3910c6857980c469fb10889d1fcb15ee65d061d6",
+  "model_sha256": "8cc164b7bf87d16157596c5c1588a461967af12783d1e3a27652a78b14004ab8",
   "process": "eternalia.author.tip-tag-storage",
   "schema": "cat-tdd-queue/v1",
   "vectors_sha256": "34e9a514fd15c37ded4c05843a24a5147a9cf8b4f106891284b16b5d22865077"

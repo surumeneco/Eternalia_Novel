@@ -1,7 +1,7 @@
 {
   "coverage_checks": {
     "公開項目の表示": {
-      "abstract_state_count": 6,
+      "abstract_state_count": 3,
       "excluded_by_pi_constraints": true,
       "guard_refs": [
         "入力.所属名"
@@ -266,37 +266,16 @@
           {
             "args": [
               {
-                "args": [
-                  {
-                    "ref": "入力.所属名"
-                  }
-                ],
-                "op": "utf16-length"
-              },
-              {
-                "literal": 1
+                "ref": "入力.所属名"
               }
             ],
-            "op": "ge"
+            "op": "utf16-length"
           },
           {
-            "args": [
-              {
-                "args": [
-                  {
-                    "ref": "入力.所属名"
-                  }
-                ],
-                "op": "utf16-length"
-              },
-              {
-                "literal": 150
-              }
-            ],
-            "op": "le"
+            "literal": 1
           }
         ],
-        "op": "and"
+        "op": "ge"
       },
       "source_pi": "eternalia.public.recent-metadata.pi",
       "triggers": [
@@ -310,37 +289,16 @@
         {
           "args": [
             {
-              "args": [
-                {
-                  "ref": "入力.所属名"
-                }
-              ],
-              "op": "utf16-length"
-            },
-            {
-              "literal": 1
+              "ref": "入力.所属名"
             }
           ],
-          "op": "ge"
+          "op": "utf16-length"
         },
         {
-          "args": [
-            {
-              "args": [
-                {
-                  "ref": "入力.所属名"
-                }
-              ],
-              "op": "utf16-length"
-            },
-            {
-              "literal": 150
-            }
-          ],
-          "op": "le"
+          "literal": 1
         }
       ],
-      "op": "and"
+      "op": "ge"
     }
   ],
   "pi_operations": [
@@ -434,12 +392,12 @@
     {
       "id": "eternalia.public.recent-metadata",
       "kind": "process",
-      "sha256": "5c6e168a67872981457fa248ceab4d6f11891a5e43b3d8f8b6bb921f4d6a9fd6"
+      "sha256": "bc2423a4f2b4d713dfa2be7c2ce59bb21839286245d63eb38080e7e2b3ce1f4f"
     },
     {
       "id": "eternalia.public.recent-metadata.pi",
       "kind": "pi",
-      "sha256": "64e40a798ade6d4f6bb06baec141b609d4d6b76024fdac18435d377941c1c0ca"
+      "sha256": "be0c0adf33abbeea27ff5aa78898520ba6daffe793a2e1ca0922a81a96a2b9eb"
     },
     {
       "id": "eternalia.public.recent-metadata.tce",
@@ -503,8 +461,8 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "64e40a798ade6d4f6bb06baec141b609d4d6b76024fdac18435d377941c1c0ca",
-    "process": "5c6e168a67872981457fa248ceab4d6f11891a5e43b3d8f8b6bb921f4d6a9fd6",
+    "pi": "be0c0adf33abbeea27ff5aa78898520ba6daffe793a2e1ca0922a81a96a2b9eb",
+    "process": "bc2423a4f2b4d713dfa2be7c2ce59bb21839286245d63eb38080e7e2b3ce1f4f",
     "tce": "a6c90608dfe32dbb22b21e3df3c67bc35d885387cb7719b38b9d6f3af0e6ad73"
   },
   "status": "confirmed",

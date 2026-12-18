@@ -76,7 +76,7 @@ export async function observeEditorOrder(target,position,last,direction) {
     const rows=target==='文字'?page.locator('.language-structure > fieldset').first().locator('.symbol-entry'):
       target==='意味'?page.locator('.word-meanings > section.word-meaning'):
       page.locator('.word-meanings > section.word-meaning').first().locator('.word-origin');
-    const valueSelector=target==='文字'?'input[maxlength="40"]':target==='意味'?'textarea[maxlength="2000"]':'textarea[maxlength="1000"]';
+    const valueSelector=target==='文字'?'input[data-field="glyph"]':target==='意味'?'textarea[data-field="description"]':'textarea[data-field="origin-note"]';
     const valueKey=target==='文字'?'glyph':target==='意味'?'definition':'note';
     const beforeList=collection(before,target);
     assert.equal(await rows.count(),last+1,'actual SFC must render all fixture rows');

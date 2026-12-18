@@ -45,16 +45,6 @@ async function withinDomain<T>(work: () => Promise<T>): Promise<T> {
 export class AdminNodesController {
   constructor(private readonly storage: LibraryStorageService, private readonly memos: AuthorMemosService) {}
 
-  @Get('nodes')
-  async list(@Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
-    const result = managedList(await this.storage.read());
-    // Sample the server clock at the end of the same protected read. Preserve
-    // the existing array response contract for all author clients.
-    response.setHeader('X-Eternalia-Server-Time', String(Date.now()));
-    response.setHeader('Cache-Control', 'no-store');
-    return result;
-  }
-
   @Get('series/:id/context')
   async seriesContext(@Param('id') id: string, @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
     response.setHeader('Cache-Control', 'no-store');
@@ -224,4 +214,20 @@ function publicationResult(saved: import('@eternalia/contracts').Library, id: st
   const row = saved.nodes.find(n => n.id === id)!;
   return { ok: true, id, revision: row.revision, isPublic: row.isPublic,
     publicSince: row.publicSince, publishedAt: row.published?.publishedAt ?? null };
+}
+
+// The disposable HTTP fixture compares persisted snapshots across author actions.
+@Controller('admin')
+@UseGuards(AuthorGuard)
+export class AcceptanceNodesController {
+  constructor(private readonly storage: LibraryStorageService) {}
+  @Get('nodes')
+  async list(@Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    const result = managedList(await this.storage.read());
+    // Sample the server clock at the end of the same protected read. Preserve
+    // the existing array response contract for all author clients.
+    response.setHeader('X-Eternalia-Server-Time', String(Date.now()));
+    response.setHeader('Cache-Control', 'no-store');
+    return result;
+  }
 }

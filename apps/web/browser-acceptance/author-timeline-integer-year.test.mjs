@@ -86,7 +86,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   const adminRoot=base+'/admin/series/'+fixture.seriesA;
   const newPeriodTitle=prefix+'-ui-period',newEventTitle=prefix+'-ui-event';
   await page.goto(adminRoot+'/create/periodization/'+fixture.seriesA);
-  await page.locator('form.create-form input[maxlength="150"]').fill(newPeriodTitle);
+  await page.locator('form.create-form input[data-field="title"]').fill(newPeriodTitle);
   await page.locator('.timeline-year-editor input').fill('100');
   assert.equal(await page.locator('.timeline-year-editor output').innerText(),'100');
   await page.locator('form.create-form textarea').fill('period description');
@@ -96,7 +96,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   assert.ok(uiPeriod);assert.equal(uiPeriod.draft.details.relativeYears,'100');
   assert.equal(uiPeriod.draft.body,'period description');assert.equal(uiPeriod.published,null);
   await page.goto(adminRoot+'/create/event/'+uiPeriod.id);
-  await page.locator('form.create-form input[maxlength="150"]').fill(newEventTitle);
+  await page.locator('form.create-form input[data-field="title"]').fill(newEventTitle);
   assert.ok((await page.locator('.timeline-year-editor').innerText()).includes(newPeriodTitle));
   const uiYear=page.locator('.timeline-year-editor input');
   await uiYear.fill('1.5');

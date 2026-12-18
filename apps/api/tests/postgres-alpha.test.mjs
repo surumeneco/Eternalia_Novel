@@ -371,3 +371,27 @@ test('PostgreSQL re-publication captures the saved version and freezes future re
     assert.equal(toReader(redated,tip,now+8000)?.content.title,'再公開対象');
   } finally { await repository.onModuleDestroy(); }
 });
+
+test('AC-69: outgoing edition, rescheduled snapshot and private draft survive PostgreSQL round trips', async () => {
+  const store = new PostgresLibraryService();
+  const id = randomUUID(), start = Date.UTC(2026,11,18);
+  const content = title => ({title, body:title, details:{}});
+  try {
+    await store.mutate(db=>createNode(db,{kind:'series',id,content:content('稿A'),now:start}));
+    await store.mutate(db=>publishNode(db,id,1,start));
+    await store.mutate(db=>editNode(db,id,2,content('稿B'),start+1));
+    await store.mutate(db=>publishNode(db,id,3,start+2,start+10));
+    await store.mutate(db=>editNode(db,id,4,content('稿C'),start+3));
+    await store.mutate(db=>setVisibility(db,id,5,true,start+20,start+4));
+    for (const offset of [4,10,19,20,21]) {
+      for (const mode of ['item','path','series','tree']) {
+        const rows = await store.readPublic({mode,id},start+offset);
+        const out = toReader(rows,id,start+offset);
+        assert.equal(out?.content.title,offset<20?'稿A':'稿B',mode);
+        assert.equal(out.publicSince,start+(offset<20?0:20));
+        assert.ok(!JSON.stringify(rows).includes('稿C'));
+      }
+    }
+    assert.equal((await store.read()).nodes.find(n=>n.id===id).draft.title,'稿C');
+  } finally { await store.onModuleDestroy(); }
+});

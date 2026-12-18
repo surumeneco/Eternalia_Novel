@@ -14,7 +14,7 @@ export const UI6_TRIAL_ASSIGNMENTS = Object.freeze({
   AdminChapterPreview: 'room',
   AdminEditBridge: 'room',
   AuthorNodeEditor: 'room',
-  AdminMasterIndex: 'room',
+  AuthorRecoveryNotice: 'furniture',
   AdminMasterCatalog: 'room',
   AuthorMemoEditor: 'room',
   AdminNodeGrid: 'room',

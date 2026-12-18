@@ -25,8 +25,8 @@ decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/
 | --- | --- | --- | --- |
 | 入力.対象 | 受信 | enum{文字,意味,語源} | 必須 |
 | 入力.方向 | 受信 | enum{前,後} | 必須 |
-| 入力.位置 | 受信 | integer[0..119] | 必須 |
-| 入力.末尾位置 | 受信 | integer[0..119] | 必須 |
+| 入力.位置 | 受信 | integer[0..] | 必須 |
+| 入力.末尾位置 | 受信 | integer[0..] | 必須 |
 | 出力.移動後位置 | 送信 | integer | 必須 |
 | 出力.表示位置 | 送信 | integer | 必須 |
 | 出力.操作表示 | 送信 | 真偽 | 必須 |
@@ -45,5 +45,3 @@ decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/
 | 式 |
 | --- |
 | `入力.位置 <= 入力.末尾位置` |
-| `入力.対象 != "意味" or 入力.末尾位置 <= 29` |
-| `入力.対象 != "語源" or 入力.末尾位置 <= 11` |

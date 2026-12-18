@@ -15,7 +15,7 @@ language: ja
 decision_ref: https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view
 ---
 
-# TCE: 最大本文を損失なく保存する
+# TCE: 章本文を損失なく保存する
 
 網羅要求: closed
 

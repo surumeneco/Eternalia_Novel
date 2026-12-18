@@ -25,17 +25,17 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.dictionary.collection-limit-feedback CAT symbolic contract", () => {
-  it("case.limit", async () => {
-    // TCE: limit
+  it("case.repeat", async () => {
+    // TCE: repeat
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.対象断面":"四集合の上限と解除"} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    const input = {"入力.対象断面":"四集合の追加と削除"} as Record<string,unknown>
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
-    const output = await driver.trigger("上限表示確認", input)
+    const output = await driver.trigger("連続編集確認", input)
     const after = await driver.observeState()
-    const allowed = [{"output":{"出力.他の集合と保存済み入力を保持":true,"出力.品詞上限":true,"出力.意味上限":true,"出力.文字上限":true,"出力.語源上限":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
+    const allowed = [{"output":{"出力.他の集合と保存済み入力を保持":true,"出力.品詞の追加と削除":true,"出力.意味の追加と削除":true,"出力.文字の追加と削除":true,"出力.語源の追加と削除":true},"state":{}}] as Array<{state:Record<string,unknown>,output:Record<string,unknown>}> 
     expect(accept(after, output, allowed, [], [], [])).toBe(true)
   })
 })

@@ -71,7 +71,7 @@ test('LG-05: POS master starts in creation order, supports adjacent moves, and p
     await page.goto(await adminEditorUrl(page, base, languageId));
     await page.getByRole('heading', { name: '言語：' + langName }).waitFor();
     const master = page.locator('.language-structure > fieldset').nth(1);
-    const names = () => master.locator('.symbol-entry input[maxlength="80"]').evaluateAll(inputs => inputs.map(input => input.value));
+    const names = () => master.locator('.symbol-entry input[data-field="class-name"]').evaluateAll(inputs => inputs.map(input => input.value));
     assert.deepEqual(await names(), ['名詞', '動詞', '形容詞']);
     assert.equal(await page.getByRole('button', { name: '名詞を上へ移動' }).isDisabled(), true);
     assert.equal(await page.getByRole('button', { name: '形容詞を下へ移動' }).isDisabled(), true);
@@ -161,7 +161,7 @@ test('LG-11: manual character, meaning and etymology order preserves IDs, payloa
     await page.goto(editRoot+'/languages/'+language+'/edit');
     const symbols=page.locator('.language-structure > fieldset').first().locator('.symbol-entry');
     await symbols.first().waitFor();
-    const glyphs=()=>symbols.locator('input[maxlength="40"]').evaluateAll(els=>els.map(el=>el.value));
+    const glyphs=()=>symbols.locator('input[data-field="glyph"]').evaluateAll(els=>els.map(el=>el.value));
     const moveUp=row=>row.locator('.adjacent-order-actions').first().getByRole('button',{name:/を上へ移動$/});
     const moveDown=row=>row.locator('.adjacent-order-actions').first().getByRole('button',{name:/を下へ移動$/});
     assert.deepEqual(await glyphs(),['z','a','b']);
@@ -190,9 +190,9 @@ test('LG-11: manual character, meaning and etymology order preserves IDs, payloa
     await page.goto(editRoot+'/words/'+word+'/edit');
     const rows=page.locator('.word-meanings > .word-meaning');
     await rows.first().waitFor();
-    const definitions=()=>rows.locator('textarea[maxlength="2000"]').evaluateAll(els=>els.map(el=>el.value));
+    const definitions=()=>rows.locator('textarea[data-field="description"]').evaluateAll(els=>els.map(el=>el.value));
     const originRows=row=>row.locator('.word-origin');
-    const notes=row=>originRows(row).locator('textarea[maxlength="1000"]').evaluateAll(els=>els.map(el=>el.value));
+    const notes=row=>originRows(row).locator('textarea[data-field="origin-note"]').evaluateAll(els=>els.map(el=>el.value));
     assert.deepEqual(await definitions(),['風','漂う','自由']);
     assert.equal(await moveUp(rows.first()).isDisabled(),true);
     assert.equal(await moveDown(rows.last()).isDisabled(),true);

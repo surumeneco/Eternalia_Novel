@@ -15,11 +15,9 @@ language: ja
 refs: ["eternalia.author.preset-limit-feedback.pi", "eternalia.author.preset-limit-feedback.tce"]
 decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
-# Process: カテゴリ設定項目プリセットの上限理由
+# Process: カテゴリ設定項目プリセットの連続編集
 
-320 §2.4 RepeatCollection・§5「件数上限」、100 ST-03、420 A-CW05/A-LC05、既存Confirmedの30件上限を対象とする。上限30件は変更しない。30件で追加不可の場合は追加操作の直近に対象と上限30件の理由を表示する。29件に削除して追加可能に戻ると理由を非表示にし、再追加で30件になれば再表示する。日本語・英語のUIで同じ意味を表示する。既存の名称・本文と順序、保存済み入力、作成時だけ複製する契約を維持する。既存の追加位置、保存・API・DBの方式は変更しない。
-
-編集時に後続の追加可否を左右するのは現在の行数。追加は空の末尾行を作り、削除は対象行だけを除く。上限の追加ボタンと空一覧の削除は操作できない。未保存の編集で保存版は更新しない。件数と操作可否は画面から取得し、存続する入力の内容と順序、保存版は別に照合する。
+100 ST-03、320 RepeatCollection、420 CW05・LC05。追加するたびに末尾に空の行を作り、削除では対象の行だけを除く。存続する行の名称・本文・相対順を保つ。編集した内容を確定するまで保存済みのプリセットを保つ。
 
 ## 契約
 閉世界: 真
@@ -32,7 +30,7 @@ decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/
 ## 仕様状態
 | ID | Domain |
 | --- | --- |
-| 状態.件数 | 整数[0..30] |
+| 状態.件数 | 整数[0..] |
 
 ## 観測能力
 | ID | 情報源 | Domain |

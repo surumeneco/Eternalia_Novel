@@ -21,7 +21,7 @@ const common=computed(()=>props.kind==='periodization'
       <div><dt>{{ t('readerKindPeriodization') }}</dt><dd>{{ periodTitle ?? t('readerRefYearUnavailable') }}</dd></div>
     </dl>
     <label>{{ t(kind==='periodization'?'studioPeriodRelativeYears':'readerTimelineLocalYear') }}
-      <input ref="yearField" type="text" size="20" maxlength="10000" :value="value" :readonly="fixedBase" :aria-required="kind==='periodization'&&!fixedBase?'true':undefined" :aria-invalid="invalid?'true':undefined" :aria-describedby="invalid?yearErrorId:undefined"
+      <input ref="yearField" type="text" size="20" :value="value" :readonly="fixedBase" :aria-required="kind==='periodization'&&!fixedBase?'true':undefined" :aria-invalid="invalid?'true':undefined" :aria-describedby="invalid?yearErrorId:undefined"
         @input="emit('update:modelValue',($event.target as HTMLInputElement).value)" />
     </label>
     <p class="note">{{ t(kind==='periodization'?'studioTimelineOffsetHint':'studioTimelineLocalYearHint') }}</p>

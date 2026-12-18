@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
-/** Observe real author UI at the existing cap, not a simulated component. */
+/** Observe real author UI across the former boundary, not a simulated component. */
 export async function observePresetLimitFeedback(){
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
@@ -15,23 +15,24 @@ export async function observePresetLimitFeedback(){
       const ctx=await browser.newContext({viewport:{width:variant.width,height:844},locale:variant.locale==='ja'?'ja-JP':'en-US',reducedMotion:'reduce'});
       try{
         await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'},{name:'eternalia-ui-language',value:variant.locale,url:base}]);
-        const {rows, fields, add, reason, editor, request, original, category} = await editorFixture(ctx, base, variant, 30);
-        const limit=await reason();
+        const {rows, fields, add, editor, request, original, category} = await editorFixture(ctx, base, variant, 30);
+        const limit=await add.isEnabled();
         await rows.nth(14).locator('.preset-actions button').last().click();await rows.nth(29).waitFor({state:'detached'});
         assert.equal(await rows.count(),29);
         const removed=await add.isEnabled()&&await editor.getByText(variant.msg,{exact:true}).count()===0;
         const retained=original.filter((_,i)=>i!==14);const retainedOk=JSON.stringify(await fields())===JSON.stringify(retained);
         await add.click();await rows.nth(29).waitFor();assert.equal(await rows.count(),30);
-        const restored=await reason();
+        await add.click();await rows.nth(30).waitFor();
+        const restored=await rows.count()===31 && await add.isEnabled();
         const persisted=(await request('GET','/api/admin/nodes')).find(n=>n.id===category);
         const actual=await fields();
-        const preserved=retainedOk&&JSON.stringify(actual)===JSON.stringify([...retained,{title:'',body:''}])&&JSON.stringify(JSON.parse(persisted.draft.details.presets))===JSON.stringify(original);
+        const preserved=retainedOk&&JSON.stringify(actual)===JSON.stringify([...retained,{title:'',body:''},{title:'',body:''}])&&JSON.stringify(JSON.parse(persisted.draft.details.presets))===JSON.stringify(original);
         records.push({width:variant.width,locale:variant.locale,limit,removed,restored,preserved});
       }finally{await ctx.close();}
     }
   }finally{await browser.close();}
-  console.log('preset limit observations',JSON.stringify(records));
-  return {'出力.上限理由':records.every(r=>r.limit),'出力.削除後の解除':records.every(r=>r.removed),'出力.再追加の理由':records.every(r=>r.restored),'出力.既存入力保持':records.every(r=>r.preserved)};
+  console.log('preset edits',JSON.stringify(records));
+  return {'出力.追加可能':records.every(r=>r.limit),'出力.削除後の解除':records.every(r=>r.removed),'出力.連続追加':records.every(r=>r.restored),'出力.既存入力保持':records.every(r=>r.preserved)};
 }
 
 async function editorFixture(ctx, base, variant, size) {
@@ -51,14 +52,13 @@ async function editorFixture(ctx, base, variant, size) {
   await add.waitFor();assert.equal(await rows.count(),size);assert.equal(await add.count(),1);
   const fields=()=>rows.evaluateAll(es=>es.map(e=>({title:e.querySelector('input').value,body:e.querySelector('textarea').value})));
   assert.deepEqual(await fields(),original);
-  const reason=()=>add.evaluate((b,msg)=>b.disabled&&b.nextElementSibling?.textContent?.trim()===msg&&b.nextElementSibling.getClientRects().length>0,variant.msg);
-  return { rows, fields, add, reason, editor, request, original, category };
+  return { rows, fields, add, editor, request, original, category };
 }
 
 export async function openPresetEdit(size) {
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB, '1');
   assert.notEqual(process.env.NODE_ENV, 'production');
-  assert.ok(Number.isInteger(size) && size >= 0 && size <= 30);
+  assert.ok(Number.isInteger(size) && size >= 0);
   const base = process.env.HTTP_BASE_URL;
   assert.match(base ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
   const fixture = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8'));
@@ -66,7 +66,7 @@ export async function openPresetEdit(size) {
   try {
     const ctx = await browser.newContext({locale:'ja-JP', viewport:{width:320,height:844}});
     await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
-    const variant = { locale:'ja', msg:'設定項目のプリセットは最大30件です。' };
+    const variant = { locale:'ja' };
     const {rows, fields, add, editor, request, original, category} = await editorFixture(ctx, base, variant, size);
     let count = await rows.count();
     return {
@@ -90,10 +90,7 @@ export async function openPresetEdit(size) {
           assert.deepEqual(await fields(), retained);
           const persisted = (await request('GET','/api/admin/nodes')).find(n => n.id === category);
           assert.deepEqual(JSON.parse(persisted.draft.details.presets), original);
-          const visible = await editor.getByText(variant.msg,{exact:true}).isVisible();
-          if (visible) assert.equal(await add.evaluate((button, msg) =>
-            button.nextElementSibling?.textContent?.trim() === msg, variant.msg), true);
-          return { '出力.追加可':await add.isEnabled(), '出力.理由表示':visible };
+          return { '出力.追加可':await add.isEnabled() };
         } finally { await browser.close(); }
       },
     };

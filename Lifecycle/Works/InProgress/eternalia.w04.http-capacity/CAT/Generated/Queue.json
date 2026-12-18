@@ -9,7 +9,7 @@
       "vector_ref": "case.capacity.chapter"
     }
   ],
-  "model_sha256": "4747b3584fcae8fa2af69d7d5ce01453b89ba50267bc432ece22343a7e81db7d",
+  "model_sha256": "8955fe902f8b69c8e6d95c7d4f2db8f69f3e955161c647ff7c0f76e017bbcabf",
   "process": "eternalia.content.http-capacity",
   "schema": "cat-tdd-queue/v1",
   "vectors_sha256": "db39d44954330f2c5d8f79c87d050b72e69906d23569b44b2c3b5247ea50d402"

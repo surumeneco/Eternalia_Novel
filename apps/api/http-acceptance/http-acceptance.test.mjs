@@ -781,7 +781,7 @@ test('stale publish and visibility writes return 409 without changing public con
 });
 
 // R-08 / A-BE05: actual proxy, API and PostgreSQL save/read boundaries.
-test('maximum legal chapter JSON survives proxy and direct API; oversized chapter rejects atomically', { timeout: 60000 }, async () => {
+test('long chapter JSON survives proxy and direct API across the former length boundary', { timeout: 60000 }, async () => {
   const { httpFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
   const f = await httpFixture();
   for (const [rootName, character] of [['web', '文'], ['api', '\u0001']]) {
@@ -805,15 +805,18 @@ test('maximum legal chapter JSON survives proxy and direct API; oversized chapte
     assert.deepEqual(after.published,before.published);
     assert.equal(after.isPublic,before.isPublic);
     assert.equal(after.publicSince,before.publicSince);
-    const invalid = { ...content, body: content.body + '文', pages: [pages[0],pages[1]+'文'] };
-    const r = await f.request(root, 'PATCH', path, { expectedRevision: after.revision, content: invalid });
-    assert.equal(r.status, 400, 'semantic chapter length remains limited');
-    assert.deepEqual(await f.read(id), after);
+    const longer = { ...content, body: content.body + '文', pages: [pages[0],pages[1]+'文'] };
+    const r = await f.request(root, 'PATCH', path, { expectedRevision: after.revision, content: longer });
+    assert.equal(r.status, 200);
+    const final=await f.read(id);
+    assert.deepEqual(final.draft,longer);
+    assert.equal(final.revision,after.revision+1);
+    assert.deepEqual(final.published,before.published);
   }
 });
 
 // A-BE04/05: large typed values survive the real HTTP/storage boundary as well.
-test('maximum structured details survive proxy save and reload; transport ceiling remains bounded', { timeout: 60000 }, async () => {
+test('large structured details survive proxy save and reload, including a body over 8 MiB', { timeout: 60000 }, async () => {
   const { httpFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.http-capacity/CAT/Generated/http-driver.mjs');
   const { capacityFixture } = await import('../../../Lifecycle/Works/InProgress/eternalia.w04.structured-capacity/CAT/Generated/capacity-driver.mjs');
   const f = await httpFixture();
@@ -844,12 +847,15 @@ test('maximum structured details survive proxy save and reload; transport ceilin
     assert.equal(after.revision, before.revision + 1);
   }
   const before = await f.read(language);
-  const tooLarge = await f.request(f.api, 'PATCH', `/api/admin/nodes/${language}`, {
+  const extended = await f.request(f.web, 'PATCH', `/api/admin/nodes/${language}`, {
     expectedRevision: before.revision, content: { ...languageContent, body: 'x'.repeat(8 * 1024 * 1024) },
   });
-  assert.equal(tooLarge.status, 413);
-  assert.equal(tooLarge.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await f.read(language), before);
+  assert.equal(extended.status, 200);
+  assert.equal(extended.headers.get('cache-control'), 'no-store');
+  const after=await f.read(language);
+  assert.equal(after.draft.body,'x'.repeat(8 * 1024 * 1024));
+  assert.equal(after.revision,before.revision+1);
+  assert.deepEqual(after.published,before.published);
 });
 
 test('synthetic author completes four-domain HTTP publication and privacy cycle', async () => {

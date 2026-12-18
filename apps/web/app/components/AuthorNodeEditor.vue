@@ -30,7 +30,7 @@ const props = defineProps<{
   canonicalCreate?: { seriesId:string|null; parentId:string|null; kind:string };
 }>();
 const duplicateHandoff = useDuplicateWordHandoff();
-import { MAX_CHAPTER_LENGTH, MAX_CHAPTER_PAGES, parsePresets, parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, diagnosePhonotactics, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
+import { parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, diagnosePhonotactics, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
 import ChapterManuscriptEditor from './ChapterManuscriptEditor.vue';
 import { chapterRecoveryKey, chapterRecoveryMatches, isAutosaveRevisionConflict, parseChapterRecovery, chapterPreviewHandoffKey, type ChapterRecovery, type ChapterPreviewHandoff } from '~/utils/chapter-autosave';
 
@@ -82,6 +82,8 @@ function statusFor(node: AdminEditorNode) {
   if (state.label === 'pubAncestorPrivate') {
     return t(state.label) + '：' + kinds.value[state.ancestor.kind] + ' ' + (state.ancestor.published?.value.title ?? state.ancestor.draft.title);
   }
+  if(state.label==='pubVisible' && node.live && node.publicSince!==null && authorityNow.value!==null && node.publicSince>authorityNow.value)
+    return t('pubVisible')+(language.value==='en'?' · Next edition ':'・次稿予約 ')+formatJstDisplay(node.publicSince,language.value,'second');
   return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value,'second') : t(state.label);
 }
 const publicationStatus = computed(() => selected.value ? statusFor(selected.value) : '');
@@ -132,6 +134,7 @@ const composingBody = ref(false);
 const autosavingChapter = ref(false);
 const autosaveStatus = ref<'idle'|'pending'|'saved'|'failed'|'conflict'>('idle');
 const autosaveConfirmedAt = ref<number|null>(null);
+const chapterOverflow = ref(false);
 const chapterRecovery = ref<ChapterRecovery | null>(null);
 const chapterPreviewHandoff = useState<ChapterPreviewHandoff | null>(chapterPreviewHandoffKey, () => null);
 const chapterPreviewPath = computed(() => props.canonicalTarget?.kind === 'chapter' && selected.value?.id === props.canonicalTarget.nodeId
@@ -150,12 +153,15 @@ function recoveryFromTab(nodeId: string): ChapterRecovery | null {
 function clearChapterRecovery(nodeId: string) {
   if (typeof sessionStorage === 'undefined') return;
   try { sessionStorage.removeItem(chapterRecoveryKey(nodeId)); } catch { /* storage unavailable */ }
+  chapterOverflow.value=false;
   if (chapterRecovery.value?.nodeId === nodeId) chapterRecovery.value = null;
 }
 function persistChapterRecovery() {
   const node = selected.value;
   if (typeof sessionStorage === 'undefined' || !auth.value?.authenticated || node?.kind !== 'chapter') return;
-  if (!editorDirty.value) return;
+  // Leave the outstanding chapter candidate untouched. The tab recovery
+  // composable captures subsequent edits independently until it is resolved.
+  if (!editorDirty.value || chapterRecovery.value?.nodeId === node.id) return;
   const previous = recoveryFromTab(node.id);
   const state: ChapterRecovery = {
     version: 1, nodeId: node.id,
@@ -163,8 +169,13 @@ function persistChapterRecovery() {
     savedAt: Date.now(), title: form.title,
     pages: [...chapterPages.value], details: { ...form.details },
   };
-  try { sessionStorage.setItem(chapterRecoveryKey(node.id), JSON.stringify(state)); }
-  catch { /* Server autosave still runs if tab storage is unavailable. */ }
+  try {
+    sessionStorage.setItem(chapterRecoveryKey(node.id), JSON.stringify(state));
+    chapterOverflow.value=false;
+  } catch {
+    chapterOverflow.value=true;
+    try { sessionStorage.removeItem(chapterRecoveryKey(node.id)); } catch { /* report via recovery notice */ }
+  }
 }
 function showRecoveryIfPresent() {
   const node = selected.value;
@@ -177,17 +188,26 @@ function showRecoveryIfPresent() {
   autosaveConflict = false;
   autosaveStatus.value = 'idle';
 }
-function restoreChapterRecovery() {
+async function restoreChapterRecovery() {
   const recovery = chapterRecovery.value;
   const node = selected.value;
   if (!recovery || !node || node.kind !== 'chapter' || node.id !== recovery.nodeId) return;
+  if (busy.value || autosavingChapter.value) return;
+  cancelAutosaveTimer();
+  if (editorDirty.value && !await showConfirmation(t('studioUnsavedDiscard'))) {
+    scheduleChapterAutosave();
+    return;
+  }
+  if (chapterRecovery.value !== recovery || selected.value?.id !== node.id ||
+      busy.value || autosavingChapter.value) return;
+  autosaveConflict = false;
   form.title = recovery.title;
   form.details = { ...recovery.details };
   chapterPages.value = [...recovery.pages];
   selectedPage.value = 0;
   chapterRecovery.value = null;
   // Never silently overwrite a newer server draft with recovered tab data.
-  if (recovery.baseRevision !== node.revision) {
+  if (recovery.baseRevision !== selected.value.revision) {
     autosaveConflict = true;
     autosaveStatus.value = 'conflict';
   } else scheduleChapterAutosave();
@@ -205,11 +225,6 @@ async function autosaveChapter() {
   if (!node || node.kind !== 'chapter' || !editorDirty.value || autosavingChapter.value ||
       busy.value || composingBody.value || autosaveConflict || !auth.value?.authenticated) return;
   if (!validateTitle(false)) { autosaveStatus.value = 'idle'; return; }
-  if (chapterPages.value.length > MAX_CHAPTER_PAGES || chapterBodyLength.value > MAX_CHAPTER_LENGTH) {
-    autosaveStatus.value = 'failed';
-    errorText.value = t('studioBodyTooLong');
-    return;
-  }
   const nodeId = node.id;
   const content = {
     title: form.title, body: joinChapterPages(chapterPages.value),
@@ -230,7 +245,7 @@ async function autosaveChapter() {
     }
     success = true;
     if (selected.value?.id === nodeId && !editorDirty.value) {
-      clearChapterRecovery(nodeId);
+      if (!chapterRecovery.value) clearChapterRecovery(nodeId);
       autosaveConfirmedAt.value = authorityNow.value;
       autosaveStatus.value = 'saved';
     }
@@ -279,7 +294,7 @@ const createOpen = ref(false);
 const createdDraftPath = ref('');
 const createParentId = ref<string | null>(null);
 const createKind = ref<ReaderKind>('series');
-const creatingStructuredDraft = computed(() => busy.value && (createKind.value === 'chapter' || createKind.value === 'language'));
+const creatingStructuredDraft = computed(() => busy.value && createKind.value !== 'word');
 const createTitle = ref('');
 const titleField = ref<HTMLInputElement|null>(null);
 const titleErrorId = useId();
@@ -296,10 +311,10 @@ const titleLabel = computed(() => {
 });
 const titleProblem = computed(() => {
   const value = createOpen.value ? createTitle.value : form.title;
-  return !value.trim() ? 'required' : value.length > 150 ? 'tooLong' : null;
+  return !value.trim() ? 'required' : null;
 });
 const titleError = computed(() => !titleValidationRequested.value || !titleProblem.value ? '' :
-  t(titleProblem.value==='required'?'studioRequiredField':'studioTitleTooLong').replace('{field}',titleLabel.value));
+  t('studioRequiredField').replace('{field}',titleLabel.value));
 function validateTitle(focus = true): boolean {
   if (!titleProblem.value) return true;
   titleValidationRequested.value = true;
@@ -379,6 +394,50 @@ const creationDirty = computed(() => createOpen.value &&
     (createKind.value === 'tip' && (createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
     (!createWordIsPublic.value || meaningfulRows(createMeanings.value) !== '[]'))));
+const confirmRecovery=useRecoveryConfirmation();
+const recovery = useAuthorRecovery(() => {
+  if(createOpen.value) {
+    if(!creationDirty.value && !createTitle.value && !(createKind.value==='word' && newSenses.value.some(m=>m.definition.length>0)))return null;
+    return {create:true as const,title:createTitle.value,body:createBody.value,year:createTimelineYear.value,
+      usage:createUsagePeriod.value,characters:createCharacters.value,classes:createClasses.value,
+      presets:createCategoryPresets.value,tags:createTipTags.value,related:createTipRelatedIds.value,
+      meanings:createMeanings.value,visible:createWordIsPublic.value,pages:chapterPages.value};
+  }
+  const node=selected.value;
+  if(!node)return null;
+  const content=editorDirty.value && (node.kind!=='chapter' || chapterOverflow.value || chapterRecovery.value?.nodeId===node.id)
+    ? {title:form.title,body:form.body,details:form.details,pages:node.kind==='chapter'?chapterPages.value:null} : null;
+  if(!content && !dateDirty.value)return null;
+  return {create:false as const,base:recoveredWordRevision.value??node.revision,content,date:dateDirty.value?publicStartInput.value:null,invalid:publicStartError.value};
+}, async input=>{
+  if(input.create && createOpen.value) {
+    createTitle.value=input.title; createBody.value=input.body; createTimelineYear.value=input.year;
+    createUsagePeriod.value=input.usage; createCharacters.value=input.characters; createClasses.value=input.classes;
+    createCategoryPresets.value=input.presets; createTipTags.value=input.tags; createTipRelatedIds.value=input.related;
+    createMeanings.value=input.meanings; createWordIsPublic.value=input.visible; chapterPages.value=input.pages;
+    createGeneration.value++;
+  } else if(!input.create && selected.value) {
+    if(!await confirmRecovery(input.base,selected.value.revision))return false;
+    if(input.content){
+      form.title=input.content.title;form.body=input.content.body;form.details=input.content.details;
+      if(input.content.pages){
+        chapterPages.value=input.content.pages;selectedPage.value=0;
+        chapterOverflow.value=true;
+        if(input.base!==selected.value.revision){autosaveConflict=true;autosaveStatus.value='conflict';}
+      }
+    }
+    if(input.date!==null){publicStartInput.value=input.date;publicStartError.value=input.invalid;}
+  }
+});
+const guardedRecovery = {
+  ...recovery,
+  async restore() {
+    if (busy.value || autosavingChapter.value) return;
+    cancelAutosaveTimer();
+    try { await recovery.restore(); }
+    finally { scheduleChapterAutosave(); }
+  },
+};
 const sectionDrafts=ref<InstanceType<typeof TipSectionDrafts>>();
 function refreshSection(section:AdminEditorNode) {
   if(section.kind!=='tipSection'||section.parentId!==selected.value?.id)return;
@@ -449,7 +508,8 @@ function restoreChapterPreview(target: AdminEditorTarget, seriesId: string) {
     form.title = pending.input.title;
     chapterPages.value = [...pending.input.pages];
     form.details = { ...pending.input.details };
-    chapterRecovery.value = null;
+    if (chapterRecovery.value && chapterRecoveryMatches(chapterRecovery.value, pending.input))
+      chapterRecovery.value = null;
     autosaveConflict = pending.input.conflicted || pending.input.baseRevision !== target.revision;
     autosaveStatus.value = autosaveConflict ? 'conflict' : 'idle';
   }
@@ -458,6 +518,8 @@ function restoreChapterPreview(target: AdminEditorTarget, seriesId: string) {
 async function confirmEditorDeparture(path:string) {
   if (path===bufferedWordPath.value) return true;
   if (!await confirmDiscard()) return false;
+  recovery.leave();
+  sectionDrafts.value?.discardBackup();
   createdWordBuffer.value=null;
   return true;
 }
@@ -469,7 +531,7 @@ onBeforeRouteLeave(async (to, from) => {
   if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
   if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
-  if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
+  if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
 });
 // A reused route record can change the canonical target without a leave
 // event. Query-only changes do not affect the canonical editor identity.
@@ -478,7 +540,7 @@ onBeforeRouteUpdate(async (to, from) => {
   if (to.path === from.path) return;
   if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
-  if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
+  if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
   createOpen.value = false;
   createTitle.value = '';
   createTimelineYear.value = '';
@@ -514,13 +576,6 @@ const createContextParents = computed(() => props.canonicalCreate && createKind.
 const editContextParents = computed(() => props.canonicalTarget && selected.value
   ? contextParents(selected.value.kind, selected.value.parentId) : []);
 
-// The API remains the authority for the templates copied at creation time.
-// This is a read-only preview of the loaded category draft, not child writes.
-const createTipPresets = computed(() => {
-  if (createSettingParent.value?.kind !== 'category') return null;
-  try { return parsePresets(createSettingParent.value.draft.details.presets ?? '[]'); }
-  catch { return null; }
-});
 const currentTipSections = computed(() => selected.value?.kind === 'tip'
   ? nodes.value.filter(node => node.kind === 'tipSection' && node.parentId === selected.value?.id)
       .sort((a,b) => a.order-b.order)
@@ -733,13 +788,13 @@ function prepareHandoff(snapshot: AdminEditorNode[], handoff: DuplicateWordHando
   const language = snapshot.find(n=>n.id===source.languageId && n.kind==='language' && n.parentId===source.seriesId);
   const target = snapshot.find(n=>n.id===handoff.targetId && n.kind==='word' && n.parentId===source.languageId);
   if (!language || !isEditable(target) || (source.kind==='edit' && source.nodeId===target.id) ||
-      (target.draft.title.trim()!==source.title.trim() && target.published?.value.title.trim()!==source.title.trim())) {
+      (target.draft.title.trim()!==source.title.trim() && target.published?.value.title.trim()!==source.title.trim() &&
+        !(target.live && target.publicSince!==null && authorityNow.value!==null && target.publicSince>authorityNow.value &&
+          target.live.title.trim()===source.title.trim()))) {
     return 'studioWordDuplicateNotFound';
   }
   try {
     const raw = target.draft.details.meanings ?? '[]';
-    const existing = parseWordMeanings(raw);
-    if (existing.length + handoff.incoming.length > 30) return 'studioWordDuplicateLimit';
     const classes = new Set(parseLanguageWordClasses(language.draft.details.wordClasses ?? '[]').map(c=>c.id));
     const meanings = appendDuplicateWordMeaning(raw,handoff.incoming);
     for (const meaning of parseWordMeanings(meanings)) {
@@ -903,13 +958,17 @@ onMounted(async () => {
   window.addEventListener('beforeunload', beforeUnload);
   if (auth.value?.authenticated) window.addEventListener('online', retryChapterAutosave);
   await initializeEditor();
+  await nextTick();
+  if(auth.value?.authenticated && (createOpen.value || selected.value))
+    await recovery.start(createOpen.value ? 'create:'+createKind.value+':'+(createParentId.value??'root') : 'edit:'+selected.value!.id);
 });
 
 async function reloadNodes() {
   if (!await confirmDiscard()) return;
   cancelAutosaveTimer();
   if (await load()) {
-    if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
+    recovery.clearCurrent();
+    if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
     restoreEditor();
     resetDate();
     sectionDrafts.value?.reset();
@@ -925,7 +984,7 @@ async function runChange(work: () => Promise<void | false>, okText:string | (()=
     if (!reloadAfter || await load(typeof reloadAfter==='function'?reloadAfter:undefined)) {
       statusText.value = typeof okText==='function' ? okText() : okText;
       if (selected.value?.kind === 'chapter' && !editorDirty.value) {
-        clearChapterRecovery(selected.value.id);
+        if (!chapterRecovery.value) clearChapterRecovery(selected.value.id);
         autosaveConflict = false;
         autosaveStatus.value = 'idle';
       }
@@ -941,7 +1000,7 @@ async function runChange(work: () => Promise<void | false>, okText:string | (()=
 }
 async function openCreate(parentId: string | null, preferredKind: ReaderKind) {
   if (busy.value || autosavingChapter.value || !await confirmDiscard()) return;
-  if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
+  if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
   cancelAutosaveTimer();
   restoreEditor();
   createParentId.value = parentId;
@@ -967,10 +1026,6 @@ async function openCreate(parentId: string | null, preferredKind: ReaderKind) {
 }
 async function createItem() {
   if (busy.value || composingBody.value || !validateTitle()) return;
-  if (createKind.value==='chapter' && chapterBodyLength.value > MAX_CHAPTER_LENGTH) {
-    errorText.value = t('studioBodyTooLong');
-    return;
-  }
   if (createKind.value==='language' && languageStructureField.value && !await languageStructureField.value.validateRequiredFields()) return;
   const yearKey=timelineYearKey(createKind.value);
   if(yearKey && !createFixedBase.value && (invalidTimelineYear(createTimelineYear.value)||(createKind.value==='periodization'&&!createTimelineYear.value.trim()))){rejectTimelineYear();return;}
@@ -1016,6 +1071,7 @@ async function createItem() {
       createdWordBuffer.value={id:response.id,seriesId:source.seriesId,languageId:source.languageId,
         title:createTitle.value,meanings:meaningfulRows(createMeanings.value)};
     }
+    recovery.leave();
     createOpen.value = false;
     selectedId.value = response.id;
     // The new child is not in byId until the server readback. Resolve its
@@ -1061,10 +1117,6 @@ async function saveDraft() {
     if (!await load()) return;
     node = selected.value;
     if (!node) return;
-  }
-  if (node.kind === 'chapter' && (chapterPages.value.length > MAX_CHAPTER_PAGES || chapterBodyLength.value > MAX_CHAPTER_LENGTH)) {
-    errorText.value = t('studioBodyTooLong');
-    return;
   }
   const source=captureDuplicateSource();
   const duplicateOutcome:{wordId:string|null}={wordId:null};
@@ -1140,7 +1192,7 @@ async function softDeleteSelected() {
     await $fetch('/api/admin/nodes/' + node.id + '/soft-delete', {
       method: 'POST', body: { expectedRevision: node.revision },
     });
-    if (node.kind === 'chapter') clearChapterRecovery(node.id);
+    if (node.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(node.id);
   }, t('studioSoftDeleted'));
 }
 </script>
@@ -1165,6 +1217,7 @@ async function softDeleteSelected() {
       </div>
       <template v-else>
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
+        <AuthorRecoveryNotice :recovery="guardedRecovery" :disabled="busy || autosavingChapter" />
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <button v-if="errorText && !selected && props.canonicalTarget && createdWordBuffer?.id===props.canonicalTarget.nodeId"
           class="inline-action" type="button" @click="initializeEditor">{{ t('studioReload') }}</button>
@@ -1174,19 +1227,19 @@ async function softDeleteSelected() {
           <section class="studio-editor" :inert="finalizingWordNavigation" :aria-label="t('studioEditorForm')">
             <AuthorReferencePanel v-if="selectedSeriesId && ['chapter','tip','tipSection','word','event'].includes(createOpen ? createKind : selected?.kind ?? '')"
               :series-id="selectedSeriesId" :selected-id="createOpen ? selectedSeriesId : selected!.id" />
-            <form v-if="createOpen" class="create-form" @submit.prevent="createItem">
+            <form v-if="createOpen" class="create-form" :inert="creatingStructuredDraft" @submit.prevent="createItem">
               <p class="create-kind">{{ t('studioKindLabel') }}：{{ kinds[createKind] }}</p>
               <p v-for="parent in createContextParents" :key="parent.id" class="create-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <p v-if="(createKind==='tip'||createKind==='tipSection') && createSettingParent" class="tip-create-parent note">{{ kinds[createSettingParent.kind] }}：{{ createSettingParent.draft.title }}</p>
               <TimelineYearEditor ref="timelineYearField" v-if="createKind==='event'" kind="event" v-model="createTimelineYear"
                 :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" :base-title="createBaseTitle" />
-              <label>{{ titleLabel }}<input ref="titleField" v-model="createTitle" maxlength="150" required :disabled="creatingStructuredDraft"
+              <label>{{ titleLabel }}<input ref="titleField" v-model="createTitle" data-field="title" required :disabled="creatingStructuredDraft"
                 :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined" @invalid.prevent="validateTitle()" /></label>
               <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
               <TimelineYearEditor ref="timelineYearField" v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" :base-title="createBaseTitle" :fixed-base="createFixedBase" />
-              <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" maxlength="10000" :disabled="creatingStructuredDraft" /></label>
+              <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" :disabled="creatingStructuredDraft" /></label>
               <label v-if="createBodyLabel">{{ t(createBodyLabel) }}
-                <textarea v-model="createBody" rows="5" maxlength="100000" :disabled="creatingStructuredDraft" />
+                <textarea v-model="createBody" data-field="body" rows="5" :disabled="creatingStructuredDraft" />
               </label>
               <fieldset v-if="createKind==='chapter' || createKind==='language'" class="create-fields" :disabled="busy">
                 <ChapterManuscriptEditor v-if="createKind==='chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
@@ -1196,22 +1249,7 @@ async function softDeleteSelected() {
               </fieldset>
               <CategoryPresetEditor v-if="createKind==='category'" v-model="createCategoryPresets" />
               <TipLinksEditor v-if="createKind==='tip'" :key="createGeneration" v-model:tags="createTipTags" v-model:related-tip-ids="createTipRelatedIds"
-                :parent-id="createParentId ?? undefined" :nodes="nodes">
-                <template #sections>
-                  <section class="tip-preset-preview">
-                    <h3>{{ t('tipPresetPreview') }}</h3>
-                    <p class="note">{{ t('tipPresetPreviewNote') }}</p>
-                    <p v-if="createTipPresets===null" role="alert" class="error-text">{{ t('presetParseError') }}</p>
-                    <p v-else-if="!createTipPresets.length" class="note">{{ t('tipPresetEmpty') }}</p>
-                    <ol v-else class="tip-preset-list">
-                      <li v-for="(preset,index) in createTipPresets" :key="index">
-                        <strong>{{ preset.title }}</strong>
-                        <p class="preset-template-text">{{ preset.body }}</p>
-                      </li>
-                    </ol>
-                  </section>
-                </template>
-              </TipLinksEditor>
+                :parent-id="createParentId ?? undefined" :nodes="nodes" />
               <label v-if="createKind === 'word'" class="create-visibility-option">
                 <input v-model="createWordIsPublic" type="checkbox" :disabled="busy" />
                 {{ t('studioWordInitialVisibility') }}
@@ -1263,10 +1301,10 @@ async function softDeleteSelected() {
               <form @submit.prevent="saveDraft">
                 <TimelineYearEditor ref="timelineYearField" v-if="selected.kind==='event'" kind="event" v-model="form.details.year"
                   :period-title="editEventPeriod?.draft.title" :offset="editEventPeriod?.draft.details.relativeYears" :base-title="editBaseTitle" />
-                <label>{{ titleLabel }}<input ref="titleField" v-model="form.title" maxlength="150" required
+                <label>{{ titleLabel }}<input ref="titleField" v-model="form.title" data-field="title" required
                   :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined" @invalid.prevent="validateTitle()" /></label>
                 <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
-                <label v-if="selected.kind==='language'">{{ t('languageUsagePeriod') }}<input v-model="form.details.usagePeriod" maxlength="10000" /></label>
+                <label v-if="selected.kind==='language'">{{ t('languageUsagePeriod') }}<input v-model="form.details.usagePeriod" /></label>
                 <TimelineYearEditor ref="timelineYearField" v-if="selected.kind==='periodization'" kind="periodization" v-model="form.details.relativeYears" :base-title="editBaseTitle" :fixed-base="editFixedBase" />
                 <ul v-if="selected.kind === 'word' && spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
@@ -1274,7 +1312,7 @@ async function softDeleteSelected() {
                 <ChapterManuscriptEditor v-if="selected.kind === 'chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
                   :busy="busy" @error="errorText = $event" @composition-end="scheduleChapterAutosave()" />
                 <label v-else-if="initialBodyLabel(selected.kind)">{{ t(initialBodyLabel(selected.kind)!) }}
-                  <textarea v-model="form.body" rows="14" maxlength="100000"></textarea>
+                  <textarea v-model="form.body" data-field="body" rows="14"></textarea>
                 </label>
                 <CategoryPresetEditor v-if="selected.kind === 'category'" v-model="categoryPresets" />
                 <TipLinksEditor v-if="selected.kind === 'tip'"
@@ -1353,11 +1391,6 @@ async function softDeleteSelected() {
                 <button class="inline-action action-danger" type="button" :disabled="busy || autosavingChapter"
                   @click="softDeleteSelected"><i class="bi bi-trash" aria-hidden="true" />{{ t('studioSoftDelete') }}</button>
               </div>
-              <template v-if="initialBodyLabel(selected.kind)">
-                <hr />
-                <h3>{{ t('studioDraftPreview') }}</h3>
-                <RichContent :source="form.body" />
-              </template>
             </template>
           </section>
         </div>
@@ -1368,10 +1401,9 @@ async function softDeleteSelected() {
 
 <style scoped>
 .create-fields { min-inline-size:0; margin:0; padding:0; border:0; }
-.tip-preset-preview,.language-grammar-list { margin-block:1rem; }
-.tip-preset-list,.language-grammar-list ol { padding-inline-start:1.5rem; }
-.tip-preset-list li,.language-grammar-list li { margin-block:.5rem; overflow-wrap:anywhere; }
-.preset-template-text { white-space:pre-wrap; margin-block:.25rem .75rem; }
+.language-grammar-list { margin-block:1rem; }
+.language-grammar-list ol { padding-inline-start:1.5rem; }
+.language-grammar-list li { margin-block:.5rem; overflow-wrap:anywhere; }
 .language-grammar-list .section-header { flex-wrap:wrap; }
 .language-grammar-list li .note { margin-inline-start:.5rem; }
 .section-header { display:flex;justify-content:space-between;align-items:center;gap:1rem; }

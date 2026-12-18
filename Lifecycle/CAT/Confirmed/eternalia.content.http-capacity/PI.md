@@ -15,7 +15,7 @@ language: ja
 decision_ref: https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view
 ---
 
-# PI: 正当な最大本文保存
+# PI: 長い章本文の保存
 
 ## 境界
 | 相手Process | 方向 |

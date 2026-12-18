@@ -427,7 +427,7 @@
           "空意味",
           "対象欠落",
           "対象不適格",
-          "上限超過",
+          "多数の語義",
           "構造参照不正",
           "遷移拒否",
           "再取得失敗",
@@ -963,31 +963,31 @@
           "write": [
             {
               "expr": {
-                "literal": "元入力"
+                "literal": "衝突先"
               },
               "target": "出力.画面"
             },
             {
               "expr": {
-                "literal": false
+                "literal": true
               },
               "target": "出力.意味内容一致"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
               "target": "出力.元入力保持"
             },
             {
               "expr": {
-                "literal": false
+                "literal": true
               },
               "target": "出力.成功表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
               "target": "出力.失敗表示"
             },
@@ -1022,7 +1022,7 @@
                 "ref": "入力.条件"
               },
               {
-                "literal": "上限超過"
+                "literal": "多数の語義"
               }
             ],
             "op": "eq"
@@ -1747,31 +1747,31 @@
           "write": [
             {
               "expr": {
-                "literal": "元入力"
+                "literal": "衝突先"
               },
               "target": "出力.画面"
             },
             {
               "expr": {
-                "literal": false
+                "literal": true
               },
               "target": "出力.意味内容一致"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
               "target": "出力.元入力保持"
             },
             {
               "expr": {
-                "literal": false
+                "literal": true
               },
               "target": "出力.成功表示"
             },
             {
               "expr": {
-                "literal": true
+                "literal": false
               },
               "target": "出力.失敗表示"
             },
@@ -1806,7 +1806,7 @@
                 "ref": "入力.条件"
               },
               {
-                "literal": "上限超過"
+                "literal": "多数の語義"
               }
             ],
             "op": "eq"
@@ -2299,17 +2299,17 @@
     {
       "id": "eternalia.dictionary.duplicate-editor-handoff",
       "kind": "process",
-      "sha256": "23d224b3286bb45fafeb6a3ec01f20f3d54833254ed2c244aea589357b60db1c"
+      "sha256": "4150d8d40abad316129488189432c84d644d5a90fe9a73031e0cb373d82241cf"
     },
     {
       "id": "eternalia.dictionary.duplicate-editor-handoff.pi",
       "kind": "pi",
-      "sha256": "d55a10b6594ebe6fc7c7ef5597aab406815d171291fbc1ded25eaa47bebb7e61"
+      "sha256": "26262e04fa6b47b0c9cd134cbb1067e31a3168ef9c38d65ffe7db25d4f370c47"
     },
     {
       "id": "eternalia.dictionary.duplicate-editor-handoff.tce",
       "kind": "tce",
-      "sha256": "a1f7005e4741bfbb206c8101d303f5b9c346d2da4b2a5a3e1662874dda2268cc"
+      "sha256": "15a8e2f3364080b4663abe9afc20a1678f126f9df71ad5eecd6d31879a44849c"
     }
   ],
   "source_semantic_map": {
@@ -2386,9 +2386,9 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "d55a10b6594ebe6fc7c7ef5597aab406815d171291fbc1ded25eaa47bebb7e61",
-    "process": "23d224b3286bb45fafeb6a3ec01f20f3d54833254ed2c244aea589357b60db1c",
-    "tce": "a1f7005e4741bfbb206c8101d303f5b9c346d2da4b2a5a3e1662874dda2268cc"
+    "pi": "26262e04fa6b47b0c9cd134cbb1067e31a3168ef9c38d65ffe7db25d4f370c47",
+    "process": "4150d8d40abad316129488189432c84d644d5a90fe9a73031e0cb373d82241cf",
+    "tce": "15a8e2f3364080b4663abe9afc20a1678f126f9df71ad5eecd6d31879a44849c"
   },
   "status": "confirmed",
   "triggers": [

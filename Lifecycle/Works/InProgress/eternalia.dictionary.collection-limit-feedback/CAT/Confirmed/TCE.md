@@ -14,11 +14,11 @@ language: ja
 refs: ["eternalia.dictionary.collection-limit-feedback.pi"]
 decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
-# TCE: 上限到達と解除
+# TCE: 四集合の追加と削除
 
 網羅要求: closed
 
 ## 振る舞い
 | ID | 起点 | 条件 | 結果 | 効果 | 要求 |
 | --- | --- | --- | --- | --- | --- |
-| limit | 上限表示確認 | `入力.対象断面 == "四集合の上限と解除"` | 1 | `出力.文字上限 = 真; 出力.品詞上限 = 真; 出力.意味上限 = 真; 出力.語源上限 = 真; 出力.他の集合と保存済み入力を保持 = 真` | 320 RepeatCollection/§4.2.1/§5、A-CW05、LG-02/05/06/11 |
+| repeat | 連続編集確認 | `入力.対象断面 == "四集合の追加と削除"` | 1 | `出力.文字の追加と削除 = 真; 出力.品詞の追加と削除 = 真; 出力.意味の追加と削除 = 真; 出力.語源の追加と削除 = 真; 出力.他の集合と保存済み入力を保持 = 真` | 320 RepeatCollection/§4.2.1、A-CW05、LG-02/05/06/11 |

@@ -76,12 +76,21 @@ const dirty = computed(() =>
     tagIds.value.join('\u0000') !== (newMemo.value ? '' : (selected.value?.tags ?? []).join('\u0000'))
   ),
 );
+const confirmRecovery=useRecoveryConfirmation();
+const recovery=useAuthorRecovery(()=>dirty.value ? {id:selectedId.value,base:selected.value?.revision,title:title.value,body:body.value,tags:tagIds.value}:null, async draft=>{
+  if(draft.id && !memos.value.some(m=>m.id===draft.id))throw new Error('Missing memo');
+  if(draft.id && !await confirmRecovery(draft.base,memos.value.find(m=>m.id===draft.id)?.revision))return false;
+  newMemo.value=!draft.id; selectedId.value=draft.id;
+  title.value=draft.title;body.value=draft.body;tagIds.value=draft.tags;tagPickerGeneration.value++;
+});
 const visibleMemos = computed(() => memos.value.filter(memo =>
   !search.value.trim() || [memo.title,memo.body,...memo.tags.map(id => catalogNames.value.get(id) ?? '')]
     .some(value => value.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())),
 ));
 async function confirmDiscard() {
-  return !dirty.value || await showConfirmation(t('memoDiscardConfirm'));
+  if(!dirty.value)return true;
+  if(!await showConfirmation(t('memoDiscardConfirm')))return false;
+  recovery.clearCurrent();return true;
 }
 function applySelected() {
   title.value = newMemo.value ? '' : selected.value?.title ?? '';
@@ -189,7 +198,7 @@ onBeforeRouteUpdate((to,from) => to.path===from.path ? true : !busy.value && con
 onMounted(async () => {
   await refreshAuth();
   window.addEventListener('beforeunload',beforeUnload);
-  if (auth.value?.authenticated) await load();
+  if (auth.value?.authenticated && await load())await recovery.start('memos:'+props.seriesId);
 });
 onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
 </script>
@@ -207,6 +216,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
       </div>
       <template v-else>
         <p v-if="loadFailed" class="error-text" role="alert">{{ t(loadedOnce?'memoRefreshFailed':'memoLoadError') }}</p>
+        <AuthorRecoveryNotice :recovery="recovery" :disabled="busy || loading" />
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
         <div class="memo-grid">
@@ -235,8 +245,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
           <section class="memo-editor">
             <form v-if="newMemo || selected" @submit.prevent="save">
               <h2>{{ newMemo ? t('memoNew') : t('memoEdit') }}</h2>
-              <label>{{ t('studioTitleLabel') }} <input v-model="title" maxlength="150" required /></label>
-              <label>{{ t('memoBody') }} <textarea v-model="body" rows="14" maxlength="100000" /></label>
+              <label>{{ t('studioTitleLabel') }} <input v-model="title" data-field="title" required /></label>
+              <label>{{ t('memoBody') }} <textarea v-model="body" data-field="body" rows="14" /></label>
               <TagPicker v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
                 :reset-key="tagPickerGeneration" :load-error="tagLoadError" :loading="tagLoading" :refresh-catalog="refreshTagCatalog" />
               <button type="submit" class="inline-action action-primary" :disabled="busy || loading">{{ t('memoSave') }}</button>

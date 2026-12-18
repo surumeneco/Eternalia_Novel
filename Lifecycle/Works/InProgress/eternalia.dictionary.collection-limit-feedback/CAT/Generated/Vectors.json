@@ -1,12 +1,12 @@
 {
   "cases": [
     {
-      "id": "case.limit",
+      "id": "case.repeat",
       "input": {
-        "入力.対象断面": "四集合の上限と解除"
+        "入力.対象断面": "四集合の追加と削除"
       },
       "state": {},
-      "trigger": "上限表示確認"
+      "trigger": "連続編集確認"
     }
   ],
   "process": "eternalia.dictionary.collection-limit-feedback",

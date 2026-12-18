@@ -37,7 +37,7 @@ test('G12: private same-series memo reference works in chapter, Tip, word and ev
         assert.equal(response.status(),200,group);
         const panel=page.locator('.author-reference');
         await panel.waitFor();
-        const title=page.locator('.studio-editor form input[maxlength="150"]').first();
+        const title=page.locator('.studio-editor form input[data-field="title"]').first();
         const original=await title.inputValue();
         const expected=group==='stories/chapters'?original:original+' ref';
         if(expected!==original) await title.fill(expected);
@@ -138,7 +138,7 @@ test('W09 ST-02/PB-14: inline section drafts save independently of the parent an
     await page.setViewportSize({width:390,height:820});
     await page.goto(path);await ready(page);
     const form=page.locator('.studio-editor > form');
-    const parent=form.locator('textarea[maxlength="100000"]').first();
+    const parent=form.locator('textarea[data-field="body"]').first();
     await parent.fill('親の未保存の概要');
     const sections=form.locator('.tip-section-list');
     await sections.locator('li').filter({hasText:'生涯'}).getByRole('button',{name:/ここで編集/}).click();

@@ -67,8 +67,9 @@ test('W09 N22/N24: category filters survive detail, back and reload while option
     const tagsInput=main.getByRole('combobox',{name:'タグ',exact:true});
     const sort=main.getByRole('combobox',{name:'並び順',exact:true});
     const titles=main.locator('.domain-list .card-link-title');
+    assert.deepEqual(await sort.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),['title','title-desc']);
     await q.fill('Sea');
-    assert.deepEqual(await titles.allTextContents(),['Sea A','B','Sea C']);
+    assert.deepEqual(await titles.allTextContents(),['B','Sea A','Sea C']);
     assert.equal(await names.count(),1);
     await names.check();
     await sort.selectOption('title-desc');
@@ -78,10 +79,14 @@ test('W09 N22/N24: category filters survive detail, back and reload while option
     const filtered=page.url();
     assert.deepEqual(await titles.allTextContents(),['Sea A']);
     await titles.first().click();await page.waitForURL(u=>u.pathname.endsWith('/'+a));
+    // Nuxt updates history before it finishes swapping the page. Observe both
+    // rendered screens so the outgoing page cannot satisfy the back checks.
+    await main.getByRole('heading',{level:1,name:'Sea A',exact:true}).waitFor();
     await page.goBack();await page.waitForURL(filtered);
     for(const reload of [false,true]){
       if(reload){await page.reload();await ready(page);}
       await q.waitFor();
+      await titles.first().waitFor();
       assert.equal(await names.isChecked(),true);
       assert.equal(await q.inputValue(),'Sea');
       assert.equal(await tagsInput.inputValue(),label);

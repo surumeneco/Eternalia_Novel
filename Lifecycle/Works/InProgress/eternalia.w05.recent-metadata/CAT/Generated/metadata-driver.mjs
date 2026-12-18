@@ -50,9 +50,9 @@ export function createDriver() {
             parentId=id;
           }
           leafId=parentId;
-          library=setVisibility(library,leafId,1,true,input['入力.公開開始'],now);
-          library=editNode(library,seriesId,1,{title:'unpublished series draft',body:'',details:{}},now);
-          library=editNode(library,leafId,2,{title:'unpublished item draft',body:'',details:{}},now);
+          library=setVisibility(library,leafId,2,true,input['入力.公開開始'],now);
+          library=editNode(library,seriesId,2,{title:'unpublished series draft',body:'',details:{}},now);
+          library=editNode(library,leafId,3,{title:'unpublished item draft',body:'',details:{}},now);
           return library;
         });
       } finally { await store.onModuleDestroy(); }

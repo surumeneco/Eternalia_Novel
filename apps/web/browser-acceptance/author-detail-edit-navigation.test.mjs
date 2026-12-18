@@ -61,7 +61,7 @@ test('AC-56: reader item links reach the exact authorized Studio editor without 
         await editLink.click();
         await page.waitForURL(url => url.pathname === expected);
         await page.getByRole('heading', { name: row.kind + '：' + row.draftTitle }).waitFor();
-        assert.equal(await page.locator('.studio-editor form input[maxlength="150"]').first().inputValue(),
+        assert.equal(await page.locator('.studio-editor form input[data-field="title"]').first().inputValue(),
           row.draftTitle, 'Studio must select the requested ID, not the public title');
       }
       await author.close();

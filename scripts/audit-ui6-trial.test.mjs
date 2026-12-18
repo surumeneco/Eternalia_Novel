@@ -12,7 +12,7 @@ test('UI6-TRIAL-01: real Vue components have an explicit, source-reviewed candid
   assert.deepEqual(report.invalidAssignments, []);
   assert.equal(report.candidateCoverage, 'complete-in-trial');
   assert.deepEqual(report.roleCounts, {
-    room: 11, furniture: 18, partition: 1, equipment: 4, structure: 2, decor: 1,
+    room: 10, furniture: 19, partition: 1, equipment: 4, structure: 2, decor: 1,
   });
   const roles = new Map(report.assignments.map(item => [item.name, item.role]));
   assert.equal(roles.get('ReaderDomainListing'), 'room');

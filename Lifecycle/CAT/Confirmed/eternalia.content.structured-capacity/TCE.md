@@ -15,7 +15,7 @@ language: ja
 decision_ref: https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view
 ---
 
-# TCE: 最大入力が保持される
+# TCE: 構造化入力が保持される
 
 網羅要求: closed
 

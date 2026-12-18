@@ -68,7 +68,7 @@ test('AUTHOR-MEMO-01/02: stale author memo save localizes 409 in en and ja, pres
       ).waitFor();
       assert.equal(await draftBody.inputValue(), unsaved,
         'English conflict must not replace author-written unsaved body');
-      assert.equal(await editor.locator('input[maxlength="150"]').inputValue(), title);
+      assert.equal(await editor.locator('input[data-field="title"]').inputValue(), title);
 
       await selectUiLanguage(page, 'ja');
       await page.getByRole('heading', { name: 'メモ', exact: true }).waitFor();

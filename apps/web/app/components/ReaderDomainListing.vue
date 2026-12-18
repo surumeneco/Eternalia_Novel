@@ -67,7 +67,7 @@ const filterPath=computed(()=>{
 function inScope(location:Pick<typeof route,'path'|'query'>){
   return filterPath.value===location.path&&(!settingsRoot.value||location.query.scope==='tips');
 }
-const defaultOrder=computed(()=>across.value?'title':'manual');
+const defaultOrder='title';
 function readFilters(values:typeof route.query){
   const settings=props.area==='settings';
   const order=values.sort;
@@ -75,7 +75,7 @@ function readFilters(values:typeof route.query){
     query:typeof values.q==='string'?values.q:'',
     speech:!settings&&typeof values.pos==='string'?values.pos:'',
     tag:settings&&typeof values.tag==='string'?values.tag:'',
-    order:settings&&(order==='title'||order==='title-desc'||order==='recent')?order:defaultOrder.value,
+    order:settings&&(order==='title'||order==='title-desc')?order:defaultOrder,
     nameOnly:settings&&!across.value&&values.field==='name',
   };
 }
@@ -111,7 +111,7 @@ watch([query,speech,selectedTag,tipOrder,nameOnly],()=>{
     prior.order===tipOrder.value&&prior.nameOnly===nameOnly.value)return;
   const request={};pendingReplace=request;
   const filters=props.area==='settings'?{tag:selectedTag.value||undefined,field:nameOnly.value?'name':undefined,
-    sort:tipOrder.value!==defaultOrder.value?tipOrder.value:undefined}:{pos:speech.value||undefined};
+    sort:tipOrder.value!==defaultOrder?tipOrder.value:undefined}:{pos:speech.value||undefined};
   void router.replace({path:current.path,hash:current.hash,query:{...current.query,q:query.value||undefined,...filters}}).then(()=>{
     if(pendingReplace!==request)return;
     pendingReplace=null;
@@ -158,9 +158,9 @@ function itemSummary(node:ReaderScreenNode){
   const category=across.value&&node.parentId?categories.value.get(node.parentId):'';
   return [category,usagePeriod?t('languageUsagePeriod')+'：'+usagePeriod:'',description,itemTags.length?t('readerTags')+'：'+itemTags.join('、'):''].filter(Boolean).join('\n');
 }
-const hasFilters=computed(()=>!!query.value.trim()||!!speech.value||!!selectedTag.value||nameOnly.value||tipOrder.value!==defaultOrder.value);
+const hasFilters=computed(()=>!!query.value.trim()||!!speech.value||!!selectedTag.value||nameOnly.value||tipOrder.value!==defaultOrder);
 const showsFilters=computed(()=>childKind.value==='word'||childKind.value==='tip');
-function clearFilters(){query.value='';speech.value='';selectedTag.value='';tipOrder.value=defaultOrder.value;nameOnly.value=false;}
+function clearFilters(){query.value='';speech.value='';selectedTag.value='';tipOrder.value=defaultOrder;nameOnly.value=false;}
 const filtered=computed(()=>{
   const q=query.value.trim().toLocaleLowerCase();
   const result=entries.value.filter(node=>{
@@ -184,7 +184,6 @@ const filtered=computed(()=>{
   if(childKind.value==='tip'){
     if(tipOrder.value==='title')result.sort((a,b)=>a.content.title.localeCompare(b.content.title,'ja')||a.id.localeCompare(b.id));
     if(tipOrder.value==='title-desc')result.sort((a,b)=>b.content.title.localeCompare(a.content.title,'ja')||a.id.localeCompare(b.id));
-    if(tipOrder.value==='recent')result.sort((a,b)=>b.publishedAt-a.publishedAt||a.id.localeCompare(b.id));
   }
   return result;
 });
@@ -259,10 +258,8 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
             <option v-for="tag in tags" :key="tag" :value="tag">{{ tag }}</option>
           </select></label>
           <label>{{ t('readerSortFilter') }}<select v-model="tipOrder" :aria-label="t('readerSortFilter')">
-            <option v-if="!across" value="manual">{{ t('searchManual') }}</option>
             <option value="title">{{ t('readerTitleAscending') }}</option>
             <option value="title-desc">{{ t('readerTitleDescending') }}</option>
-            <option value="recent">{{ t('searchRecent') }}</option>
           </select></label>
           <label v-if="!across" class="name-only"><input type="checkbox" v-model="nameOnly" />{{ t('readerOnlySettingName') }}</label>
         </div>
