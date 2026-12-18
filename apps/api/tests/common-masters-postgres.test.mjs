@@ -29,6 +29,8 @@ test('Series Tag and site-wide Div masters support stable IDs, ordering, guarded
     assert.notEqual(tag.id,div.id);
     assert.equal(tag.revision,1);
     assert.equal(div.value,'writer');
+    await assert.rejects(svc.create('classifications',{kind:div.kind,name:div.name,value:'other',order:2}),
+      e=>e.status===409&&e.getResponse().code==='duplicate-master-name');
     assert.ok((await svc.list('tags',seriesId)).some(row=>row.id===tag.id));
     assert.ok((await svc.list('classifications')).some(row=>row.id===div.id));
     await assert.rejects(svc.create('tags',{group:tag.group,name:tag.name,order:3},seriesId),e=>e.status===409);
@@ -69,7 +71,7 @@ test('Series Tag and site-wide Div masters support stable IDs, ordering, guarded
   }
 });
 
-test('W09 D01: group is optional, uniqueness includes ungrouped names within one series', async()=>{
+test('W09 D01/D06: names are unique per series, regardless of optional group', async()=>{
   const db=new Pool({connectionString:process.env.DATABASE_URL});
   const master=new CommonMastersService();
   const series=[randomUUID(),randomUUID()];
@@ -89,16 +91,26 @@ test('W09 D01: group is optional, uniqueness includes ungrouped names within one
     await assert.rejects(master.create('tags',{name:' ',order:0},a),e=>e.status===400);
     const other=await master.create('tags',{...entry,group:''},b);
     assert.equal(other.group,null);
-    const grouped=await master.create('tags',{...entry,group:' 地域 '},a);
+    const duplicate=e=>e.status===409&&e.getResponse().code==='duplicate-tag-name';
+    await assert.rejects(master.create('tags',{...entry,group:'地域'},a),duplicate);
+    const different={...entry,name:'場所'};
+    const grouped=await master.create('tags',{...different,group:' 地域 '},a);
     assert.equal(grouped.group,'地域');
-    await assert.rejects(master.edit('tags',grouped.id,{...entry,group:' ',expectedRevision:1},a),e=>e.status===409);
+    for(const group of [' ', '地域','別分類']) {
+      await assert.rejects(master.edit('tags',grouped.id,{...entry,group,expectedRevision:1},a),duplicate);
+    }
     assert.deepEqual((await master.list('tags',a)).find(x=>x.id===grouped.id),grouped);
     const moved=await master.edit('tags',empty.id,{...entry,group:'登場',expectedRevision:1},a);
     assert.equal(moved.group,'登場');
     const retained=await master.edit('tags',moved.id,{...entry,order:2,expectedRevision:2},a);
     assert.equal(retained.group,'登場');
-    const cleared=await master.edit('tags',grouped.id,{...entry,group:null,expectedRevision:1},a);
+    await assert.rejects(master.create('tags',{name:'　人物 ',order:0,group:'別'},a),duplicate);
+    const cleared=await master.edit('tags',grouped.id,{...different,group:null,expectedRevision:1},a);
     assert.equal(cleared.group,null);
+    const race=await Promise.allSettled(['A','B'].map(group=>master.create('tags',{group,name:'同時',order:1},a)));
+    assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
+    assert.ok(duplicate(race.find(x=>x.status==='rejected').reason));
+    await assert.rejects(db.query("INSERT INTO common_master_tags(id,series_id,group_name,name,sort_order) VALUES($1,$2,'X',$3,0)",[randomUUID(),a,entry.name]),e=>e.code==='23505');
     await assert.rejects(db.query("INSERT INTO common_master_tags(id,series_id,name,sort_order) VALUES($1,$2,$3,0)",[randomUUID(),a,entry.name]),e=>e.code==='23505');
   } finally {
     await db.query('DELETE FROM common_master_tags WHERE series_id=ANY($1::uuid[])',[series]);

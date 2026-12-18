@@ -13,6 +13,7 @@ const inputMessages = {
   'invalid-division-value': [400, 'apiInvalidDivisionValue'],
   'invalid-master-order': [400, 'apiInvalidMasterOrder'],
   'duplicate-master-name': [409, 'apiDuplicateMasterName'],
+  'duplicate-tag-name': [409, 'apiDuplicateTagName'],
   'tag-rename-blocked': [409, 'apiTagRenameBlocked'],
   'tag-delete-blocked': [409, 'apiTagDeleteBlocked'],
   'tag-unavailable': [400, 'apiTagUnavailable'],

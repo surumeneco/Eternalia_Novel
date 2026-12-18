@@ -22,18 +22,6 @@ const catalogById = computed(() => new Map(props.catalog.map(tag => [tag.id, tag
 function tagLabel(tag: TagEntry) {
   return tag.group ? tag.group + ' / ' + tag.name : tag.name;
 }
-const duplicateNames = computed(() => {
-  const seen = new Set<string>(), duplicates = new Set<string>();
-  for (const tag of props.catalog) {
-    if (seen.has(tag.name)) duplicates.add(tag.name);
-    seen.add(tag.name);
-  }
-  return duplicates;
-});
-function removeLabel(id: string, index: number) {
-  const tag = catalogById.value.get(id);
-  return (tag && duplicateNames.value.has(tag.name) ? tagLabel(tag) : selectedName(id, index)) + t('tipRemoveSuffix');
-}
 function selectedName(id: string, index: number) {
   return catalogById.value.get(id)?.name ??
     unresolvedTagLabel(index, language.value, !!props.loading, !!props.loadError);
@@ -107,7 +95,7 @@ async function requestClose() {
       <li v-for="(id, index) in modelValue" :key="id">
         <small v-if="catalogById.get(id)?.group">{{ catalogById.get(id)?.group }} / </small>
         <span>{{ selectedName(id, index) }}</span>
-        <button type="button" class="inline-action" :aria-label="removeLabel(id, index)" @click="removeTag(id)">{{ t('tipRemove') }}</button>
+        <button type="button" class="inline-action" :aria-label="selectedName(id, index) + t('tipRemoveSuffix')" @click="removeTag(id)">{{ t('tipRemove') }}</button>
       </li>
     </ul>
     <Teleport v-if="managerOpen" to="body">

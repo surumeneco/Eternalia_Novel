@@ -130,8 +130,15 @@ test('W09 N29: label, length, order and duplicate errors stay distinct without l
     const result=await send({name,order:0});
     assert.equal(result.status(),201);
     await order.fill('1');
+    const group=page.getByLabel('New tag group',{exact:true});
+    await group.fill('new group');
+    const conflict=page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST');
     await add.click();
-    await page.getByText('That name is already used in this group or division kind.').waitFor();
+    const response=await conflict;
+    assert.equal(response.status(),409);
+    assert.equal((await response.json()).code,'duplicate-tag-name');
+    await page.getByText('A tag with that name already exists in this series.').waitFor();
+    assert.equal(await group.inputValue(),'new group');
     assert.equal(await field.inputValue(),name);
     assert.equal((await (await ctx.request.get(url)).json()).filter(row=>row.name===name).length,1);
     for(const [presets,code] of [[[ {title:' ',body:''} ],'preset-title-required'],
