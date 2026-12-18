@@ -80,7 +80,7 @@ test('LG-05: author creation and meaning editor never offer unregistered POS fre
   });
 
 
-test('LG-05: a draft-only POS ID remains private until its owning language master is published', {
+test('LG-05/D09: a draft-only POS can be saved but blocks word publication until the language is updated', {
   timeout: 90_000,
 }, async () => {
   assert.ok(base?.startsWith('http://127.0.0.1:'), 'disposable loopback required');
@@ -151,18 +151,32 @@ test('LG-05: a draft-only POS ID remains private until its owning language maste
         definition: '公開された意味の説明', etymologies: [],
       }]),
     });
-    await publish(word);
-    const wordRevision = (await authorNode(word)).revision;
-
-    // The Word is public, but its POS ID and draft name are not in the published language master.
-    const hidden = await publicMeaning(word);
-    assert.equal(hidden.partOfSpeechId, '', 'unpublished master IDs must be masked');
-    assert.equal(hidden.partOfSpeech ?? '', '', 'draft-only class name must be masked');
-
-    const detail = await reader.newPage();
-    await detail.goto(base + '/series/' + series + '/dictionaries/' + language + '/words/' + word);
-    await detail.locator('.meaning-definition').getByText('公開された意味の説明').waitFor();
-    assert.equal(await detail.locator('.meaning-class').count(), 0);
+    const saved = await authorNode(word);
+    assert.equal(saved.published,null);
+    const expectPrivate = async () => {
+      const response=await reader.request.get(base+'/api/public/items/'+word);
+      assert.equal(response.status(),404);
+      const body=await response.text();
+      for(const secret of [pendingClassId,secretName,'公開された意味の説明'])assert.ok(!body.includes(secret));
+      assert.deepEqual(await authorNode(word),saved);
+    };
+    const control=await create('word',language,prefix+'-other',{meanings:'[]'});
+    const batch=await author.newPage();
+    await batch.goto(base+'/admin/series/'+series+'/publication');
+    await batch.getByLabel('領域').selectOption('dictionaries');
+    const check=id=>batch.locator('.publication-row input[type="checkbox"][value="'+id+'"]');
+    await check(word).check();
+    await check(control).check();
+    await batch.locator('.batch-toolbar').getByRole('button',{name:'公開する',exact:true}).click();
+    await batch.locator('dialog[open]').getByRole('button',{name:'公開する',exact:true}).click();
+    await batch.getByRole('alert').filter({hasText:'単語で使用している品詞が言語の公開版にありません。先に言語の公開版を更新してください。'}).waitFor();
+    // The row error can render before later requests and the final readback finish.
+    await batch.getByRole('status').filter({hasText:'失敗 1件、結果未確認 0件'}).waitFor();
+    assert.equal(await check(word).isChecked(),true);
+    assert.equal(await check(control).isChecked(),false);
+    assert.equal((await reader.request.get(base+'/api/public/items/'+control)).status(),200);
+    await expectPrivate();
+    await batch.close();
 
     const listing = await reader.newPage();
     await listing.goto(base + '/series/' + series + '/dictionaries/' + language);
@@ -179,19 +193,34 @@ test('LG-05: a draft-only POS ID remains private until its owning language maste
       'author must retain the stable draft POS reference');
     assert.equal((await selected.locator('option:checked').textContent())?.trim(), secretName);
 
+    const publishInEditor=async()=>{
+      await editor.locator('.publication-editor').getByRole('button',{name:'公開する',exact:true}).click();
+      const response=editor.waitForResponse(r=>r.url().endsWith('/api/admin/nodes/'+word+'/publish')&&r.request().method()==='POST');
+      await editor.locator('dialog[open]').getByRole('button',{name:'公開する',exact:true}).click();
+      return response;
+    };
+    const rejection=await publishInEditor();
+    assert.equal(rejection.status(),400);
+    await editor.getByText('単語で使用している品詞が言語の公開版にありません。先に言語の公開版を更新してください。',{exact:true}).waitFor();
+    assert.equal(await selected.inputValue(),pendingClassId);
+    await expectPrivate();
+
     // Change only the language master draft, then explicitly publish it.
     await setDraftMaster(language, [existingClass,
       { id: pendingClassId, name: publicName, description: '' }]);
-    assert.equal((await publicMeaning(word)).partOfSpeechId, '');
+    await expectPrivate();
     await publish(language);
+    await expectPrivate();
+    assert.equal((await publishInEditor()).status(),200);
 
     const revealed = await publicMeaning(word);
     assert.equal(revealed.partOfSpeechId, pendingClassId);
     assert.equal(revealed.partOfSpeech, publicName);
-    assert.equal((await authorNode(word)).revision, wordRevision,
-      'publishing the language master must not mutate or republish the word');
+    assert.equal((await authorNode(word)).revision,saved.revision+1);
 
-    await detail.reload();
+    const detail=await reader.newPage();
+    await detail.goto(base + '/series/' + series + '/dictionaries/' + language + '/words/' + word);
+    await detail.locator('.meaning-definition').getByText('公開された意味の説明').waitFor();
     await detail.locator('.meaning-class').getByText(publicName, { exact: true }).waitFor();
     await listing.reload();
     await publicFilter.getByRole('option', { name: publicName }).waitFor({ state: 'attached' });

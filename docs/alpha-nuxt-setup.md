@@ -22,24 +22,26 @@ Windows PowerShellではコピーを `if (-not (Test-Path .env)) { Copy-Item .en
 
 ## 2. データベース
 
+**実行前に、移行とAPIの接続先を同じ空の検証専用DBにそろえてください。** シェルに設定済みの `DATABASE_URL` はルートの `.env` より優先されます。各ターミナルで `node -p "Object.hasOwn(process.env, 'DATABASE_URL')"` を使うと、値を表示せず設定の有無を確認できます。運用・執筆用のDBでは実行しません。
+
 ```bash
 docker compose up -d --wait database
 npm run db:migrate
 ```
 
-`db:migrate` はルートの `.env` を読み込み、未適用migrationだけを適用します。DBはDockerボリューム `pgdata` に永続化されます。既存本番DBでの実行は禁止です。再確認時も既存原稿が入ったボリュームや `.env` を削除・初期化しないでください。実機受入で架空データを作る場合は、普段の執筆データとは別の検証DBを使います。
-
-### 移行011でシリーズ所属のエラーが出る場合
-
-`011_catalog_required_series.sql` はメモとタグのシリーズ所属を必須にします。移行010まで適用済みの検証DBでは、次のSQLで所属のない行の件数を確認できます。
+`npm run db:migrate` は未適用のSQLを順に実行します。移行後、検証用のDBで次の照会を行い、末尾3件を確認してください。
 
 ```sql
-SELECT 'author_memos' AS source, count(*) AS unassigned FROM author_memos WHERE series_id IS NULL
-UNION ALL
-SELECT 'common_master_tags', count(*) FROM common_master_tags WHERE series_id IS NULL;
+SELECT filename FROM schema_migrations ORDER BY filename DESC LIMIT 3;
 ```
 
-該当行があれば、既存データを変更せず、別の空の検証DBを用意します。`DATABASE_URL` とAPIの接続先をそのDBにそろえて移行を実行してください。所属の推測による一括更新、ボリュームの削除、移行記録の書き換えは行いません。
+| 移行 | 検証する内容 |
+| --- | --- |
+| `013_series_tag_name.sql` | グループの有無や違いにかかわらず、タグ名はシリーズ内で一意 |
+| `012_optional_tag_group.sql` | グループを省略してタグを作成でき、後から設定・解除できる |
+| `011_catalog_required_series.sql` | タグとメモのシリーズ所属が必須 |
+
+検証データは作者画面で作成します。旧データの補完や移行は対象外です。Dockerの `pgdata` は再起動後も残ります。別の検証に使ったデータと混ざる場合は新しい空のDBを使い、移行記録の書き換えやボリュームの削除は行いません。
 
 ### OAuth開始時に `relation "oauth_states" does not exist` が出る場合
 

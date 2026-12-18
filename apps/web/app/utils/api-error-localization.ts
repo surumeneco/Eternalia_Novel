@@ -25,6 +25,7 @@ const inputMessages = {
   'preset-count-limit': [400, 'apiPresetCountLimit'],
   'preset-body-limit': [400, 'apiPresetBodyLimit'],
   'word-class-invalid': [400, 'apiWordClassInvalid'],
+  'word-class-unpublished': [400, 'apiWordClassUnpublished'],
   'word-class-in-use': [400, 'apiWordClassInUse'],
   'word-meaning-limit': [400, 'wordMeaningLimit'],
   'word-origin-limit': [400, 'wordOriginLimit'],

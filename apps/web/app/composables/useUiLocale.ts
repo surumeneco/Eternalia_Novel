@@ -90,6 +90,7 @@ export const uiMessages = {
     apiPresetCountLimit: '設定項目のプリセットは30件までです。',
     apiPresetBodyLimit: 'プリセットの本文は1万文字以内で入力してください。',
     apiWordClassInvalid: '品詞は所属言語の品詞マスタから選択してください。',
+    apiWordClassUnpublished: '単語で使用している品詞が言語の公開版にありません。先に言語の公開版を更新してください。',
     apiWordClassInUse: '単語から参照中の品詞マスタ項目は削除できません。',
     apiErrorInvalid: '入力を確認してください。',
     apiErrorUnauthenticated: '認証されていません。再度ログインしてください。',

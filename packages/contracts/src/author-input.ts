@@ -19,6 +19,7 @@ export type AuthorInputCode =
   | 'preset-count-limit'
   | 'preset-body-limit'
   | 'word-class-invalid'
+  | 'word-class-unpublished'
   | 'word-class-in-use'
   | 'word-meaning-limit'
   | 'word-origin-limit';

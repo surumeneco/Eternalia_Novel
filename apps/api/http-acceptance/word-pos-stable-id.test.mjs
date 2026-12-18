@@ -13,7 +13,7 @@ for(const root of roots) assert.match(root??'',/^http:\/\/127\.0\.0\.1:\d+$/);
 const [api,web]=roots;
 const headers={Cookie:'eternalia_author='+fixture.authorToken,Origin:web,'Content-Type':'application/json'};
 async function request(root,method,path,data) {
-  const response=await fetch(root+path,{method,headers,redirect:'manual',...(data===undefined?{}:{body:JSON.stringify(data)})});
+  const response=await fetch(root+path,{method,headers:path.startsWith('/api/public/')?{}:headers,redirect:'manual',...(data===undefined?{}:{body:JSON.stringify(data)})});
   const text=await response.text();let body;try{body=JSON.parse(text)}catch{body=text}
   return {status:response.status,body,text};
 }
@@ -97,4 +97,106 @@ test('LG-05: stable ID survives master rename; draft name does not leak; referen
       assert.equal(classes.length,1);assert.equal(classes[0].id,id);assert.equal(classes[0].name,'新しい名詞名');
     }
   }finally{await client.end()}
+});
+
+test('W09 D09: require every saved POS in the published master before capturing a word, preserving drafts, revisions and schedules', async()=>{
+  const stem=fixture.prefix+'-classes-'+randomUUID();
+  const id=randomUUID(), added=randomUUID();
+  const first={id,name:'名詞',description:''};
+  const next={id:added,name:'動詞',description:''};
+  const meaning=pos=>({id:randomUUID(),partOfSpeechId:pos,definition:'意味',etymologies:[]});
+  const series=await create(api,'series',null,stem);
+  const language=await create(api,'language',series,stem+'-language',{wordClasses:JSON.stringify([first])});
+  const meanings=[meaning(id)];
+  const word=await create(web,'word',language,stem+'-word',{meanings:JSON.stringify(meanings)});
+  const endpoint='/api/admin/nodes/'+word;
+  const future=Date.UTC(2099,0,1);
+  const blocked=async(root,operation,body)=>{
+    const saved=await authorNode(word);
+    const r=await request(root,'POST',endpoint+'/'+operation,{...body,expectedRevision:saved.revision});
+    assert.equal(r.status,400,r.text);
+    assert.equal(r.body.code,'word-class-unpublished');
+    assert.match(r.body.message,/言語の公開版/);
+    assert.deepEqual(await authorNode(word),saved);
+  };
+  const edit=async(node,key,items)=>{
+    const saved=await authorNode(node);
+    const r=await request(web,'PATCH','/api/admin/nodes/'+node,{expectedRevision:saved.revision,
+      content:{...saved.draft,details:{...saved.draft.details,[key]:JSON.stringify(items)}}});
+    assert.equal(r.status,200,r.text);
+  };
+  const visibility=async(isPublic,publicSince)=>{
+    const r=await request(api,'POST',endpoint+'/visibility',{expectedRevision:(await authorNode(word)).revision,isPublic,publicSince});
+    assert.equal(r.status,200,r.text);
+  };
+
+  await publish(series);
+  await blocked(web,'publish',{publicSince:future});
+  await publish(language);
+  await publish(word);
+  const before=await authorNode(word);
+  await edit(language,'wordClasses',[first,next]);
+  meanings.push(meaning(added));
+  await edit(word,'meanings',meanings);
+  const draft=await authorNode(word);
+  assert.equal(JSON.parse(draft.draft.details.meanings)[1].partOfSpeechId,added);
+  await blocked(api,'publish',{});
+  await blocked(web,'publish',{publicSince:future});
+  const read=async()=>await request(web,'GET','/api/public/items/'+word);
+  const existing=await read();
+  assert.equal(existing.status,200);
+  assert.equal(JSON.parse(existing.body.content.details.meanings).length,1);
+  assert.ok(!existing.text.includes(added));
+  // A date-only update does not capture the draft or disturb the saved public snapshot.
+  await visibility(true,future);
+  assert.deepEqual((await authorNode(word)).published,before.published);
+  await visibility(false,null);
+  await blocked(web,'visibility',{isPublic:true,publicSince:null});
+  await blocked(api,'publish',{});
+  assert.equal((await read()).status,404);
+  const held=await authorNode(word);
+  await publish(language);
+  assert.deepEqual(await authorNode(word),held);
+  await visibility(true,null);
+  const visible=await read();
+  assert.equal(visible.status,200);
+  assert.deepEqual(JSON.parse(visible.body.content.details.meanings).map(m=>m.partOfSpeech),['名詞','動詞']);
+});
+
+test('W09 D09: a private word can capture a scheduled language master but remains private',async()=>{
+  const stem=fixture.prefix+'-private-'+randomUUID();
+  const id=randomUUID();
+  const series=await create(web,'series',null,stem);
+  await publish(series);
+  const language=await create(api,'language',series,stem+'-language',{
+    wordClasses:JSON.stringify([{id,name:'名詞',description:''}]),
+  });
+  const saved=await request(web,'POST','/api/admin/nodes',{kind:'word',parentId:language,isPublic:false,
+    content:{title:stem+'-private',details:{meanings:JSON.stringify([
+      {id:randomUUID(),partOfSpeechId:id,definition:'未公開',etymologies:[]},
+    ])}}});
+  assert.equal(saved.status,201,saved.text);
+  const word=saved.body.id;
+  const initial=await authorNode(word);
+  const blocked=await request(api,'POST','/api/admin/nodes/'+word+'/publish',{expectedRevision:initial.revision});
+  assert.equal(blocked.status,400,blocked.text);
+  assert.equal(blocked.body.code,'word-class-unpublished');
+  assert.deepEqual(await authorNode(word),initial);
+  const future=Date.UTC(2099,0,1);
+  const scheduled=await request(web,'POST','/api/admin/nodes/'+language+'/publish',{
+    expectedRevision:(await authorNode(language)).revision,publicSince:future,
+  });
+  assert.equal(scheduled.status,200,scheduled.text);
+  await publish(word);
+  const captured=await authorNode(word);
+  assert.ok(captured.published);
+  assert.equal(captured.isPublic,false);
+  assert.equal((await request(api,'GET','/api/public/items/'+word)).status,404);
+  const show=await request(web,'POST','/api/admin/nodes/'+word+'/visibility',{
+    isPublic:true,expectedRevision:captured.revision,publicSince:null,
+  });
+  assert.equal(show.status,200,show.text);
+  assert.equal((await authorNode(word)).isPublic,true);
+  assert.equal((await authorNode(language)).publicSince,future);
+  assert.equal((await request(web,'GET','/api/public/items/'+word)).status,404,'scheduled ancestor still blocks the word');
 });
