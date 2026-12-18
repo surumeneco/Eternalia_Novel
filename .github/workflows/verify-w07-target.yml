@@ -1,0 +1,341 @@
+name: W07 conformance and regression b847a649
+on:
+  push:
+    branches: [infra/chat-novel-w07-0d5347-b847a649]
+    paths: [.github/workflows/verify-w07-target.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    name: ${{ matrix.work }}
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        include:
+          - {"work":"New/eternalia.timeline.reference-integrity","db":"eternalia_t1","i":7}
+          - {"work":"InProgress/eternalia.auth.attempt-audit","db":"eternalia_preview","i":8}
+          - {"work":"InProgress/eternalia.reader.timeline-comparison","db":"eternalia_t1","i":5}
+          - {"work":"InProgress/eternalia.dictionary.duplicate-editor-handoff","db":"eternalia_preview","i":10}
+          - {"work":"InProgress/eternalia.author.admin-series-context-read","db":"eternalia_preview","i":9}
+          - {"work":"InProgress/eternalia.w03.reader-domain-list","db":"eternalia_t1","i":27}
+          - {"work":"New/eternalia.dictionary.reader-spelling-order-implementation","db":"eternalia_preview","i":17}
+          - {"work":"InProgress/eternalia.public.reader-screen-context","db":"eternalia_preview","i":11}
+          - {"work":"InProgress/eternalia.reader.timeline-keyboard","db":"eternalia_t1","i":18}
+          - {"work":"InProgress/eternalia.reader.timeline-keyboard-reflow","db":"eternalia_t1","i":21}
+          - {"work":"InProgress/eternalia.author.tip-tag-storage","db":"eternalia_t1","i":20}
+          - {"work":"New/eternalia.ui.mobile-shell-focus","db":"eternalia_t1","i":32}
+          - {"work":"InProgress/eternalia.author.tag-selection-order","db":"eternalia_t1","i":19}
+          - {"work":"InProgress/eternalia.w05.chapter-navigation-placement","db":"eternalia_locale","i":30}
+          - {"work":"InProgress/eternalia.w04.publication-batch-selection","db":"eternalia_t1","i":29}
+          - {"work":"InProgress/eternalia.w05.locale-dropdown","db":"eternalia_t1","i":31}
+          - {"work":"InProgress/eternalia.ui.form-control-reflow","db":"eternalia_t1","i":33}
+          - {"work":"InProgress/eternalia.ui.form-control-consistency","db":"eternalia_t1","i":34}
+          - {"work":"InProgress/eternalia.author.preset-limit-feedback","db":"eternalia_t1","i":0}
+          - {"work":"InProgress/eternalia.author.timeline-grid","db":"eternalia_t1","i":1}
+          - {"work":"InProgress/eternalia.author.timeline-home","db":"eternalia_t1","i":2}
+          - {"work":"InProgress/eternalia.author.timeline-year-editor","db":"eternalia_t1","i":3}
+          - {"work":"InProgress/eternalia.public.timeline-comparison-empty","db":"eternalia_t1","i":4}
+          - {"work":"InProgress/eternalia.reader.timeline-detail","db":"eternalia_t1","i":6}
+          - {"work":"InProgress/eternalia.author.series-management-ui","db":"eternalia_preview","i":12}
+          - {"work":"InProgress/eternalia.author.tag-catalog-scope","db":"eternalia_preview","i":13}
+          - {"work":"InProgress/eternalia.author.tag-management-return","db":"eternalia_preview","i":14}
+          - {"work":"InProgress/eternalia.w04.publication-row-buffer","db":"eternalia_preview","i":15}
+          - {"work":"InProgress/eternalia.w05.reduced-motion","db":"eternalia_preview","i":16}
+          - {"work":"InProgress/eternalia.author.admin-grid-filters","db":"eternalia_preview","i":22}
+          - {"work":"InProgress/eternalia.author.admin-grid-projection","db":"eternalia_preview","i":23}
+          - {"work":"InProgress/eternalia.author.publication-grid","db":"eternalia_t1","i":24}
+          - {"work":"InProgress/eternalia.public.dictionary-filter-history","db":"eternalia_t1","i":25}
+          - {"work":"InProgress/eternalia.w02.grid-parent-scope","db":"eternalia_t1","i":26}
+          - {"work":"InProgress/eternalia.w04.master-delete-target","db":"eternalia_t1","i":28}
+          - {"work":"InProgress/eternalia.w04.http-capacity","db":"eternalia_locale","i":36}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ${{ matrix.db }}
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d ${{ matrix.db }}" --health-interval 5s --health-timeout 3s --health-retries 12
+      isolated:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ${{ matrix.db }}
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5433:5432']
+        options: --health-cmd "pg_isready -U eternalia -d ${{ matrix.db }}" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/${{ matrix.db }}
+      NODE_ENV: test
+      HTTP_ACCEPTANCE_DISPOSABLE_DB: '1'
+      HTTP_BROWSER_ACCEPTANCE: '1'
+      HTTP_WEB_PORT: '34110'
+      HTTP_API_PORT: '34111'
+      HTTP_BASE_URL: http://127.0.0.1:34110
+      HTTP_API_URL: http://127.0.0.1:34111
+      API_PORT: '34111'
+      NITRO_PORT: '34110'
+      NUXT_API_INTERNAL_URL: http://127.0.0.1:34111
+      APP_ORIGIN: ${{ matrix.i == 7 && 'http://127.0.0.1:34111' || 'http://127.0.0.1:34110' }}
+      DISCORD_CLIENT_ID: '123456789012345678'
+      DISCORD_CLIENT_SECRET: test-placeholder-not-a-discord-secret
+      DISCORD_AUTHOR_USER_ID: '123456789012345678'
+      HTTP_ACCEPTANCE_TEST_AUTHOR_ID: '123456789012345678'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Verify exactly the project revision selected for this run.
+          ref: b847a649777ae7281e13e501ab99ec9f21bba8b0
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare runtime
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/surumeneco/CAT-TDD.git "$RUNNER_TEMP/cat-tdd"
+          git -C "$RUNNER_TEMP/cat-tdd" checkout --detach 0d53475afdf7bb8dd3cb45756d72157807435eb1
+          test "$(git -C "$RUNNER_TEMP/cat-tdd" rev-parse HEAD:.cat-system)" = eab7a7bf6dc010f5bfa408caf4d5a94b4a00d4d0
+          test "$(git rev-parse HEAD)" = b847a649777ae7281e13e501ab99ec9f21bba8b0
+          test "$(git rev-parse HEAD^{tree})" = 787c02040ef894089ab516696a5647416330c0fe
+          test "$(git rev-parse refs/remotes/origin/feature/w07-chapter-regression)" = b847a649777ae7281e13e501ab99ec9f21bba8b0
+          git switch --track origin/feature/w07-chapter-regression
+          npm ci
+          # Keep npm-ci product dependencies untouched; runner-only packages live separately.
+          mkdir -p "$RUNNER_TEMP/cat-runner"
+          npm install --prefix "$RUNNER_TEMP/cat-runner" --no-save --package-lock=false playwright@1.56.1 vitest@3.2.4
+          for pkg in playwright vitest playwright-core; do
+            if [[ "$pkg" == playwright-core && -e "node_modules/$pkg" ]]; then continue; fi
+            test ! -e "node_modules/$pkg"
+            ln -s "$RUNNER_TEMP/cat-runner/node_modules/$pkg" "node_modules/$pkg"
+          done
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run build
+          npm run db:migrate
+      - name: Check production revision and reuse only scoped verification bindings
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+        run: |
+          set -euo pipefail
+          W="$WORK_DIR/work.json"
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          git diff --exit-code HEAD -- apps/api/src apps/web/app packages/contracts/src db
+          git cat-file commit HEAD > "$RUNNER_TEMP/revision.txt"
+          python "$C" git --work "$W" > "$RUNNER_TEMP/before-build-check.json" || test "$?" = 2
+          printf '\n/%s/.cat-flow/\n' "$WORK_DIR" >> .git/info/exclude
+          cat > "$RUNNER_TEMP/verify.py" <<'VERIFY'
+          """Re-evaluate a confirmed Work in a fresh CI checkout, preserving historical receipts."""
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+
+          def verify(executor, manifest):
+              work = json.loads(manifest.read_bytes())
+              folder = manifest.parent
+              compilation = work["compilation"]
+              queue = folder / compilation["queue"]
+              if (folder / ".cat-flow").exists() or (queue.exists() and any(x["status"]=="done" for x in json.loads(queue.read_text())["items"])):
+                  raise SystemExit("Use a fresh checkout without previous verification records")
+              if work["specification"]["status"] != "confirmed" or compilation["allow_draft"]:
+                  raise SystemExit("Verification requires a confirmed specification")
+
+              def run(command, *args):
+                  proc = subprocess.run([sys.executable, str(executor), command, "--work", str(manifest), *args],
+                                        stdout=subprocess.PIPE, text=True)
+                  if proc.returncode:
+                      print(proc.stdout, flush=True)
+                      proc.check_returncode()
+                  result = json.loads(proc.stdout)
+                  if command == "queue-state":
+                      return result
+                  verdict = result.get("verdict", result.get("status"))
+                  print(command, *args, verdict, flush=True)
+                  if command == "conformance" and args[-1] == "implementation-conformance":
+                      print(json.dumps(result, ensure_ascii=False, indent=2), flush=True)
+                  if verdict != "passed":
+                      # cat_flow can exit 0 for an inconclusive result. Do not accept it.
+                      print(result.get("reason", result.get("stderr", "Missing pass verdict")), flush=True)
+                      raise SystemExit(2)
+                  return result
+
+              run("validate")
+              run("conformance", "--kind", "process-closure")
+              run("compile", "--kind", "model")
+              run("compile", "--kind", "model", "--check")
+              run("conformance", "--kind", "model-conformance")
+              run("compile", "--kind", "vectors")
+              run("compile", "--kind", "vectors", "--check")
+              run("obligations")
+              run("obligations", "--check")
+              run("compile", "--kind", "queue")
+              checks = work["checks"]
+              initial = json.loads(queue.read_bytes())["items"]
+              if not initial or any(item["status"] == "done" for item in initial):
+                  raise SystemExit("Expected a fresh, nonempty verification queue")
+              for item in initial:
+                  current, = [row for row in json.loads(queue.read_bytes())["items"] if row["status"] == "current"]
+                  if current["id"] != item["id"]:
+                      raise SystemExit("Queue order changed")
+                  check, = [c for c in checks if c["stage"] == "green" and len(c["test_ids"]) == 1
+                            and c["test_ids"][0].endswith(" > " + item["vector_ref"])]
+                  run("compile", "--kind", "tests")
+                  run("run", "--id", check["id"], "--execute")
+                  receipt = folder / ".cat-flow" / "evidence" / (check["id"] + ".json")
+                  run("queue-state", "--evidence", str(receipt))
+
+              suite = run("compile", "--kind", "regression")
+              regression, = [c for c in checks if c["stage"] == "regression"]
+              if sorted(regression["test_ids"]) != sorted(suite["test_ids"]):
+                  raise SystemExit("Regression targets differ from the canonical selection")
+              if folder.name in ('eternalia.w04.publication-batch-selection','eternalia.w05.chapter-navigation-placement'):
+                  import os,signal,time,urllib.request
+                  assert os.environ['HTTP_ACCEPTANCE_DISPOSABLE_DB']=='1'
+                  assert os.environ['SECOND_DB'].startswith('postgres://eternalia:ci-temp-password@127.0.0.1:5433/')
+                  for name in ('FIRST_API_PID','FIRST_WEB_PID'):
+                      os.kill(int(os.environ[name]),signal.SIGTERM)
+                  time.sleep(2)
+                  os.environ['DATABASE_URL']=os.environ['SECOND_DB']
+                  if folder.name=='eternalia.w04.publication-batch-selection':
+                      subprocess.run(['node','scripts/seed-http-acceptance.mjs'],check=True)
+                  servers=[]
+                  for script,url in [('apps/api/dist/main.js','http://127.0.0.1:34111/api/health'),('apps/web/.output/server/index.mjs','http://127.0.0.1:34110/')]:
+                      child=subprocess.Popen(['node',script],stdout=subprocess.DEVNULL)
+                      servers.append(child)
+                      for _ in range(50):
+                          if child.poll() is not None:raise RuntimeError('service did not start')
+                          try:
+                              with urllib.request.urlopen(url,timeout=4) as res:
+                                  if res.status==200:break
+                          except OSError:time.sleep(1)
+                      else:raise RuntimeError('service timeout')
+                  try:
+                      run("run", "--id", regression["id"], "--execute")
+                  finally:
+                      for child in servers: child.terminate()
+              else:
+                  run("run", "--id", regression["id"], "--execute")
+              for check in checks:
+                  if check["stage"] == "implementation-conformance":
+                      run("run", "--id", check["id"], "--execute")
+              print("regression cases", len(initial), flush=True)
+              run("conformance", "--kind", "implementation-conformance")
+
+
+          if __name__ == "__main__":
+              verify(Path(sys.argv[1]), Path(sys.argv[2]))
+          VERIFY
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess, os, json
+          folder = Path(os.environ['WORK_DIR'])
+          manifest = folder / 'work.json'
+          w = json.loads(manifest.read_bytes())
+          assert w['compilation']['queue'].endswith('Queue.json')
+          assert w['specification']['status']=='confirmed'
+          assert len([c for c in w['checks'] if c['stage']=='regression'])==1
+          PY
+          test ! -e "$WORK_DIR/.cat-flow"
+      - name: Verify Green receipts, full regression and named checks
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+        run: |
+          set -euo pipefail
+          export RD12_MEASUREMENTS="$GITHUB_WORKSPACE/artifacts/timeline-interaction"
+          export HTTP_FIXTURE_FILE="$RUNNER_TEMP/fixture.json"
+          export SECOND_DB="${DATABASE_URL/5432/5433}"
+          if [[ "$WORK_DIR" == */eternalia.w05.chapter-navigation-placement || "$WORK_DIR" == */eternalia.w04.publication-batch-selection ]]; then DATABASE_URL="$SECOND_DB" npm run db:migrate; fi
+          if [[ "$WORK_DIR" != */eternalia.w05.chapter-navigation-placement ]]; then
+            node scripts/seed-http-acceptance.mjs
+          fi
+          node apps/api/dist/main.js >"$RUNNER_TEMP/api.log" 2>&1 & api=$!
+          node apps/web/.output/server/index.mjs >"$RUNNER_TEMP/web.log" 2>&1 & web=$!
+          export FIRST_API_PID="$api" FIRST_WEB_PID="$web"
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$HTTP_API_URL/api/health" >/dev/null && curl -fsS "$HTTP_BASE_URL/" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HTTP_API_URL/api/health" >/dev/null
+          curl -fsS "$HTTP_BASE_URL/" >/dev/null
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          python "$RUNNER_TEMP/verify.py" "$C" "$WORK_DIR/work.json"
+      - name: Verify unchanged product, CAT sources and prior evidence
+        if: always()
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+        run: |
+          set -eu
+          git diff --exit-code HEAD -- apps/api/src apps/web/app packages/contracts/src db "$WORK_DIR/CAT/Confirmed" "$WORK_DIR/work.json" "$WORK_DIR/CAT/Binding"
+          git show -s --format='%H %T' HEAD
+          C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+          python "$C" status --work "$WORK_DIR/work.json" > "$RUNNER_TEMP/status.json"
+          python - "$RUNNER_TEMP/status.json" <<'STATUS'
+          import json,sys
+          with open(sys.argv[1]) as f:
+              status=json.load(f)
+          for stage in ('process-closure','model-conformance','implementation-conformance'):
+              print(stage,status['gates'][stage].get('status'))
+          regression=[c for c in status['checks'].values() if c['stage']=='regression']
+          assert regression and all(c['status']=='passed' for c in regression),regression
+          assert all(c['status']=='passed' for c in status['checks'].values() if c['stage']=='implementation-conformance')
+          STATUS
+      - name: Collect only current unresolved obligations for inspection
+        if: always()
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+        run: |
+          set -eu
+          F="$WORK_DIR/.cat-flow"
+          if [[ -f "$F/conformance/implementation-conformance.json" ]] && [[ "$(jq -r .verdict "$F/conformance/implementation-conformance.json")" == inconclusive ]]; then
+            C="$RUNNER_TEMP/cat-tdd/.cat-system/scripts/cat_flow.py"
+            args=(--work "$WORK_DIR/work.json" --stage implementation-conformance --conditional inconclusive)
+            python "$C" handoff "${args[@]}" > "$RUNNER_TEMP/check-review.json"
+            python "$C" guard "${args[@]}" --phase finish > "$RUNNER_TEMP/finish.json"
+            jq '{stage,review_context}' "$RUNNER_TEMP/check-review.json" > "$F/conditional-context.json"
+            cp "$RUNNER_TEMP/finish.json" "$F/conditional-finish.json"
+          fi
+      - name: Attach run metadata after the guard has finished
+        if: always()
+        env:
+          WORK_DIR: Lifecycle/Works/${{ matrix.work }}
+        run: |
+          set -eu
+          cp "$RUNNER_TEMP/revision.txt" "$RUNNER_TEMP/before-build-check.json" "$WORK_DIR/.cat-flow/"
+          cp "$RUNNER_TEMP/status.json" "$WORK_DIR/.cat-flow/after-run.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-work-${{ matrix.i }}
+          path: |
+            Lifecycle/Works/${{ matrix.work }}/.cat-flow/
+            Lifecycle/Works/${{ matrix.work }}/work.json
+            Lifecycle/Works/${{ matrix.work }}/CAT/Generated/
+            Lifecycle/Works/${{ matrix.work }}/CAT/Binding/
+            artifacts/timeline-interaction/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error
+
+  collect:
+    if: always()
+    needs: review
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: verified-work-*
+          path: evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: W07-verified-b847a649
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
