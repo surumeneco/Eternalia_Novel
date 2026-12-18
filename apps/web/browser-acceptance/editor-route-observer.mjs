@@ -22,7 +22,7 @@ export async function observeEditorRoute() {
       await page.goto(base+(group?root+'/'+group+'/'+id+'/edit':root+'/edit'));
       const title=before.find(n=>n.id===id).draft.title;
       await page.getByRole('heading',{name:label+'：'+title,exact:true}).waitFor();
-      edit&&=await page.locator('.studio-editor input[maxlength="150"]').first().inputValue()===title&&await page.locator('.studio-sidebar').count()===0;
+      edit&&=await page.locator('.studio-editor input[data-field="title"]').first().inputValue()===title&&await page.locator('.studio-sidebar').count()===0;
       await page.goto(base+(parent?root+'/create/'+kind+'/'+parent:'/admin/series/create'));
       await page.locator('form.create-form').waitFor();
       const actualKind=await page.locator('.create-kind').innerText();
@@ -42,11 +42,11 @@ export async function observeEditorRoute() {
     const authProtected=await anon.locator('.studio-editor,#global-navigation button[data-author-logout]').count()===0&&(await anonymous.request.get(base+'/api/admin/nodes')).status()===401;
     const oldAuthor=await page.goto(base+'/studio?item='+f.tip),oldAnon=await anon.goto(base+'/studio?create=series');
     const retired=oldAuthor.status()===404&&oldAnon.status()===404;
-    await page.goto(base+root+'/settings/tips/'+f.tip+'/edit');await page.locator('.studio-editor input[maxlength="150"]').first().waitFor();
+    await page.goto(base+root+'/settings/tips/'+f.tip+'/edit');await page.locator('.studio-editor input[data-field="title"]').first().waitFor();
     const logout=page.locator('#global-navigation button[data-author-logout]');
     let protectedDiscard=false,logoutOk=false;
     if(await logout.count()){
-      const title=page.locator('.studio-editor input[maxlength="150"]').first();const dirty=(await title.inputValue())+'-unsaved';await title.fill(dirty);
+      const title=page.locator('.studio-editor input[data-field="title"]').first();const dirty=(await title.inputValue())+'-unsaved';await title.fill(dirty);
       await logout.click();await page.locator('dialog[open]').getByRole('button',{name:'キャンセル',exact:true}).click();
       protectedDiscard=await title.inputValue()===dirty&&(await author.request.get(base+'/api/admin/nodes')).status()===200;
       await page.evaluate(()=>sessionStorage.setItem('eternalia:chapter-recovery:synthetic','test'));

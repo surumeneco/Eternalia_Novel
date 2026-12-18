@@ -79,7 +79,7 @@ async function validateOrigins(): Promise<boolean> {
 }
 defineExpose({ validatePartOfSpeech, validateOrigins });
 function addMeaning() {
-  if (parseError.value || meanings.value.length >= 30) return;
+  if (parseError.value) return;
   meanings.value.push({ id: crypto.randomUUID(), partOfSpeechId: '', definition: '', etymologies: [] });
 }
 function moveMeaning(index: number, direction: -1 | 1) {
@@ -87,7 +87,6 @@ function moveMeaning(index: number, direction: -1 | 1) {
   meanings.value = moveAdjacent(meanings.value, index, direction);
 }
 function addOrigin(meaning: WordMeaning) {
-  if (meaning.etymologies.length >= 12) return;
   meaning.etymologies.push({ id: crypto.randomUUID(), note: '' });
 }
 function moveOrigin(meaning: WordMeaning, index: number, direction: -1 | 1) {
@@ -112,10 +111,9 @@ function wordsOf(origin: WordEtymology) {
         <span>{{ t('wordClassMasterEmpty') }}</span>
         <slot name="empty-class-action" />
       </p>
-      <button type="button" class="inline-action" :disabled="meanings.length >= 30" @click="addMeaning">
+      <button type="button" class="inline-action" @click="addMeaning">
         {{ t('wordMeaningAdd') }}
       </button>
-      <p v-if="meanings.length >= 30" class="note">{{ t('wordMeaningLimit') }}</p>
       <section v-for="(meaning, index) in meanings" :key="meaning.id" class="word-meaning">
         <div class="word-meaning-header">
           <h3>{{ t('wordMeaningTitle') }} {{ index + 1 }}</h3>
@@ -139,13 +137,12 @@ function wordsOf(origin: WordEtymology) {
         </label>
         <p v-if="posError(meaning) && wordClasses.length" :id="posFieldId(meaning) + '-error'" class="error-text" role="alert">{{ t('wordClassRequired').replace('{field}', partOfSpeechLabel(index)) }}</p>
         <label>{{ t(creating && index === 0 ? 'studioWordCreateDefinition' : 'wordDefinition') }}
-          <textarea v-model="meaning.definition" maxlength="2000" rows="3" />
+          <textarea v-model="meaning.definition" data-field="description" rows="3" />
         </label>
         <h4>{{ t('wordEtymologies') }}</h4>
-        <button type="button" class="inline-action" :disabled="meaning.etymologies.length >= 12" @click="addOrigin(meaning)">
+        <button type="button" class="inline-action" @click="addOrigin(meaning)">
           {{ t('wordOriginAdd') }}
         </button>
-        <p v-if="meaning.etymologies.length >= 12" class="note">{{ t('wordOriginLimit') }}</p>
         <div v-for="(origin, originIndex) in meaning.etymologies" :key="origin.id" class="word-origin">
           <div class="word-origin-header">
             <h5>{{ t('wordOriginTitle') }} {{ originIndex + 1 }}</h5>
@@ -169,19 +166,17 @@ function wordsOf(origin: WordEtymology) {
             </select>
           </label>
           <label>{{ t('wordOriginNote') }}
-            <textarea :id="originFieldId(meaning, origin)" v-model="origin.note" maxlength="1000" rows="2" :aria-invalid="originError(origin) ? 'true' : undefined" :aria-describedby="originError(origin) ? originFieldId(meaning, origin) + '-error' : undefined" />
+            <textarea :id="originFieldId(meaning, origin)" v-model="origin.note" data-field="origin-note" rows="2" :aria-invalid="originError(origin) ? 'true' : undefined" :aria-describedby="originError(origin) ? originFieldId(meaning, origin) + '-error' : undefined" />
             <p v-if="originError(origin)" :id="originFieldId(meaning, origin) + '-error'" role="alert" class="error-text">{{ t('wordOriginRequired') }}</p>
           </label>
         </div>
-        <button v-if="meaning.etymologies.length" type="button" class="inline-action" :disabled="meaning.etymologies.length >= 12" @click="addOrigin(meaning)">
+        <button v-if="meaning.etymologies.length" type="button" class="inline-action" @click="addOrigin(meaning)">
           {{ t('wordOriginAdd') }}
         </button>
-        <p v-if="meaning.etymologies.length >= 12" class="note">{{ t('wordOriginLimit') }}</p>
       </section>
-      <button v-if="meanings.length" type="button" class="inline-action" :disabled="meanings.length >= 30" @click="addMeaning">
+      <button v-if="meanings.length" type="button" class="inline-action" @click="addMeaning">
         {{ t('wordMeaningAdd') }}
       </button>
-      <p v-if="meanings.length >= 30" class="note">{{ t('wordMeaningLimit') }}</p>
     </template>
   </fieldset>
 </template>

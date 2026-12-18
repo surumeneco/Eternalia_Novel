@@ -145,7 +145,7 @@ test('AC-90/93: shared confirmation traps focus and cancel/Escape preserve saved
     await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const page=await ctx.newPage();
     await page.goto(base+'/admin/series/'+series+'/settings/tips/'+tip+'/edit');
-    const title=page.locator('.studio-editor form input[maxlength="150"]').first();
+    const title=page.locator('.studio-editor form input[data-field="title"]').first();
     await title.waitFor();
     await title.fill(stamp+'-unsaved');
     const publish=page.locator('.publication-editor').getByRole('button',{name:'公開に反映する',exact:true});
@@ -471,7 +471,7 @@ test('W09: normalized chapter titles do not cause a repeating autosave', async()
     await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+chapter+'/edit');
     let writes=0;
     page.on('request',r=>{if(r.method()==='PATCH'&&r.url()===path)writes++;});
-    const title=page.locator('.studio-editor form input[maxlength="150"]').first();
+    const title=page.locator('.studio-editor form input[data-field="title"]').first();
     const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&r.url()===path,{timeout:8000});
     await title.fill('　改題 ');
     assert.ok((await saved).ok());

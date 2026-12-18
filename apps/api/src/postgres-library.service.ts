@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { invalidInput } from './author-input-error';
 /**
  * PostgreSQL-backed alpha repository. Draft and published snapshot are separate
@@ -20,6 +21,7 @@ type StorageRow = {
   updated_at: Date;
   draft_updated_at: Date | null;
   created_at: Date | null;
+  previous_publication: NovelNode['previous'] | null;
   snapshot: Content | null;
   source_draft_revision: number | null;
   published_parent_id: string | null;
@@ -31,7 +33,7 @@ type StorageRow = {
 const selectNodes = `
   SELECT n.id, n.kind, n.parent_id, n.sort_order, n.draft_content,
     n.draft_revision, n.is_public, n.public_since, n.updated_at, n.deleted_at, n.draft_updated_at, n.created_at,
-    p.snapshot, p.source_draft_revision, p.published_at,
+    p.previous_publication, p.snapshot, p.source_draft_revision, p.published_at,
     p.parent_id AS published_parent_id, p.sort_order AS published_sort_order
   FROM content_nodes n
   LEFT JOIN published_snapshots p ON p.node_id = n.id
@@ -45,6 +47,7 @@ function toNode(row: StorageRow): NovelNode {
     order: Number(row.sort_order),
     draft: row.draft_content,
     revision: Number(row.draft_revision),
+    ...(row.previous_publication ? {previous:row.previous_publication} : {}),
     published: row.snapshot === null || row.source_draft_revision === null || row.published_at === null
       ? null
       : {
@@ -76,16 +79,16 @@ type PublicStorageRow = {
 
 // Every selected row is itself public and admitted through its complete
 // published ancestry. The same request clock is used for both read phases.
-const publicGate = `n.deleted_at IS NULL AND n.is_public AND n.public_since <= $2::timestamptz`;
+const publicGate = `n.deleted_at IS NULL AND n.is_public AND p.public_since <= $2::timestamptz`;
 const publicAncestorsScope = `
   WITH RECURSIVE chain(id,kind,parent_id,origin) AS (
     SELECT n.id,n.kind,p.parent_id,n.id FROM content_nodes n
-      JOIN published_snapshots p ON p.node_id=n.id
+      JOIN public_editions($2::timestamptz) p ON p.node_id=n.id
       WHERE n.id=ANY($1::uuid[]) AND ${publicGate}
     UNION
     SELECT n.id,n.kind,p.parent_id,c.origin FROM chain c
       JOIN content_nodes n ON n.id=c.parent_id
-      JOIN published_snapshots p ON p.node_id=n.id
+      JOIN public_editions($2::timestamptz) p ON p.node_id=n.id
       WHERE ${publicGate}
   ), admitted AS (
     SELECT origin FROM chain WHERE kind='series' AND parent_id IS NULL
@@ -94,7 +97,7 @@ const publicAncestorsScope = `
     FROM chain c JOIN admitted a ON a.origin=c.origin GROUP BY c.id
   )`;
 const publicSelection = (fullContent = 'p.snapshot') => `
-  SELECT n.id,n.kind,n.parent_id,n.sort_order,n.public_since,
+  SELECT n.id,n.kind,p.parent_id,p.sort_order,p.public_since,
     p.parent_id AS published_parent_id,p.sort_order AS published_sort_order,p.published_at,
     CASE WHEN s.full_content THEN ${fullContent} ELSE
       jsonb_build_object('title',p.snapshot->>'title') ||
@@ -105,11 +108,12 @@ const publicSelection = (fullContent = 'p.snapshot') => `
       WHEN n.kind='event' THEN jsonb_build_object('details',jsonb_strip_nulls(jsonb_build_object('year',p.snapshot->'details'->'year')))
       ELSE '{}'::jsonb END END AS snapshot
   FROM scope s JOIN content_nodes n ON n.id=s.id
-  JOIN published_snapshots p ON p.node_id=n.id
-  ORDER BY n.sort_order,n.id`;
+  JOIN public_editions($2::timestamptz) p ON p.node_id=n.id
+  ORDER BY p.sort_order,n.id`;
 
 async function readPublicRows(client:Pool|PoolClient,scope:string,values:unknown[],fullContent?:string):Promise<PublicReadNode[]> {
-  const result=await client.query<PublicStorageRow>(scope+publicSelection(fullContent),values);
+  const query = scope + publicSelection(fullContent);
+  const result=await client.query<PublicStorageRow>(values.length===1 ? query.replaceAll('$2','$1') : query,values);
   return result.rows.map(row=>({id:row.id,kind:row.kind,parentId:row.parent_id,order:Number(row.sort_order),
     isPublic:true,publicSince:row.public_since.getTime(),published:{value:row.snapshot,
       parentId:row.published_parent_id,order:Number(row.published_sort_order),publishedAt:row.published_at.getTime()}}));
@@ -138,7 +142,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
   get enabled(): boolean { return this.pool !== null; }
 
   private requirePool(): Pool {
-    if (!this.pool) throw new Error('DATABASE_URL is not configured');
+    if (!this.pool) throw new ServiceUnavailableException('PostgreSQLを設定してください。');
     return this.pool;
   }
 
@@ -153,8 +157,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
       // Root series have no external content references; one statement suffices.
       const nodes=await readPublicRows(this.requirePool(),`
         WITH scope(id,full_content) AS (
-          SELECT n.id,true FROM content_nodes n JOIN published_snapshots p ON p.node_id=n.id
-          WHERE n.kind='series' AND p.parent_id IS NULL AND ${publicGate.replace('$2','$1')}
+          SELECT n.id,true FROM content_nodes n JOIN public_editions($2::timestamptz) p ON p.node_id=n.id
+          WHERE n.kind='series' AND p.parent_id IS NULL AND ${publicGate}
         )`,[instant]);
       return {nodes};
     }
@@ -174,10 +178,10 @@ export class PostgresLibraryService implements OnModuleDestroy {
         if(!plan){await client.query('COMMIT');return {nodes:[]};}
         const scope=`
           WITH RECURSIVE visible(id,kind,path) AS (
-            SELECT n.id,n.kind,ARRAY[n.id] FROM content_nodes n JOIN published_snapshots p ON p.node_id=n.id
+            SELECT n.id,n.kind,ARRAY[n.id] FROM content_nodes n JOIN public_editions($2::timestamptz) p ON p.node_id=n.id
               WHERE n.id=$1::uuid AND ${publicGate}
             UNION ALL
-            SELECT n.id,n.kind,v.path||n.id FROM visible v JOIN published_snapshots p ON p.parent_id=v.id
+            SELECT n.id,n.kind,v.path||n.id FROM visible v JOIN public_editions($2::timestamptz) p ON p.parent_id=v.id
               JOIN content_nodes n ON n.id=p.node_id
               WHERE n.kind=ANY($3::text[]) AND ${publicGate} AND NOT n.id=ANY(v.path) AND cardinality(v.path)<33
           ), scope(id,full_content) AS (
@@ -205,11 +209,11 @@ export class PostgresLibraryService implements OnModuleDestroy {
         const scope=`
           WITH RECURSIVE visible(id,kind,parent_id,published_at,path) AS (
             SELECT n.id,n.kind,p.parent_id,p.published_at,ARRAY[n.id] FROM content_nodes n
-              JOIN published_snapshots p ON p.node_id=n.id
+              JOIN public_editions($2::timestamptz) p ON p.node_id=n.id
               WHERE n.kind='series' AND p.parent_id IS NULL AND ($1::uuid IS NULL OR n.id=$1::uuid) AND ${publicGate}
             UNION ALL
             SELECT n.id,n.kind,p.parent_id,p.published_at,v.path||n.id FROM visible v
-              JOIN published_snapshots p ON p.parent_id=v.id JOIN content_nodes n ON n.id=p.node_id
+              JOIN public_editions($2::timestamptz) p ON p.parent_id=v.id JOIN content_nodes n ON n.id=p.node_id
               WHERE ${publicGate} AND NOT n.id=ANY(v.path) AND cardinality(v.path)<33
           ), chosen AS (
             SELECT id,path FROM visible
@@ -229,7 +233,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
       if(timelineSeries.length && read.mode!=='tree' && !(read.mode==='screen'&&read.view==='timeline')){
         const periodScope=`
           WITH scope(id,full_content) AS (
-            SELECT n.id,false FROM content_nodes n JOIN published_snapshots p ON p.node_id=n.id
+            SELECT n.id,false FROM content_nodes n JOIN public_editions($2::timestamptz) p ON p.node_id=n.id
             WHERE n.kind='periodization' AND p.parent_id=ANY($1::uuid[]) AND ${publicGate}
           )`;
         const present=new Set(nodes.map(n=>n.id));
@@ -314,7 +318,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
     // select full content for ancestors, choices or the published snapshot.
     const result = await this.requirePool().query<{
       id:string; kind:Kind; parent_id:string|null; sort_order:number; draft_revision:number;
-      is_public:boolean; public_since:Date|null; draft:AdminEditorNode['draft'];
+      is_public:boolean; public_since:Date|null; live?:AdminGridNode['live']; draft:AdminEditorNode['draft'];
       published_title:string|null; published_parent_id:string|null; published_at:Date|null;
     }>(`
       WITH RECURSIVE chain(id,kind,parent_id,depth) AS (
@@ -353,6 +357,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
           AND (($5='tip' AND kind='tipSection') OR ($5='language' AND kind='grammar'))
       )
       SELECT n.id,n.kind,n.parent_id,n.sort_order,n.draft_revision,n.is_public,n.public_since,
+        CASE WHEN p.previous_publication IS NOT NULL THEN jsonb_build_object(
+          'parentId',p.previous_publication #> '{snapshot,parentId}', 'since',p.previous_publication->'since') END AS live,
         CASE WHEN $4='edit' AND n.id=$1::uuid THEN n.draft_content ELSE jsonb_build_object(
           'title',n.draft_content->>'title','details',
           CASE WHEN n.id=(SELECT id FROM chain WHERE depth=CASE WHEN $4='edit' THEN 2 ELSE 1 END)
@@ -366,7 +372,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
     `,[read.id,read.seriesId,kinds,read.mode,read.kind,adminEditorContextDetailKeys(read)]);
     return result.rows.map(n=>({
       id:n.id,kind:n.kind,parentId:n.parent_id,order:Number(n.sort_order),revision:Number(n.draft_revision),
-      isPublic:n.is_public,publicSince:n.public_since?.getTime()??null,draft:n.draft,
+      ...(n.live ? {live:n.live} : {}),isPublic:n.is_public,publicSince:n.public_since?.getTime()??null,draft:n.draft,
       ...(read.mode==='edit'&&n.id===read.id?{editable:true as const}:{}),
       published:n.published_title===null||n.published_at===null?null:
         {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
@@ -383,7 +389,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
       id:string; kind:Kind; parent_id:string|null; sort_order:number; title:string;
       details:Record<string,string>; published_title:string|null;
       published_parent_id:string|null; published_at:Date|null;
-      is_public:boolean; public_since:Date|null; draft_updated_at:Date|null; created_at:Date|null;
+      is_public:boolean; public_since:Date|null; live?:AdminGridNode['live']; draft_updated_at:Date|null; created_at:Date|null;
     }>(`
       WITH RECURSIVE scope(id) AS (
         SELECT id FROM content_nodes
@@ -398,7 +404,9 @@ export class PostgresLibraryService implements OnModuleDestroy {
           FROM jsonb_array_elements_text($3::jsonb->n.kind::text) AS keys(key)
           WHERE n.draft_content->'details' ? key),'{}'::jsonb) AS details,
         p.snapshot->>'title' AS published_title,p.parent_id AS published_parent_id,p.published_at,
-        n.is_public,n.public_since,n.draft_updated_at,n.created_at
+        n.is_public,n.public_since,
+        CASE WHEN p.previous_publication IS NOT NULL THEN jsonb_build_object(
+          'parentId',p.previous_publication #> '{snapshot,parentId}', 'since',p.previous_publication->'since') END AS live,n.draft_updated_at,n.created_at
       FROM scope JOIN content_nodes n ON n.id=scope.id
       LEFT JOIN published_snapshots p ON p.node_id=n.id
       ORDER BY n.sort_order,n.id
@@ -408,7 +416,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
       draft:{title:n.title,details:n.details},
       published:n.published_title===null || n.published_at===null ? null :
         {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
-      isPublic:n.is_public,publicSince:n.public_since?.getTime() ?? null,draftUpdatedAt:n.draft_updated_at?.getTime() ?? null,createdAt:n.created_at?.getTime() ?? null,
+      ...(n.live ? {live:n.live} : {}),isPublic:n.is_public,publicSince:n.public_since?.getTime() ?? null,draftUpdatedAt:n.draft_updated_at?.getTime() ?? null,createdAt:n.created_at?.getTime() ?? null,
     }));
   }
 
@@ -453,11 +461,13 @@ export class PostgresLibraryService implements OnModuleDestroy {
     const result = await this.requirePool().query<{
       id:string; kind:Kind; parent_id:string|null; sort_order:number; draft_revision:number; title:string;
       published_title:string|null; published_parent_id:string|null; published_at:Date|null;
-      is_public:boolean; public_since:Date|null;
+      is_public:boolean; public_since:Date|null; live?:AdminGridNode['live'];
     }>(scope + `
       SELECT n.id,n.kind,n.parent_id,n.sort_order,n.draft_revision,n.draft_content->>'title' AS title,
         p.snapshot->>'title' AS published_title,p.parent_id AS published_parent_id,p.published_at,
-        n.is_public,n.public_since
+        n.is_public,n.public_since,
+        CASE WHEN p.previous_publication IS NOT NULL THEN jsonb_build_object(
+          'parentId',p.previous_publication #> '{snapshot,parentId}', 'since',p.previous_publication->'since') END AS live
       FROM scope JOIN content_nodes n ON n.id=scope.id
       LEFT JOIN published_snapshots p ON p.node_id=n.id
       ORDER BY n.sort_order,n.id
@@ -467,7 +477,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
       draft:{title:n.title},
       published:n.published_title===null||n.published_at===null?null:
         {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
-      isPublic:n.is_public,publicSince:n.public_since?.getTime()??null,
+      ...(n.live ? {live:n.live} : {}),isPublic:n.is_public,publicSince:n.public_since?.getTime()??null,
     }));
   }
 
@@ -613,13 +623,14 @@ export class PostgresLibraryService implements OnModuleDestroy {
         if (node.published) {
           const snapshot = node.published;
           await client.query(`
-            INSERT INTO published_snapshots (node_id,source_draft_revision,snapshot,published_at,parent_id,sort_order)
-            VALUES ($1,$2,$3::jsonb,$4,$5,$6)
+            INSERT INTO published_snapshots (node_id,source_draft_revision,snapshot,published_at,parent_id,sort_order,previous_publication)
+            VALUES ($1,$2,$3::jsonb,$4,$5,$6,$7::jsonb)
             ON CONFLICT (node_id) DO UPDATE SET
               source_draft_revision=EXCLUDED.source_draft_revision,
+              previous_publication=EXCLUDED.previous_publication,
               snapshot=EXCLUDED.snapshot,published_at=EXCLUDED.published_at,
               parent_id=EXCLUDED.parent_id,sort_order=EXCLUDED.sort_order
-          `, [node.id,snapshot.sourceRevision,JSON.stringify(snapshot.value),new Date(snapshot.publishedAt),snapshot.parentId !== undefined ? snapshot.parentId : node.parentId,snapshot.order ?? node.order]);
+          `, [node.id,snapshot.sourceRevision,JSON.stringify(snapshot.value),new Date(snapshot.publishedAt),snapshot.parentId !== undefined ? snapshot.parentId : node.parentId,snapshot.order ?? node.order,node.previous ?? null]);
         } else if (prior?.published) {
           await client.query('DELETE FROM published_snapshots WHERE node_id=$1', [node.id]);
         }

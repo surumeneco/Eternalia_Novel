@@ -95,7 +95,7 @@ function preventSearchSubmit(event: KeyboardEvent) {
 function categoryTitle(node: AdminEditorNode): string {
   return node.parentId ? byId.value.get(node.parentId)?.draft.title ?? '' : '';
 }
-const canAddRelated = computed(() => relationIds.value.length < 30 && choices.value.some(node => node.id === selectedRelatedId.value));
+const canAddRelated = computed(() => choices.value.some(node => node.id === selectedRelatedId.value));
 function changeRelations(ids: string[]) {
   emit('update:relatedTipIds', JSON.stringify(ids));
 }
@@ -136,7 +136,6 @@ function removeRelated(id: string) {
       </label>
       <button class="inline-action" type="button" :disabled="!canAddRelated" @click="addRelated">{{ t('tipAddRelated') }}</button>
     </div>
-    <p v-if="relationIds.length >= 30" class="note">{{ language === 'en' ? 'Up to 30 related settings can be selected.' : '関連設定は30件まで選択できます。' }}</p>
     <p v-if="!relatedNodes.length" class="note">{{ t('tipNoRelated') }}</p>
     <ol v-else class="related-list">
       <li v-for="(node, index) in relatedNodes" :key="node.id">

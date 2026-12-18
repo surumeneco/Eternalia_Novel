@@ -3,7 +3,7 @@ import { useId } from 'vue';
 import type { LanguageCharacter, LanguageWordClass } from '@eternalia/contracts';
 import { moveLanguageClass as moveAdjacent } from '~/utils/language-class-order';
 import AdjacentOrderButtons from './AdjacentOrderButtons.vue';
-const { t } = useUiLocale();
+const { t, language } = useUiLocale();
 
 const props = defineProps<{ characters: string; wordClasses: string }>();
 const emit = defineEmits<{
@@ -22,11 +22,23 @@ const validationRequested = ref(false);
 const fieldPrefix = useId();
 const glyphId = (id: string) => fieldPrefix + '-glyph-' + id;
 const classId = (id: string) => fieldPrefix + '-class-' + id;
-const glyphError = (symbol: LanguageCharacter) => validationRequested.value && !symbol.glyph.trim();
-const classError = (entry: LanguageWordClass) => validationRequested.value && !entry.name.trim();
+function duplicates(values: string[]) {
+  const seen = new Set<string>(), repeated = new Set<string>();
+  for (const raw of values) {
+    const value = raw.trim();
+    if (seen.has(value)) repeated.add(value);
+    seen.add(value);
+  }
+  return repeated;
+}
+const repeatedGlyphs = computed(() => duplicates(symbols.value.map(s => s.glyph)));
+const repeatedNames = computed(() => duplicates(classes.value.map(c => c.name)));
+const glyphError = (s: LanguageCharacter) => validationRequested.value && (!s.glyph.trim() || repeatedGlyphs.value.has(s.glyph.trim()));
+const classError = (c: LanguageWordClass) => validationRequested.value && (!c.name.trim() || repeatedNames.value.has(c.name.trim()));
 async function validateRequiredFields(): Promise<boolean> {
-  const symbol = symbolsError.value ? undefined : symbols.value.find(s => !s.glyph.trim());
-  const entry = classesError.value ? undefined : classes.value.find(c => !c.name.trim());
+  validationRequested.value = true;
+  const symbol = symbolsError.value ? undefined : symbols.value.find(glyphError);
+  const entry = classesError.value ? undefined : classes.value.find(classError);
   validationRequested.value = !!(symbol || entry);
   if (!symbol && !entry) return true;
   await nextTick();
@@ -66,7 +78,7 @@ watch(classes, value => {
   }
 }, { deep: true });
 function addSymbol() {
-  if (symbols.value.length >= 120 || symbolsError.value) return;
+  if (symbolsError.value) return;
   const symbol: LanguageCharacter = {
     id: crypto.randomUUID(), glyph: '', pronunciation: '', canStart: true, canEnd: true, nextIds: [],
   };
@@ -90,7 +102,7 @@ function toggleFollowing(source: LanguageCharacter, nextId: string) {
     ? source.nextIds.filter(id => id !== nextId) : [...source.nextIds, nextId];
 }
 function addClass() {
-  if (classes.value.length >= 50 || classesError.value) return;
+  if (classesError.value) return;
   classes.value.push({ id: crypto.randomUUID(), name: '', description: '' });
 }
 function moveClass(index: number, direction: -1 | 1) {
@@ -106,10 +118,9 @@ function moveClass(index: number, direction: -1 | 1) {
       <p class="note">{{ t('langCharactersNote') }}</p>
       <p v-if="symbolsError" role="alert" class="error-text">{{ t('langCharacterParseError') }}</p>
       <template v-else>
-        <button type="button" class="inline-action" :disabled="symbols.length >= 120" @click="addSymbol">
+        <button type="button" class="inline-action" @click="addSymbol">
           {{ t('langAddCharacter') }}
         </button>
-        <p v-if="symbols.length >= 120" class="note">{{ t('langCharacterLimit') }}</p>
         <div v-if="symbols.length" class="management-table-scroll character-table-scroll" tabindex="0" role="region" :aria-label="t('langCharactersLegend')">
           <table class="management-table character-table">
             <thead>
@@ -127,8 +138,8 @@ function moveClass(index: number, direction: -1 | 1) {
               <template v-for="(symbol, index) in symbols" :key="symbol.id">
                 <tr class="symbol-entry">
                   <th scope="row">{{ index + 1 }}</th>
-                  <td><input :id="glyphId(symbol.id)" :aria-invalid="glyphError(symbol) ? 'true' : undefined" :aria-describedby="glyphError(symbol) ? glyphId(symbol.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="symbol.glyph" maxlength="40" :aria-label="t('langGlyph') + ' ' + (index + 1)" required /><p v-if="glyphError(symbol)" :id="glyphId(symbol.id) + '-error'" role="alert" class="error-text">{{ t('studioRequiredField').replace('{field}', t('langGlyph')) }}</p></td>
-                  <td><input v-model="symbol.pronunciation" maxlength="100" :aria-label="t('langPronunciation') + ' ' + (index + 1)" /></td>
+                  <td><input :id="glyphId(symbol.id)" :aria-invalid="glyphError(symbol) ? 'true' : undefined" :aria-describedby="glyphError(symbol) ? glyphId(symbol.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="symbol.glyph" data-field="glyph" :aria-label="t('langGlyph') + ' ' + (index + 1)" required /><p v-if="glyphError(symbol)" :id="glyphId(symbol.id) + '-error'" role="alert" class="error-text">{{ symbol.glyph.trim() ? (language==='en' ? 'This character already exists in this language.' : 'この言語には同じ字形の文字があります。') : t('studioRequiredField').replace('{field}', t('langGlyph')) }}</p></td>
+                  <td><input v-model="symbol.pronunciation" data-field="pronunciation" :aria-label="t('langPronunciation') + ' ' + (index + 1)" /></td>
                   <td><input v-model="symbol.canStart" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanStart')" /></td>
                   <td><input v-model="symbol.canEnd" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanEnd')" /></td>
                   <td>
@@ -162,18 +173,16 @@ function moveClass(index: number, direction: -1 | 1) {
             </tbody>
           </table>
         </div>
-        <button v-if="symbols.length" type="button" class="inline-action" :disabled="symbols.length >= 120" @click="addSymbol">
+        <button v-if="symbols.length" type="button" class="inline-action" @click="addSymbol">
           {{ t('langAddCharacter') }}
         </button>
-        <p v-if="symbols.length >= 120" class="note">{{ t('langCharacterLimit') }}</p>
       </template>
     </fieldset>
     <fieldset>
       <legend>{{ t('langWordClassMaster') }}</legend>
       <p v-if="classesError" role="alert" class="error-text">{{ t('langWordClassParseError') }}</p>
       <template v-else>
-        <button type="button" class="inline-action" :disabled="classes.length >= 50" @click="addClass">{{ t('langAddClass') }}</button>
-        <p v-if="classes.length >= 50" class="note">{{ t('langClassLimit') }}</p>
+        <button type="button" class="inline-action" @click="addClass">{{ t('langAddClass') }}</button>
         <section v-for="(entry, index) in classes" :key="entry.id" class="symbol-entry">
           <div class="entry-heading">
             <h3>{{ t('langWordClassTitle') }} {{ index + 1 }}</h3>
@@ -184,12 +193,11 @@ function moveClass(index: number, direction: -1 | 1) {
               <button type="button" class="inline-action" @click="classes.splice(index, 1)">{{ t('langWordClassDelete') }}</button>
             </div>
           </div>
-          <label>{{ t('langWordClassName') }}<input :id="classId(entry.id)" :aria-invalid="classError(entry) ? 'true' : undefined" :aria-describedby="classError(entry) ? classId(entry.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="entry.name" maxlength="80" required /></label>
-          <p v-if="classError(entry)" :id="classId(entry.id) + '-error'" role="alert" class="error-text">{{ t('studioRequiredField').replace('{field}', t('langWordClassName')) }}</p>
-          <label>{{ t('langDescription') }}<textarea v-model="entry.description" maxlength="2000" rows="2" /></label>
+          <label>{{ t('langWordClassName') }}<input :id="classId(entry.id)" :aria-invalid="classError(entry) ? 'true' : undefined" :aria-describedby="classError(entry) ? classId(entry.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="entry.name" data-field="class-name" required /></label>
+          <p v-if="classError(entry)" :id="classId(entry.id) + '-error'" role="alert" class="error-text">{{ entry.name.trim() ? (language==='en' ? 'This part of speech already exists in this language.' : 'この言語には同名の品詞があります。') : t('studioRequiredField').replace('{field}', t('langWordClassName')) }}</p>
+          <label>{{ t('langDescription') }}<textarea v-model="entry.description" data-field="description" rows="2" /></label>
         </section>
-        <button v-if="classes.length" type="button" class="inline-action" :disabled="classes.length >= 50" @click="addClass">{{ t('langAddClass') }}</button>
-        <p v-if="classes.length >= 50" class="note">{{ t('langClassLimit') }}</p>
+        <button v-if="classes.length" type="button" class="inline-action" @click="addClass">{{ t('langAddClass') }}</button>
       </template>
     </fieldset>
   </div>

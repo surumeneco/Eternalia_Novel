@@ -41,17 +41,16 @@ function config(type: string) {
   return masters[type];
 }
 function validString(value: unknown, field:'name'|'group'|'kind'): string {
-  if (typeof value !== 'string' || !value.trim() || value.length > 100) {
-    if (field==='group') throw invalidInput('invalid-tag-group','タググループは100文字以内で入力してください。');
-    if (field==='kind') throw invalidInput('invalid-division-kind','区分種別は1～100文字で入力してください。');
-    if (typeof value==='string' && value.length>100) throw invalidInput('master-name-limit','名称は100文字以内で入力してください。');
+  if (typeof value !== 'string' || !value.trim()) {
+    if (field==='group') throw invalidInput('invalid-tag-group','タググループを文字列で指定してください。');
+    if (field==='kind') throw invalidInput('invalid-division-kind','区分種別を入力してください。');
     throw invalidInput('master-name-required','名称を入力してください。');
   }
   return value.trim();
 }
 function validOrder(value: unknown): number {
-  if (!Number.isSafeInteger(value) || (value as number) < 0 || (value as number) > 1_000_000) {
-    throw invalidInput('invalid-master-order','表示順は0以上1000000以下の整数です。');
+  if (!Number.isSafeInteger(value) || (value as number) < 0) {
+    throw invalidInput('invalid-master-order','表示順は0以上の整数です。');
   }
   return value as number;
 }
@@ -81,9 +80,9 @@ function parse(type: MasterType, raw: unknown) {
   const name = validString(data.name, 'name');
   const order = validOrder(data.order);
   const value = type === 'classifications'
-    ? (typeof data.value === 'string' && data.value.length <= 500 ? data.value : null)
+    ? (typeof data.value === 'string' ? data.value : null)
     : undefined;
-  if (value === null) throw invalidInput('invalid-division-value','区分値は500文字以内で入力してください。');
+  if (value === null) throw invalidInput('invalid-division-value','区分値を文字列で指定してください。');
   return { scope, name, value, order };
 }
 function present(type: MasterType, row: StorageRow): MasterRow {
@@ -96,10 +95,10 @@ function present(type: MasterType, row: StorageRow): MasterRow {
 }
 function translateSql(error: unknown): never {
   const {code,constraint} = (error ?? {}) as { code?:string; constraint?:string };
-  if (code === '23505' && constraint === 'common_master_tags_series_name_idx') {
+  if (code === '23P01' && constraint === 'common_master_tags_series_name_idx') {
     throw inputConflict('duplicate-tag-name','このシリーズには同名のタグがあります。');
   }
-  if (code === '23505' && constraint === 'common_master_divisions_kind_name_key') {
+  if (code === '23P01' && constraint === 'common_master_divisions_kind_name_key') {
     throw inputConflict('duplicate-master-name','同じ区分種別に同名の項目があります。');
   }
   if (code === '23514' || code === '22P02') throw new BadRequestException('マスタの入力が不正です。');
@@ -175,7 +174,8 @@ export class CommonMastersService implements OnModuleDestroy {
         ) OR EXISTS (
           SELECT 1 FROM published_snapshots p JOIN content_nodes n ON n.id=p.node_id
           WHERE n.kind='tip' AND n.deleted_at IS NULL
-            AND COALESCE((p.snapshot #>> '{details,tagIds}')::jsonb, '[]'::jsonb) ? $1
+            AND (COALESCE((p.snapshot #>> '{details,tagIds}')::jsonb, '[]'::jsonb) ? $1
+              OR (n.public_since > now() AND (p.previous_publication #>> '{snapshot,value,details,tagIds}')::jsonb ? $1))
         ) OR EXISTS (
           SELECT 1 FROM author_memos m WHERE m.deleted_at IS NULL AND m.tags ? $1
         )

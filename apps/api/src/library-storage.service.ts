@@ -1,75 +1,49 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { projectAdminEditorContext, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, projectAdminGrid, projectAdminManagement, projectAdminChapterPreview, projectAuthorReferenceRows, authorReferenceSummaries, authorReferenceDetail, authorReferenceLabelIds, type AuthorReferenceRead, type AuthorReferenceRow, type AuthorReferenceSummary, type AuthorReferenceDetail, type MaterialReferenceFilter, type MaterialReferenceKind, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Library, type PublicRead, type PublicReadLibrary } from '@eternalia/contracts';
-import { LocalAlphaLibraryService } from './local-alpha-library.service';
+import { type AdminEditorRead, type AdminEditorNode, authorReferenceSummaries, authorReferenceDetail, authorReferenceLabelIds, type AuthorReferenceRead, type AuthorReferenceRow, type AuthorReferenceSummary, type AuthorReferenceDetail, type MaterialReferenceFilter, type MaterialReferenceKind, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Library, type PublicRead, type PublicReadLibrary } from '@eternalia/contracts';
 import { PostgresLibraryService } from './postgres-library.service';
 
-/**
- * PostgreSQL is authoritative when DATABASE_URL is set.
- * Legacy preview JSON is read-only for migration compatibility and can NEVER
- * receive protected writes through Nest.
- */
 @Injectable()
 export class LibraryStorageService {
-  constructor(
-    private readonly postgres: PostgresLibraryService,
-    private readonly legacy: LocalAlphaLibraryService,
-  ) {}
+  constructor(private readonly postgres: PostgresLibraryService) {}
 
   async read(): Promise<Library> {
-    return this.postgres.enabled ? this.postgres.read() : this.legacy.read();
+    return this.postgres.read();
   }
 
   async readPublic(read: PublicRead, now: number): Promise<PublicReadLibrary> {
-    return this.postgres.enabled ? this.postgres.readPublic(read,now) : this.legacy.read();
+    return this.postgres.readPublic(read,now);
   }
 
   async readSeriesName(id: string): Promise<string | null> {
-    if (this.postgres.enabled) return this.postgres.readSeriesName(id);
-    // Read-only legacy preview has no indexed backing store.
-    const { nodes } = await this.legacy.read();
-    return nodes.find(node => node.id === id && node.kind === 'series' &&
-      node.parentId === null && node.deletedAt == null)?.draft.title ?? null;
+    return this.postgres.readSeriesName(id);
   }
 
   async readAdminEditorEntry(seriesId: string, kind: Kind, nodeId: string): Promise<boolean> {
-    return this.postgres.enabled ? this.postgres.readAdminEditorEntry(seriesId,kind,nodeId)
-      : matchesAdminEditorEntry((await this.legacy.read()).nodes,seriesId,kind,nodeId);
+    return this.postgres.readAdminEditorEntry(seriesId,kind,nodeId);
   }
 
   async readAdminEditorContext(read: AdminEditorRead): Promise<AdminEditorNode[]> {
-    return this.postgres.enabled ? this.postgres.readAdminEditorContext(read)
-      : projectAdminEditorContext(await this.legacy.read(),read);
+    return this.postgres.readAdminEditorContext(read);
   }
 
   async readWordInput(seriesId:string, languageId:string, part:'characters'|'origins') {
-    if (this.postgres.enabled) return this.postgres.readWordInput(seriesId,languageId,part);
-    const {nodes}=await this.legacy.read();
-    if (!matchesAdminEditorEntry(nodes.filter(n=>n.deletedAt==null),seriesId,'language',languageId)) return null;
-    if (part==='characters') return {characters:nodes.find(n=>n.id===languageId)!.draft.details.characters ?? '[]'};
-    const languages=new Set(nodes.filter(n=>n.deletedAt==null && n.kind==='language' && n.parentId===seriesId).map(n=>n.id));
-    return {origins:nodes.filter(n=>languages.has(n.id) ||
-      (n.deletedAt==null && n.kind==='word' && n.parentId && languages.has(n.parentId)))
-      .map(n=>({id:n.id,parentId:n.parentId,title:n.draft.title}))};
+    return this.postgres.readWordInput(seriesId,languageId,part);
   }
 
   async readAdminGrid(kind: Kind, seriesId: string | null): Promise<AdminGridNode[]> {
-    return this.postgres.enabled ? this.postgres.readAdminGrid(kind, seriesId)
-      : projectAdminGrid(await this.legacy.read(), kind, seriesId);
+    return this.postgres.readAdminGrid(kind, seriesId);
   }
 
   async readAdminManagement(seriesId: string | null, order?: AdminOrderScope): Promise<AdminManagementNode[]> {
-    return this.postgres.enabled ? this.postgres.readAdminManagement(seriesId, order)
-      : projectAdminManagement(await this.legacy.read(), seriesId, order);
+    return this.postgres.readAdminManagement(seriesId, order);
   }
 
   async readAdminChapterPreview(seriesId: string, chapterId: string): Promise<AdminChapterPreview | null> {
-    return this.postgres.enabled ? this.postgres.readAdminChapterPreview(seriesId, chapterId)
-      : projectAdminChapterPreview(await this.legacy.read(), seriesId, chapterId);
+    return this.postgres.readAdminChapterPreview(seriesId, chapterId);
   }
 
   private async readAuthorReferenceRows(seriesId:string,read:AuthorReferenceRead):Promise<AuthorReferenceRow[]> {
-    return this.postgres.enabled ? this.postgres.readAuthorReferenceRows(seriesId,read)
-      : projectAuthorReferenceRows(await this.legacy.read(),seriesId,read);
+    return this.postgres.readAuthorReferenceRows(seriesId,read);
   }
 
   async searchAuthorReferences(seriesId:string,kind:MaterialReferenceFilter,query:string,excludeId?:string):Promise<AuthorReferenceSummary[]> {

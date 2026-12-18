@@ -173,7 +173,7 @@ test('W09 D03/D04: category templates and word senses survive without an indepen
       else assert.equal(Object.hasOwn(content.details, 'presets'), false);
       await page.goto(base + '/admin/series/' + series + '/' + path + '/' + id + '/edit');
       const form = page.locator('.studio-editor form');
-      await form.locator('input[maxlength="150"]').first().waitFor({ timeout: 6000 });
+      await form.locator('input[data-field="title"]').first().waitFor({ timeout: 6000 });
       assert.equal(await form.locator('textarea[rows="14"]').count(), 0);
       assert.ok((await form.locator('textarea').evaluateAll(nodes => nodes.map(n=>n.value))).includes(
         kind === 'word' ? '語の意味' : '節の雛形'));

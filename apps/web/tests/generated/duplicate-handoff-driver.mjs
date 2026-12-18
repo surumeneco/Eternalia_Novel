@@ -12,7 +12,7 @@ async function readMeanings(page){
     origins:[...row.querySelectorAll('.word-origin')].map(o=>({language:o.querySelectorAll('select')[0].value,word:o.querySelectorAll('select')[1].value,note:o.querySelector('textarea').value}))
   })));
 }
-const failureReasons={missing:'同じスペルの既存単語を確認できません',ineligible:'同じスペルの既存単語を確認できません',limit:'既存単語と追加する意味が合計30件を超える',invalid:'品詞・意味・語源の入力または参照が不正', 'nav-fail':'既存単語への移動に失敗しました','read-fail':'同じスペルの既存単語を確認できません',retry:'同じスペルの既存単語を確認できません',changed:'送信後に入力が変更されたか、意味以外の未保存変更があります','nonmeaning-changed':'送信後に入力が変更されたか、意味以外の未保存変更があります'};
+const failureReasons={missing:'同じスペルの既存単語を確認できません',ineligible:'同じスペルの既存単語を確認できません',invalid:'品詞・意味・語源の入力または参照が不正', 'nav-fail':'既存単語への移動に失敗しました','read-fail':'同じスペルの既存単語を確認できません',retry:'同じスペルの既存単語を確認できません',changed:'送信後に入力が変更されたか、意味以外の未保存変更があります','nonmeaning-changed':'送信後に入力が変更されたか、意味以外の未保存変更があります'};
 export async function observeHandoff(entry,condition){
   const {base,f,browser,author,create,get,request,ready,publish}=await openFixture();
   const mark='cat-handoff-'+randomUUID().slice(0,8),[noun,verb,adj]=Array.from({length:3},()=>randomUUID());
@@ -23,7 +23,7 @@ export async function observeHandoff(entry,condition){
     const language=await create('language',f.seriesA,mark+'-language','',{wordClasses:JSON.stringify([{id:noun,name:'名詞',description:''},{id:verb,name:'動詞',description:''},{id:adj,name:'形容詞',description:''}])});
     const otherLanguage=condition==='ineligible'?await create('language',f.seriesA,mark+'-other-language'):null;
     const origin=await create('word',language,mark+'-origin','',{meanings:JSON.stringify([meaning(noun,'origin')])});
-    const targetMeanings=condition==='limit'?Array.from({length:30},(_,i)=>meaning(noun,'existing '+i)):[meaning(noun,'noun 1'),meaning(verb,'verb'),meaning(noun,'noun 2')];
+    const targetMeanings=condition==='many'?Array.from({length:30},(_,i)=>meaning(noun,'existing '+i)):[meaning(noun,'noun 1'),meaning(verb,'verb'),meaning(noun,'noun 2')];
     const target=await create('word',language,mark+'-X','',{meanings:JSON.stringify(targetMeanings)});
     const sourceMeanings=empty?[]:[meaning(verb,'original',[{id:randomUUID(),languageId:language,wordId:origin,note:'source origin'}]),meaning(noun,'second',[{id:randomUUID(),note:'free origin'}]),meaning(adj,'third')];
     const source=await create('word',language,mark+'-source','',{meanings:JSON.stringify(sourceMeanings)});
@@ -67,6 +67,7 @@ export async function observeHandoff(entry,condition){
     if(!empty){expectedSource[0].definition=input;expectedSource[0].origins[0].note='edited origin';}
     // Same-POS insertion order is an independent LG-08 expectation, not the product algorithm.
     const expectedTarget=empty?targetMeanings.map(project):creating?[...targetMeanings.map(project),{pos:noun,definition:input,origins:[]}]:
+      condition==='many'?[...targetMeanings.map(project),expectedSource[1],expectedSource[0],expectedSource[2]]:
       [project(targetMeanings[0]),project(targetMeanings[1]),expectedSource[0],project(targetMeanings[2]),expectedSource[1],expectedSource[2]];
     const writes=[];page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push({path:u.pathname,method:r.method()})});
     let reads=0,faults=0;
@@ -170,7 +171,7 @@ export async function observeHandoff(entry,condition){
 export function createDriver(){
   async function observe(trigger,input){
     assert.equal(trigger,'同綴拒否');
-    const entry={'新規':'create','改名':'rename'}[input['入力.経路']],condition={'成立':'success','空意味':'empty','対象欠落':'missing','対象不適格':'ineligible','上限超過':'limit','構造参照不正':'invalid','遷移拒否':'nav-fail','再取得失敗':'read-fail','復旧拒否後再試行':'retry','送信後変更':'changed','意味外変更':'nonmeaning-changed'}[input['入力.条件']];
+    const entry={'新規':'create','改名':'rename'}[input['入力.経路']],condition={'成立':'success','空意味':'empty','対象欠落':'missing','対象不適格':'ineligible','多数の語義':'many','構造参照不正':'invalid','遷移拒否':'nav-fail','再取得失敗':'read-fail','復旧拒否後再試行':'retry','送信後変更':'changed','意味外変更':'nonmeaning-changed'}[input['入力.条件']];
     assert.ok(entry&&condition);return observeHandoff(entry,condition);
   }
   return {async prepare(){},async observeState(){return{};},outputOperationTransport:'js-driver-provide/v1',

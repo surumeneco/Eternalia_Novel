@@ -7,7 +7,6 @@ import type { AuthorInputCode } from '@eternalia/contracts';
 
 const inputMessages = {
   'master-name-required': [400, 'apiMasterNameRequired'],
-  'master-name-limit': [400, 'apiMasterNameLimit'],
   'invalid-tag-group': [400, 'apiInvalidTagGroup'],
   'invalid-division-kind': [400, 'apiInvalidDivisionKind'],
   'invalid-division-value': [400, 'apiInvalidDivisionValue'],
@@ -21,14 +20,9 @@ const inputMessages = {
   'memo-title-invalid': [400, 'apiMemoTitleInvalid'],
   'memo-body-invalid': [400, 'apiMemoBodyInvalid'],
   'preset-title-required': [400, 'apiPresetTitleRequired'],
-  'preset-title-limit': [400, 'apiPresetTitleLimit'],
-  'preset-count-limit': [400, 'apiPresetCountLimit'],
-  'preset-body-limit': [400, 'apiPresetBodyLimit'],
   'word-class-invalid': [400, 'apiWordClassInvalid'],
   'word-class-unpublished': [400, 'apiWordClassUnpublished'],
   'word-class-in-use': [400, 'apiWordClassInUse'],
-  'word-meaning-limit': [400, 'wordMeaningLimit'],
-  'word-origin-limit': [400, 'wordOriginLimit'],
 } as const satisfies Record<AuthorInputCode,readonly [400|409,string]>;
 
 export type ApiErrorMessageKey =

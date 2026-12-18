@@ -25,10 +25,9 @@ export function parseChapterRecovery(raw: string | null, nodeId: string): Chapte
     if (data.version !== 1 || data.nodeId !== nodeId ||
         !Number.isSafeInteger(data.baseRevision) || Number(data.baseRevision) < 0 ||
         !Number.isFinite(data.savedAt) ||
-        typeof data.title !== 'string' || data.title.length > 200 ||
-        !Array.isArray(data.pages) || data.pages.length < 1 || data.pages.length > 1000 ||
+        typeof data.title !== 'string' ||
+        !Array.isArray(data.pages) || data.pages.length < 1 ||
         !data.pages.every(page => typeof page === 'string') ||
-        data.pages.reduce<number>((n, page) => n + (page as string).length, 0) > 100000 ||
         !data.details || typeof data.details !== 'object' || Array.isArray(data.details) ||
         !Object.values(data.details).every(item => typeof item === 'string')) return null;
     // Copy only known fields; do not trust arbitrary prototype or nested objects.

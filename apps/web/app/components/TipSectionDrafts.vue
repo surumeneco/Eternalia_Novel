@@ -29,13 +29,22 @@ const changedElsewhere=computed(()=>!!source.value &&
 function preventSubmit(event:KeyboardEvent) {
   if (!event.isComposing) event.preventDefault();
 }
+const recovery=useAuthorRecovery(()=>dirty.value?{id:source.value?.id??null,title:title.value,body:body.value}:null,async draft=>{
+  working.value=true;
+  try {
+    const section=draft.id ? await readSection(draft.id) : null;
+    accept(section);title.value=draft.title;body.value=draft.body;
+  } finally { working.value=false; }
+});
+onMounted(()=>recovery.start('sections:'+props.seriesId+':'+props.tipId));
 function reset() {
+  recovery.discard();
   opened.value=false;
   source.value=null;
   title.value=''; body.value=''; validateTitle.value=false;
   error.value=''; saved.value=false; unconfirmed.value=false;
 }
-defineExpose({dirty,working,reset});
+defineExpose({dirty,working,reset,discardBackup:recovery.discard});
 
 async function readSection(id:string):Promise<AdminEditorTarget> {
   const rows=await $fetch<AdminEditorNode[]>('/api/admin/editor-context',
@@ -140,16 +149,17 @@ async function save() {
         {{ t('gridManageParent').replace('{target}',language==='en'?t('tipSections'):t('tipSection')) }}
       </NuxtLink>
     </div>
-    <p v-if="!opened && error" class="error-text" role="alert">{{ error }}</p>
+    <AuthorRecoveryNotice :recovery="recovery" :disabled="locked" />
+        <p v-if="!opened && error" class="error-text" role="alert">{{ error }}</p>
     <fieldset v-if="opened" class="section-draft" :disabled="working">
       <legend>{{ source?.draft.title ?? t('tipSectionAdd') }}</legend>
       <label>{{ t('presetName') }}
-        <input ref="field" v-model="title" maxlength="150" aria-required="true" @keydown.enter="preventSubmit"
+        <input ref="field" v-model="title" data-field="title" aria-required="true" @keydown.enter="preventSubmit"
           :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined"
           @input="saved=false" />
       </label>
       <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
-      <label>{{ t('sectionBody') }}<textarea v-model="body" rows="7" maxlength="100000" @input="saved=false" /></label>
+      <label>{{ t('sectionBody') }}<textarea v-model="body" data-field="body" rows="7" @input="saved=false" /></label>
       <p v-if="error || changedElsewhere" class="error-text" role="alert">{{ error || t('apiErrorConflict') }}</p>
       <p v-else-if="saved" role="status">{{ t('sectionSaved') }}</p>
       <div class="section-actions">

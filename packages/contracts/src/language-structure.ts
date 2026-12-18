@@ -18,8 +18,8 @@ export interface LanguageWordClass {
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function invalid(message: string): never { throw { code: 'bad-request', message }; }
-function text(value: unknown, max: number, label: string): string {
-  if (typeof value !== 'string' || value.length > max) invalid(label + 'が不正です。');
+function text(value: unknown, label: string): string {
+  if (typeof value !== 'string') invalid(label + 'が不正です。');
   return value.trim();
 }
 function checkedId(value: unknown): string {
@@ -29,7 +29,8 @@ function checkedId(value: unknown): string {
 export function parseLanguageCharacters(raw: string): LanguageCharacter[] {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { invalid('文字・音韻データを読めません。'); }
-  if (!Array.isArray(data) || data.length > 120) invalid('文字は最大120件です。');
+  if (!Array.isArray(data)) invalid('文字データが不正です。');
+  const unique = new Set<string>();
   const ids = new Set<string>();
   const characters = data.map((entry: unknown) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) invalid('文字データが不正です。');
@@ -37,11 +38,13 @@ export function parseLanguageCharacters(raw: string): LanguageCharacter[] {
     const id = checkedId(value.id);
     if (ids.has(id)) invalid('文字IDが重複しています。');
     ids.add(id);
-    const glyph = text(value.glyph, 40, '文字');
+    const glyph = text(value.glyph, '文字');
     if (!glyph) invalid('文字を入力してください。');
-    const pronunciation = text(value.pronunciation ?? '', 100, '発音');
+    if (unique.has(glyph)) invalid('同一言語内で文字が重複しています。');
+    unique.add(glyph);
+    const pronunciation = text(value.pronunciation ?? '', '発音');
     if (typeof value.canStart !== 'boolean' || typeof value.canEnd !== 'boolean') invalid('語頭・語末の設定が不正です。');
-    if (!Array.isArray(value.nextIds) || value.nextIds.length > 120) invalid('後続可能文字が不正です。');
+    if (!Array.isArray(value.nextIds)) invalid('後続可能文字が不正です。');
     const nextIds = value.nextIds.map(checkedId);
     if (new Set(nextIds).size !== nextIds.length) invalid('後続可能文字が重複しています。');
     return { id, glyph, pronunciation, canStart: value.canStart, canEnd: value.canEnd, nextIds };
@@ -54,7 +57,8 @@ export function parseLanguageCharacters(raw: string): LanguageCharacter[] {
 export function parseLanguageWordClasses(raw: string): LanguageWordClass[] {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { invalid('品詞データを読めません。'); }
-  if (!Array.isArray(data) || data.length > 50) invalid('品詞は最大50件です。');
+  if (!Array.isArray(data)) invalid('品詞データが不正です。');
+  const unique = new Set<string>();
   const ids = new Set<string>();
   return data.map((entry: unknown) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) invalid('品詞データが不正です。');
@@ -62,8 +66,10 @@ export function parseLanguageWordClasses(raw: string): LanguageWordClass[] {
     const id = checkedId(value.id);
     if (ids.has(id)) invalid('品詞IDが重複しています。');
     ids.add(id);
-    const name = text(value.name, 80, '品詞名');
+    const name = text(value.name, '品詞名');
     if (!name) invalid('品詞名を入力してください。');
-    return { id, name, description: text(value.description ?? '', 2000, '品詞の説明') };
+    if (unique.has(name)) invalid('同一言語内で品詞が重複しています。');
+    unique.add(name);
+    return { id, name, description: text(value.description ?? '', '品詞の説明') };
   });
 }

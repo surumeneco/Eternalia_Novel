@@ -19,9 +19,9 @@ test('recovery is restricted to the current chapter and copies the ordered page 
   assert.equal(chapterRecoveryMatches(recovered, { ...original, pages: ['次の頁\n🌱','｜王《おう》の話'] }), false);
 });
 
-test('corrupt or oversized recovery does not become an editor draft', () => {
+test('corrupt recovery does not become an editor draft', () => {
   for (const input of ['{', 'null', '{}', '[]', JSON.stringify({ ...original, version: 3 }),
-    JSON.stringify({ ...original, pages: [] }), JSON.stringify({ ...original, pages: ['a'.repeat(100001)] }),
+    JSON.stringify({ ...original, pages: [] }),
     JSON.stringify({ ...original, details: { memo: { nested: 'no' } } }),
     JSON.stringify({ ...original, baseRevision: -1 })]) {
     assert.equal(parseChapterRecovery(input, 'chapter-A'), null, input.slice(0, 100));

@@ -9,7 +9,7 @@ import { openFixture } from '../tests/generated/reader-contract-driver.mjs';
 const fixture = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8'));
 const base = process.env.HTTP_BASE_URL;
 
-test('LG-08: rename collision transfers all meanings without saving either word; capacity failure retains input', { timeout: 90_000 }, async () => {
+test('LG-08: rename collision transfers all meanings without saving either word; large transfers retain all input', { timeout: 90_000 }, async () => {
   assert.ok(base?.startsWith('http://127.0.0.1:'), 'disposable loopback HTTP required');
   const browser = await chromium.launch({headless:true});
   try {
@@ -83,17 +83,18 @@ test('LG-08: rename collision transfers all meanings without saving either word;
     assert.equal(saved.length,6);assert.equal(new Set(saved.map(m=>m.id)).size,6);
     assert.ok(saved.every(m=>!input.some(old=>old.id===m.id)));
     assert.deepEqual(await node(source),sourceBefore);assert.deepEqual(await publicContent(target),targetPublic);
-    // Failure in each entry path leaves the actual original form intact.
+    // Both entry paths can append to an existing list of 30.
     await page.goto(base+path(source));
     await page.getByRole('heading',{name:'単語：'+prefix+'-source'}).waitFor();
     await page.getByRole('textbox',{name:'綴り',exact:true}).fill(prefix+'-full');
-    await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'意味・説明'}).fill('上限超過でも保持');
+    await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'意味・説明'}).fill('31件目以降の入力');
     await page.getByRole('button',{name:'下書きを保存'}).click();
-    await page.getByRole('alert').getByText('合計30件を超えるため',{exact:false}).waitFor();
-    assert.equal(new URL(page.url()).pathname,path(source));
-    assert.equal(await page.getByRole('textbox',{name:'綴り',exact:true}).inputValue(),prefix+'-full');
-    assert.equal(await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'意味・説明'}).inputValue(),'上限超過でも保持');
-    assert.equal(await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'語源の説明'}).inputValue(),'入力語源');
+    await page.waitForURL(base+path(full));
+    await page.locator('.word-meaning').nth(32).waitFor();
+    assert.equal(await page.locator('.word-meaning').count(),33);
+    const verbRow=page.locator('.word-meaning').nth(31);
+    assert.equal(await verbRow.getByRole('textbox',{name:'意味・説明'}).inputValue(),'31件目以降の入力');
+    assert.equal(await verbRow.getByRole('textbox',{name:'語源の説明'}).inputValue(),'入力語源');
     assert.deepEqual(await node(source),sourceBefore);assert.deepEqual(await node(full),fullBefore);
     const createPage=await author.newPage();
     const createPath='/admin/series/'+series+'/create/word/'+language;
@@ -102,11 +103,11 @@ test('LG-08: rename collision transfers all meanings without saving either word;
     await createPage.getByRole('combobox',{name:'新しい意味の品詞'}).selectOption(noun);
     await createPage.getByRole('textbox',{name:'新しい意味・説明'}).fill('作成入力の保持');
     await createPage.getByRole('button',{name:'作成',exact:true}).click();
-    await createPage.getByRole('alert').getByText('合計30件を超えるため',{exact:false}).waitFor();
-    assert.equal(new URL(createPage.url()).pathname,createPath);
-    assert.equal(await createPage.getByRole('textbox',{name:'綴り'}).inputValue(),prefix+'-full');
-    assert.equal(await createPage.getByRole('combobox',{name:'新しい意味の品詞'}).inputValue(),noun);
-    assert.equal(await createPage.getByRole('textbox',{name:'新しい意味・説明'}).inputValue(),'作成入力の保持');
+    await createPage.waitForURL(base+path(full));
+    const last=createPage.locator('.word-meaning').nth(30);
+    await last.waitFor();
+    assert.equal(await last.getByRole('textbox',{name:'意味・説明'}).inputValue(),'作成入力の保持');
+    assert.equal(await last.locator('select').first().inputValue(),noun);
     assert.deepEqual(await node(full),fullBefore);
   } finally { await browser.close(); }
 });
@@ -459,7 +460,7 @@ test('LG-08: empty meanings transfer nothing and an edited definition is handed 
         await page.goto(base+path);await ready(page);
         const title=page.getByRole('textbox',{name:'綴り',exact:true});
         await title.fill(mark+'-target');
-        assert.equal(await page.locator('.studio-editor form textarea[maxlength="100000"]').count(),0);
+        assert.equal(await page.locator('.studio-editor form textarea[data-field="body"]').count(),0);
         if(other)await page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'}).fill('未保存の意味');
         const writes=[];
         page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push({path:u.pathname,method:r.method()});});
@@ -507,7 +508,7 @@ test('W09 N08: initial word creation and a collision keep multiple senses, langu
       await page.goto(root+'/create/word/'+language);
       await ready(page);await form.waitFor();
       assert.equal(await rows.count(),1);
-      await form.locator('input[maxlength="150"]').fill(spelling);
+      await form.locator('input[data-field="title"]').fill(spelling);
       await form.locator('.spelling-warnings li').waitFor({timeout:5000});
       const first=rows.first();
       await first.locator('select').first().selectOption(noun);
@@ -582,7 +583,7 @@ test('W09 N08: successful creation carries edits entered in flight into the unsa
     const root=base+'/admin/series/'+series;
     const page=await author.newPage();
     const form=page.locator('form.create-form');
-    const title=form.locator('input[maxlength="150"]');
+    const title=form.locator('input[data-field="title"]');
     const first=form.locator('.word-meaning').first();
     const open=async()=>{
       await page.goto(root+'/create/word/'+language);
@@ -621,7 +622,7 @@ test('W09 N08: successful creation carries edits entered in flight into the unsa
     await page.waitForURL(path);
     const edit=page.locator('.studio-editor form');
     await edit.locator('.word-meaning').first().waitFor();
-    assert.equal(await edit.locator('input[maxlength="150"]').inputValue(),'still typing');
+    assert.equal(await edit.locator('input[data-field="title"]').inputValue(),'still typing');
     assert.equal(await edit.locator('.word-meaning textarea').first().inputValue(),'unsaved');
     assert.equal(await edit.locator('.word-origin textarea').inputValue(),'late origin');
     const saved=await get(id);
@@ -655,7 +656,7 @@ test('W09 N08: lost readback protects new edits and reopens the created word wit
     const page=await author.newPage();
     await page.goto(root+'/create/word/'+language);await ready(page);
     const form=page.locator('form.create-form');
-    const title=form.locator('input[maxlength="150"]');
+    const title=form.locator('input[data-field="title"]');
     await title.fill('sent');
     const done=Promise.withResolvers(),release=Promise.withResolvers();
     await page.route('**/api/admin/nodes',async route=>{
@@ -677,7 +678,7 @@ test('W09 N08: lost readback protects new edits and reopens the created word wit
     await reopen.press('Enter');
     await page.waitForURL(root+'/dictionaries/words/'+id+'/edit');
     await page.getByText(/送信後に入力した変更は未保存/).waitFor();
-    assert.equal(await page.locator('.studio-editor form input[maxlength="150"]').inputValue(),'typing');
+    assert.equal(await page.locator('.studio-editor form input[data-field="title"]').inputValue(),'typing');
     assert.equal((await get(id)).draft.title,'sent');
   }finally{await browser.close();}
 });

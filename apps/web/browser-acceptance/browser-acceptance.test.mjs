@@ -959,7 +959,7 @@ test('category preset editor copies only into newly created setting children', {
     let form = page.locator('form.create-form');
     await form.waitFor();
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-    await form.locator(':scope > label input[maxlength="150"]').fill(prefix+'-category');
+    await form.locator(':scope > label input[data-field="title"]').fill(prefix+'-category');
     let presets = form.locator('.presets-editor');
     await presets.getByRole('button', { name: '項目を追加' }).click();
     await presets.locator('input').first().fill('最初の項目');
@@ -978,13 +978,10 @@ test('category preset editor copies only into newly created setting children', {
     await page.goto(admin + '/create/category/' + category);
     await page.getByText(/正しくありません/).first().waitFor();
     assert.equal(await page.locator('form.create-form').count(),0);
-    // The saved category's ordered templates are visible before the new Tip exists.
     await page.goto(admin + '/create/tip/' + category);
     form=page.locator('form.create-form');await form.waitFor();
-    const preview=form.locator('.tip-preset-preview');await preview.waitFor();
-    assert.deepEqual(await preview.locator('li strong').allTextContents(),['最初の項目','次の項目']);
-    assert.deepEqual(await preview.locator('li p').allTextContents(),['最初の本文','次の本文']);
-    await form.locator(':scope > label input[maxlength="150"]').fill(prefix+'-first-tip');
+    assert.equal(await form.getByText('最初の本文').count(),0);
+    await form.locator(':scope > label input[data-field="title"]').fill(prefix+'-first-tip');
     responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
     await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
     const firstTip=(await response.json()).id;await page.waitForURL(edit('tips',firstTip));
@@ -996,13 +993,13 @@ test('category preset editor copies only into newly created setting children', {
     // Observe the exact ordered list inside the incoming canonical edit page.
     await page.waitForFunction(expected => JSON.stringify(Array.from(document.querySelectorAll('.admin-editor-page .tip-section-list li a'), link => link.textContent)) === JSON.stringify(expected), ['最初の項目','次の項目']);
     await list.getByRole('link',{name:'最初の項目',exact:true}).click();await page.waitForURL(edit('sections',firstSection.id));
-    const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[maxlength="100000"]').fill('独立して編集した本文');
+    const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[data-field="body"]').fill('独立して編集した本文');
     await sectionForm.getByRole('button',{name:'下書きを保存',exact:true}).click();
     await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
     await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
     list=page.locator('.tip-section-list');await list.getByRole('link',{name:'設定項目を追加',exact:true}).click();
     await page.waitForURL(admin+'/create/tipSection/'+firstTip);form=page.locator('form.create-form');
-    await form.locator(':scope > label input[maxlength="150"]').fill('追加した設定項目');await form.locator('textarea[maxlength="100000"]').fill('追加した本文');
+    await form.locator(':scope > label input[data-field="title"]').fill('追加した設定項目');await form.locator('textarea[data-field="body"]').fill('追加した本文');
     responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
     await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
     const added=(await response.json()).id;await page.waitForURL(edit('sections',added));
@@ -1084,7 +1081,7 @@ test('related setting links exclude hidden targets from public projection', { ti
     await links.locator('.tag-add select').selectOption(catalogTags[0].id);
     await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
     const form=page.locator('.studio-editor form');
-    await form.locator('input[maxlength="150"]').fill(prefix+'-edited-source');
+    await form.locator('input[data-field="title"]').fill(prefix+'-edited-source');
     await form.locator('textarea').fill('タグ管理からの復帰で保持する未保存の設定本文');
     await links.locator('.related-add select').selectOption(target);
     const manage=links.getByRole('link',{name:'タグ管理',exact:true});
@@ -1106,7 +1103,7 @@ test('related setting links exclude hidden targets from public projection', { ti
     await manager.waitFor({state:'hidden'});
     await options.filter({hasText:'復帰検証用'}).waitFor({state:'attached'});
     assert.equal(page.url(),await adminEditorUrl(page, base, source));
-    assert.equal(await form.locator('input[maxlength="150"]').inputValue(),prefix+'-edited-source');
+    assert.equal(await form.locator('input[data-field="title"]').inputValue(),prefix+'-edited-source');
     assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
     assert.equal(await links.locator('.related-add select').inputValue(),target);
     assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));

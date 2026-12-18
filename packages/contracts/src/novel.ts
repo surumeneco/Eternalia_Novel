@@ -6,7 +6,7 @@ import { rejectAuthorInput, type AuthorInputCode } from './author-input.js';
  */
 import { checkDraftDetails } from './draft-details.js';
 import { canReadPublished } from './publication.js';
-import { joinChapterPages, pagesForChapter, validateChapterPages, MAX_CHAPTER_LENGTH, PAGE_MARKER } from './manuscript-pages.js';
+import { joinChapterPages, pagesForChapter, validateChapterPages, PAGE_MARKER } from './manuscript-pages.js';
 import { parseWordMeanings, type WordMeaning } from './word-meanings.js';
 import { parseTipTags, parseTipTagIds, parseTipRelationIds } from './tip-links.js';
 import { parseLanguageCharacters, parseLanguageWordClasses } from './language-structure.js';
@@ -34,6 +34,8 @@ export interface NovelNode {
   draft: Content;
   revision: number;
   published: Snapshot | null;
+  /** The outgoing edition is readable only until the scheduled snapshot starts. */
+  previous?: { snapshot: Snapshot; since: number };
   isPublic: boolean;
   publicSince: number | null;
   updatedAt: number;
@@ -46,7 +48,7 @@ export interface NovelNode {
 export interface Library { nodes: NovelNode[]; }
 /** A public read carries no author draft or revision. Reference/ancestor rows
  * may be label-only; they can prove visibility but are not readable documents. */
-export interface PublicReadNode extends Pick<NovelNode,'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'deletedAt'> {
+export interface PublicReadNode extends Pick<NovelNode,'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'deletedAt'|'previous'> {
   published: (Pick<Snapshot,'publishedAt'|'parentId'|'order'> & {
     value: Pick<Content,'title'> & Partial<Omit<Content,'title'>>;
   }) | null;
@@ -89,6 +91,7 @@ export function matchesAdminEditorEntry(nodes: readonly Pick<NovelNode,'id'|'kin
 export interface AdminGridNode extends Pick<NovelNode, 'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'draftUpdatedAt'> {
   createdAt: number | null;
   draft: Pick<Content, 'title'|'details'>;
+  live?: {parentId:string|null; since:number};
   published: { value: Pick<Content,'title'>; parentId?: string | null; publishedAt: number } | null;
 }
 
@@ -130,7 +133,8 @@ export function projectAdminGrid(library: Library, target: Kind, seriesId: strin
       return value === undefined ? [] : [[key, value] as const];
     }))},
     published:n.published ? {value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt} : null,
-    isPublic:n.isPublic,publicSince:n.publicSince,draftUpdatedAt:n.draftUpdatedAt ?? null,createdAt:n.createdAt ?? null,
+    isPublic:n.isPublic,publicSince:n.publicSince,
+    ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since}} : {}),draftUpdatedAt:n.draftUpdatedAt ?? null,createdAt:n.createdAt ?? null,
   }));
 }
 
@@ -138,6 +142,7 @@ export function projectAdminGrid(library: Library, target: Kind, seriesId: strin
 export interface AdminManagementNode extends Pick<NovelNode,
   'id'|'kind'|'parentId'|'order'|'revision'|'isPublic'|'publicSince'> {
   draft: Pick<Content,'title'>;
+  live?: AdminGridNode['live'];
   published: AdminGridNode['published'];
 }
 /** Scoped author-editor read: the target alone is editable, context rows are metadata. */
@@ -195,6 +200,7 @@ export function projectAdminEditorContext(library: Library, read: AdminEditorRea
   const detailId = read.mode==='create'?read.id:anchor.parentId;
   return active.filter(n=>scope.has(n.id)).map(n=>({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,isPublic:n.isPublic,publicSince:n.publicSince,
+    ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since}} : {}),
     ...(read.mode==='edit'&&n.id===read.id?{editable:true as const}:{}),
     draft:read.mode==='edit'&&n.id===read.id?n.draft:{title:n.draft.title,details:Object.fromEntries(
       (n.id===detailId||(timelineContext&&n.kind==='periodization'&&n.parentId===read.seriesId)?adminEditorContextDetailKeys(read):[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]] as const]))},
@@ -245,6 +251,7 @@ export function projectAdminManagement(library: Library, seriesId: string | null
     draft:{title:n.draft.title},published:n.published?{value:{title:n.published.value.title},
       parentId:n.published.parentId,publishedAt:n.published.publishedAt}:null,
     isPublic:n.isPublic,publicSince:n.publicSince,
+    ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since}} : {}),
   }));
 }
 
@@ -402,29 +409,22 @@ export function domainError(code: DomainError['code'], message: string, existing
 export function isKind(value: unknown): value is Kind {
   return typeof value === 'string' && (kinds as readonly string[]).includes(value);
 }
-function bounded(value: unknown, maximum: number): string {
-  if (typeof value !== 'string' || value.length > maximum) domainError('bad-request', '文字数または型が不正です。');
+function inputText(value: unknown): string {
+  if (typeof value !== 'string') domainError('bad-request', '文字列を指定してください。');
   return value;
 }
 function normalizeContent(raw: unknown, kind: Kind, previous?: Details): Content {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) domainError('bad-request', '入力データが不正です。');
   const value = raw as Record<string, unknown>;
-  const title = bounded(value.title, 150).trim();
+  const title = inputText(value.title).trim();
   if (!title) domainError('bad-request', 'タイトルを入力してください。');
   const details: Details = {};
   if (value.details !== undefined) {
     if (!value.details || typeof value.details !== 'object' || Array.isArray(value.details)) domainError('bad-request', '詳細データが不正です。');
     const entries = Object.entries(value.details);
-    if (entries.length > 24) domainError('bad-request', '詳細項目が多すぎます。');
     for (const [key, val] of entries) {
-      if (!/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(key)) domainError('bad-request', '詳細項目キーが不正です。');
-      // Structured editor payloads are JSON strings. Their individual parsers
-      // enforce semantic counts, per-field lengths, and references. Keep a
-      // separate finite serialized-size ceiling (including JSON escaping).
-      const structured = (kind === 'language' && (key === 'characters' || key === 'wordClasses')) ||
-        (kind === 'word' && key === 'meanings') || (kind === 'category' && key === 'presets') ||
-        (kind === 'tip' && key === 'tagIds');
-      details[key] = bounded(val, structured ? 4_000_000 : 10000);
+      if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(key)) domainError('bad-request', '詳細項目キーが不正です。');
+      details[key] = inputText(val);
     }
   }
   checkDraftDetails(kind, details, previous);
@@ -441,7 +441,7 @@ function normalizeContent(raw: unknown, kind: Kind, previous?: Details): Content
   }
   if (kind !== 'chapter' && value.pages !== undefined) domainError('bad-request', 'ページ配列は章にのみ指定できます。');
   if (!hasIndependentBody(kind)) return { title, details };
-  const body = bounded(value.body ?? '', kind === 'chapter' ? MAX_CHAPTER_LENGTH : 100_000);
+  const body = inputText(value.body ?? '');
   if (kind === 'chapter') {
     const pages = value.pages === undefined ? validateChapterPages(body.split(PAGE_MARKER))
       : validateChapterPages(value.pages);
@@ -537,14 +537,22 @@ function find<T extends Pick<NovelNode,'id'|'deletedAt'>>(library: {nodes:T[]}, 
   return item;
 }
 /** A language owns a spelling; different languages may independently use the same spelling. */
-function rejectSameLanguageSpelling(library: Library, languageId: string, title: string, editingWordId?: string): void {
+function rejectSameLanguageSpelling(library: Library, languageId: string, title: string, now: number, editingWordId?: string): void {
   const spelling = title.trim();
   const existing = library.nodes.find(node => node.kind === 'word' && node.parentId === languageId &&
     node.id !== editingWordId && node.deletedAt == null &&
     hasSameLanguageSpellingCollision(node.draft.title.trim() === spelling,
-      node.published?.value.title.trim() === spelling));
+      node.published?.value.title.trim() === spelling || currentEdition(node,now).published?.value.title.trim() === spelling));
   if (existing) domainError('duplicate-spelling',
     '同じ言語内に同じスペルの単語が登録されています。新規登録はできません。', existing.id);
+}
+function currentEdition<T extends PublicReadNode>(node:T, now:number): T {
+  if (!node.previous || node.publicSince === null || node.publicSince <= now) return node;
+  return {...node, published:node.previous.snapshot, publicSince:node.previous.since, previous:undefined};
+}
+function atTime<T extends PublicReadNode>(library:PublicReadLibrary<T>, now:number):PublicReadLibrary<T> {
+  if (!library.nodes.some(n => n.previous)) return library;
+  return {nodes:library.nodes.map(n=>currentEdition(n,now))};
 }
 function clone<T>(value: T): T { return structuredClone(value); }
 function assertLibrary(library: Library): void {
@@ -596,7 +604,7 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
       content.details.relativeYears = String(offset);
     }
   }
-  if (input.kind === 'word' && parent) rejectSameLanguageSpelling(library, parent.id, content.title);
+  if (input.kind === 'word' && parent) rejectSameLanguageSpelling(library, parent.id, content.title, input.now);
   if (input.kind === 'word' && parent) validateWordClassIds(library, parent.id, content);
   if (input.kind === 'word' && parent) {
     validateMeaningReferences(library, parent.id, content);
@@ -641,15 +649,12 @@ export function parsePresets(raw: string): { title: string; body: string }[] {
   let obj: unknown;
   try { obj = JSON.parse(raw); } catch { domainError('bad-request', 'プリセットJSONが不正です。'); }
   if (!Array.isArray(obj)) domainError('bad-request', 'プリセット形式が不正です。');
-  if (obj.length > 30) rejectAuthorInput('preset-count-limit','設定項目のプリセットは30件までです。');
   return obj.map((p: unknown) => {
     if (!p || typeof p !== 'object') domainError('bad-request', 'プリセット要素が不正です。');
     const v = p as Record<string,unknown>;
-    if (typeof v.title==='string' && v.title.length>150) rejectAuthorInput('preset-title-limit','プリセットの項目名は150文字以内で入力してください。');
-    const title = bounded(v.title, 150).trim();
+    const title = inputText(v.title).trim();
     if (!title) rejectAuthorInput('preset-title-required', 'プリセットの項目名を入力してください。');
-    if (typeof v.body==='string' && v.body.length>10000) rejectAuthorInput('preset-body-limit','プリセットの本文は1万文字以内で入力してください。');
-    return { title, body: bounded(v.body ?? '', 10000) };
+    return { title, body: inputText(v.body ?? '') };
   });
 }
 export function editNode(library: Library, id: string, expectedRevision: number, content: Content, now: number): Library {
@@ -673,7 +678,7 @@ export function editNode(library: Library, id: string, expectedRevision: number,
       item.draft.details.relativeYears = String(offset);
     }
   }
-  if (item.kind === 'word' && item.parentId) rejectSameLanguageSpelling(next, item.parentId, item.draft.title, id);
+  if (item.kind === 'word' && item.parentId) rejectSameLanguageSpelling(next, item.parentId, item.draft.title, now, id);
   if (item.kind === 'language') {
     validateLanguageStructure(item.draft);
     // A class may be renamed or reordered freely, but its stable ID cannot
@@ -681,7 +686,7 @@ export function editNode(library: Library, id: string, expectedRevision: number,
     const allowed = new Set(parseLanguageWordClasses(item.draft.details.wordClasses ?? '[]').map(entry => entry.id));
     for (const word of next.nodes) {
       if (word.kind !== 'word' || word.parentId !== item.id || word.deletedAt != null) continue;
-      for (const raw of [word.draft.details.meanings, word.published?.value.details.meanings]) {
+      for (const raw of [word.draft.details.meanings, word.published?.value.details.meanings, currentEdition(word,now).published?.value.details.meanings]) {
         if (!raw) continue;
         if (parseWordMeanings(raw).some(meaning => meaning.partOfSpeechId && !allowed.has(meaning.partOfSpeechId))) {
           rejectAuthorInput('word-class-in-use', '単語から参照中の品詞マスタ項目は削除できません。');
@@ -729,10 +734,10 @@ export function softDeleteNode(library: Library, id: string, expectedRevision: n
   // Both draft and published ancestry must be free of dependents.
   for (const other of library.nodes) {
     if (other.id === id || other.deletedAt != null) continue;
-    if (other.parentId === id || other.published?.parentId === id) {
+    if (other.parentId === id || other.published?.parentId === id || currentEdition(other,now).published?.parentId === id) {
       domainError('bad-request', '子要素が残っている対象は削除できません。');
     }
-    for (const content of [other.draft, other.published?.value]) {
+    for (const content of [other.draft, other.published?.value, currentEdition(other,now).published?.value]) {
       if (!content) continue;
       if (other.kind === 'tip' && content.details.relatedTipIds !== undefined &&
           parseTipRelationIds(content.details.relatedTipIds).includes(id)) {
@@ -790,7 +795,7 @@ export function moveTip(library: Library, id: string, expectedRevision: number, 
 function capturePublishedSnapshot(next: Library, item: NovelNode, now: number): void {
   const id = item.id;
   // Legacy incomplete meanings remain readable, but may not become a new snapshot.
-  if (item.kind === 'word' && item.parentId) validateWordClassIds(next, item.parentId, item.draft, 'publication');
+  if (item.kind === 'word' && item.parentId) validateWordClassIds(atTime(next,now), item.parentId, item.draft, 'publication');
   // An explicitly published category switch appends the Tip in the destination;
   // the earlier draft move must not change the old public list ordering.
   if (item.kind === 'tip' && item.published && item.published.parentId !== undefined &&
@@ -823,7 +828,7 @@ function validateTimelinePublication(library: Library, seriesId: string | null):
       if (period.published.value.details.relativeYears !== '0') domainError('bad-request', '基準年代区分の公開年数が不正です。');
     } else if (!base.isPublic || !base.published || base.published.value.details.timelineBase !== 'true' ||
         base.published.value.details.relativeYears !== '0' || base.publicSince === null ||
-        base.publicSince > period.publicSince) {
+        (base.previous?.since ?? base.publicSince) > (period.previous?.since ?? period.publicSince)) {
       domainError('bad-request', '基準年代区分は他の年代区分と同時か先に公開する必要があります。');
     }
   }
@@ -842,6 +847,11 @@ export function publishNode(library: Library, id: string, expectedRevision: numb
   if (expectedRevision !== item.revision) domainError('conflict', '変更が競合しています。');
   const start = publicSince === undefined ? item.publicSince : publicSince;
   validatePublicSince(start);
+  const active = currentEdition(item, now);
+  if (start !== null && start > now && active.isPublic && active.published &&
+      active.publicSince !== null && active.publicSince <= now) {
+    item.previous = {snapshot:active.published, since:active.publicSince};
+  } else delete item.previous;
   capturePublishedSnapshot(next, item, now);
   // Publishing a word snapshot must not override an explicitly private word.
   // Other kinds retain their established publish-to-visible behavior.
@@ -863,6 +873,8 @@ export function setVisibility(library: Library, id: string, expectedRevision: nu
   // PB-18: re-publication is explicit publication of the current saved draft.
   // Changing only the date of an already-public item must not refresh its snapshot.
   if (isPublic && !item.isPublic) capturePublishedSnapshot(next, item, now);
+  if (!isPublic || publicSince === null || publicSince <= now || item.publicSince === null ||
+      item.publicSince <= now) delete item.previous;
   item.isPublic = isPublic;
   item.publicSince = isPublic ? (publicSince ?? now) : publicSince;
   if (item.kind === 'periodization') validateTimelinePublication(next, item.parentId);
@@ -977,6 +989,7 @@ function publicTimelineDetails(library: PublicReadLibrary, path: PublicReadNode[
   return details;
 }
 export function toReader(library: PublicReadLibrary, id: string, now: number): ReaderNode | null {
+  library = atTime(library, now);
   return projectReader(library, id, now);
 }
 /** Reuse a first-seen ID index only inside multi-node public tree projection. */
@@ -1033,6 +1046,7 @@ function projectReader(library: PublicReadLibrary, id: string, now: number,
     publicSince: node.publicSince, publishedAt: node.published.publishedAt };
 }
 export function publicTree(library: PublicReadLibrary, seriesId: string, now: number): ReaderNode[] {
+  library = atTime(library, now);
   const series = toReader(library, seriesId, now);
   if (!series || series.kind !== 'series') return [];
   // Walk only descendants of the selected series; unrelated worlds never
@@ -1068,6 +1082,7 @@ export function publicTree(library: PublicReadLibrary, seriesId: string, now: nu
  * A document is required only for a visible description, search or detail. */
 export function publicScreenPlan(library: PublicReadLibrary, read: PublicScreenRead, now: number):
   { rootId:string; descendants:Kind[]; documents:Kind[]; targetDocument:boolean } | null {
+  library = atTime(library, now);
   let path: PublicReadNode[];
   try { path=publicAncestorsOf(library,read.targetId); } catch { return null; }
   const target=path.at(-1);
@@ -1107,6 +1122,7 @@ export function publicScreenPlan(library: PublicReadLibrary, read: PublicScreenR
 }
 /** Shared final allowlist for PostgreSQL and the read-only legacy library. */
 export function publicScreen(library: PublicReadLibrary, read: PublicScreenRead, now: number): ReaderScreenNode[] {
+  library = atTime(library, now);
   const plan=publicScreenPlan(library,read,now);
   if(!plan)return [];
   const indexed=new Map(library.nodes.map(node=>[node.id,node]));
@@ -1198,6 +1214,7 @@ export function publicChildSummaries<T extends ReaderScreenNode>(tree: readonly 
   return summaries;
 }
 export function publicSeries(library: PublicReadLibrary, now: number): ReaderNode[] {
+  library = atTime(library, now);
   // Share first-ID-match lookup across series candidates, as in publicTree.
   const indexed = new Map<string, PublicReadNode>();
   for (const node of library.nodes) if (!indexed.has(node.id)) indexed.set(node.id, node);
@@ -1211,6 +1228,7 @@ export function publicSeries(library: PublicReadLibrary, now: number): ReaderNod
  * individual item URLs. Never derive it from draft.updatedAt or raw node titles.
  */
 export function publicRecent(library: PublicReadLibrary, now: number, limit = 10): RecentReaderNode[] {
+  library = atTime(library, now);
   const recentKinds: ReadonlySet<Kind> = new Set(['chapter', 'tip', 'tipSection', 'word', 'grammar', 'event']);
   const safeLimit = Number.isSafeInteger(limit) ? Math.max(0, Math.min(limit, 50)) : 10;
   if (safeLimit === 0) return [];

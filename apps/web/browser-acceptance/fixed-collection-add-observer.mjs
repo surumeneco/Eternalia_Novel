@@ -38,17 +38,17 @@ export async function observeFixedCollectionAdd() {
       return true;
     }
     const chars=structure.locator(':scope > fieldset').first(), classes=structure.locator(':scope > fieldset').nth(1);
-    const character=await verify(chars,'.symbol-entry','文字を追加','input[maxlength="40"]','a');
-    const pos=await verify(classes,'.symbol-entry','品詞を追加','input[maxlength="80"]','名詞');
+    const character=await verify(chars,'.symbol-entry','文字を追加','input[data-field="glyph"]','a');
+    const pos=await verify(classes,'.symbol-entry','品詞を追加','input[data-field="class-name"]','名詞');
     const storedClass=randomUUID();
     const wordLanguage=await make('language',series,prefix+'-word-language',{characters:'[]',wordClasses:JSON.stringify([{id:storedClass,name:'名詞',description:''}])});
     const word=await make('word',wordLanguage,'a',{meanings:'[]'});
     const wordPage=await author.newPage(); await wordPage.goto(await adminEditorUrl(wordPage,base,word));
     const wordGroup=wordPage.locator('.word-meanings');await wordGroup.waitFor();
-    const meaning=await verify(wordGroup,':scope > .word-meaning','意味を追加','textarea[maxlength="2000"]','意味の保持');
+    const meaning=await verify(wordGroup,':scope > .word-meaning','意味を追加','textarea[data-field="description"]','意味の保持');
     const firstMeaning=wordGroup.locator(':scope > .word-meaning').first();
-    const origin=await verify(firstMeaning,'.word-origin','語源を追加','textarea[maxlength="1000"]','語源の保持');
-    preserved&&=await firstMeaning.locator('textarea[maxlength="2000"]').inputValue()==='意味の保持';
+    const origin=await verify(firstMeaning,'.word-origin','語源を追加','textarea[data-field="origin-note"]','語源の保持');
+    preserved&&=await firstMeaning.locator('textarea[data-field="description"]').inputValue()==='意味の保持';
     preserved&&=await wordGroup.locator(':scope > .word-meaning').nth(1).locator('.word-origin').count()===0;
     // No author save or publication occurs during any add.
     const response=await author.request.get(base+'/api/admin/nodes'); assert.equal(response.status(),200);

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { MAX_CHAPTER_LENGTH, MAX_CHAPTER_PAGES, PAGE_MARKER, joinChapterPages } from '@eternalia/contracts';
 import { insertManuscriptMarkup } from '~/utils/manuscript-markup';
 const { t } = useUiLocale();
 const props = defineProps<{busy: boolean}>();
@@ -12,7 +11,6 @@ const selectedPageBody = computed<string>({
   get: () => chapterPages.value[selectedPage.value] ?? '',
   set: value => { const pages = chapterPages.value.slice(); pages[selectedPage.value] = value; chapterPages.value = pages; },
 });
-const chapterBodyLength = computed(() => joinChapterPages(chapterPages.value).length);
 function jumpPage(index: number) {
   if (props.busy || composingBody.value || index < 0 || index >= chapterPages.value.length) return;
   selectedPage.value = index;
@@ -20,14 +18,6 @@ function jumpPage(index: number) {
 }
 function insertPage(position: 'after' | 'end' | 'cursor') {
   if (props.busy || composingBody.value) return;
-  if (chapterPages.value.length >= MAX_CHAPTER_PAGES) {
-    emit('error', t('studioPageLimit'));
-    return;
-  }
-  if (chapterBodyLength.value + PAGE_MARKER.length > MAX_CHAPTER_LENGTH) {
-    emit('error', t('studioBodyTooLong'));
-    return;
-  }
   const pages = chapterPages.value.slice();
   const index = position === 'end' ? pages.length : selectedPage.value + 1;
   let next = '';
@@ -81,10 +71,6 @@ function insertRuby() {
     emit('error', t('studioRubyInvalid'));
     return;
   }
-  if (chapterBodyLength.value - selectedPageBody.value.length + result.value.length > MAX_CHAPTER_LENGTH) {
-    emit('error', t('studioBodyTooLong'));
-    return;
-  }
   // A direct v-model assignment (and setRangeText) bypasses the browser's
   // native Undo history. insertText preserves a single undoable edit in
   // Chromium; retain a value fallback for browsers where it is unavailable.
@@ -126,7 +112,7 @@ function insertRuby() {
     </nav>
   </div>
   <label>{{ t('studioBodyLabel') }}
-    <textarea ref="bodyTextarea" class="manuscript-body" v-model="selectedPageBody" rows="14" maxlength="100000"
+    <textarea ref="bodyTextarea" class="manuscript-body" v-model="selectedPageBody" data-field="body" rows="14"
       @compositionstart="composingBody = true" @compositionend="composingBody = false; emit('compositionEnd')"
       :placeholder="t('studioMarkupPlaceholder')"></textarea>
   </label>

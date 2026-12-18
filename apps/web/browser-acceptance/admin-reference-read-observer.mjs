@@ -64,7 +64,7 @@ export async function observeAdminReferenceRead(){
       try{
         const response=await page.goto(base+'/admin/series/'+f.seriesA+'/'+route+'/'+id+'/edit');assert.ok(response.ok());
         const panel=page.locator('.author-reference');await panel.waitFor();
-        const title=page.locator('.studio-editor form input[maxlength="150"]').first();const original=await title.inputValue(),draft=route==='stories/chapters'?original:original+' pending';
+        const title=page.locator('.studio-editor form input[data-field="title"]').first();const original=await title.inputValue(),draft=route==='stories/chapters'?original:original+' pending';
         if(draft!==original)await title.fill(draft);
         await panel.locator('summary').click();
         await panel.locator('select').selectOption('tip');

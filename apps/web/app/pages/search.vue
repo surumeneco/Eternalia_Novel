@@ -15,7 +15,7 @@ function filtersFromUrl(values: typeof route.query): { query: string; domain: Do
   const domain = values.domain;
   const sort = values.sort;
   return {
-    query: typeof values.q === 'string' ? values.q.slice(0, 150) : '',
+    query: typeof values.q === 'string' ? values.q : '',
     domain: domain === 'stories' || domain === 'tips' || domain === 'dictionaries' || domain === 'timeline' ? domain : 'all',
     sort: sort === 'title' || sort === 'manual' ? sort : 'recent',
   };
@@ -203,7 +203,7 @@ function parentName(node: ReaderNode): string {
       <template v-else>
         <div class="search-filters">
           <label>{{ t('searchQueryLabel') }}
-            <input v-model="query" type="search" maxlength="150" :placeholder="t('searchPlaceholder')" />
+            <input v-model="query" type="search" :placeholder="t('searchPlaceholder')" />
           </label>
           <label>{{ t('shellResourceTypes') }}
             <select id="public-search-domain" v-model="domain">

@@ -30,10 +30,10 @@ export function validateMemo(raw: unknown): MemoContent {
     throw new BadRequestException('メモはJSONオブジェクトで指定してください。');
   }
   const data = raw as Record<string, unknown>;
-  if (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 150) {
-    throw invalidInput('memo-title-invalid','メモのタイトルは1～150文字です。');
+  if (typeof data.title !== 'string' || !data.title.trim()) {
+    throw invalidInput('memo-title-invalid','メモのタイトルを入力してください。');
   }
-  if (typeof data.body !== 'string' || data.body.length > 100_000) {
+  if (typeof data.body !== 'string') {
     throw invalidInput('memo-body-invalid','メモ本文が不正です。');
   }
   if (!Array.isArray(data.tags) ||

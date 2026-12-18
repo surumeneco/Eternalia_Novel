@@ -44,7 +44,7 @@ test('LG-05: author creation and meaning editor never offer unregistered POS fre
       assert.equal(await emptyCreate.evaluate(el => el.tagName.toLowerCase()), 'select');
       assert.equal(await emptyCreate.isDisabled(), true,
         'an empty master must not switch the POS field into a text input');
-      assert.equal(await page.locator('form.create-form input[maxlength="80"]').count(), 0);
+      assert.equal(await page.locator('form.create-form input[data-field="class-name"]').count(), 0);
       await page.getByText('この言語に品詞が登録されていません。', { exact: true }).waitFor();
       assert.equal(await page.getByRole('link', { name: '品詞を管理', exact: true }).getAttribute('href'),
         '/admin/series/' + series + '/dictionaries/languages/' + emptyLanguage + '/edit');
@@ -55,7 +55,7 @@ test('LG-05: author creation and meaning editor never offer unregistered POS fre
       assert.equal(await registeredCreate.isEnabled(), true);
       const choices = await registeredCreate.locator('option').evaluateAll(options => options.map(o => o.value));
       assert.deepEqual(choices, ['', noun.id], 'registered master IDs only');
-      assert.equal(await page.locator('form.create-form input[maxlength="80"]').count(), 0);
+      assert.equal(await page.locator('form.create-form input[data-field="class-name"]').count(), 0);
       await registeredCreate.selectOption(noun.id);
       assert.equal(await registeredCreate.inputValue(), noun.id);
       await registeredCreate.selectOption(''); // avoid unsaved-input navigation prompt

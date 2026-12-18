@@ -43,7 +43,7 @@
     {
       "id": "case.create.limit",
       "input": {
-        "入力.条件": "上限超過",
+        "入力.条件": "多数の語義",
         "入力.経路": "新規"
       },
       "output_operation": "handoff-result",
@@ -143,7 +143,7 @@
     {
       "id": "case.rename.limit",
       "input": {
-        "入力.条件": "上限超過",
+        "入力.条件": "多数の語義",
         "入力.経路": "改名"
       },
       "output_operation": "handoff-result",

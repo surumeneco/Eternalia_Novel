@@ -15,7 +15,7 @@ const encode = (items: EditablePreset[]) => JSON.stringify(items.map(item => ite
 watch(() => props.modelValue, raw => {
   try {
     const parsed: unknown = JSON.parse(raw || '[]');
-    if (!Array.isArray(parsed) || parsed.length > 30 ||
+    if (!Array.isArray(parsed) ||
       !parsed.every(item => item && typeof item === 'object' &&
         typeof item.title === 'string' && (item.body == null || typeof item.body === 'string'))) {
       rows.value = null;
@@ -34,7 +34,7 @@ function commit(items: EditablePreset[]) {
   emit('update:modelValue', encode(items));
 }
 async function add() {
-  if (!rows.value || rows.value.length >= 30) return;
+  if (!rows.value) return;
   commit([...rows.value, row({ title: '', body: '' })]);
   await nextTick();
   list.value?.lastElementChild?.querySelector<HTMLInputElement>('input')?.focus();
@@ -75,16 +75,15 @@ function edit(index: number, field: keyof Preset, event: Event) {
       <p role="alert" class="error-text">{{ t('presetParseError') }}</p>
     </div>
     <template v-else>
-      <button ref="addButton" type="button" class="inline-action" :disabled="rows.length >= 30" @click="add">{{ t('studioAddItem') }}</button>
-      <p v-if="rows.length >= 30" class="note">{{ t('presetLimit') }}</p>
+      <button ref="addButton" type="button" class="inline-action" @click="add">{{ t('studioAddItem') }}</button>
       <ol ref="list" class="preset-list">
         <li v-for="(preset, index) in rows" :key="preset.key" class="preset-item">
           <label>{{ t('presetName') }}
-            <input :value="preset.value.title" :aria-invalid="!preset.value.title.trim() || undefined" required maxlength="150" @input="edit(index, 'title', $event)" />
+            <input :value="preset.value.title" :aria-invalid="!preset.value.title.trim() || undefined" required @input="edit(index, 'title', $event)" />
           </label>
           <span v-if="!preset.value.title.trim()" class="error-text">{{ t('presetTitleRequired') }}</span>
           <label>{{ t('presetBody') }}
-            <textarea :value="preset.value.body" rows="3" maxlength="10000" @input="edit(index, 'body', $event)" />
+            <textarea :value="preset.value.body" rows="3" @input="edit(index, 'body', $event)" />
           </label>
           <div class="preset-actions">
             <AdjacentOrderButtons :index="index" :count="rows.length"
@@ -94,7 +93,7 @@ function edit(index: number, field: keyof Preset, event: Event) {
           </div>
         </li>
       </ol>
-      <div v-if="rows.length && rows.length < 30" class="preset-actions">
+      <div v-if="rows.length" class="preset-actions">
         <button type="button" class="inline-action" @click="add">{{ t('presetAppend') }}</button>
       </div>
     </template>

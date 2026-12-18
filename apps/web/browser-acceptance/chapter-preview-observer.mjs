@@ -31,7 +31,7 @@ export async function observeChapterPreview() {
     const root='/admin/series/'+fixture.seriesA+'/stories/chapters/'+id, edit=root+'/edit', preview=root+'/preview';
     const page=await context.newPage();
     await page.goto(base+edit);
-    const editor=page.locator('.studio-editor'), title=editor.locator('input[required][maxlength="150"]'), body=editor.locator('textarea.manuscript-body'), selector=editor.locator('.page-controls select');
+    const editor=page.locator('.studio-editor'), title=editor.locator('input[required][data-field="title"]'), body=editor.locator('textarea.manuscript-body'), selector=editor.locator('.page-controls select');
     await body.waitFor({timeout:10000});
     output['出力.重複なし']=await editor.locator('.rich-content').count()===0;
     // Change the saved draft from a separate writer before editing this stale form.

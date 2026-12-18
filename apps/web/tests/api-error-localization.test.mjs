@@ -51,9 +51,7 @@ test('A-CW02: mutation uncertainty differs from rejection and conflict in both l
 test('N29: only known author reasons and matching statuses select a translated rejection',()=>{
   const translate=(status,code)=>localizeMutationError(failure(status,'内部用の文言',code),'en',tr('en'),'rejected','unknown');
   assert.equal(translate(400,'master-name-required'),'Enter a name.');
-  assert.equal(translate(400,'master-name-limit'),'Use no more than 100 characters for the name.');
   assert.equal(translate(400,'preset-title-required'),'Enter a section name for each preset.');
-  assert.equal(translate(400,'preset-count-limit'),'Use no more than 30 preset sections.');
   assert.match(translate(400,'word-class-invalid'),/part of speech/);
   assert.equal(translate(400,'word-class-unpublished'),'A part of speech used by this word is missing from the published language. Publish the language changes first.');
   assert.match(translate(409,'tag-delete-blocked'),/deleting/);
@@ -61,5 +59,5 @@ test('N29: only known author reasons and matching statuses select a translated r
     assert.equal(translate(400,code),tr('en')('apiErrorInvalid'));
   }
   assert.equal(translate(500,'preset-title-required'),'unknown');
-  assert.equal(translate(408,'master-name-limit'),'unknown');
+  assert.equal(translate(408,'master-name-required'),'unknown');
 });

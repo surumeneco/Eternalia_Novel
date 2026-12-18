@@ -10,7 +10,7 @@ export type DuplicateWordSource = WordSourceBase & (
   | { kind: 'create'; isPublic: boolean; meanings: string }
   | { kind: 'edit'; nodeId: string; revision: number; details: Record<string, string> }
 );
-export type DuplicateWordFailure = 'studioWordDuplicateNotFound' | 'studioWordDuplicateLimit' |
+export type DuplicateWordFailure = 'studioWordDuplicateNotFound' |
   'studioWordDuplicateInvalid' | 'studioWordDuplicateNavigationFailed' | 'studioWordDuplicateChanged';
 export interface DuplicateWordHandoff {
   source: DuplicateWordSource;

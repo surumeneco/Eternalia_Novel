@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
-/** Observe real author UI at the existing cap, not a simulated component. */
+/** Observe real author UI across the former boundary, not a simulated component. */
 export async function observePresetLimitFeedback(){
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
@@ -16,22 +16,23 @@ export async function observePresetLimitFeedback(){
       try{
         await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'},{name:'eternalia-ui-language',value:variant.locale,url:base}]);
         const {rows, fields, add, reason, editor, request, original, category} = await editorFixture(ctx, base, variant, 30);
-        const limit=await reason();
+        const limit=await add.isEnabled();
         await rows.nth(14).locator('.preset-actions button').last().click();await rows.nth(29).waitFor({state:'detached'});
         assert.equal(await rows.count(),29);
         const removed=await add.isEnabled()&&await editor.getByText(variant.msg,{exact:true}).count()===0;
         const retained=original.filter((_,i)=>i!==14);const retainedOk=JSON.stringify(await fields())===JSON.stringify(retained);
         await add.click();await rows.nth(29).waitFor();assert.equal(await rows.count(),30);
-        const restored=await reason();
+        await add.click();await rows.nth(30).waitFor();
+        const restored=await rows.count()===31 && await add.isEnabled();
         const persisted=(await request('GET','/api/admin/nodes')).find(n=>n.id===category);
         const actual=await fields();
-        const preserved=retainedOk&&JSON.stringify(actual)===JSON.stringify([...retained,{title:'',body:''}])&&JSON.stringify(JSON.parse(persisted.draft.details.presets))===JSON.stringify(original);
+        const preserved=retainedOk&&JSON.stringify(actual)===JSON.stringify([...retained,{title:'',body:''},{title:'',body:''}])&&JSON.stringify(JSON.parse(persisted.draft.details.presets))===JSON.stringify(original);
         records.push({width:variant.width,locale:variant.locale,limit,removed,restored,preserved});
       }finally{await ctx.close();}
     }
   }finally{await browser.close();}
-  console.log('preset limit observations',JSON.stringify(records));
-  return {'出力.上限理由':records.every(r=>r.limit),'出力.削除後の解除':records.every(r=>r.removed),'出力.再追加の理由':records.every(r=>r.restored),'出力.既存入力保持':records.every(r=>r.preserved)};
+  console.log('preset edits',JSON.stringify(records));
+  return {'出力.追加可能':records.every(r=>r.limit),'出力.削除後の解除':records.every(r=>r.removed),'出力.連続追加':records.every(r=>r.restored),'出力.既存入力保持':records.every(r=>r.preserved)};
 }
 
 async function editorFixture(ctx, base, variant, size) {

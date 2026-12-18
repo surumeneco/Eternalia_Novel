@@ -34,7 +34,7 @@ export async function observeWordClassGuidance(){
    const emptyCount=await count(),initialLink=await link().count();
    for(let i=0;i<3;i++)await section.getByRole('button',{name:m.add,exact:true}).first().click();
    const senses=section.locator('.word-meaning');assert.equal(await senses.count(),3);
-   const fields=senses.locator('textarea[maxlength="2000"]');await fields.first().fill('unsaved-definition');
+   const fields=senses.locator('textarea[data-field="description"]');await fields.first().fill('unsaved-definition');
    const repeatedCount=await count(),disabled=await senses.locator('select').evaluateAll(els=>els.length===3&&els.every(el=>el.disabled));
    const current=await get(word);const noWrite=eq(current,before)&&writes.length===0;
    const hasEditLink=await link().count()===1&&await link().getAttribute('href')===target;
@@ -47,18 +47,18 @@ export async function observeWordClassGuidance(){
     await page.reload();await ready(page);await section.waitFor();await link().click();await page.waitForURL(base+target);
     await page.locator('.language-structure').waitFor();arrived=true;
    }
-   await goto(newPath);const createForm=page.locator('main form').filter({has:page.locator('textarea[maxlength="2000"]')}).first();await createForm.waitFor();
+   await goto(newPath);const createForm=page.locator('main form').filter({has:page.locator('textarea[data-field="description"]')}).first();await createForm.waitFor();
    const createCount=await count(),createLink=await link().count()===1&&await link().getAttribute('href')===target;
    const createDisabled=await createForm.locator('select:disabled').count()>=1;
    if(createLink){
-    await createForm.locator('input[maxlength="150"]').fill('unsaved-new-spelling');
+    await createForm.locator('input[data-field="title"]').fill('unsaved-new-spelling');
     await link().click();const dialog=page.getByRole('dialog');await dialog.waitFor();await dialog.getByRole('button',{name:m.cancel,exact:true}).click();await dialog.waitFor({state:'hidden'});
-    cancelPreserved=cancelPreserved&&page.url()===base+newPath&&await createForm.locator('input[maxlength="150"]').inputValue()==='unsaved-new-spelling';
+    cancelPreserved=cancelPreserved&&page.url()===base+newPath&&await createForm.locator('input[data-field="title"]').inputValue()==='unsaved-new-spelling';
    }
    await goto('/admin/series/'+root+'/dictionaries/words/'+normal+'/edit');await page.locator('.word-meaning').first().waitFor();
    const registeredSelect=page.locator('.word-meaning').first().locator('select').first();
    const registeredOk=await count()===0&&await link().count()===0&&await registeredSelect.inputValue()===pos.id&&await registeredSelect.isEnabled();
-   await page.locator('.word-meaning textarea[maxlength="2000"]').fill('changed-definition');
+   await page.locator('.word-meaning textarea[data-field="description"]').fill('changed-definition');
    await page.getByRole('button',{name:m.save,exact:true}).click();await page.getByText(m.saved,{exact:true}).waitFor();
    const normalAfter=await get(normal);
    const saved=JSON.parse(normalAfter.draft.details.meanings)[0];
