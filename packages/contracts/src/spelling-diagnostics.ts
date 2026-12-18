@@ -31,9 +31,16 @@ export function diagnoseWordSpelling(library: {nodes: readonly SpellingNode[]}, 
     message:'同じ言語内に同じスペルの単語が登録されています。保存できません。',
   });
   const language=library.nodes.find(node => node.id===target.parentId && node.kind==='language');
-  if (!language?.draft.details.characters) return warnings;
+  return warnings.concat(diagnosePhonotactics(language?.draft.details.characters, spell));
+}
+
+/** The same advisory rules apply before a new word has a persistent ID. */
+export function diagnosePhonotactics(characters: string|undefined, rawSpell: string): SpellingWarning[] {
+  const spell=rawSpell.trim();
+  if (!characters || !spell) return [];
+  const warnings:SpellingWarning[]=[];
   let alphabet:LanguageCharacter[];
-  try { alphabet=parseLanguageCharacters(language.draft.details.characters); }
+  try { alphabet=parseLanguageCharacters(characters); }
   catch { return warnings; }
   if (!alphabet.length) return warnings;
   // Accept a spelling if any sequence of registered glyphs satisfies the

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
+import { openFixture } from '../tests/generated/reader-contract-driver.mjs';
 
 const fixture = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8'));
 const base = process.env.HTTP_BASE_URL;
@@ -480,5 +481,203 @@ test('LG-08: empty meanings transfer nothing and an edited definition is handed 
         assert.deepEqual((await request('GET','/api/admin/nodes')).filter(n=>n.parentId===language&&n.kind==='word').map(n=>n.id).sort(),[...ids].sort());
       }finally{await page.close();}
     }
+  }finally{await browser.close();}
+});
+
+test('W09 N08: initial word creation and a collision keep multiple senses, language-bound references and free origins', {timeout:60000}, async()=>{
+  const {browser,author,anon,create,get,ready}=await openFixture();
+  try {
+    const series=await create('series',null,'New words '+randomUUID());
+    const noun=randomUUID(),verb=randomUUID();
+    const language=await create('language',series,'First','private description',{
+      characters:JSON.stringify([{id:randomUUID(),glyph:'a',pronunciation:'a',canStart:true,canEnd:true,nextIds:[]}]),
+      wordClasses:JSON.stringify([{id:noun,name:'noun',description:''},{id:verb,name:'verb',description:''}]),
+    });
+    const other=await create('language',series,'Second');
+    const ref=await create('word',other,'source','',{meanings:'[]'});
+    const page=await author.newPage();
+    await page.setViewportSize({width:390,height:844});
+    const root=base+'/admin/series/'+series;
+    const form=page.locator('form.create-form');
+    const rows=form.locator('.word-meaning');
+    const submit=form.locator('button[type="submit"]');
+    const spelling='bbb';
+    let created;
+    for(const collision of [false,true]){
+      await page.goto(root+'/create/word/'+language);
+      await ready(page);await form.waitFor();
+      assert.equal(await rows.count(),1);
+      await form.locator('input[maxlength="150"]').fill(spelling);
+      await form.locator('.spelling-warnings li').waitFor({timeout:5000});
+      const first=rows.first();
+      await first.locator('select').first().selectOption(noun);
+      const firstText=collision?'additional A':'meaning A';
+      await first.locator('textarea').first().fill(firstText);
+      await first.getByRole('button',{name:'語源を追加',exact:true}).first().click();
+      const origin=first.locator('.word-origin').first();
+      await origin.locator('select').first().selectOption(other);
+      await origin.locator('select').last().selectOption(ref);
+      await origin.locator('textarea').fill('source sense');
+      await first.getByRole('button',{name:'語源を追加',exact:true}).last().click();
+      await first.locator('.word-origin').last().locator('textarea').fill('free origin');
+      await form.getByRole('button',{name:'意味を追加',exact:true}).last().click();
+      const second=rows.nth(1);
+      await second.locator('textarea').first().fill(collision?'additional B':'meaning B');
+      await submit.click();
+      assert.equal(await second.locator('select').first().getAttribute('aria-invalid'),'true');
+      await second.locator('select').first().selectOption(verb);
+      const received=page.waitForResponse(r=>r.url()===base+'/api/admin/nodes'&&r.request().method()==='POST');
+      await submit.click();
+      const response=await received;
+      assert.equal(response.status(),collision?409:201,await response.text());
+      if(!collision) created=await get((await response.json()).id);
+      await page.waitForURL(root+'/dictionaries/words/'+created.id+'/edit');
+      const edit=page.locator('.word-meaning');
+      await edit.nth(collision?3:1).waitFor();
+      assert.equal(await edit.count(),collision?4:2);
+      assert.deepEqual(await edit.evaluateAll(nodes=>nodes.map(row=>row.querySelector('textarea').value)),
+        collision?['meaning A','additional A','meaning B','additional B']:['meaning A','meaning B']);
+      assert.equal(await edit.nth(collision?1:0).locator('.word-origin').first().locator('select').last().inputValue(),ref);
+      assert.equal(await edit.nth(collision?1:0).locator('.word-origin').last().locator('textarea').inputValue(),'free origin');
+      const saved=JSON.parse(created.draft.details.meanings);
+      assert.deepEqual(saved.map(m=>[m.partOfSpeechId,m.definition]),[[noun,'meaning A'],[verb,'meaning B']]);
+      assert.deepEqual(saved[0].etymologies.map(o=>[o.wordId,o.note]),[[ref,'source sense'],[undefined,'free origin']]);
+      assert.deepEqual(await get(created.id),created);
+      assert.equal((await anon.request.get(base+'/api/public/items/'+created.id)).status(),404);
+    }
+  }finally{await browser.close();}
+});
+
+test('W09 N08: word input reads only the requested rules or origin labels from an authorized series',async()=>{
+  const {browser,author,anon,create}=await openFixture();
+  try{
+    const series=await create('series',null,'Scope '+randomUUID());
+    const language=await create('language',series,'Language','not exposed',{characters:'[]',wordClasses:'[]'});
+    const word=await create('word',language,'word','',{meanings:'[]'});
+    const foreign=await create('series',null,'Foreign '+randomUUID());
+    const path=(s,id,part)=>base+'/api/admin/series/'+s+'/languages/'+id+'/word-input/'+part;
+    for(const part of ['characters','origins']){
+      const url=path(series,language,part);
+      const response=await author.request.get(url);
+      assert.equal(response.status(),200);
+      assert.equal(response.headers()['cache-control'],'no-store');
+      const result=await response.json();
+      if(part==='characters')assert.deepEqual(result,{characters:'[]'});
+      else assert.deepEqual(result.origins.sort((a,b)=>a.title.localeCompare(b.title)),[
+        {id:language,parentId:series,title:'Language'},{id:word,parentId:language,title:'word'}]);
+      assert.equal((await anon.request.get(url)).status(),401);
+      for(const denied of [path(foreign,language,part),path(series,word,part),path(series,randomUUID(),part)]){
+        assert.equal((await author.request.get(denied)).status(),404);
+      }
+    }
+  }finally{await browser.close();}
+});
+
+test('W09 N08: successful creation carries edits entered in flight into the unsaved word, then locks only the final collision transition', {timeout:45000},async()=>{
+  const {browser,author,create,get,ready}=await openFixture();
+  try{
+    const series=await create('series',null,'Pending '+randomUUID());
+    const pos=randomUUID();
+    const language=await create('language',series,'Language','',{characters:'[]',wordClasses:JSON.stringify([{id:pos,name:'noun',description:''}])});
+    const root=base+'/admin/series/'+series;
+    const page=await author.newPage();
+    const form=page.locator('form.create-form');
+    const title=form.locator('input[maxlength="150"]');
+    const first=form.locator('.word-meaning').first();
+    const open=async()=>{
+      await page.goto(root+'/create/word/'+language);
+      await ready(page);
+      await title.fill('original');
+      await first.locator('select').first().selectOption(pos);
+      await first.locator('textarea').first().fill('sent');
+    };
+    await open();
+    const done=Promise.withResolvers(),release=Promise.withResolvers();
+    await page.route('**/api/admin/nodes',async route=>{
+      const response=await route.fetch();
+      done.resolve(await response.json());
+      await release.promise;
+      await route.fulfill({response});
+    },{times:1});
+    await form.locator('button[type="submit"]').click();
+    const {id}=await done.promise;
+    const entering=Promise.withResolvers(),openEditor=Promise.withResolvers();
+    await page.route('**/api/auth/me',async route=>{
+      entering.resolve();
+      await openEditor.promise;
+      await route.continue();
+    },{times:1});
+    try{
+      await title.fill('still typing');
+      await first.locator('textarea').first().fill('unsaved');
+      await first.getByRole('button',{name:'語源を追加',exact:true}).first().click();
+      await first.locator('.word-origin textarea').fill('late origin');
+    }finally{release.resolve();}
+    const path=root+'/dictionaries/words/'+id+'/edit';
+    await entering.promise;
+    try{
+      assert.equal(await page.locator('.studio-editor').evaluate(el=>el.inert),true);
+    }finally{openEditor.resolve();}
+    await page.waitForURL(path);
+    const edit=page.locator('.studio-editor form');
+    await edit.locator('.word-meaning').first().waitFor();
+    assert.equal(await edit.locator('input[maxlength="150"]').inputValue(),'still typing');
+    assert.equal(await edit.locator('.word-meaning textarea').first().inputValue(),'unsaved');
+    assert.equal(await edit.locator('.word-origin textarea').inputValue(),'late origin');
+    const saved=await get(id);
+    assert.equal(saved.draft.title,'original');
+    assert.equal(saved.revision,1);
+    assert.equal(JSON.parse(saved.draft.details.meanings)[0].definition,'sent');
+    await open();
+    const auth=Promise.withResolvers(),proceed=Promise.withResolvers();
+    await page.route('**/api/auth/me',async route=>{
+      auth.resolve();
+      await proceed.promise;
+      await route.continue();
+    },{times:1});
+    await form.locator('button[type="submit"]').click();
+    await auth.promise;
+    try{
+      assert.equal(await first.evaluate(el=>!!el.closest('[inert]')),true);
+    }finally{proceed.resolve();}
+    await page.waitForURL(path);
+    await edit.locator('.word-meaning').nth(1).waitFor();
+    assert.deepEqual(await get(id),saved);
+  }finally{await browser.close();}
+});
+
+test('W09 N08: lost readback protects new edits and reopens the created word without reposting', {timeout:45000},async()=>{
+  const {browser,author,create,get,ready}=await openFixture();
+  try{
+    const series=await create('series',null,'Recovery '+randomUUID());
+    const language=await create('language',series,'Language','',{characters:'[]',wordClasses:'[]'});
+    const root=base+'/admin/series/'+series;
+    const page=await author.newPage();
+    await page.goto(root+'/create/word/'+language);await ready(page);
+    const form=page.locator('form.create-form');
+    const title=form.locator('input[maxlength="150"]');
+    await title.fill('sent');
+    const done=Promise.withResolvers(),release=Promise.withResolvers();
+    await page.route('**/api/admin/nodes',async route=>{
+      const response=await route.fetch();
+      done.resolve(await response.json());
+      await release.promise;
+      await route.fulfill({response});
+    },{times:1});
+    const unavailable=route=>route.fulfill({status:503,json:{}});
+    await page.route('**/api/admin/editor-context?*',unavailable);
+    await form.locator('button[type="submit"]').click();
+    const {id}=await done.promise;
+    try{await title.fill('typing');}finally{release.resolve();}
+    const reopen=page.getByRole('link',{name:'作成済みの下書きを開く'});
+    await reopen.waitFor();
+    assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),false);
+    await page.route('**/editor-entry/word/'+id,unavailable);
+    await page.unroute('**/api/admin/editor-context?*',unavailable);
+    await reopen.press('Enter');
+    await page.waitForURL(root+'/dictionaries/words/'+id+'/edit');
+    await page.getByText(/送信後に入力した変更は未保存/).waitFor();
+    assert.equal(await page.locator('.studio-editor form input[maxlength="150"]').inputValue(),'typing');
+    assert.equal((await get(id)).draft.title,'sent');
   }finally{await browser.close();}
 });

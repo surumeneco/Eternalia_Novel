@@ -41,6 +41,17 @@ export class LibraryStorageService {
       : projectAdminEditorContext(await this.legacy.read(),read);
   }
 
+  async readWordInput(seriesId:string, languageId:string, part:'characters'|'origins') {
+    if (this.postgres.enabled) return this.postgres.readWordInput(seriesId,languageId,part);
+    const {nodes}=await this.legacy.read();
+    if (!matchesAdminEditorEntry(nodes.filter(n=>n.deletedAt==null),seriesId,'language',languageId)) return null;
+    if (part==='characters') return {characters:nodes.find(n=>n.id===languageId)!.draft.details.characters ?? '[]'};
+    const languages=new Set(nodes.filter(n=>n.deletedAt==null && n.kind==='language' && n.parentId===seriesId).map(n=>n.id));
+    return {origins:nodes.filter(n=>languages.has(n.id) ||
+      (n.deletedAt==null && n.kind==='word' && n.parentId && languages.has(n.parentId)))
+      .map(n=>({id:n.id,parentId:n.parentId,title:n.draft.title}))};
+  }
+
   async readAdminGrid(kind: Kind, seriesId: string | null): Promise<AdminGridNode[]> {
     return this.postgres.enabled ? this.postgres.readAdminGrid(kind, seriesId)
       : projectAdminGrid(await this.legacy.read(), kind, seriesId);
