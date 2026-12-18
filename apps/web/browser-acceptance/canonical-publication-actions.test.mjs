@@ -397,3 +397,36 @@ test('W09: an incomplete first date with no native input event cannot turn into 
     await reader(category,404);
   } finally {await browser.close();}
 });
+
+test('W09: a newer chapter saved between publish and readback is not overwritten by autosave', {timeout:40000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  try {
+    const chapter=await create('chapter',fixture.part);
+    const path='/api/admin/nodes/'+chapter;
+    const ctx=await browser.newContext({locale:'ja-JP'});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+chapter+'/edit');
+    const publish=page.locator('.publication-editor').getByRole('button',{name:'公開する',exact:true});
+    await publish.waitFor();
+    let external, patches=0;
+    page.on('request',r=>{if(r.method()==='PATCH'&&r.url()===base+path)patches++;});
+    await page.route('**/api/admin/editor-context?**',async route=>{
+      const saved=await get(chapter);
+      assert.equal(saved.revision,2);
+      await request('PATCH',path,{expectedRevision:saved.revision,
+        content:{...saved.draft,body:'別画面の本文',pages:['別画面の本文']}});
+      external=await get(chapter);
+      await route.continue();
+    },{times:1});
+    await publish.click();
+    await page.locator('dialog[open] .dialog-confirm').click();
+    await page.getByText('更新の送信後に最新の状態を取得できませんでした。再読込して内容を確認してください。',{exact:true}).waitFor();
+    // Wait past the scheduled 1500 ms chapter save and observe requests as well as the DB.
+    await page.waitForTimeout(2200);
+    assert.equal(patches,0);
+    assert.equal(external.revision,3);
+    assert.deepEqual(await get(chapter),external);
+    assert.notEqual(external.published.value.body,external.draft.body);
+  } finally {await browser.close();}
+});

@@ -218,7 +218,9 @@ async function autosaveChapter() {
       method: 'PATCH', body: { expectedRevision: node.revision, content },
     });
     // A successful PATCH without readback is not proof of the current revision.
-    if (!await load()) throw new Error('post-save-readback-failed');
+    if (!await load(saved=>saved.id===nodeId && saved.revision===node.revision+1)) {
+      throw new Error('post-save-readback-failed');
+    }
     success = true;
     if (selected.value?.id === nodeId && !editorDirty.value) {
       clearChapterRecovery(nodeId);
@@ -226,7 +228,7 @@ async function autosaveChapter() {
       autosaveStatus.value = 'saved';
     }
   } catch (error: unknown) {
-    autosaveStatus.value = isAutosaveRevisionConflict(error) ? 'conflict' : 'failed';
+    autosaveStatus.value = autosaveConflict || isAutosaveRevisionConflict(error) ? 'conflict' : 'failed';
     if (autosaveStatus.value === 'conflict') autosaveConflict = true;
     // Autosave failure is presented once, in the chapter's recovery status.
   } finally {
@@ -711,10 +713,23 @@ async function readAuthorSnapshot(override?:AdminEditorRead) {
   const sampled = Number(response.headers.get('X-Eternalia-Server-Time'));
   return { nodes: response._data, sampled: Number.isSafeInteger(sampled) && sampled > 0 ? sampled : null };
 }
-async function load(): Promise<boolean> {
+type VerifySave = (saved: AdminEditorTarget) => boolean;
+async function load(verify?: VerifySave): Promise<boolean> {
   try {
     const snapshot = await readAuthorSnapshot();
     if (isDisposed()) return false;
+    // A later writer may have committed after our response. Never pair their
+    // revision with this editor's older input, even for a pending autosave.
+    if (verify) {
+      const saved=snapshot.nodes.find(n=>n.id===selectedId.value);
+      if (!isEditable(saved) || !verify(saved)) {
+        if (selected.value?.kind==='chapter' && editorDirty.value) {
+          autosaveConflict=true;
+          autosaveStatus.value='conflict';
+        }
+        return false;
+      }
+    }
     nodes.value = snapshot.nodes;
     setServerTime(snapshot.sampled);
     if (!nodes.value.some(n => n.id === selectedId.value && isEditable(n))) selectedId.value = null;
@@ -934,13 +949,13 @@ async function reloadNodes() {
   }
 }
 
-async function runChange(work: () => Promise<void | false>, okText:string, reloadAfter = true) {
+async function runChange(work: () => Promise<void | false>, okText:string, reloadAfter: boolean | VerifySave = true) {
   if (busy.value || autosavingChapter.value || sectionDrafts.value?.working) return;
   cancelAutosaveTimer();
   busy.value = true; errorText.value=''; statusText.value='';
   try {
     if (await work() === false) return;
-    if (!reloadAfter || await load()) {
+    if (!reloadAfter || await load(typeof reloadAfter==='function'?reloadAfter:undefined)) {
       statusText.value = okText;
       if (selected.value?.kind === 'chapter' && !editorDirty.value) {
         clearChapterRecovery(selected.value.id);
@@ -1078,7 +1093,7 @@ async function saveDraft() {
       if(source?.kind==='edit' && targetId){duplicateOutcome.wordId=targetId;return false as const;}
       throw error;
     }
-  }, t('studioDraftSaved'));
+  }, t('studioDraftSaved'), saved=>saved.id===node.id && saved.revision===node.revision+1);
   if(source?.kind==='edit' && duplicateOutcome.wordId)await handoffDuplicate(source,duplicateOutcome.wordId);
 }
 async function moveTipCategory() {
@@ -1093,7 +1108,7 @@ async function moveTipCategory() {
     await $fetch('/api/admin/nodes/' + node.id + '/move-category', {
       method: 'POST', body: { expectedRevision: node.revision, targetCategoryId: categoryId },
     });
-  }, t('studioMoveCategorySaved'));
+  }, t('studioMoveCategorySaved'), saved=>saved.id===node.id && saved.revision===node.revision+1 && saved.parentId===categoryId);
 }
 async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
   const node=selected.value;
@@ -1118,7 +1133,7 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
   await runChange(async()=>{
     const result = await $fetch<PublicationResult>('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+plan.endpoint,
       {method:'POST',body:plan.body});
-    if (!await load() || !matchesPublication(plan,result,selected.value ?? undefined)) {
+    if (!await load(saved=>matchesPublication(plan,result,saved))) {
       errorText.value = t('studioPostUpdateRefreshError');
       return false;
     }
