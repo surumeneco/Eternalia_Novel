@@ -95,8 +95,13 @@ function present(type: MasterType, row: StorageRow): MasterRow {
   };
 }
 function translateSql(error: unknown): never {
-  const code = (error as { code?: string } | null)?.code;
-  if (code === '23505') throw inputConflict('duplicate-master-name','同じグループ／種別に同名の項目があります。');
+  const {code,constraint} = (error ?? {}) as { code?:string; constraint?:string };
+  if (code === '23505' && constraint === 'common_master_tags_series_name_idx') {
+    throw inputConflict('duplicate-tag-name','このシリーズには同名のタグがあります。');
+  }
+  if (code === '23505' && constraint === 'common_master_divisions_kind_name_key') {
+    throw inputConflict('duplicate-master-name','同じ区分種別に同名の項目があります。');
+  }
   if (code === '23514' || code === '22P02') throw new BadRequestException('マスタの入力が不正です。');
   throw error;
 }

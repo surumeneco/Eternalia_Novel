@@ -124,7 +124,7 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
   }
 });
  
-test('distinct groups may share a Tag name without invalidating public labels or private ID references', async () => {
+test('distinct groups cannot share a Tag name, and valid names retain publication order and private ID references', async () => {
   assert.ok(process.env.DATABASE_URL, 'DATABASE_URL must identify a disposable migrated test database');
   const storage = new PostgresLibraryService();
   const masters = new CommonMastersService();
@@ -133,7 +133,9 @@ test('distinct groups may share a Tag name without invalidating public labels or
   try {
     await storage.mutate(previous => createNode(previous,{id:series,kind:'series',parentId:null,content:content('same-label-world'),now}));
     const a = await masters.create('tags',{group:group+'-a',name:'共有名',order:0},series);
-    const b = await masters.create('tags',{group:group+'-b',name:'共有名',order:0},series);
+    await assert.rejects(masters.create('tags',{group:group+'-b',name:'共有名',order:0},series),
+      e=>e.status===409 && e.getResponse().code==='duplicate-tag-name');
+    const b = await masters.create('tags',{group:group+'-b',name:'別名',order:0},series);
     assert.notEqual(a.id,b.id);
     await storage.mutate(previous => {
       let db = previous;
@@ -149,7 +151,7 @@ test('distinct groups may share a Tag name without invalidating public labels or
     assert.deepEqual(JSON.parse(stored.draft.details.tagIds),[a.id,b.id]);
     assert.deepEqual(JSON.parse(stored.published.value.details.tagIds),[a.id,b.id]);
     const reader = toReader(db,tip,now+1);
-    assert.deepEqual(JSON.parse(reader.content.details.tags),['共有名']);
+    assert.deepEqual(JSON.parse(reader.content.details.tags),['共有名','別名']);
     assert.equal(reader.content.details.tagIds,undefined);
     for (const tag of [a,b]) {
       await assert.rejects(masters.remove('tags',tag.id,tag.revision,series),

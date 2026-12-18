@@ -7,6 +7,7 @@ export type AuthorInputCode =
   | 'invalid-division-value'
   | 'invalid-master-order'
   | 'duplicate-master-name'
+  | 'duplicate-tag-name'
   | 'tag-rename-blocked'
   | 'tag-delete-blocked'
   | 'tag-unavailable'
