@@ -5,7 +5,7 @@ import TipSectionDrafts from '~/components/TipSectionDrafts.vue';
 import { matchesPublication, publicationSuccess, planPublication, savedSchedule, type PublicationResult } from '~/utils/publication-update';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
-import { wordClassInputPolicy } from '~/utils/word-class-input-policy';
+import { useWordInput } from '~/composables/useWordInput';
 import { hasIndependentBody, isKind, type AdminEditorNode, type AdminEditorTarget, type AdminEditorRead } from '@eternalia/contracts';
 import { localizeMutationError } from '~/utils/api-error-localization';
 import { localizeSpellingWarning } from '~/utils/spelling-warning-localization';
@@ -20,7 +20,7 @@ const editorRoutePath = studioRoute.path;
 const editorRouteActive = computed(() => router.currentRoute.value.path === editorRoutePath);
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath, adminGridPath, adminChapterPreviewPath } from '~/utils/admin-node-route';
-import { useDuplicateWordHandoff, type DuplicateWordSource, type DuplicateWordHandoff, type DuplicateWordFailure } from '~/composables/useDuplicateWordHandoff';
+import { useCreatedWordBuffer, useDuplicateWordHandoff, type DuplicateWordSource, type DuplicateWordHandoff, type DuplicateWordFailure } from '~/composables/useDuplicateWordHandoff';
 import { canonicalCreateAdmission } from '~/utils/canonical-create-admission';
 import TimelineYearEditor from '~/components/TimelineYearEditor.vue';
 import TipLinksEditor from '~/components/TipLinksEditor.vue';
@@ -30,8 +30,8 @@ const props = defineProps<{
   canonicalCreate?: { seriesId:string|null; parentId:string|null; kind:string };
 }>();
 const duplicateHandoff = useDuplicateWordHandoff();
-import { parsePresets, parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
-import { insertManuscriptMarkup, type ManuscriptInsertionKind } from '~/utils/manuscript-markup';
+import { MAX_CHAPTER_LENGTH, MAX_CHAPTER_PAGES, parsePresets, parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, diagnosePhonotactics, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
+import ChapterManuscriptEditor from './ChapterManuscriptEditor.vue';
 import { chapterRecoveryKey, chapterRecoveryMatches, isAutosaveRevisionConflict, parseChapterRecovery, chapterPreviewHandoffKey, type ChapterRecovery, type ChapterPreviewHandoff } from '~/utils/chapter-autosave';
 
 interface AuthState { configured: boolean; authenticated: boolean }
@@ -120,7 +120,14 @@ const form = reactive<{ title:string; body:string; details:Record<string,string>
 });
 // Preserve optimistic concurrency when returning a buffer after a failed handoff.
 const recoveredWordRevision = ref<number | null>(null);
-const bodyTextarea = ref<HTMLTextAreaElement | null>(null);
+// Client-only edits made after POST started belong to the newly created word,
+// not to a subsequent create request or the server's saved revision.
+const createdWordBuffer=useCreatedWordBuffer();
+const bufferedWordPath=computed(()=>{
+  const draft=createdWordBuffer.value;
+  return draft ? adminEditPath(draft.seriesId,'word',draft.id) : null;
+});
+const finalizingWordNavigation=ref(false);
 const composingBody = ref(false);
 const autosavingChapter = ref(false);
 const autosaveStatus = ref<'idle'|'pending'|'saved'|'failed'|'conflict'>('idle');
@@ -198,7 +205,7 @@ async function autosaveChapter() {
   if (!node || node.kind !== 'chapter' || !editorDirty.value || autosavingChapter.value ||
       busy.value || composingBody.value || autosaveConflict || !auth.value?.authenticated) return;
   if (!validateTitle(false)) { autosaveStatus.value = 'idle'; return; }
-  if (chapterPages.value.length > 1000 || chapterBodyLength.value > 100000) {
+  if (chapterPages.value.length > MAX_CHAPTER_PAGES || chapterBodyLength.value > MAX_CHAPTER_LENGTH) {
     autosaveStatus.value = 'failed';
     errorText.value = t('studioBodyTooLong');
     return;
@@ -241,72 +248,7 @@ function retryChapterAutosave() {
 }
 const chapterPages = ref<string[]>(['']);
 const selectedPage = ref(0);
-const selectedPageBody = computed<string>({
-  get: () => chapterPages.value[selectedPage.value] ?? '',
-  set: value => { chapterPages.value[selectedPage.value] = value; },
-});
 const chapterBodyLength = computed(() => joinChapterPages(chapterPages.value).length);
-function jumpPage(index: number) {
-  if (busy.value || composingBody.value || index < 0 || index >= chapterPages.value.length) return;
-  selectedPage.value = index;
-  nextTick(() => bodyTextarea.value?.focus());
-}
-function addPageAfter() {
-  if (busy.value || composingBody.value || chapterPages.value.length >= 1000 ||
-      chapterBodyLength.value + '[[page]]'.length > 100000) {
-    errorText.value = t('studioBodyTooLong');
-    return;
-  }
-  chapterPages.value.splice(selectedPage.value + 1, 0, '');
-  selectedPage.value++;
-  errorText.value = '';
-  nextTick(() => bodyTextarea.value?.focus());
-}
-function reorderPage(delta: number) {
-  if (busy.value || composingBody.value) return;
-  const current = selectedPage.value, next = current + delta;
-  if (next < 0 || next >= chapterPages.value.length) return;
-  // Move complete page values, never recreate them from substrings or a marker.
-  const [page] = chapterPages.value.splice(current, 1);
-  chapterPages.value.splice(next, 0, page ?? '');
-  selectedPage.value = next;
-  nextTick(() => bodyTextarea.value?.focus());
-}
-function insertMarkup(kind: ManuscriptInsertionKind) {
-  const el = bodyTextarea.value;
-  if (!el || composingBody.value || busy.value) return;
-  const start = el.selectionStart;
-  const end = el.selectionEnd;
-  const body = selectedPageBody.value;
-  const result = insertManuscriptMarkup(body, start, end, kind);
-  if (!result) {
-    errorText.value = t('studioRubyInvalid');
-    return;
-  }
-  if (chapterBodyLength.value - body.length + result.value.length > 100000) {
-    errorText.value = t('studioBodyTooLong');
-    return;
-  }
-  // A direct v-model assignment (and setRangeText) bypasses the browser's
-  // native Undo history. insertText preserves a single undoable edit in
-  // Chromium; retain a value fallback for browsers where it is unavailable.
-  const replaceEnd = end;
-  const insertedText = result.value.slice(start, result.value.length - (body.length - replaceEnd));
-  el.focus();
-  el.setSelectionRange(start, replaceEnd);
-  let nativeInserted = false;
-  try {
-    nativeInserted = document.execCommand('insertText', false, insertedText);
-  } catch { /* Unsupported editing command; use the model fallback below. */ }
-  selectedPageBody.value = nativeInserted && el.value === result.value ? el.value : result.value;
-  errorText.value = '';
-  nextTick(() => {
-    const current = bodyTextarea.value;
-    if (!current) return;
-    current.focus();
-    current.setSelectionRange(result.selectionStart, result.selectionEnd);
-  });
-}
 const categoryPresets = computed<string>({
   get: () => form.details.presets ?? '[]',
   set: value => { form.details.presets = value; },
@@ -334,8 +276,10 @@ const languageWordClasses = computed<string>({
   set: value => { form.details.wordClasses = value; },
 });
 const createOpen = ref(false);
+const createdDraftPath = ref('');
 const createParentId = ref<string | null>(null);
 const createKind = ref<ReaderKind>('series');
+const creatingStructuredDraft = computed(() => busy.value && (createKind.value === 'chapter' || createKind.value === 'language'));
 const createTitle = ref('');
 const titleField = ref<HTMLInputElement|null>(null);
 const titleErrorId = useId();
@@ -364,6 +308,8 @@ function rejectTimelineYear() {
 const createTimelineYear = ref('');
 const createBody = ref('');
 const createUsagePeriod = ref('');
+const createCharacters = ref('[]');
+const createClasses = ref('[]');
 function initialBodyLabel(kind:ReaderKind):'studioOverviewLabel'|'studioSynopsisLabel'|'studioGrammarExplanationLabel'|'studioBodyLabel'|null {
   switch(kind){
     case 'series': case 'volume': case 'language': return 'studioOverviewLabel';
@@ -385,12 +331,21 @@ function invalidTimelineYear(raw:string|undefined):boolean {
   return !!raw?.trim() && parseRelativeYear(raw)===null;
 }
 const createWordIsPublic = ref(true);
-const createWordPartOfSpeech = ref('');
-const createPosField = ref<HTMLSelectElement|null>(null);
-const createPosNotice = ref<HTMLElement|null>(null);
-const createPosErrorId = useId();
-const createPosValidationRequested = ref(false);
-const createWordDefinition = ref('');
+const createMeanings = ref('[]');
+const newSenses = computed(() => JSON.parse(createMeanings.value) as WordMeaning[]);
+function meaningfulRows(raw: string) {
+  // One untouched starter row is the shortcut for creating a spelling without a meaning.
+  const rows = JSON.parse(raw) as WordMeaning[];
+  const first = rows[0];
+  return rows.length===1 && first && !first.partOfSpeechId && !first.definition.trim() && !first.etymologies.length ? '[]' : raw;
+}
+const creatingWord = computed(()=>createOpen.value && createKind.value==='word');
+const {characters:wordCharacters, origins:originChoices, rulesFailed, originsFailed, retryRules, retryOrigins} = useWordInput(
+  computed(()=>creatingWord.value && selectedSeriesId.value && createParentId.value
+    ? {seriesId:selectedSeriesId.value,languageId:createParentId.value} : null),
+  computed(()=>!!createTitle.value.trim()),
+  computed(()=>newSenses.value.some(m=>m.etymologies.length>0)),
+);
 const editorDirty = computed(() => {
   const draft = selected.value?.draft;
   if (!draft) return false;
@@ -410,16 +365,17 @@ const creationDirty = computed(() => createOpen.value &&
     (!!createBodyLabel.value && createBody.value.length > 0) ||
     (timelineYearKey(createKind.value)!==null && createTimelineYear.value.length>0) ||
     (createKind.value === 'category' && createCategoryPresets.value !== '[]') ||
-    (createKind.value === 'language' && createUsagePeriod.value.length > 0) ||
+    (createKind.value === 'language' && (createUsagePeriod.value.length > 0 || createCharacters.value !== '[]' || createClasses.value !== '[]')) ||
+    (createKind.value === 'chapter' && chapterBodyLength.value > 0) ||
     (createKind.value === 'tip' && (createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
-    (!createWordIsPublic.value || createWordPartOfSpeech.value.length > 0 || createWordDefinition.value.length > 0))));
+    (!createWordIsPublic.value || meaningfulRows(createMeanings.value) !== '[]'))));
 const sectionDrafts=ref<InstanceType<typeof TipSectionDrafts>>();
 function refreshSection(section:AdminEditorNode) {
   if(section.kind!=='tipSection'||section.parentId!==selected.value?.id)return;
   nodes.value=[...nodes.value.filter(node=>node.id!==section.id),section];
 }
-const hasUnsavedChanges = computed(() => editorDirty.value || creationDirty.value || dateDirty.value ||
+const hasUnsavedChanges = computed(() => !!createdWordBuffer.value || editorDirty.value || creationDirty.value || dateDirty.value ||
   !!sectionDrafts.value?.dirty || !!sectionDrafts.value?.working);
 async function confirmDiscard(): Promise<boolean> {
   if (sectionDrafts.value?.working) return false;
@@ -444,9 +400,7 @@ async function cancelCreate() {
   createTimelineYear.value = '';
   createBody.value = '';
   createUsagePeriod.value = '';
-  createWordPartOfSpeech.value = '';
-  createPosValidationRequested.value = false;
-  createWordDefinition.value = '';
+  createMeanings.value = '[]';
   createCategoryPresets.value = '[]';
   createTipTags.value = '[]';
   createTipRelatedIds.value = '[]';
@@ -492,13 +446,19 @@ function restoreChapterPreview(target: AdminEditorTarget, seriesId: string) {
   }
   selectedPage.value = Math.min(pending.page, chapterPages.value.length - 1);
 }
+async function confirmEditorDeparture(path:string) {
+  if (path===bufferedWordPath.value) return true;
+  if (!await confirmDiscard()) return false;
+  createdWordBuffer.value=null;
+  return true;
+}
 onBeforeRouteLeave(async (to, from) => {
   if (chapterPreviewPath.value && to.path === chapterPreviewPath.value) {
     if (dateDirty.value && !await showConfirmation(t('pubDateDiscardConfirm'))) return false;
     return handoffToChapterPreview();
   }
   if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
-  if (!await confirmDiscard()) return false;
+  if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
   if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
 });
@@ -507,7 +467,7 @@ onBeforeRouteLeave(async (to, from) => {
 onBeforeRouteUpdate(async (to, from) => {
   if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
   if (to.path === from.path) return;
-  if (!await confirmDiscard()) return false;
+  if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
   if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
   createOpen.value = false;
@@ -631,36 +591,20 @@ const editorBreadcrumbs = computed<Array<{ label: string; to?: string }>>(() => 
   items.push({label:canonicalTitle.value});
   return items;
 });
-const createWordClasses = computed(() => {
-  const language = createParentId.value ? byId.value.get(createParentId.value) : null;
-  if (language?.kind !== 'language') return [];
-  try {
-    return parseLanguageWordClasses(language.draft.details.wordClasses ?? '[]')
-      .map(entry => ({ id: entry.id, title: entry.name }));
-  } catch { return []; }
+const wordLanguage = computed(() => {
+  const id = creatingWord.value ? createParentId.value : selected.value?.parentId;
+  return id ? byId.value.get(id) : undefined;
 });
-const createPosProblem = computed(() => createKind.value === 'word' &&
-  Boolean(createWordPartOfSpeech.value.trim() || createWordDefinition.value.trim()) &&
-  !createWordClasses.value.some(entry => entry.id === createWordPartOfSpeech.value));
-const createPosError = computed(() => createPosValidationRequested.value && createPosProblem.value);
-async function validateCreatePos(): Promise<boolean> {
-  if (!createPosProblem.value) { createPosValidationRequested.value = false; return true; }
-  createPosValidationRequested.value = true;
-  errorText.value = ''; statusText.value = '';
-  await nextTick();
-  if (createWordClasses.value.length) createPosField.value?.focus();
-  else createPosNotice.value?.querySelector('a')?.focus();
-  return false;
-}
 const activeWordLanguages = computed(() => {
-  const language = selected.value?.parentId ? byId.value.get(selected.value.parentId) : null;
+  if (creatingWord.value) return originChoices.value.filter(n=>n.parentId===selectedSeriesId.value);
+  const language = wordLanguage.value;
   return language?.kind === 'language'
     ? nodes.value.filter(node => node.kind === 'language' && node.parentId === language.parentId)
         .map(node => ({id:node.id,title:node.draft.title}))
     : [];
 });
 const activeWordClasses = computed(() => {
-  const language = selected.value?.parentId ? byId.value.get(selected.value.parentId) : null;
+  const language = wordLanguage.value;
   if (language?.kind !== 'language') return [];
   try {
     return parseLanguageWordClasses(language.draft.details.wordClasses ?? '[]')
@@ -669,13 +613,14 @@ const activeWordClasses = computed(() => {
 });
 const activeWordReferences = computed(() => {
   const languageIds = new Set(activeWordLanguages.value.map(node => node.id));
+  if (creatingWord.value) return originChoices.value.filter(n=>languageIds.has(n.parentId));
   return nodes.value.filter(node => node.kind === 'word' && node.parentId && languageIds.has(node.parentId))
     .map(node => ({id:node.id,title:node.draft.title,parentId:node.parentId}));
 });
 const spellingWarnings = computed(() => {
-  if (selected.value?.kind !== 'word') return [];
-  return diagnoseWordSpelling({ nodes: nodes.value }, selected.value.id, form.title)
-    .map(warning => ({ ...warning, message: localizeSpellingWarning(warning.code, t) }));
+  const warnings = creatingWord.value ? diagnosePhonotactics(wordCharacters.value,createTitle.value)
+    : selected.value?.kind==='word' ? diagnoseWordSpelling({nodes:nodes.value},selected.value.id,form.title) : [];
+  return warnings.map(warning => ({ ...warning, message: localizeSpellingWarning(warning.code, t) }));
 });
 // Refreshing the current node after publication must preserve the editing buffer.
 // Loading a different item initializes that item's saved draft instead.
@@ -751,8 +696,7 @@ function captureDuplicateSource(): DuplicateWordSource | null {
     const seriesId = owningSeriesId(createParentId.value);
     if (!seriesId) return null;
     return {kind:'create',path:studioRoute.path,seriesId,languageId:createParentId.value,
-      title:createTitle.value,isPublic:createWordIsPublic.value,partOfSpeechId:createWordPartOfSpeech.value,
-      definition:createWordDefinition.value};
+      title:createTitle.value,isPublic:createWordIsPublic.value,meanings:createMeanings.value};
   }
   const node = selected.value;
   if (node?.kind !== 'word' || !node.parentId) return null;
@@ -767,9 +711,7 @@ function duplicateTarget(error: unknown): string | null {
     typeof e.data.existingWordId === 'string' && e.data.existingWordId.length > 0 ? e.data.existingWordId : null;
 }
 function prepareIncoming(source: DuplicateWordSource): WordMeaning[] {
-  if (source.kind === 'create') return source.partOfSpeechId || source.definition
-    ? [{id:crypto.randomUUID(),partOfSpeechId:source.partOfSpeechId,definition:source.definition,etymologies:[]}] : [];
-  const raw = source.details.meanings ?? '[]';
+  const raw = source.kind === 'create' ? meaningfulRows(source.meanings) : source.details.meanings ?? '[]';
   parseWordMeanings(raw);
   // The copied records are new meanings; the original word's IDs, values and
   // published snapshot remain untouched. Preserve all author-entered values.
@@ -828,7 +770,7 @@ function restoreHandoffSource(): boolean {
   if (source.kind==='create') {
     if (!createOpen.value || createKind.value!=='word' || createParentId.value!==source.languageId) return false;
     createTitle.value=source.title; createWordIsPublic.value=source.isPublic;
-    createWordPartOfSpeech.value=source.partOfSpeechId; createWordDefinition.value=source.definition;
+    createMeanings.value=source.meanings;
   } else {
     if (selectedId.value!==source.nodeId || selected.value?.parentId!==source.languageId) return false;
     form.title=source.title;form.details={...source.details};
@@ -877,6 +819,7 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
     }
     const prepared=prepareHandoff(snapshot,handoff);
     if (typeof prepared==='string') { showHandoffFailure(prepared);return; }
+    finalizingWordNavigation.value=true;
     duplicateHandoff.value=handoff;
     // Do not close, reset, or mark the source form clean before navigation.
     // Its complete buffer survives until the target has accepted it.
@@ -888,9 +831,10 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
     } catch {
       duplicateHandoff.value=null;showHandoffFailure('studioWordDuplicateNavigationFailed');
     }
-  } finally { busy.value=false; }
+  } finally { finalizingWordNavigation.value=false; busy.value=false; }
 }
 async function initializeEditor() {
+  createdDraftPath.value = '';
 
   if (auth.value?.authenticated) {
     const loaded = await load();
@@ -915,6 +859,15 @@ async function initializeEditor() {
         restoreEditor();showHandoffSuccess(handoff,prepared);duplicateHandoff.value=null;
       } else if(handoff?.phase==='recover') {
         restoreEditor();restoreHandoffSource();
+      }
+      const buffer=createdWordBuffer.value;
+      if (kind==='word' && buffer?.id===target.id && buffer.seriesId===seriesId && buffer.languageId===target.parentId) {
+        form.title=buffer.title;
+        wordMeanings.value=buffer.meanings;
+        // Creation writes revision 1. A later writer must still cause a conflict.
+        recoveredWordRevision.value=1;
+        createdWordBuffer.value=null;
+        statusText.value=t('studioCreatedWordPending');
       }
       if (kind === 'chapter') restoreChapterPreview(target, seriesId);
       return;
@@ -986,14 +939,17 @@ async function openCreate(parentId: string | null, preferredKind: ReaderKind) {
   if (parentId) selectedSeriesId.value = owningSeriesId(parentId);
   else selectedSeriesId.value = null;
   createKind.value = preferredKind;
+  createCharacters.value = '[]';
+  createClasses.value = '[]';
+  chapterPages.value = [''];
+  selectedPage.value = 0;
   createTitle.value = '';
   createTimelineYear.value = '';
   createBody.value = '';
   createUsagePeriod.value = '';
   createWordIsPublic.value = true;
-  createWordPartOfSpeech.value = '';
-  createPosValidationRequested.value = false;
-  createWordDefinition.value = '';
+  createMeanings.value = preferredKind==='word'
+    ? JSON.stringify([{id:crypto.randomUUID(),partOfSpeechId:'',definition:'',etymologies:[]}]) : '[]';
   createCategoryPresets.value = '[]';
   createTipTags.value = '[]';
   createTipRelatedIds.value = '[]';
@@ -1001,14 +957,19 @@ async function openCreate(parentId: string | null, preferredKind: ReaderKind) {
   createOpen.value = true;
 }
 async function createItem() {
-  if (!validateTitle()) return;
+  if (busy.value || composingBody.value || !validateTitle()) return;
+  if (createKind.value==='chapter' && chapterBodyLength.value > MAX_CHAPTER_LENGTH) {
+    errorText.value = t('studioBodyTooLong');
+    return;
+  }
+  if (createKind.value==='language' && languageStructureField.value && !await languageStructureField.value.validateRequiredFields()) return;
   const yearKey=timelineYearKey(createKind.value);
   if(yearKey && !createFixedBase.value && (invalidTimelineYear(createTimelineYear.value)||(createKind.value==='periodization'&&!createTimelineYear.value.trim()))){rejectTimelineYear();return;}
-  if (!await validateCreatePos()) return;
-  const attempt = {
-    partOfSpeechId: createWordPartOfSpeech.value.trim(),
-    definition: createWordDefinition.value,
-  };
+  if (creatingWord.value && wordMeaningsField.value &&
+      (!await wordMeaningsField.value.validatePartOfSpeech() || !await wordMeaningsField.value.validateOrigins())) {
+    errorText.value = ''; statusText.value = '';
+    return;
+  }
   const source = captureDuplicateSource();
   const duplicateOutcome: { wordId: string | null } = { wordId: null };
   let createdId = '';
@@ -1022,11 +983,10 @@ async function createItem() {
           ...(createKind.value === 'word' ? { isPublic: createWordIsPublic.value } : {}),
           content:{
             title:createTitle.value.trim(), ...(createBodyLabel.value ? {body:createBody.value} : {}),
-            ...(createKind.value === 'chapter' ? { pages:[''] } : {}),
+            ...(createKind.value === 'chapter' ? { pages:[...chapterPages.value] } : {}),
             details:createKind.value === 'category' ? { presets:createCategoryPresets.value } :
-              createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition.trim()
-                ? JSON.stringify([{id:crypto.randomUUID(),...attempt,etymologies:[]}]) : '[]' } :
-              createKind.value === 'language' ? {characters:'[]',wordClasses:'[]',usagePeriod:createUsagePeriod.value} :
+              createKind.value === 'word' ? { meanings: meaningfulRows(createMeanings.value) } :
+              createKind.value === 'language' ? {characters:createCharacters.value,wordClasses:createClasses.value,usagePeriod:createUsagePeriod.value} :
               createKind.value === 'tip' ? {tagIds:createTipTags.value,relatedTipIds:createTipRelatedIds.value} :
               yearKey ? {[yearKey]:createFixedBase.value?'0':createTimelineYear.value} : {},
           },
@@ -1040,6 +1000,13 @@ async function createItem() {
       }
       throw error;
     }
+    // The user may already have confirmed discarding this form while the request was pending.
+    if (isDisposed() || !editorRouteActive.value) return false as const;
+    if (source?.kind==='create') finalizingWordNavigation.value=true;
+    if (source?.kind==='create' && (source.title!==createTitle.value || source.meanings!==createMeanings.value)) {
+      createdWordBuffer.value={id:response.id,seriesId:source.seriesId,languageId:source.languageId,
+        title:createTitle.value,meanings:meaningfulRows(createMeanings.value)};
+    }
     createOpen.value = false;
     selectedId.value = response.id;
     // The new child is not in byId until the server readback. Resolve its
@@ -1047,16 +1014,27 @@ async function createItem() {
     selectedSeriesId.value = createKind.value === 'series'
       ? response.id : owningSeriesId(createParentId.value);
     createdId = response.id;
-  }, t('studioCreated'));
+  }, t('studioCreated'), saved => saved.id===createdId && saved.kind===createKind.value && saved.parentId===createParentId.value);
   if (createdId) {
     await nextTick();
     const seriesId=selectedSeriesId.value;
     if(seriesId && selected.value?.id===createdId){
       restoreEditor();
-      await navigateTo(adminEditPath(seriesId,createKind.value,createdId), {replace:true});
+      const path=adminEditPath(seriesId,createKind.value,createdId);
+      try { await navigateTo(path, {replace:true}); }
+      catch { errorText.value=t('studioPostUpdateRefreshError'); }
+      finally {
+        if (editorRouteActive.value && !isDisposed()) createdDraftPath.value=path;
+        finalizingWordNavigation.value=false;
+      }
+    } else {
+      if (seriesId && !isDisposed()) createdDraftPath.value=adminEditPath(seriesId,createKind.value,createdId);
+      finalizingWordNavigation.value=false;
     }
   }
-  if (source?.kind==='create' && duplicateOutcome.wordId) await handoffDuplicate(source,duplicateOutcome.wordId);
+  if (source?.kind==='create' && duplicateOutcome.wordId && !isDisposed() && editorRouteActive.value) {
+    await handoffDuplicate(source,duplicateOutcome.wordId);
+  }
 }
 async function saveDraft() {
   let node = selected.value;
@@ -1075,7 +1053,7 @@ async function saveDraft() {
     node = selected.value;
     if (!node) return;
   }
-  if (node.kind === 'chapter' && (chapterPages.value.length > 1000 || chapterBodyLength.value > 100000)) {
+  if (node.kind === 'chapter' && (chapterPages.value.length > MAX_CHAPTER_PAGES || chapterBodyLength.value > MAX_CHAPTER_LENGTH)) {
     errorText.value = t('studioBodyTooLong');
     return;
   }
@@ -1179,9 +1157,12 @@ async function softDeleteSelected() {
       <template v-else>
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
+        <button v-if="errorText && !selected && props.canonicalTarget && createdWordBuffer?.id===props.canonicalTarget.nodeId"
+          class="inline-action" type="button" @click="initializeEditor">{{ t('studioReload') }}</button>
+        <NuxtLink v-if="createdDraftPath" class="inline-action" :to="createdDraftPath" replace>{{ t('studioOpenCreatedDraft') }}</NuxtLink>
         <button v-if="handoffRecoveryAvailable" type="button" class="inline-action" :disabled="busy" @click="returnToHandoffSource()">{{ t('studioWordDuplicateRecover') }}</button>
         <div class="studio-grid">
-          <section class="studio-editor" :aria-label="t('studioEditorForm')">
+          <section class="studio-editor" :inert="finalizingWordNavigation" :aria-label="t('studioEditorForm')">
             <AuthorReferencePanel v-if="selectedSeriesId && ['chapter','tip','tipSection','word','event'].includes(createOpen ? createKind : selected?.kind ?? '')"
               :series-id="selectedSeriesId" :selected-id="createOpen ? selectedSeriesId : selected!.id" />
             <form v-if="createOpen" class="create-form" @submit.prevent="createItem">
@@ -1190,14 +1171,20 @@ async function softDeleteSelected() {
               <p v-if="(createKind==='tip'||createKind==='tipSection') && createSettingParent" class="tip-create-parent note">{{ kinds[createSettingParent.kind] }}：{{ createSettingParent.draft.title }}</p>
               <TimelineYearEditor ref="timelineYearField" v-if="createKind==='event'" kind="event" v-model="createTimelineYear"
                 :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" :base-title="createBaseTitle" />
-              <label>{{ titleLabel }}<input ref="titleField" v-model="createTitle" maxlength="150" required
+              <label>{{ titleLabel }}<input ref="titleField" v-model="createTitle" maxlength="150" required :disabled="creatingStructuredDraft"
                 :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined" @invalid.prevent="validateTitle()" /></label>
               <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
               <TimelineYearEditor ref="timelineYearField" v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" :base-title="createBaseTitle" :fixed-base="createFixedBase" />
-              <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" maxlength="10000" /></label>
+              <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" maxlength="10000" :disabled="creatingStructuredDraft" /></label>
               <label v-if="createBodyLabel">{{ t(createBodyLabel) }}
-                <textarea v-model="createBody" rows="5" maxlength="100000" />
+                <textarea v-model="createBody" rows="5" maxlength="100000" :disabled="creatingStructuredDraft" />
               </label>
+              <fieldset v-if="createKind==='chapter' || createKind==='language'" class="create-fields" :disabled="busy">
+                <ChapterManuscriptEditor v-if="createKind==='chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
+                    :busy="busy" @error="errorText = $event" />
+                <LanguageStructureEditor v-else ref="languageStructureField"
+                  v-model:characters="createCharacters" v-model:word-classes="createClasses" />
+              </fieldset>
               <CategoryPresetEditor v-if="createKind==='category'" v-model="createCategoryPresets" />
               <TipLinksEditor v-if="createKind==='tip'" :key="createGeneration" v-model:tags="createTipTags" v-model:related-tip-ids="createTipRelatedIds"
                 :parent-id="createParentId ?? undefined" :nodes="nodes">
@@ -1217,33 +1204,33 @@ async function softDeleteSelected() {
                 </template>
               </TipLinksEditor>
               <label v-if="createKind === 'word'" class="create-visibility-option">
-                <input v-model="createWordIsPublic" type="checkbox" />
+                <input v-model="createWordIsPublic" type="checkbox" :disabled="busy" />
                 {{ t('studioWordInitialVisibility') }}
               </label>
               <p v-if="createKind === 'word'" class="note">{{ t('studioWordInitialVisibilityNote') }}</p>
               <template v-if="createKind === 'word'">
-                <label>{{ t('studioWordCreatePartOfSpeech') }}
-                  <select ref="createPosField" v-model="createWordPartOfSpeech" :disabled="!wordClassInputPolicy(createWordClasses.length > 0, false).choiceEnabled"
-                    :aria-invalid="createPosError ? 'true' : undefined" :aria-describedby="createPosError ? createPosErrorId : undefined">
-                    <option value="">{{ t('wordUnspecified') }}</option>
-                    <option v-for="entry in createWordClasses" :key="entry.id" :value="entry.id">{{ entry.title }}</option>
-                  </select>
-                </label>
-                <p v-if="!createWordClasses.length" ref="createPosNotice" :id="createPosErrorId" class="note" :role="createPosError ? 'alert' : undefined">
-                  <span>{{ t('wordClassMasterEmpty') }}</span>
-                  <NuxtLink v-if="selectedSeriesId && createParentId" :to="adminEditPath(selectedSeriesId,'language',createParentId)">{{ t('wordManageClasses') }}</NuxtLink>
+                <ul v-if="spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
+                  <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
+                </ul>
+                <p v-if="rulesFailed" role="alert">{{ t('wordRulesLoadFailed') }}
+                  <button type="button" class="inline-action" @click="retryRules">{{ t('studioReload') }}</button>
                 </p>
-                <p v-else-if="createPosError" :id="createPosErrorId" class="error-text" role="alert">{{ t('wordClassRequired').replace('{field}', t('studioWordCreatePartOfSpeech')) }}</p>
-                <label>{{ t('studioWordCreateDefinition') }}
-                  <textarea v-model="createWordDefinition" maxlength="2000" rows="3" />
-                </label>
+                <p v-if="originsFailed" role="alert">{{ t('wordOriginsLoadFailed') }}
+                  <button type="button" class="inline-action" @click="retryOrigins">{{ t('studioReload') }}</button>
+                </p>
+                <WordMeaningsEditor ref="wordMeaningsField" v-model="createMeanings" creating
+                  :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses">
+                  <template #empty-class-action>
+                    <NuxtLink v-if="selectedSeriesId && createParentId" :to="adminEditPath(selectedSeriesId,'language',createParentId)">{{ t('wordManageClasses') }}</NuxtLink>
+                  </template>
+                </WordMeaningsEditor>
               </template>
               <div class="action-row">
-                <button class="inline-action action-primary" type="submit" :disabled="busy">{{ t('studioCreate') }}</button>
+                <button class="inline-action action-primary" type="submit" :disabled="busy || composingBody">{{ t('studioCreate') }}</button>
                 <button class="inline-action" type="button" :disabled="busy" @click="cancelCreate">{{ t('studioCancel') }}</button>
               </div>
             </form>
-            <template v-else-if="selected">
+            <template v-else-if="selected && !createdDraftPath">
               <p v-for="parent in editContextParents" :key="parent.id" class="edit-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <NuxtLink v-if="selectedSeriesId && (selected.kind==='category'||(selected.kind==='tip' && selected.parentId))"
                 class="inline-action add-category-tip"
@@ -1275,26 +1262,8 @@ async function softDeleteSelected() {
                 <ul v-if="selected.kind === 'word' && spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
                 </ul>
-                <div v-if="selected.kind === 'chapter'" class="manuscript-toolbar" role="group" :aria-label="t('studioManuscriptToolbar')">
-                  <button type="button" class="inline-action" :disabled="busy || composingBody" @mousedown.prevent @click="insertMarkup('ruby')">{{ t('studioRubyButton') }}</button>
-                  <nav class="page-controls" :aria-label="t('studioPageControls')">
-                    <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === 0" @click="jumpPage(selectedPage - 1)">{{ t('studioPagePrevious') }}</button>
-                    <label>{{ t('studioPageSelect') }}
-                      <select :value="selectedPage" :disabled="busy || composingBody" @change="jumpPage(Number(($event.target as HTMLSelectElement).value))">
-                        <option v-for="(_, index) in chapterPages" :key="index" :value="index">{{ index + 1 }} / {{ chapterPages.length }}</option>
-                      </select>
-                    </label>
-                    <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === chapterPages.length - 1" @click="jumpPage(selectedPage + 1)">{{ t('studioPageNext') }}</button>
-                    <button type="button" class="inline-action" :disabled="busy || composingBody" @click="addPageAfter">{{ t('studioPageButton') }}</button>
-                    <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === 0" @click="reorderPage(-1)">{{ t('studioPageMoveUp') }}</button>
-                    <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === chapterPages.length - 1" @click="reorderPage(1)">{{ t('studioPageMoveDown') }}</button>
-                  </nav>
-                </div>
-                <label v-if="selected.kind === 'chapter'">{{ t('studioBodyLabel') }}
-                  <textarea ref="bodyTextarea" class="manuscript-body" v-model="selectedPageBody" rows="14" maxlength="100000"
-                    @compositionstart="composingBody = true" @compositionend="composingBody = false; scheduleChapterAutosave()"
-                    :placeholder="t('studioMarkupPlaceholder')"></textarea>
-                </label>
+                <ChapterManuscriptEditor v-if="selected.kind === 'chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
+                  :busy="busy" @error="errorText = $event" @composition-end="scheduleChapterAutosave()" />
                 <label v-else-if="initialBodyLabel(selected.kind)">{{ t(initialBodyLabel(selected.kind)!) }}
                   <textarea v-model="form.body" rows="14" maxlength="100000"></textarea>
                 </label>
@@ -1389,6 +1358,7 @@ async function softDeleteSelected() {
 </template>
 
 <style scoped>
+.create-fields { min-inline-size:0; margin:0; padding:0; border:0; }
 .tip-preset-preview,.language-grammar-list { margin-block:1rem; }
 .tip-preset-list,.language-grammar-list ol { padding-inline-start:1.5rem; }
 .tip-preset-list li,.language-grammar-list li { margin-block:.5rem; overflow-wrap:anywhere; }
@@ -1416,24 +1386,9 @@ async function softDeleteSelected() {
 .studio-editor h2 { overflow-wrap:anywhere; }
 label { display:block;margin-block:var(--space-field-group-gap);font-weight:650; }
 textarea { min-height:6rem;resize:vertical;line-height:1.7; }
-/* Author manuscript only: a readable horizontal writing measure with ample room
- * for Japanese prose. Keep the inherited stone palette and leave the other
- * structured editors' input geometry unchanged. These are trial UX values. */
-textarea.manuscript-body {
-  width: 100%;
-  max-width: 72ch;
-  min-height: clamp(24rem, 58vh, 46rem);
-  line-height: 1.95;
-  font-weight: 400; /* override bold label weight for the editable prose itself */
-  padding: clamp(.8rem, 1.4vw, 1.1rem);
-  overflow-wrap: anywhere;
-}
 .create-visibility-option { display:flex;align-items:center;gap:.6rem; }
 .create-visibility-option input { display:inline-block;width:auto;margin:0; }
 .action-row { display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0; }
-.manuscript-toolbar { display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 .4rem;align-items:center; }
-.page-controls { display:flex;flex-wrap:wrap;gap:.35rem;align-items:end; }
-.page-controls select { margin-top:.2rem;min-width:5rem;width:auto; }
 hr { border:0;border-top:1px solid var(--color-border-base);margin:1.5rem 0; }
 .spelling-warnings { color:#ffe2a9;margin:.25rem 0 1rem; }
 </style>

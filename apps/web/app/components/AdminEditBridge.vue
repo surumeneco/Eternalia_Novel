@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type {ReaderKind} from '~/types/reader';
 import AuthorNodeEditor from '~/components/AuthorNodeEditor.vue';
-import { useDuplicateWordHandoff } from '~/composables/useDuplicateWordHandoff';
+import { useCreatedWordBuffer, useDuplicateWordHandoff } from '~/composables/useDuplicateWordHandoff';
 const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind }>();
 const {t}=useUiLocale();
 const handoff=useDuplicateWordHandoff();
+const created=useCreatedWordBuffer();
 const handoffApplies=computed(()=>{
+  if(props.kind==='word' && created.value?.seriesId===props.seriesId && created.value.id===props.nodeId)return true;
   const value=handoff.value;
   if(!value||props.kind!=='word'||value.source.seriesId!==props.seriesId)return false;
   return value.phase==='pending'?value.targetId===props.nodeId:

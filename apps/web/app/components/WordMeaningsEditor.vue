@@ -9,6 +9,7 @@ const { t } = useUiLocale();
 type Choice = { id: string; title: string; parentId?: string | null };
 const props = defineProps<{
   modelValue: string;
+  creating?: boolean;
   languages: Choice[];
   words: Choice[];
   wordClasses: Choice[];
@@ -38,7 +39,12 @@ function classPolicy(meaning: WordMeaning) {
   return wordClassInputPolicy(props.wordClasses.length > 0,
     !!meaning.partOfSpeechId && !props.wordClasses.some(item => item.id === meaning.partOfSpeechId));
 }
+function partOfSpeechLabel(index: number) {
+  return t(props.creating && index === 0 ? 'studioWordCreatePartOfSpeech' : 'wordPartOfSpeech');
+}
 function posInvalid(meaning: WordMeaning) {
+  if (props.creating && meanings.value.length === 1 && !meaning.partOfSpeechId &&
+      !meaning.definition.trim() && !meaning.etymologies.length) return false;
   return !meaning.partOfSpeechId || classPolicy(meaning).showLegacy;
 }
 function posError(meaning: WordMeaning) {
@@ -119,7 +125,7 @@ function wordsOf(origin: WordEtymology) {
             <button type="button" class="inline-action" @click="meanings.splice(index, 1)">{{ t('wordMeaningDelete') }}</button>
           </div>
         </div>
-        <label>{{ t('wordPartOfSpeech') }}
+        <label>{{ partOfSpeechLabel(index) }}
           <select :id="posFieldId(meaning)" v-model="meaning.partOfSpeechId" :disabled="!classPolicy(meaning).choiceEnabled"
             :aria-invalid="posError(meaning) ? 'true' : undefined"
             :aria-describedby="posError(meaning) ? (wordClasses.length ? posFieldId(meaning) + '-error' : posId + '-master') : undefined">
@@ -131,8 +137,8 @@ function wordsOf(origin: WordEtymology) {
               :value="meaning.partOfSpeechId">{{ t('wordLegacy') }}（{{ meaning.partOfSpeechId }}）</option>
           </select>
         </label>
-        <p v-if="posError(meaning) && wordClasses.length" :id="posFieldId(meaning) + '-error'" class="error-text" role="alert">{{ t('wordClassRequired').replace('{field}', t('wordPartOfSpeech')) }}</p>
-        <label>{{ t('wordDefinition') }}
+        <p v-if="posError(meaning) && wordClasses.length" :id="posFieldId(meaning) + '-error'" class="error-text" role="alert">{{ t('wordClassRequired').replace('{field}', partOfSpeechLabel(index)) }}</p>
+        <label>{{ t(creating && index === 0 ? 'studioWordCreateDefinition' : 'wordDefinition') }}
           <textarea v-model="meaning.definition" maxlength="2000" rows="3" />
         </label>
         <h4>{{ t('wordEtymologies') }}</h4>

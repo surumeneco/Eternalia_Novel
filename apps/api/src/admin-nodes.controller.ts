@@ -79,6 +79,16 @@ export class AdminNodesController {
     return rows;
   }
 
+  @Get('series/:seriesId/languages/:languageId/word-input/:part')
+  async wordInput(@Param('seriesId') seriesId:string, @Param('languageId') languageId:string,
+    @Param('part') part:string, @Res({passthrough:true}) response:{setHeader(name:string,value:string):void}) {
+    response.setHeader('Cache-Control','no-store');
+    if (part!=='characters' && part!=='origins') throw new NotFoundException();
+    const result=await this.storage.readWordInput(seriesId,languageId,part);
+    if (!result) throw new NotFoundException();
+    return result;
+  }
+
   @Get('grid/:kind')
   async grid(@Param('kind') kind: string, @Query('seriesId') seriesId: unknown,
     @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
@@ -212,4 +222,3 @@ function publicationResult(saved: import('@eternalia/contracts').Library, id: st
   return { ok: true, id, revision: row.revision, isPublic: row.isPublic,
     publicSince: row.publicSince, publishedAt: row.published?.publishedAt ?? null };
 }
-

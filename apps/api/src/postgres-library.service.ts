@@ -272,6 +272,36 @@ export class PostgresLibraryService implements OnModuleDestroy {
     return matchesAdminEditorEntry(result.rows.map(row => ({id:row.id,kind:row.kind,parentId:row.parent_id})),seriesId,kind,nodeId);
   }
 
+  // Optional inputs for a new word. The initial editor context still needs only the
+  // owning language's classes. Do not load other spellings just to validate glyphs.
+  async readWordInput(seriesId:string, languageId:string, part:'characters'|'origins') {
+    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuid.test(seriesId) || !uuid.test(languageId)) return null;
+    const admission=`
+      FROM content_nodes l JOIN content_nodes s ON l.parent_id=s.id
+      WHERE s.id=$1::uuid AND s.kind='series' AND s.parent_id IS NULL AND s.deleted_at IS NULL
+        AND l.id=$2::uuid AND l.kind='language' AND l.deleted_at IS NULL`;
+    if (part==='characters') {
+      const result=await this.requirePool().query<{characters:string}>(`
+        SELECT COALESCE(l.draft_content->'details'->>'characters','[]') AS characters
+        ${admission}`,[seriesId,languageId]);
+      return result.rows[0] ?? null;
+    }
+    const result=await this.requirePool().query<{id:string;parentId:string;title:string}>(`
+      WITH languages AS (
+        SELECT id,parent_id,sort_order,draft_content->>'title' AS title FROM content_nodes
+        WHERE kind='language' AND deleted_at IS NULL AND parent_id=$1::uuid
+          AND EXISTS(SELECT 1 ${admission})
+      ), choices AS (
+        SELECT * FROM languages
+        UNION ALL
+        SELECT w.id,w.parent_id,w.sort_order,w.draft_content->>'title' FROM content_nodes w
+          JOIN languages l ON w.parent_id=l.id WHERE w.kind='word' AND w.deleted_at IS NULL
+      ) SELECT id,parent_id AS "parentId",title FROM choices ORDER BY sort_order,id
+    `,[seriesId,languageId]);
+    return result.rows.length ? {origins:result.rows} : null;
+  }
+
   async readAdminEditorContext(read: AdminEditorRead): Promise<AdminEditorNode[]> {
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     const kinds = adminEditorAnchorKinds(read);
