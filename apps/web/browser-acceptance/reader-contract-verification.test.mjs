@@ -64,7 +64,8 @@ test('W09 N22/N24: category filters survive detail, back and reload while option
     const main=page.locator('main');
     const q=main.getByLabel('設定を検索',{exact:true});
     const names=main.getByRole('checkbox',{name:'設定名のみ検索'});
-    const tagsInput=main.getByLabel('タグ',{exact:true}),sort=main.getByLabel('並び順',{exact:true});
+    const tagsInput=main.getByRole('combobox',{name:'タグ',exact:true});
+    const sort=main.getByRole('combobox',{name:'並び順',exact:true});
     const titles=main.locator('.domain-list .card-link-title');
     await q.fill('Sea');
     assert.deepEqual(await titles.allTextContents(),['Sea A','B','Sea C']);
@@ -127,7 +128,7 @@ test('W09 N24: a tag finds public settings across categories without reading oth
       assert.ok(Object.keys(n.content.details).every(key=>n.kind==='tip'&&key==='tags'));
     }
     assert.equal(JSON.stringify(options).includes(tagId),false);
-    const select=main.getByLabel('タグ',{exact:true});
+    const select=main.getByRole('combobox',{name:'タグ',exact:true});
     await select.selectOption(label);
     await page.waitForURL(u=>u.searchParams.get('tag')===label&&u.searchParams.get('scope')==='tips');
     const titles=main.locator('.domain-list .card-link-title');

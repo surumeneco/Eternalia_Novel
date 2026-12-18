@@ -362,6 +362,9 @@ test('W09 MT06: the return action stays reachable above a scrolling tag table', 
       await opener.click();
       const dialog=page.locator('dialog.tag-management-dialog[open]');
       await dialog.getByRole('textbox',{name:'新規名称'}).waitFor();
+      const rows=dialog.locator('.master-table tbody tr');
+      await rows.nth(32).waitFor({state:'attached'});
+      assert.equal(await rows.count(),33);
       const metrics=await dialog.evaluate(el=>{
         const scroll=el.querySelector('.tag-management-content')??el;
         const button=el.querySelector('.tag-management-actions button');

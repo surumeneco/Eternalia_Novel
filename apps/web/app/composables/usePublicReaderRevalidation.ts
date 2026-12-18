@@ -73,7 +73,7 @@ export function isPublicUnavailable(error: unknown): boolean {
 
 /** Only the initial document has an HTTP response. A failed refresh stays retryable. */
 export function usePublicDocumentStatus(unavailable: boolean, error: unknown) {
-  if (import.meta.server && (unavailable || error)) {
+  if (unavailable || error) {
     const event = useRequestEvent();
     if (event) {
       // Even an unknown URL renders the shared recent list and author navigation.
