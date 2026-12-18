@@ -40,12 +40,12 @@ export async function observeMaxChapter(rootName = 'web', character = '文') {
   const body = pages.join('[[page]]');
   assert.equal(body.length, 100000);
   const content = { title, body, details: {}, pages };
-  const payload = { expectedRevision: 1, content };
+  const payload = { expectedRevision: before.revision, content };
   const bytes = Buffer.byteLength(JSON.stringify(payload));
   assert.ok(bytes > 512 * 1024);
   const r = await f.request(root, 'PATCH', `/api/admin/nodes/${id}`, payload);
   const after = await f.read(id);
-  const same = after.revision === 2 && after.draft.body === body && JSON.stringify(after.draft.pages) === JSON.stringify(pages);
+  const same = after.revision === before.revision + 1 && after.draft.body === body && JSON.stringify(after.draft.pages) === JSON.stringify(pages);
   const unchanged = JSON.stringify(after.published) === JSON.stringify(before.published) && after.isPublic === before.isPublic && after.publicSince === before.publicSince;
   console.log('chapter-capacity',rootName,'bytes',bytes,'status',r.status,'stored',same,'publishedUnchanged',unchanged);
   assert.ok([200,413].includes(r.status), 'unexpected HTTP status ' + r.status);
