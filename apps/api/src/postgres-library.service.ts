@@ -185,14 +185,14 @@ export class PostgresLibraryService implements OnModuleDestroy {
         // Full snapshot only for the actual detail target. List descriptions
         // carry no chapter pages, related IDs or author-only category presets.
         const screenContent=`CASE WHEN $7='detail' AND n.id=$4::uuid THEN p.snapshot ELSE
-          jsonb_build_object('title',p.snapshot->'title','body',p.snapshot->'body','details',
+          jsonb_strip_nulls(jsonb_build_object('title',p.snapshot->'title','body',p.snapshot->'body','details',
             CASE n.kind WHEN 'tip' THEN jsonb_strip_nulls(jsonb_build_object('tags',p.snapshot->'details'->'tags'))
               WHEN 'word' THEN jsonb_strip_nulls(jsonb_build_object('meanings',p.snapshot->'details'->'meanings'))
               WHEN 'event' THEN jsonb_strip_nulls(jsonb_build_object('year',p.snapshot->'details'->'year'))
               WHEN 'language' THEN jsonb_strip_nulls(jsonb_build_object('usagePeriod',p.snapshot->'details'->'usagePeriod',
                 'characters',CASE WHEN n.id=$4::uuid THEN p.snapshot->'details'->'characters' END,
                 'wordClasses',p.snapshot->'details'->'wordClasses'))
-              ELSE '{}'::jsonb END) END`;
+              ELSE '{}'::jsonb END)) END`;
         const scoped=await readPublicRows(client,scope,[plan.rootId,instant,plan.descendants,read.targetId,plan.documents,plan.targetDocument,read.view],screenContent);
         nodes=[...new Map([...anchor,...scoped].map(node=>[node.id,node])).values()];
       }else{
@@ -333,6 +333,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
     return result.rows.map(n=>({
       id:n.id,kind:n.kind,parentId:n.parent_id,order:Number(n.sort_order),revision:Number(n.draft_revision),
       isPublic:n.is_public,publicSince:n.public_since?.getTime()??null,draft:n.draft,
+      ...(read.mode==='edit'&&n.id===read.id?{editable:true as const}:{}),
       published:n.published_title===null||n.published_at===null?null:
         {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
     }));
@@ -346,7 +347,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
     // from the snapshot, not the draft hierarchy.
     const result = await this.requirePool().query<{
       id:string; kind:Kind; parent_id:string|null; sort_order:number; title:string;
-      body:string|null; details:Record<string,string>; published_title:string|null;
+      details:Record<string,string>; published_title:string|null;
       published_parent_id:string|null; published_at:Date|null;
       is_public:boolean; public_since:Date|null; draft_updated_at:Date|null; created_at:Date|null;
     }>(`
@@ -359,7 +360,6 @@ export class PostgresLibraryService implements OnModuleDestroy {
           WHERE $2::uuid IS NOT NULL AND child.deleted_at IS NULL AND child.kind::text=ANY($1::text[])
       )
       SELECT n.id,n.kind,n.parent_id,n.sort_order,n.draft_content->>'title' AS title,
-        CASE WHEN n.kind='word' THEN n.draft_content->>'body' ELSE NULL END AS body,
         COALESCE((SELECT jsonb_object_agg(key,n.draft_content->'details'->key)
           FROM jsonb_array_elements_text($3::jsonb->n.kind::text) AS keys(key)
           WHERE n.draft_content->'details' ? key),'{}'::jsonb) AS details,
@@ -371,7 +371,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
     `, [kinds,seriesId,JSON.stringify(detailKeys)]);
     return result.rows.map(n => ({
       id:n.id,kind:n.kind,parentId:n.parent_id,order:Number(n.sort_order),
-      draft:{title:n.title,details:n.details,...(n.kind==='word'?{body:n.body ?? ''}:{})},
+      draft:{title:n.title,details:n.details},
       published:n.published_title===null || n.published_at===null ? null :
         {value:{title:n.published_title},parentId:n.published_parent_id,publishedAt:n.published_at.getTime()},
       isPublic:n.is_public,publicSince:n.public_since?.getTime() ?? null,draftUpdatedAt:n.draft_updated_at?.getTime() ?? null,createdAt:n.created_at?.getTime() ?? null,

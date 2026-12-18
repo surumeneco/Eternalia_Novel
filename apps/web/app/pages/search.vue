@@ -127,7 +127,8 @@ function manualOrder(a: ReaderNode, b: ReaderNode): number {
   return left.length - right.length || a.id.localeCompare(b.id);
 }
 function searchFields(node: ReaderNode): string[] {
-  const fields = [node.content.title, node.content.body];
+  const fields = [node.content.title];
+  if (node.content.body) fields.push(node.content.body);
   const parent = node.parentId ? byId.value.get(node.parentId) : null;
   if (parent) fields.push(parent.content.title);
   if (node.kind === 'tip' && node.content.details.tags) {
@@ -165,7 +166,7 @@ const results = computed(() => scopedTree.value
 function itemLink(node: ReaderNode): string {
   return publicNodeRoute(scopedTree.value,node.id) ?? '/jump/' + encodeURIComponent(node.id);
 }
-const summaries = computed(() => new Map(results.value.map(node => [node.id, richContentExcerpt(node.content.body)])));
+const summaries = computed(() => new Map(results.value.map(node => [node.id, richContentExcerpt(node.content.body ?? '')])));
 function parentName(node: ReaderNode): string {
   return node.parentId ? byId.value.get(node.parentId)?.content.title ?? '' : '';
 }

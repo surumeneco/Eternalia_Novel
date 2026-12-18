@@ -15,6 +15,7 @@ export async function observeReferenceDomains(){
   const tip=await create('tip',cat,mark+'-setting','setting body '+mark);
   const language=await create('language',f.seriesA,mark+'-language','',{wordClasses:JSON.stringify([{id:pos,name:mark+'-noun',description:''}])});
   await create('word',language,mark+'-word','',{meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:pos,definition:'meaning '+mark,etymologies:[]}])});
+  const editingWord=await create('word',language,mark+'-editing','',{meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:pos,definition:'draft',etymologies:[]}])});
   const period=await create('periodization',f.seriesA,mark+'-period','',{relativeYears:'100'});
   await create('event',period,mark+'-event','event body '+mark,{year});
   await create('periodization',f.seriesB,mark+'-foreign-base','',{relativeYears:'0'});
@@ -27,16 +28,16 @@ export async function observeReferenceDomains(){
   const chapter=await create('chapter',f.part,mark+'-chapter',Array.from({length:40},(_,i)=>'saved '+i+' '+mark).join('\n'));
   const snapshot=async()=> (await request('GET','/api/admin/nodes')).sort((a,b)=>a.id.localeCompare(b.id));
   const before=await snapshot();
-  for(const [screen,route,id] of [['chapter','stories/chapters',chapter],['tip','settings/tips',f.tip],['word','dictionaries/words',f.word],['event','timeline/events',f.event]]){
+  for(const [screen,route,id] of [['chapter','stories/chapters',chapter],['tip','settings/tips',f.tip],['word','dictionaries/words',editingWord],['event','timeline/events',f.event]]){
    const page=await author.newPage();await page.setViewportSize({width:screen==='chapter'||screen==='word'?390:1280,height:844});page.setDefaultTimeout(15000);
    const writes=[];page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push(r.method()+' '+u.pathname)});
    try{
     await page.goto(base+'/admin/series/'+f.seriesA+'/'+route+'/'+id+'/edit');await ready(page);
     const panel=page.locator('.author-reference');await panel.waitFor();
     if(!await panel.locator('details').evaluate(el=>el.open))await panel.locator('summary').click();
-    const title=page.locator('.studio-editor form input[maxlength="150"]').first(),body=page.locator('.studio-editor form textarea[rows="14"]').first();
+    const title=page.locator('.studio-editor form input[maxlength="150"]').first(),body=page.locator(screen==='word'?'.word-meaning textarea[maxlength="2000"]':'.studio-editor form textarea[rows="14"]').first();
     await body.waitFor();const originalTitle=await title.inputValue(),originalBody=await body.inputValue();
-    const pending=originalBody+'\n'+Array.from({length:40},(_,i)=>'未保存 '+i+' '+mark).join('\n');
+    const pending=originalBody+'\n'+Array.from({length:30},(_,i)=>'未保存 '+i+' '+mark).join('\n');
     // Chapter autosave may normally run; the composition guard is a separately
     // approved, observable input state. Do not simulate an OS IME.
     if(screen==='chapter'){await body.fill(pending);await body.dispatchEvent('compositionstart',{data:''});}

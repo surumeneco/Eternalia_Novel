@@ -48,12 +48,12 @@ export async function observeAdminReferenceRead(){
       const absent=await Promise.all([[f.seriesB,'tip',tip],[f.seriesA,'tip',deleted],[f.seriesA,'word',tip],[f.seriesA,'memo',foreignMemo.id],[f.seriesA,'tip',randomUUID()],[f.seriesA,'tip',f.chapter]].map(async ([s,k,id])=>eq(await get(detail(s,k,id)),{entry:null})));
       const denied=await Promise.all([anon,outsider].flatMap(c=>[search(f.seriesA,'tip',marker),detail(f.seriesA,'tip',tip),search(f.seriesA,'memo',marker),detail(f.seriesA,'memo',memo.id)].map(async p=>(await c.request.get(base+p)).status()===401)));
       protectedScope=absent.every(Boolean)&&denied.every(Boolean)&&eq(await get(search(f.seriesA,'tip','section-only-'+marker,tip)),[])&&eq(await get(search(randomUUID(),'materials',marker)),[]);
-      const words=await get(search(f.seriesA,'word',f.prefix+'-visible-word-body'));
+      const words=await get(search(f.seriesA,'word',f.prefix+'-visible-word'));
       const years=await get(search(f.seriesA,'event','12'));
       const labels=await get(search(f.seriesA,'tip',marker+'-category'));
       const word=await get(detail(f.seriesA,'word',f.word)),event=await get(detail(f.seriesA,'event',f.event));
       semantics=words.some(x=>x.id===f.word)&&years.some(x=>x.id===f.event)&&labels.some(x=>x.id===tip)&&
-        word.entry?.parentLabel===f.prefix+'-visible-language'&&event.entry?.years?.local===12&&
+        !Object.hasOwn(word.entry,'body')&&word.entry?.parentLabel===f.prefix+'-visible-language'&&event.entry?.years?.local===12&&
         (await get(search(f.seriesA,'materials',''))).length<=100;
     }
     const views=[['stories/chapters',f.chapter],['settings/tips',f.tip],['dictionaries/words',f.word],['timeline/events',f.event]],observations=[];

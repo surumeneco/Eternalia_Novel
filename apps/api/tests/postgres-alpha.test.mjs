@@ -159,9 +159,12 @@ test('PostgreSQL keeps homographic words distinct across languages and series', 
     [wordB1, 'word', languageB1, '同綴語', '言語B1の意味'],
   ];
   try {
-    for (const [id, kind, parentId, title, body] of nodes) {
+    const classes = new Map([languageA1, languageA2, languageB1].map(id => [id, randomUUID()]));
+    for (const [id, kind, parentId, title, definition] of nodes) {
+      const details = kind === 'language' ? { wordClasses: JSON.stringify([{ id: classes.get(id), name: '名詞', description: '' }]) }
+        : kind === 'word' ? { meanings: JSON.stringify([{ id: randomUUID(), partOfSpeechId: classes.get(parentId), definition, etymologies: [] }]) } : {};
       await repository.mutate(db => createNode(db, {
-        id, kind, parentId, content: { title, body, details: {} }, now,
+        id, kind, parentId, content: { title, details }, now,
       }));
     }
     for (const [id] of nodes) {
@@ -174,7 +177,7 @@ test('PostgreSQL keeps homographic words distinct across languages and series', 
       'same spelling must not merge distinct words in a series');
     assert.deepEqual(new Set(wordsB.map(node => node.id)), new Set([wordB1]),
       'series filtering must not import a homograph from another series');
-    for (const [id, parentId, body] of [
+    for (const [id, parentId, definition] of [
       [wordA1, languageA1, '言語A1の意味'],
       [wordA2, languageA2, '言語A2の意味'],
       [wordB1, languageB1, '言語B1の意味'],
@@ -182,7 +185,10 @@ test('PostgreSQL keeps homographic words distinct across languages and series', 
       const word = toReader(library, id, now + 1);
       assert.equal(word?.parentId, parentId);
       assert.equal(word?.content.title, '同綴語');
-      assert.equal(word?.content.body, body);
+      assert.equal(JSON.parse(word.content.details.meanings)[0].definition, definition);
+      assert.equal(Object.hasOwn(word.content, 'body'), false);
+      const stored = library.nodes.find(n => n.id === id);
+      for (const data of [stored.draft, stored.published.value]) assert.equal(Object.hasOwn(data, 'body'), false);
     }
     await repository.mutate(db => setVisibility(db, seriesB, 2, false, null, now + 2));
     const hidden = await repository.read();

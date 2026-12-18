@@ -27,7 +27,12 @@ export async function observeReaderExcerptsHistory() {
     async function card(href){const summary=main.locator('a.card-link[href="'+href+'"] .card-link-summary');await summary.waitFor();return await summary.textContent()===expected;}
     await open('/');const home=await card(root);
     await open('/series');const series=await card(root);
-    await open(root+'/settings');const listing=await card(root+'/settings/'+cat);
+    await open(root+'/settings');
+    const category=main.locator('a.card-link[href="'+root+'/settings/'+cat+'"]');
+    await category.waitFor();
+    const noDescription=await category.locator('.card-link-summary').count()===0;
+    await open(root+'/settings/'+cat);
+    const listing=noDescription&&await card(detail);
     await open('/search?series='+s);
     const query=main.getByRole('searchbox');const domain=main.locator('#public-search-domain');const sort=main.locator('#public-search-sort');
     const rows=main.locator('.search-result');const row=rows.filter({has:page.locator('a[href="'+detail+'"]')});

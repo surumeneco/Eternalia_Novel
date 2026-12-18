@@ -26,8 +26,13 @@ export async function observeBatchPublicationLanguage() {
     const future=Date.parse('2099-02-03T00:15:00Z');
     await mutate(apply,'visibility',{isPublic:true,publicSince:future});
     await mutate(word,'visibility',{isPublic:false,publicSince:null});
-    for(const id of [apply,word]){const n=await get(id);await request('PATCH','/api/admin/nodes/'+id,{expectedRevision:n.revision,content:{...n.draft,body:'new saved draft'}});}
+    for(const id of [apply,word]){
+      const n=await get(id);
+      const content=id===word?{...n.draft,title:n.draft.title+'-revised'}:{...n.draft,body:'new saved draft'};
+      await request('PATCH','/api/admin/nodes/'+id,{expectedRevision:n.revision,content});
+    }
     const before=new Map((await nodes()).map(n=>[n.id,n]));
+    for(const id of [apply,word])assert.notDeepEqual(before.get(id).draft,before.get(id).published.value);
     const page=await ctx.newPage();await page.goto(base+'/admin/series/'+s+'/publication');
     const row=id=>page.locator('.publication-row').filter({has:page.locator('input[type=checkbox][value="'+id+'"]')});
     const check=id=>row(id).locator('input[type=checkbox]');

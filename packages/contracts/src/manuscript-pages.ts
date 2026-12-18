@@ -7,8 +7,10 @@ export const MAX_CHAPTER_LENGTH = 100_000;
 export const MAX_CHAPTER_PAGES = 1000;
 
 /** Non-mutating read of canonical pages, with old content fallback. */
-export function pagesForChapter(content: { body: string; pages?: readonly string[] }): string[] {
-  return content.pages ? [...content.pages] : content.body.split(PAGE_MARKER);
+export function pagesForChapter(content: { body?: string; pages?: readonly string[] }): string[] {
+  if (content.pages) return [...content.pages];
+  if (content.body === undefined) throw new TypeError('Chapter body is missing');
+  return content.body.split(PAGE_MARKER);
 }
 
 /** Validate the exact page array before it enters the draft or published snapshot. */

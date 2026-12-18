@@ -13,10 +13,15 @@ const s=make('series',null,'デモ世界：星灯りの年代記','小さな都�
 const vol=make('volume',s,'第一編：薄明','第一の物語。');
 const part=make('part',vol,'第一部：出発');
 const chapter=make('chapter',part,'第一章：朝の書庫','窓から差し込む光が、古い本の背を金色に染めていた。\n\n「ここが、｜永遠《エターナリア》へ続く道なの？」\n\n[[page]]\n\n少女が扉を開くと、まだ誰も知らない星の名前が聞こえた。');
-const cat=make('category',s,'人物','キャラクターの設定資料。',{presets:JSON.stringify([{title:'プロフィール',body:'年齢：\n出身：'}])});
+const cat=make('category',s,'人物','',{presets:JSON.stringify([{title:'プロフィール',body:'年齢：\n出身：'}])});
 const tip=make('tip',cat,'リナ','書庫の管理人。');
-const lang=make('language',s,'古星語','夜空に宿る言葉。');
-const word=make('word',lang,'ael','意味：光',{partOfSpeech:'名詞'});
+const noun=randomUUID();
+const lang=make('language',s,'古星語','夜空に宿る言葉。',{
+  wordClasses:JSON.stringify([{id:noun,name:'名詞',description:''}]),
+});
+const word=make('word',lang,'ael','',{
+  meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:noun,definition:'光',etymologies:[]}]),
+});
 const gram=make('grammar',lang,'名詞の基本語順','主語と修飾語の位置に関する備忘。');
 const period=make('periodization',s,'第一紀','始まりの時代。');
 const event=make('event',period,'星の塔が建つ','都市の起源とされる出来事。',{year:'120'});

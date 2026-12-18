@@ -31,15 +31,15 @@ export async function observeSearchContextFeedback() {
     const clear=main.getByRole('button',{name:'条件を解除',exact:true});
     let reset=await main.getByText('条件に一致する公開資料はありません。',{exact:true}).count()===1&&await clear.count()===1;
     if(reset){await clear.click();await word.waitFor();reset=await query.inputValue()===''&&await domain.inputValue()==='all'&&await sort.inputValue()==='recent'&&new URL(page.url()).searchParams.get('series')===fixture.seriesA;}
-    await domain.selectOption('dictionaries');await query.fill(fixture.prefix+'-visible-word-body');await word.waitFor();
+    await domain.selectOption('dictionaries');await query.fill(fixture.prefix+'-visible-word');await word.waitFor();
     const treePath='**/api/public/series/'+fixture.seriesA+'/tree';
     await page.route(treePath,r=>r.fulfill({status:503,contentType:'application/json',body:'{"message":"transport unavailable"}'}));
     const failed=page.waitForResponse(r=>r.url().includes('/api/public/series/'+fixture.seriesA+'/tree')&&r.status()===503);
     await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
     await failed;const alert=main.getByRole('alert');await alert.waitFor();
-    let retry=await alert.innerText().then(s=>s.includes('公開資料を取得できませんでした。')&&!s.includes('シリーズの公開状態を確認'))&&await results.count()===0&&await query.inputValue()===fixture.prefix+'-visible-word-body'&&await domain.inputValue()==='dictionaries';
+    let retry=await alert.innerText().then(s=>s.includes('公開資料を取得できませんでした。')&&!s.includes('シリーズの公開状態を確認'))&&await results.count()===0&&await query.inputValue()===fixture.prefix+'-visible-word'&&await domain.inputValue()==='dictionaries';
     await page.unroute(treePath);await alert.getByRole('button',{name:'再試行',exact:true}).click();await word.waitFor();
-    retry=retry&&await query.inputValue()===fixture.prefix+'-visible-word-body'&&await domain.inputValue()==='dictionaries';
+    retry=retry&&await query.inputValue()===fixture.prefix+'-visible-word'&&await domain.inputValue()==='dictionaries';
     await domain.selectOption('all');await query.fill(fixture.prefix+'-private-content');await status.filter({hasText:'：0'}).waitFor();
     let privacy=await results.count()===0&&!(await main.innerText()).includes(fixture.prefix+'-private-tip');
     await query.fill(fixture.prefix+'-only-in-B');await status.filter({hasText:'：0'}).waitFor();privacy=privacy&&await results.count()===0;

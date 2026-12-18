@@ -8,7 +8,7 @@ interface WordSourceBase {
 }
 export type DuplicateWordSource = WordSourceBase & (
   | { kind: 'create'; isPublic: boolean; partOfSpeechId: string; definition: string }
-  | { kind: 'edit'; nodeId: string; revision: number; body: string; details: Record<string, string> }
+  | { kind: 'edit'; nodeId: string; revision: number; details: Record<string, string> }
 );
 export type DuplicateWordFailure = 'studioWordDuplicateNotFound' | 'studioWordDuplicateLimit' |
   'studioWordDuplicateInvalid' | 'studioWordDuplicateNavigationFailed' | 'studioWordDuplicateChanged';

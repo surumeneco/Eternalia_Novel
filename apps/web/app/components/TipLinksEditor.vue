@@ -15,7 +15,7 @@ const emit = defineEmits<{
   'update:tags': [value: string];
   'update:relatedTipIds': [value: string];
 }>();
-interface TagMaster { id: string; seriesId: string; group: string; name: string; order: number; }
+interface TagMaster { id: string; seriesId: string; group: string | null; name: string; order: number; }
 const tagCatalog = ref<TagMaster[]>([]);
 const tagLoadError = ref(false);
 const tagLoading = ref(true);

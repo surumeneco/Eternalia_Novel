@@ -364,9 +364,11 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       const saved = (await (await author.request.get(base + '/api/admin/nodes')).json()).find(node => node.id === id);
       assert.ok(saved);
       const newBody = '再公開する保存済み本文-' + kind;
+      const content = kind === 'word' ? { ...saved.draft, title: saved.draft.title + '-改訂' }
+        : {title: saved.draft.title, body: newBody, details: saved.draft.details};
       const edited = await author.request.patch(base + '/api/admin/nodes/' + id, {
         headers: { Origin: base }, data: { expectedRevision: saved.revision,
-          content: { title: saved.draft.title, body: newBody, details: saved.draft.details } },
+          content },
       });
       assert.equal(edited.status(), 200, await edited.text());
       assert.deepEqual((await (await reader.request.get(base + '/api/public/items/' + id)).json()).content, before.content,
@@ -382,8 +384,9 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       const reopenedResponse = await reader.request.get(base + '/api/public/items/' + id);
       assert.equal(reopenedResponse.status(), 200, kind + ' should reopen');
       const reopened = await reopenedResponse.json();
-      assert.equal(reopened.content.body, newBody, kind + ' re-publication must capture the current saved draft');
-      assert.equal(reopened.content.title, before.content.title);
+      if (kind === 'word') assert.equal(Object.hasOwn(reopened.content, 'body'), false);
+      else assert.equal(reopened.content.body, newBody, kind + ' re-publication must capture the current saved draft');
+      assert.equal(reopened.content.title, content.title);
       assert.deepEqual(reopened.content.details, before.content.details);
     }
     await visibilityPage.close();
@@ -449,16 +452,20 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
       ['chapter', chapter], ['tipSection', section], ['word', word], ['grammar', grammar], ['event', event],
     ]) {
       await page.goto(await adminEditorUrl(page, base, id));
-      const editor = page.getByRole('textbox', { name: kind==='grammar'?'解説':'本文・説明', exact: true });
-      await editor.waitFor();
-      assert.equal(await editor.count(), 1, kind + ' must expose exactly one labeled body editor');
-      const first = prefix + '-' + kind + '-first-publication';
-      const second = prefix + '-' + kind + '-second-publication';
-      await editor.fill(first);
       if (kind === 'word') {
         await page.getByRole('button', { name: '意味を追加' }).first().click();
         await page.locator('.word-meaning select').first().selectOption(nounId);
-        await page.locator('.word-meaning textarea').first().fill('第一の意味');
+      }
+      const editor = page.getByRole('textbox', { name: kind==='word'?'意味・説明':kind==='grammar'?'解説':'本文・説明', exact: true });
+      const publishedText = result => kind === 'word'
+        ? JSON.parse(result.value.content.details.meanings)[0].definition : result.value.content.body;
+      await editor.waitFor();
+      assert.equal(await editor.count(), 1, kind + ' must expose one labeled text field');
+      const first = kind === 'word' ? '第一の意味' : prefix + '-' + kind + '-first-publication';
+      const second = prefix + '-' + kind + '-second-publication';
+      await editor.fill(first);
+      if (kind === 'word') {
+        assert.equal(await page.getByRole('textbox', {name:'本文・説明',exact:true}).count(), 0);
         await page.getByRole('button', { name: '語源を追加' }).first().click();
         await page.locator('.word-origin textarea').first().fill('語源は意味単位で保存');
       }
@@ -478,7 +485,7 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
 
       await publishFromEditor(page);
       const firstPublic = await publicItem(id);
-      assert.equal(firstPublic.value?.content.body, first, kind + ' first publication');
+      assert.equal(publishedText(firstPublic), first, kind + ' first publication');
       if (kind === 'word') {
         const meanings = JSON.parse(firstPublic.value.content.details.meanings);
         assert.equal(meanings.length, 1);
@@ -492,16 +499,16 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
       await editor.fill(second);
       await page.getByRole('button', { name: '下書きを保存' }).click();
       await page.getByText('下書きを保存しました。').waitFor();
-      assert.equal((await publicItem(id)).value?.content.body, first,
+      assert.equal(publishedText(await publicItem(id)), first,
         kind + ' second draft must not change public snapshot');
       await page.reload();
       await editor.waitFor();
       assert.equal(await editor.inputValue(), second, kind + ' second draft must survive editor reload');
-      assert.equal((await publicItem(id)).value?.content.body, first,
+      assert.equal(publishedText(await publicItem(id)), first,
         kind + ' reloading an unpublished revision must preserve the public snapshot');
 
       await publishFromEditor(page);
-      assert.equal((await publicItem(id)).value?.content.body, second, kind + ' explicit republish');
+      assert.equal(publishedText(await publicItem(id)), second, kind + ' explicit republish');
 
       await setEditorVisibility(page, false);
       assert.equal((await publicItem(id)).status, 404, kind + ' hidden item must not be anonymously accessible');
@@ -509,7 +516,7 @@ test('author browser drafts, publishes and hides chapter, setting, word, grammar
       await editor.waitFor();
       assert.equal((await publicItem(id)).status, 404, kind + ' hidden state must survive reload');
       await setEditorVisibility(page, true);
-      assert.equal((await publicItem(id)).value?.content.body, second,
+      assert.equal(publishedText(await publicItem(id)), second,
         kind + ' restoring visibility must retain the last published snapshot');
     }
     await anonymous.close();
@@ -1226,7 +1233,7 @@ test('anonymous search finds published words but never private or unpublished te
     await page.goto(base + '/search?series=' + fixture.seriesA);
     const query = page.getByLabel('検索語');
     const domain = page.locator('#public-search-domain');
-    await query.fill(fixture.prefix + '-visible-word-body');
+    await query.fill(fixture.prefix + '-visible-word');
     const wordLink = page.getByRole('link', { name: fixture.prefix + '-visible-word', exact: true });
     await wordLink.waitFor();
     await domain.selectOption('tips');
@@ -1345,7 +1352,10 @@ test('published descendants are hidden by private ancestors across all four doma
       assert.equal(response.status(), expected ? 200 : 404, context);
       if (expected) {
         const item = await response.json();
-        assert.ok(item.content.body.startsWith(prefix + '-body-'),
+        if (item.kind === 'word') {
+          assert.equal(item.content.title, prefix + '-word');
+          assert.equal(Object.hasOwn(item.content,'body'), false);
+        } else assert.ok(item.content.body.startsWith(prefix + '-body-'),
           context + ': published snapshot must remain intact');
       }
     }
@@ -1490,12 +1500,13 @@ test('dictionary browser keeps identical spellings separate by language filter',
       httpOnly: true, sameSite: 'Lax',
     }]);
     const anonymous = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const prefix = fixture.prefix + '-homographs';
+    // Keep the distinguishing A/B within the 65-grapheme definition excerpt.
+    const prefix = 'homographs-' + crypto.randomUUID();
     const wordTitle = prefix + '-同綴語';
-    async function create(kind, parentId, title, body = '') {
+    async function create(kind, parentId, title, details = {}) {
       const response = await author.request.post(base + '/api/admin/nodes', {
         headers: { Origin: base },
-        data: { kind, parentId, content: { title, body, details: {} } },
+        data: { kind, parentId, content: { title, details } },
       });
       assert.equal(response.status(), 201, await response.text());
       return (await response.json()).id;
@@ -1507,10 +1518,18 @@ test('dictionary browser keeps identical spellings separate by language filter',
       assert.equal(response.status(), 200, await response.text());
     }
     const series = await create('series', null, prefix + '-series');
-    const languageA = await create('language', series, prefix + '-language-A');
-    const languageB = await create('language', series, prefix + '-language-B');
-    const wordA = await create('word', languageA, wordTitle, prefix + '-meaning-A');
-    const wordB = await create('word', languageB, wordTitle, prefix + '-meaning-B');
+    async function homograph(suffix) {
+      const pos = crypto.randomUUID();
+      const language = await create('language', series, prefix + '-language-' + suffix, {
+        wordClasses: JSON.stringify([{id:pos,name:'名詞',description:''}]),
+      });
+      const word = await create('word', language, wordTitle, {
+        meanings: JSON.stringify([{id:crypto.randomUUID(),partOfSpeechId:pos,definition:prefix+'-meaning-'+suffix,etymologies:[]}]),
+      });
+      return [language, word];
+    }
+    const [languageA, wordA] = await homograph('A');
+    const [languageB, wordB] = await homograph('B');
     for (const id of [series, languageA, languageB, wordA, wordB]) await publish(id);
 
     const page = await anonymous.newPage();
@@ -1876,10 +1895,10 @@ test('author references unpublished settings and words without losing unsaved ma
     }]);
     const anonymous = await browser.newContext();
     const prefix = fixture.prefix + '-reference-during-writing';
-    async function create(kind, parentId, suffix, body = '') {
+    async function create(kind, parentId, suffix, body = '', details = {}) {
       const response = await author.request.post(base + '/api/admin/nodes', {
         headers: { Origin: base },
-        data: { kind, parentId, content: { title: prefix + '-' + suffix, body, details: {} } },
+        data: { kind, parentId, content: { title: prefix + '-' + suffix, body, details } },
       });
       assert.equal(response.status(), 201, await response.text());
       return (await response.json()).id;
@@ -1890,8 +1909,13 @@ test('author references unpublished settings and words without losing unsaved ma
     const chapter = await create('chapter', part, 'chapter');
     const category = await create('category', series, 'category');
     const tip = await create('tip', category, 'tip', '作者限定の設定本文');
-    const language = await create('language', series, 'language');
-    const word = await create('word', language, 'word', '作者限定の単語本文');
+    const pos = crypto.randomUUID();
+    const language = await create('language', series, 'language', '', {
+      wordClasses: JSON.stringify([{id:pos,name:'名詞',description:''}]),
+    });
+    const word = await create('word', language, 'word', '', {
+      meanings: JSON.stringify([{id:crypto.randomUUID(),partOfSpeechId:pos,definition:'作者限定の語義',etymologies:[]}]),
+    });
 
     const page = await author.newPage();
     await page.goto(await adminEditorUrl(page, base, chapter));
@@ -1908,7 +1932,8 @@ test('author references unpublished settings and words without losing unsaved ma
     await reference.getByLabel('種類').selectOption('word');
     await reference.getByLabel('検索').fill(prefix + '-word');
     await reference.getByRole('button', { name: '単語：' + prefix + '-word', exact: true }).click();
-    assert.ok((await reference.locator('.reference-detail').innerText()).includes('作者限定の単語本文'));
+    await reference.locator('.meaning-definition').filter({hasText:'作者限定の語義'}).waitFor();
+    assert.equal(await reference.locator('.reference-body').count(),0);
     assert.equal(await manuscript.inputValue(), unsaved, 'dictionary lookup must not replace manuscript buffer');
     for (const id of [tip, word]) {
       assert.equal((await anonymous.request.get(base + '/api/public/items/' + id)).status(), 404,
@@ -2459,8 +2484,9 @@ test('AC-47: category editing works but nested categories are blocked in UI and 
     assert.equal(await page.locator('form.create-form').count(),0,'nested categories must not be admitted');
     await page.goto(base + '/admin/series/' + series + '/settings/categories/' + category.id + '/edit');
 
-    const body = 'カテゴリの説明を更新し、再読込しても保持する。';
-    await page.getByRole('textbox', { name: '本文・説明', exact: true }).fill(body);
+    const revisedTitle = categoryTitle + '-改訂';
+    await page.getByRole('textbox', { name: '名称・見出し', exact: true }).fill(revisedTitle);
+    assert.equal(await page.getByRole('textbox', { name: '本文・説明', exact: true }).count(), 0);
     await page.getByRole('button', { name: '下書きを保存' }).click();
     await page.getByText('下書きを保存しました。').waitFor();
 
@@ -2473,8 +2499,9 @@ test('AC-47: category editing works but nested categories are blocked in UI and 
     const after = await (await author.request.get(base + '/api/admin/nodes')).json();
     assert.ok(!after.some(node => node.draft.title === prefix + '-invalid-nested'));
     await page.goto(await adminEditorUrl(page, base, category.id));
-    await page.getByRole('heading', { name: 'カテゴリ：' + categoryTitle }).waitFor();
-    assert.equal(await page.getByRole('textbox', { name: '本文・説明', exact: true }).inputValue(), body);
+    await page.getByRole('heading', { name: 'カテゴリ：' + revisedTitle }).waitFor();
+    assert.equal(await page.getByRole('textbox', { name: '名称・見出し', exact: true }).inputValue(), revisedTitle);
+    assert.equal(Object.hasOwn(after.find(node => node.id === category.id).draft,'body'), false);
     await page.close();
     await author.close();
   } finally {

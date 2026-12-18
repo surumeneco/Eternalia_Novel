@@ -44,7 +44,7 @@ export function parseChapterRecovery(raw: string | null, nodeId: string): Chapte
 export function chapterRecoveryMatches(
   recovery: ChapterRecovery, saved: { title: string; pages: string[]; details: Record<string, string> },
 ): boolean {
-  if (recovery.title !== saved.title || JSON.stringify(recovery.pages) !== JSON.stringify(saved.pages)) return false;
+  if (recovery.title.trim() !== saved.title || JSON.stringify(recovery.pages) !== JSON.stringify(saved.pages)) return false;
   const keys = new Set([...Object.keys(recovery.details), ...Object.keys(saved.details)]);
   return [...keys].every(key => (recovery.details[key] ?? '') === (saved.details[key] ?? ''));
 }

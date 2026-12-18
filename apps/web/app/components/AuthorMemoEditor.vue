@@ -36,7 +36,7 @@ const newMemo = ref(false);
 const search = ref('');
 const title = ref('');
 const body = ref('');
-interface TagEntry { seriesId?: string; id: string; group: string; name: string; order: number; }
+interface TagEntry { seriesId?: string; id: string; group: string | null; name: string; order: number; }
 const tagCatalog = ref<TagEntry[]>([]);
 const tagIds = ref<string[]>([]);
 const tagPickerGeneration = ref(0);

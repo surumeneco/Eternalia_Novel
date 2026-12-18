@@ -116,7 +116,7 @@ test('story, setting, dictionary and timeline author editors fit 320px and 390px
             ['word', fixture.word], ['event', fixture.event],
           ]) {
             await page.goto(await adminEditorUrl(page, base, id));
-            const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+            const editor = page.getByRole('textbox', { name: kind==='word'?'名称・見出し':'本文・説明', exact: true });
             await editor.waitFor();
             const dimensions = await page.evaluate(() => ({
               viewport: document.documentElement.clientWidth,

@@ -56,16 +56,16 @@ export async function observeReaderScreenContext(requestKind){
     ['stories',api('stories','world'),route+'/stories',story,['volume','volume2'],'volume'],
     ['volume',api('stories','volume'),route+'/stories/'+ids.volume,['world','volume','part','chapter'],['volume','part'],'part'],
     ['part',api('stories','part'),route+'/stories/'+ids.volume+'/parts/'+ids.part,['world','volume','part','chapter'],['part','chapter'],'chapter'],
-    ['settings',api('settings','world'),route+'/settings',['world','category','tip','category2','related'],['category','category2'],'category'],
-    ['category',api('settings','category'),route+'/settings/'+ids.category,['world','category','tip','section'],['category','tip','section'],'tip'],
+    ['settings',api('settings','world'),route+'/settings',['world','category','tip','category2','related'],[],'category'],
+    ['category',api('settings','category'),route+'/settings/'+ids.category,['world','category','tip','section'],['tip','section'],'tip'],
     ['dictionaries',api('dictionaries','world'),route+'/dictionaries',['world','language','word'],['language'],'language'],
-    ['language',api('dictionaries','language'),route+'/dictionaries/'+ids.language,['world','language','word','grammar'],['language','word'],'word'],
+    ['language',api('dictionaries','language'),route+'/dictionaries/'+ids.language,['world','language','word','grammar'],['language'],'word'],
     ['timeline',api('timeline','world'),route+'/timeline',['world','period','event'],['event'],'event'],
     ['chapter',api('detail','chapter'),route+'/stories/'+ids.volume+'/parts/'+ids.part+'/chapters/'+ids.chapter,story,['chapter'],'chapter'],
     ['tip',api('detail','tip'),route+'/settings/'+ids.category+'/'+ids.tip,['world','category','tip','section'],['tip','section'],'tip',['category2','related']],
     ['section',api('detail','section'),route+'/settings/'+ids.category+'/'+ids.tip+'/sections/'+ids.section,['world','category','tip','section'],['section'],'section'],
     ['language-detail',api('detail','language'),route+'/dictionaries/'+ids.language+'/details',['world','language','grammar'],['language'],'language'],
-    ['word',api('detail','word'),route+'/dictionaries/'+ids.language+'/words/'+ids.word,['world','language','word'],['word'],'word'],
+    ['word',api('detail','word'),route+'/dictionaries/'+ids.language+'/words/'+ids.word,['world','language','word'],[],'word'],
     ['grammar',api('detail','grammar'),route+'/dictionaries/'+ids.language+'/grammar/'+ids.grammar,['world','language','grammar'],['grammar'],'grammar'],
     ['period',api('detail','period'),route+'/timeline/periods/'+ids.period,['world','period','event'],['period'],'period'],
     ['event',api('detail','event'),route+'/timeline/periods/'+ids.period+'/events/'+ids.event,['world','period','event'],['event'],'event'],
@@ -108,10 +108,10 @@ export async function observeReaderScreenContext(requestKind){
       const fieldsOk=idsOk&&same(sorted(nodes.filter(n=>typeof n.content.body==='string').map(n=>n.id)),bodySet)&&nodes.every(n=>{
         const before=byId.get(n.id);if(!before)return false;
         const {content,...meta}=n,{content:prior,...priorMeta}=before;
-        if(!same(meta,priorMeta)||content.title!==prior.title||('body' in content&&content.body!==prior.body))return false;
+        if((['category','word'].includes(n.kind)&&'body' in content)||!same(meta,priorMeta)||content.title!==prior.title||('body' in content&&content.body!==prior.body))return false;
         if(path.includes('/screen/detail/')&&n.id===path.split('/').at(-1))return same(content,prior);
         if('pages' in content)return false;
-        if(n.kind==='word'&&'body' in content){const senses=JSON.parse(prior.details.meanings??'[]').map(m=>({definition:m.definition,...(m.partOfSpeech?{partOfSpeech:m.partOfSpeech}:{})}));return same(JSON.parse(content.details.meanings??'[]'),senses);}
+        if(n.kind==='word'&&name==='language'){const senses=JSON.parse(prior.details.meanings??'[]').map(m=>({definition:m.definition,...(m.partOfSpeech?{partOfSpeech:m.partOfSpeech}:{})}));return same(JSON.parse(content.details.meanings??'[]'),senses);}
         if(n.kind==='periodization'&&prior.details.relativeYears!==content.details.relativeYears)return false;
         if(n.kind==='event'&&prior.details.year!==content.details.year)return false;
         if(n.kind==='language'&&'body' in content&&prior.details.usagePeriod!==content.details.usagePeriod)return false;

@@ -6,7 +6,7 @@ import { matchesPublication, publicationSuccess, planPublication, savedSchedule,
 import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { wordClassInputPolicy } from '~/utils/word-class-input-policy';
-import { isKind, type AdminEditorNode, type AdminEditorTarget, type AdminEditorRead } from '@eternalia/contracts';
+import { hasIndependentBody, isKind, type AdminEditorNode, type AdminEditorTarget, type AdminEditorRead } from '@eternalia/contracts';
 import { localizeMutationError } from '~/utils/api-error-localization';
 import { localizeSpellingWarning } from '~/utils/spelling-warning-localization';
 const { t, language } = useUiLocale();
@@ -56,7 +56,7 @@ type Filter = 'stories' | 'tips' | 'dictionaries' | 'timeline';
 
 const nodes = ref<AdminEditorNode[]>([]);
 function isEditable(node: AdminEditorNode|undefined): node is AdminEditorTarget {
-  return node!==undefined && typeof node.draft.body==='string';
+  return node?.editable===true && (!hasIndependentBody(node.kind) || typeof node.draft.body==='string');
 }
 const selectedId = ref<string | null>(null);
 const selectedSeriesId = ref<string | null>(null);
@@ -399,8 +399,10 @@ const editorDirty = computed(() => {
   const detailKeys = new Set([...Object.keys(currentDetails), ...Object.keys(originalDetails)]);
   const bodyDirty = selected.value?.kind === 'chapter'
     ? JSON.stringify(chapterPages.value) !== JSON.stringify(pagesForChapter(draft))
-    : form.body !== draft.body;
-  return form.title !== draft.title || bodyDirty ||
+    : form.body !== (draft.body ?? '');
+  // Saving trims the title. Do not schedule another chapter save for the same persisted value.
+  const title = selected.value?.kind === 'chapter' ? form.title.trim() : form.title;
+  return title !== draft.title || bodyDirty ||
     [...detailKeys].some(key => (currentDetails[key] ?? '') !== (originalDetails[key] ?? ''));
 });
 const creationDirty = computed(() => createOpen.value &&
@@ -686,8 +688,10 @@ watch(() => JSON.stringify({ id: selectedId.value, title: form.title,
   if (editorDirty.value) {
     persistChapterRecovery();
     scheduleChapterAutosave();
-  } else if (!autosavingChapter.value && !chapterRecovery.value) {
-    clearChapterRecovery(selected.value.id);
+  } else if (!autosavingChapter.value) {
+    cancelAutosaveTimer();
+    if (autosaveStatus.value === 'pending') autosaveStatus.value = 'idle';
+    if (!chapterRecovery.value) clearChapterRecovery(selected.value.id);
   }
 }, { flush: 'post' });
 
@@ -755,7 +759,7 @@ function captureDuplicateSource(): DuplicateWordSource | null {
   const seriesId = owningSeriesId(node.id);
   if (!seriesId) return null;
   return {kind:'edit',path:studioRoute.path,seriesId,languageId:node.parentId,nodeId:node.id,revision:recoveredWordRevision.value ?? node.revision,
-    title:form.title,body:form.body,details:{...form.details}};
+    title:form.title,details:{...form.details}};
 }
 function duplicateTarget(error: unknown): string | null {
   const e = error as {statusCode?:number;status?:number;data?:{code?:string;existingWordId?:unknown}} | null;
@@ -827,7 +831,7 @@ function restoreHandoffSource(): boolean {
     createWordPartOfSpeech.value=source.partOfSpeechId; createWordDefinition.value=source.definition;
   } else {
     if (selectedId.value!==source.nodeId || selected.value?.parentId!==source.languageId) return false;
-    form.title=source.title;form.body=source.body;form.details={...source.details};
+    form.title=source.title;form.details={...source.details};
     recoveredWordRevision.value=source.revision;
   }
   duplicateHandoff.value=null;
@@ -853,10 +857,9 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
   }
   if (source.kind==='edit') {
     const saved=selected.value?.draft;
-    // A word's separate body/detail fields cannot be silently converted to a
-    // meaning or discarded. Keep the full source editor when they differ.
+    // The original word's pending publication date cannot follow copied meanings.
     const otherDetails=(details:Record<string,string>)=>Object.fromEntries(Object.entries(details).filter(([key])=>key!=='meanings').sort(([a],[b])=>a.localeCompare(b)));
-    if (!saved || source.body!==saved.body || JSON.stringify(otherDetails(source.details))!==JSON.stringify(otherDetails(saved.details))) {
+    if (!saved || dateDirty.value || JSON.stringify(otherDetails(source.details))!==JSON.stringify(otherDetails(saved.details))) {
       showHandoffFailure('studioWordDuplicateChanged');return;
     }
   }
@@ -869,7 +872,9 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
     let snapshot:AdminEditorNode[];
     try { const loaded=await readAuthorSnapshot({mode:'edit',seriesId:source.seriesId,kind:'word',id:targetId});snapshot=loaded.nodes; }
     catch { showHandoffFailure('studioWordDuplicateNotFound');return; }
-    if (JSON.stringify(captureDuplicateSource())!==JSON.stringify(source)) { showHandoffFailure('studioWordDuplicateChanged');return; }
+    if ((source.kind==='edit' && dateDirty.value) || JSON.stringify(captureDuplicateSource())!==JSON.stringify(source)) {
+      showHandoffFailure('studioWordDuplicateChanged');return;
+    }
     const prepared=prepareHandoff(snapshot,handoff);
     if (typeof prepared==='string') { showHandoffFailure(prepared);return; }
     duplicateHandoff.value=handoff;
@@ -1016,7 +1021,7 @@ async function createItem() {
           kind: createKind.value, parentId:createParentId.value,
           ...(createKind.value === 'word' ? { isPublic: createWordIsPublic.value } : {}),
           content:{
-            title:createTitle.value.trim(), body:createBodyLabel.value ? createBody.value : '',
+            title:createTitle.value.trim(), ...(createBodyLabel.value ? {body:createBody.value} : {}),
             ...(createKind.value === 'chapter' ? { pages:[''] } : {}),
             details:createKind.value === 'category' ? { presets:createCategoryPresets.value } :
               createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition.trim()
@@ -1082,7 +1087,7 @@ async function saveDraft() {
         method:'PATCH',
         body: { expectedRevision:recoveredWordRevision.value ?? node.revision,content:{
           title:form.title,
-          body:node.kind === 'chapter' ? joinChapterPages(chapterPages.value) : form.body,
+          ...(hasIndependentBody(node.kind) ? {body:node.kind === 'chapter' ? joinChapterPages(chapterPages.value) : form.body} : {}),
           ...(node.kind === 'chapter' ? { pages: [...chapterPages.value] } : {}),
           details:{...form.details},
         }},
@@ -1290,7 +1295,7 @@ async function softDeleteSelected() {
                     @compositionstart="composingBody = true" @compositionend="composingBody = false; scheduleChapterAutosave()"
                     :placeholder="t('studioMarkupPlaceholder')"></textarea>
                 </label>
-                <label v-else>{{ t(initialBodyLabel(selected.kind)??'studioBodyLabel') }}
+                <label v-else-if="initialBodyLabel(selected.kind)">{{ t(initialBodyLabel(selected.kind)!) }}
                   <textarea v-model="form.body" rows="14" maxlength="100000"></textarea>
                 </label>
                 <CategoryPresetEditor v-if="selected.kind === 'category'" v-model="categoryPresets" />
@@ -1370,7 +1375,7 @@ async function softDeleteSelected() {
                 <button class="inline-action action-danger" type="button" :disabled="busy || autosavingChapter"
                   @click="softDeleteSelected"><i class="bi bi-trash" aria-hidden="true" />{{ t('studioSoftDelete') }}</button>
               </div>
-              <template v-if="selected.kind !== 'chapter'">
+              <template v-if="initialBodyLabel(selected.kind)">
                 <hr />
                 <h3>{{ t('studioDraftPreview') }}</h3>
                 <RichContent :source="form.body" />

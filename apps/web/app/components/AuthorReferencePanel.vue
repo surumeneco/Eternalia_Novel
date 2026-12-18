@@ -148,7 +148,7 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
           <div><dt>{{ detail.years.baseTitle }} — {{ t('readerTimelineBaseYear') }}</dt><dd>{{ detail.years.common ?? t('readerRefYearUnavailable') }}</dd></div>
         </template>
       </dl>
-      <p class="reference-body"><RubyText v-if="detail.kind!=='memo' && detail.body" :source="detail.body" /><template v-else>{{ detail.body || t('readerRefEmptyBody') }}</template></p>
+      <p v-if="detail.kind!=='word'" class="reference-body"><RubyText v-if="detail.kind!=='memo' && detail.body" :source="detail.body" /><template v-else>{{ detail.body || t('readerRefEmptyBody') }}</template></p>
       <WordMeaningsReader v-if="detail.kind==='word'" :serialized="JSON.stringify(detail.meanings??[])" :link-words="false" />
       <LanguageStructureReader v-if="detail.kind==='language'" :characters="detail.characters" :word-classes="detail.wordClasses" />
       <dl v-if="detail.sections?.length" class="reference-sections">

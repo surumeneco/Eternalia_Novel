@@ -14,7 +14,7 @@ const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const valid=computed(()=>{
   const base=publicNodeRoute(tree.value??[],props.nodeId);
   const path=props.languageDetails&&base?base+'/details':base;
-  return item.value?.kind===props.kind&&typeof item.value.content.body==='string'&&path===route.path;
+  return item.value?.kind===props.kind&&(props.kind==='word'||typeof item.value.content.body==='string')&&path===route.path;
 });
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!valid.value));
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&valid.value);
@@ -111,7 +111,7 @@ const languageHome=computed(()=>{
         <dl v-if="kind==='language'&&item.content.details.usagePeriod" class="reader-details">
           <dt>{{ t('languageUsagePeriod') }}</dt><dd>{{ item.content.details.usagePeriod }}</dd>
         </dl>
-        <RichContent :source="item.content.body??''" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
+        <RichContent v-if="kind!=='word'" :source="item.content.body??''" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
         <TipLinksReader v-if="kind==='tip'" :tags="item.content.details.tags" :related-tips="item.content.details.relatedTips" />
         <WordMeaningsReader v-if="kind==='word'" :serialized="item.content.details.meanings" />
         <LanguageStructureReader v-if="kind==='language'" :characters="item.content.details.characters" :word-classes="item.content.details.wordClasses" />
