@@ -84,14 +84,27 @@ test('W09 N19: JST end of range includes the entire selected second in both auth
     }
     const page=await ctx.newPage(), admin=base+'/admin/series/'+fixture.seriesA;
     for(const grid of [false,true]){
+      // The grid re-fetches after hydration, temporarily removing its SSR rows.
+      const refreshed=grid?page.waitForResponse(r=>r.url()===base+'/api/admin/grid/chapter?seriesId='+fixture.seriesA):null;
       await page.goto(admin+(grid?'/stories/chapters':'/publication'));
-      if(grid)await page.locator('[data-grid-date-field]').selectOption('start');
+      const waitForRows=expected=>page.waitForFunction(({prefix,expected})=>
+        Boolean(document.querySelector('#__nuxt')?.__vue_app__) &&
+        [...document.querySelectorAll('main tbody tr')].filter(row=>row.textContent.includes(prefix)).length===expected,
+        {prefix,expected},{timeout:10000});
+      if(grid){
+        const response=await refreshed;
+        assert.equal(response.status(),200);
+        await response.finished();
+        await waitForRows(4);
+        await page.locator('[data-grid-date-field]').selectOption('start');
+      }
       else await page.getByLabel('領域',{exact:true}).selectOption('stories');
       const matches=()=>page.locator('main tbody tr').filter({hasText:prefix});
-      await matches().first().waitFor({timeout:5000});
+      await waitForRows(4);
       assert.equal(await matches().count(),4);
       await page.locator(grid?'[data-grid-range-start]':'[aria-label="公開日時（開始・JST）"]').fill(stamp);
       await page.locator(grid?'[data-grid-range-end]':'[aria-label="公開日時（終了・JST）"]').fill(stamp);
+      await waitForRows(2);
       const rows=await matches().allTextContents();
       assert.equal(rows.length,2,grid?'grid':'publication');
       for(const offset of [0,999])assert.ok(rows.some(row=>row.includes(prefix+offset)&&row.includes('09:15:23')));
