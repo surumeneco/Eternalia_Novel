@@ -1,3 +1,4 @@
+import { invalidInput } from './author-input-error';
 import {
   BadRequestException, ConflictException, Injectable, NotFoundException,
   OnModuleDestroy, ServiceUnavailableException,
@@ -30,19 +31,19 @@ export function validateMemo(raw: unknown): MemoContent {
   }
   const data = raw as Record<string, unknown>;
   if (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 150) {
-    throw new BadRequestException('メモのタイトルは1～150文字です。');
+    throw invalidInput('memo-title-invalid','メモのタイトルは1～150文字です。');
   }
   if (typeof data.body !== 'string' || data.body.length > 100_000) {
-    throw new BadRequestException('メモ本文が不正です。');
+    throw invalidInput('memo-body-invalid','メモ本文が不正です。');
   }
   if (!Array.isArray(data.tags) ||
     !data.tags.every(tag => typeof tag === 'string' &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tag))) {
-    throw new BadRequestException('タグは登録済みのマスタIDで指定してください。');
+    throw invalidInput('tag-unavailable','タグは登録済みのマスタIDで指定してください。');
   }
   const tags = (data.tags as string[]).map(tag => tag.toLowerCase());
   if (new Set(tags).size !== tags.length) {
-    throw new BadRequestException('同じタグが重複しています。');
+    throw invalidInput('duplicate-memo-tag','同じタグが重複しています。');
   }
   return { title: data.title.trim(), body: data.body, tags };
 }
@@ -74,7 +75,7 @@ export class AuthorMemosService implements OnModuleDestroy {
     const result = await client.query<{ id: string }>(
       'SELECT id FROM common_master_tags WHERE id=ANY($1::uuid[]) AND series_id = $2::uuid', [ids,scope]);
     if (result.rows.length !== ids.length) {
-      throw new BadRequestException('未登録のタグIDをメモへ指定できません。');
+      throw invalidInput('tag-unavailable','未登録のタグIDをメモへ指定できません。');
     }
   }
   async list(seriesId: string): Promise<AuthorMemo[]> {

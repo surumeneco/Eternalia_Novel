@@ -1,3 +1,4 @@
+import { inputConflict, invalidInput } from './author-input-error';
 import {
   BadRequestException, ConflictException, Injectable, NotFoundException,
   OnModuleDestroy, ServiceUnavailableException,
@@ -39,15 +40,18 @@ function config(type: string) {
   }
   return masters[type];
 }
-function validString(value: unknown, max: number, label: string): string {
-  if (typeof value !== 'string' || !value.trim() || value.length > max) {
-    throw new BadRequestException(label + 'を入力してください。');
+function validString(value: unknown, field:'name'|'group'|'kind'): string {
+  if (typeof value !== 'string' || !value.trim() || value.length > 100) {
+    if (field==='group') throw invalidInput('invalid-tag-group','タググループは100文字以内で入力してください。');
+    if (field==='kind') throw invalidInput('invalid-division-kind','区分種別は1～100文字で入力してください。');
+    if (typeof value==='string' && value.length>100) throw invalidInput('master-name-limit','名称は100文字以内で入力してください。');
+    throw invalidInput('master-name-required','名称を入力してください。');
   }
   return value.trim();
 }
 function validOrder(value: unknown): number {
   if (!Number.isSafeInteger(value) || (value as number) < 0 || (value as number) > 1_000_000) {
-    throw new BadRequestException('表示順は0以上1000000以下の整数です。');
+    throw invalidInput('invalid-master-order','表示順は0以上1000000以下の整数です。');
   }
   return value as number;
 }
@@ -71,15 +75,15 @@ function body(raw: unknown): Record<string, unknown> {
 }
 function parse(type: MasterType, raw: unknown) {
   const data = body(raw);
-  const scope = type === 'classifications' ? validString(data.kind, 100, '区分種別')
+  const scope = type === 'classifications' ? validString(data.kind, 'kind')
     : data.group == null || (typeof data.group === 'string' && !data.group.trim())
-      ? null : validString(data.group, 100, 'タググループ');
-  const name = validString(data.name, 100, '名称');
+      ? null : validString(data.group, 'group');
+  const name = validString(data.name, 'name');
   const order = validOrder(data.order);
   const value = type === 'classifications'
     ? (typeof data.value === 'string' && data.value.length <= 500 ? data.value : null)
     : undefined;
-  if (value === null) throw new BadRequestException('区分値が不正です。');
+  if (value === null) throw invalidInput('invalid-division-value','区分値は500文字以内で入力してください。');
   return { scope, name, value, order };
 }
 function present(type: MasterType, row: StorageRow): MasterRow {
@@ -92,7 +96,7 @@ function present(type: MasterType, row: StorageRow): MasterRow {
 }
 function translateSql(error: unknown): never {
   const code = (error as { code?: string } | null)?.code;
-  if (code === '23505') throw new ConflictException('同じグループ／種別に同名の項目があります。');
+  if (code === '23505') throw inputConflict('duplicate-master-name','同じグループ／種別に同名の項目があります。');
   if (code === '23514' || code === '22P02') throw new BadRequestException('マスタの入力が不正です。');
   throw error;
 }
@@ -181,7 +185,7 @@ export class CommonMastersService implements OnModuleDestroy {
       const prior = await this.rowForUpdate(client, type, id,seriesId);
       if (prior.revision !== expectedRevision) throw new ConflictException('マスタ項目が更新されています。');
       if (type === 'tags' && prior.name !== entry.name && await this.referenced(client,prior.id)) {
-        throw new ConflictException('使用中のタグは改名できません。');
+        throw inputConflict('tag-rename-blocked','使用中のタグは改名できません。');
       }
       const result = await client.query<StorageRow>(
         `UPDATE ${cfg.table} SET ${cfg.scope}=$2,name=$3,sort_order=$4,
@@ -200,7 +204,7 @@ export class CommonMastersService implements OnModuleDestroy {
       const refs = type === 'tags' && await this.referenced(client,prior.id);
       const judgment = deleteAdmission(prior.revision === revision, refs);
       if (judgment === 'conflict') throw new ConflictException('マスタ項目が更新されています。');
-      if (judgment === 'referenced') throw new ConflictException('使用中のタグは削除できません。');
+      if (judgment === 'referenced') throw inputConflict('tag-delete-blocked','使用中のタグは削除できません。');
       await client.query(`DELETE FROM ${cfg.table} WHERE id=$1`,[id]);
     });
     return { ok: true };

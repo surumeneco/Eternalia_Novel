@@ -1,3 +1,4 @@
+import { rejectAuthorInput, type AuthorInputCode } from './author-input.js';
 /**
  * Local alpha domain model. This code is exploratory / NOT a CAT-generated
  * normative implementation or proof. Pure functions are shared by the alpha
@@ -63,7 +64,7 @@ export interface RecentReaderNode extends ReaderNode {
   seriesId: string;
   seriesTitle: string;
 }
-export interface DomainError { code: 'bad-request' | 'not-found' | 'conflict' | 'duplicate-spelling'; message: string; existingWordId?: string; }
+export interface DomainError { code: 'bad-request' | 'not-found' | 'conflict' | 'duplicate-spelling'; message: string; existingWordId?: string; reason?: AuthorInputCode; }
 const parentKinds: Record<Kind, Kind | null> = {
   series: null, volume: 'series', part: 'volume', chapter: 'part',
   category: 'series', tip: 'category', tipSection: 'tip',
@@ -496,7 +497,7 @@ function validateWordClassIds(library: Library, languageId: string, content: Con
   const ids = new Set(classes.map(entry => entry.id));
   for (const meaning of parseWordMeanings(content.details.meanings)) {
     if (!isRegisteredCreateWordPartOfSpeech(Boolean(meaning.partOfSpeechId), ids.has(meaning.partOfSpeechId))) {
-      domainError('bad-request', '品詞は所属言語の品詞マスタから選択してください。');
+      rejectAuthorInput('word-class-invalid', '品詞は所属言語の品詞マスタから選択してください。');
     }
   }
 }
@@ -632,12 +633,15 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
 export function parsePresets(raw: string): { title: string; body: string }[] {
   let obj: unknown;
   try { obj = JSON.parse(raw); } catch { domainError('bad-request', 'プリセットJSONが不正です。'); }
-  if (!Array.isArray(obj) || obj.length > 30) domainError('bad-request', 'プリセット形式が不正です。');
+  if (!Array.isArray(obj)) domainError('bad-request', 'プリセット形式が不正です。');
+  if (obj.length > 30) rejectAuthorInput('preset-count-limit','設定項目のプリセットは30件までです。');
   return obj.map((p: unknown) => {
     if (!p || typeof p !== 'object') domainError('bad-request', 'プリセット要素が不正です。');
     const v = p as Record<string,unknown>;
+    if (typeof v.title==='string' && v.title.length>150) rejectAuthorInput('preset-title-limit','プリセットの項目名は150文字以内で入力してください。');
     const title = bounded(v.title, 150).trim();
-    if (!title) domainError('bad-request', 'プリセットの項目名を入力してください。');
+    if (!title) rejectAuthorInput('preset-title-required', 'プリセットの項目名を入力してください。');
+    if (typeof v.body==='string' && v.body.length>10000) rejectAuthorInput('preset-body-limit','プリセットの本文は1万文字以内で入力してください。');
     return { title, body: bounded(v.body ?? '', 10000) };
   });
 }
@@ -673,7 +677,7 @@ export function editNode(library: Library, id: string, expectedRevision: number,
       for (const raw of [word.draft.details.meanings, word.published?.value.details.meanings]) {
         if (!raw) continue;
         if (parseWordMeanings(raw).some(meaning => meaning.partOfSpeechId && !allowed.has(meaning.partOfSpeechId))) {
-          domainError('bad-request', '単語から参照中の品詞マスタ項目は削除できません。');
+          rejectAuthorInput('word-class-in-use', '単語から参照中の品詞マスタ項目は削除できません。');
         }
       }
     }

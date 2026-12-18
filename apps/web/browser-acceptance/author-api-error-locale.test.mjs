@@ -95,3 +95,52 @@ test('A-ED07: rejected individual input is associated with its field, retained a
     await context.close();
   }finally{await browser.close();}
 });
+
+test('W09 N29: label, length, order and duplicate errors stay distinct without losing input',async()=>{
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  const browser=await chromium.launch();
+  try{
+    const ctx=await browser.newContext();
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'},
+      {name:'eternalia-ui-language',value:'en',url:base}]);
+    const path='/series/'+fixture.seriesA+'/masters/tags';
+    const url=base+'/api/admin'+path;
+    const send=async (data)=>ctx.request.post(url,{headers:{Origin:base},data});
+    const name=fixture.prefix+'-test-error-label';
+    const page=await ctx.newPage();
+    await page.goto(base+'/admin'+path);
+    const field=page.getByLabel('New name',{exact:true});
+    const order=page.getByLabel('New order',{exact:true});
+    const add=page.getByRole('button',{name:'Add',exact:true});
+    await field.fill(name);
+    await order.fill('-1');
+    const rejected=page.waitForResponse(r=>r.url()===url&&r.status()===400);
+    await add.click();
+    assert.equal((await (await rejected).json()).code,'invalid-master-order');
+    await page.getByText('Enter a whole number from 0 to 1,000,000 for the display order.').waitFor();
+    assert.equal(await field.inputValue(),name);
+    assert.equal(await order.inputValue(),'-1');
+    const invalid=[['   ','master-name-required'],['a'.repeat(101),'master-name-limit']];
+    for(const [label,code] of invalid){
+      const rejection=await send({name:label,order:0});
+      assert.equal(rejection.status(),400);
+      assert.equal((await rejection.json()).code,code);
+    }
+    const result=await send({name,order:0});
+    assert.equal(result.status(),201);
+    await order.fill('1');
+    await add.click();
+    await page.getByText('That name is already used in this group or division kind.').waitFor();
+    assert.equal(await field.inputValue(),name);
+    assert.equal((await (await ctx.request.get(url)).json()).filter(row=>row.name===name).length,1);
+    for(const [presets,code] of [[[ {title:' ',body:''} ],'preset-title-required'],
+      [[{title:'a'.repeat(151),body:''}],'preset-title-limit'],
+      [Array.from({length:31},()=>({title:'A',body:''})),'preset-count-limit']]){
+      const invalid=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{
+        kind:'category',parentId:fixture.seriesA,content:{title:name,details:{presets:JSON.stringify(presets)}}}});
+      assert.equal(invalid.status(),400);
+      assert.equal((await invalid.json()).code,code);
+    }
+  }finally{await browser.close();}
+});

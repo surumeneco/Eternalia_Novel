@@ -34,7 +34,7 @@ const valid=computed(()=>!!series.value&&(!props.parentId||!!current.value&&
   (!props.parentId||props.area==='stories'||current.value?.kind===expectedKind.value)&&
   route.path===(!props.parentId?publicAreaRoute(props.seriesId,props.area):publicNodeRoute(tree.value??[],props.parentId)));
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!valid.value));
-usePublicDocumentStatus(unavailable.value, error.value);
+if (import.meta.server) usePublicDocumentStatus(unavailable.value, error.value);
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&valid.value);
 const childKind=computed<ReaderKind>(()=>across.value?'tip':!props.parentId?expectedKind.value:props.area==='stories'?
   current.value?.kind==='volume'?'part':'chapter':props.area==='settings'?'tip':'word');

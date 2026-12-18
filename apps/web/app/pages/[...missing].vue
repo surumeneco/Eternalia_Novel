@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { t } = useUiLocale();
-usePublicDocumentStatus(true, null);
+if (import.meta.server) usePublicDocumentStatus(true, null);
 </script>
 
 <template>

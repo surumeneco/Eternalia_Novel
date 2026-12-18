@@ -3,7 +3,34 @@
  * remain unchanged; this module only selects safe client-facing display text.
  * The author's edited content is never mutated by an error translation.
  */
+import type { AuthorInputCode } from '@eternalia/contracts';
+
+const inputMessages = {
+  'master-name-required': [400, 'apiMasterNameRequired'],
+  'master-name-limit': [400, 'apiMasterNameLimit'],
+  'invalid-tag-group': [400, 'apiInvalidTagGroup'],
+  'invalid-division-kind': [400, 'apiInvalidDivisionKind'],
+  'invalid-division-value': [400, 'apiInvalidDivisionValue'],
+  'invalid-master-order': [400, 'apiInvalidMasterOrder'],
+  'duplicate-master-name': [409, 'apiDuplicateMasterName'],
+  'tag-rename-blocked': [409, 'apiTagRenameBlocked'],
+  'tag-delete-blocked': [409, 'apiTagDeleteBlocked'],
+  'tag-unavailable': [400, 'apiTagUnavailable'],
+  'duplicate-memo-tag': [400, 'apiDuplicateMemoTag'],
+  'memo-title-invalid': [400, 'apiMemoTitleInvalid'],
+  'memo-body-invalid': [400, 'apiMemoBodyInvalid'],
+  'preset-title-required': [400, 'apiPresetTitleRequired'],
+  'preset-title-limit': [400, 'apiPresetTitleLimit'],
+  'preset-count-limit': [400, 'apiPresetCountLimit'],
+  'preset-body-limit': [400, 'apiPresetBodyLimit'],
+  'word-class-invalid': [400, 'apiWordClassInvalid'],
+  'word-class-in-use': [400, 'apiWordClassInUse'],
+  'word-meaning-limit': [400, 'wordMeaningLimit'],
+  'word-origin-limit': [400, 'wordOriginLimit'],
+} as const satisfies Record<AuthorInputCode,readonly [400|409,string]>;
+
 export type ApiErrorMessageKey =
+  | typeof inputMessages[AuthorInputCode][1]
   | 'apiErrorInvalid'
   | 'apiErrorUnauthenticated'
   | 'apiErrorForbidden'
@@ -47,7 +74,12 @@ export function localizeApiError(
 }
 function messageKey(error: unknown, data: ApiPayload): ApiErrorMessageKey | null {
   if (data.code === 'duplicate-spelling') return 'apiErrorDuplicateSpelling';
-  switch (statusCode(error, data)) {
+  const status=statusCode(error,data);
+  if (typeof data.code==='string' && Object.hasOwn(inputMessages,data.code)) {
+    const [expected,key]=inputMessages[data.code as AuthorInputCode];
+    if(status===expected)return key;
+  }
+  switch (status) {
     case 400: return 'apiErrorInvalid';
     case 401: return 'apiErrorUnauthenticated';
     case 403: return 'apiErrorForbidden';
