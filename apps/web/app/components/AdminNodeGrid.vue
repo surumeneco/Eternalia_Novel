@@ -7,7 +7,7 @@ import { timelineYearIn, parseRelativeYear, parseTipTagIds, parseWordMeanings, p
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { formatJstDisplay, formatJstLocalDateTime, parseJstLocalDateTime, parseJstRangeEnd } from '~/utils/jst-publication-time';
-const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; editRoot?:string }>();
+const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; tipId?:string; editRoot?:string }>();
 const {t,language}=useUiLocale();
 const upperFilter=ref('');
 const parentFilter=ref('');
@@ -27,7 +27,7 @@ const dateRange=computed(()=>{
 });
 function clearDates(){dateField.value='';rangeStart.value='';rangeEnd.value='';}
 watch(dateField,field=>{if(!field){rangeStart.value='';rangeEnd.value='';}});
-watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';clearDates();});
+watch(()=>[props.seriesId,props.kind,props.tipId],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';clearDates();});
 function dateValue(node:AdminGridNode,field:DateField):number|null{
   switch(field){
     case 'created':return node.createdAt;
@@ -139,8 +139,9 @@ const inSeries=(n:AdminGridNode)=>!props.seriesId||ancestry(n)[0]?.id===props.se
 const directKind=computed(()=>parentKind[props.kind]);
 const upperParents=computed(()=>(nodes.value??[]).filter(n=>n.kind==='volume'&&inSeries(n)));
 const availableParents=computed(()=>(nodes.value??[]).filter(n=>n.kind===directKind.value&&inSeries(n)));
+const scopedSections=computed(()=>props.kind==='tipSection'&&props.tipId!==undefined);
 const eligibleParents=computed(()=>availableParents.value.filter(n=>
-  props.kind!=='chapter'||!upperFilter.value||n.parentId===upperFilter.value));
+  scopedSections.value?n.id===props.tipId:props.kind!=='chapter'||!upperFilter.value||n.parentId===upperFilter.value));
 const selectedParent=computed(()=>eligibleParents.value.find(n=>n.id===parentFilter.value)??
   (eligibleParents.value.length===1?eligibleParents.value[0]:undefined));
 watch(eligibleParents,parents=>{
@@ -243,6 +244,7 @@ function matchesSearch(node:AdminGridNode):boolean{
   return !needle||includesText(node.draft.title,needle);
 }
 const records=computed(()=>{
+  if(scopedSections.value&&!selectedParent.value)return [];
   const rows=(nodes.value??[]).filter(node=>node.kind===props.kind&&inSeries(node)&&
     (props.kind!=='chapter'||!upperFilter.value||ancestry(node).some(n=>n.kind==='volume'&&n.id===upperFilter.value))&&
     (!selectedParent.value||node.parentId===selectedParent.value.id)&&matchesSearch(node)&&matchesDate(node));
@@ -313,7 +315,13 @@ function editorPath(node:AdminGridNode):string{
     <div v-else-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</div>
     <template v-else>
       <slot name="navigation" />
-      <div v-if="!pending&&!error" class="grid-controls">
+      <p v-if="scopedSections&&seriesId&&!pending&&!error" class="section-scope">
+        <NuxtLink v-if="selectedParent" :to="adminEditPath(seriesId,'tip',selectedParent.id)">
+          {{ t('tipSectionBack') }}：{{ selectedParent.draft.title }}
+        </NuxtLink>
+        <NuxtLink :to="adminGridPath(seriesId,'tipSection')">{{ t('tipSections') }} ({{ t('studioFilterAll') }})</NuxtLink>
+      </p>
+      <div v-if="!pending&&!error&&(!scopedSections||selectedParent)" class="grid-controls">
         <div class="grid-filters">
           <label v-if="kind==='chapter'">{{ parentHeading('volume') }}
             <select v-model="upperFilter" data-parent-filter="volume">
@@ -321,7 +329,7 @@ function editorPath(node:AdminGridNode):string{
               <option v-for="parent in upperParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
             </select>
           </label>
-          <label v-if="hasParentFilter&&directKind">{{ parentHeading(directKind) }}
+          <label v-if="hasParentFilter&&directKind&&!scopedSections">{{ parentHeading(directKind) }}
             <select v-model="parentFilter" :data-parent-filter="directKind">
               <option value="" :disabled="eligibleParents.length===1">{{ t('studioFilterAll') }}</option>
               <option v-for="parent in eligibleParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
@@ -388,6 +396,7 @@ function editorPath(node:AdminGridNode):string{
         </template>
       </div>
       <ReadingSkeleton v-else-if="pending" :label="t('loading')" />
+      <p v-else-if="scopedSections&&!selectedParent" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
       <div v-else-if="!records.length && !missingParent" class="note">
         <p v-if="!tagSearchIncomplete" role="status">{{ t(hasFilters?'gridNoMatches':'gridInitialEmpty').replace('{target}',parentHeading(kind)) }}</p>
         <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
@@ -444,6 +453,7 @@ function editorPath(node:AdminGridNode):string{
   </PageFrame>
 </template>
 <style scoped>
+.section-scope { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); overflow-wrap:anywhere; }
 .grid-filters { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }
 .grid-filters label { flex:1 1 12rem; min-width:0; }
 .grid-filter-summary { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-action-gap); margin-top:var(--space-field-group-gap); }

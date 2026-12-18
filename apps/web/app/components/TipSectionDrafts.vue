@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AdminEditorNode, AdminEditorTarget } from '@eternalia/contracts';
-import { adminCreatePath, adminEditPath } from '~/utils/admin-node-route';
+import { adminCreatePath, adminEditPath, adminGridPath } from '~/utils/admin-node-route';
 import { localizeMutationError } from '~/utils/api-error-localization';
 
 const props = defineProps<{
@@ -136,6 +136,9 @@ async function save() {
     <div class="section-actions">
       <button type="button" class="inline-action" :disabled="locked" @click="open($event)">{{ t('sectionAddHere') }}</button>
       <NuxtLink :to="adminCreatePath(seriesId,'tipSection',tipId)">{{ t('tipSectionAdd') }}</NuxtLink>
+      <NuxtLink :to="{path:adminGridPath(seriesId,'tipSection'),query:{tip:tipId}}">
+        {{ t('gridManageParent').replace('{target}',language==='en'?t('tipSections'):t('tipSection')) }}
+      </NuxtLink>
     </div>
     <p v-if="!opened && error" class="error-text" role="alert">{{ error }}</p>
     <fieldset v-if="opened" class="section-draft" :disabled="working">

@@ -16,7 +16,6 @@ const { items, root, seriesName, authenticated, status, refresh } = useAdminSeri
     <nav v-else class="reader-list" :aria-label="t('tips')">
       <NuxtLink :to="root+'/settings/categories'">{{ t('studioKindCategory') }}</NuxtLink>
       <NuxtLink :to="root+'/settings/tips'">{{ t('tip') }}</NuxtLink>
-      <NuxtLink :to="root+'/settings/sections'">{{ t('tipSection') }}</NuxtLink>
     </nav>
   </PageFrame>
 </template>
