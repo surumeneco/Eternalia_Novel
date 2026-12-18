@@ -37,10 +37,10 @@ export async function observeReaderContract(){
     const main=page.locator('main'),q=main.getByLabel('設定を検索',{exact:true}),t=main.getByLabel('タグ',{exact:true}),s=main.getByLabel('並び順',{exact:true}),links=main.locator('.domain-list > li > .card-link .card-link-title');
     const titles=()=>links.allTextContents();
     const waitTitles=async expected=>{try{await page.waitForFunction(v=>JSON.stringify([...document.querySelectorAll('main .domain-list > li > .card-link .card-link-title')].map(x=>x.textContent))===JSON.stringify(v),expected,{timeout:3500});return eq(await titles(),expected);}catch{return false;}};
-    const manual=await waitTitles([p+'-z',p+'-a',p+'-m']);
+    const initialAsc=await waitTitles([p+'-a',p+'-m',p+'-z']);
     await q.fill(p+'-a');const nameSearch=await waitTitles([p+'-a']);
     await q.fill(p+'-section');const itemSearch=await waitTitles([p+'-z']);
-    await q.fill('');await t.selectOption(label);const tags=await waitTitles([p+'-z',p+'-m']);
+    await q.fill('');await t.selectOption(label);const tags=await waitTitles([p+'-m',p+'-z']);
     await q.fill('shared');const combined=await waitTitles([p+'-z']);
     await q.fill('');await s.selectOption('title');const taggedAsc=await waitTitles([p+'-m',p+'-z']);
     await s.selectOption('title-desc');const taggedDesc=await waitTitles([p+'-z',p+'-m']);
@@ -52,9 +52,9 @@ export async function observeReaderContract(){
     const lang='/series/'+f.seriesA+'/dictionaries/'+f.language;
     await page.goto(base+lang+'/details');await page.locator('main article').waitFor();
     const grammar=await page.locator('main article a[href="'+lang+'/grammar/'+f.grammar+'"]').count()===1;
-    const observations={manual,nameSearch,itemSearch,tags,combined,taggedAsc,taggedDesc,asc,desc,privacy,sectionVisible,grammar};
+    const observations={initialAsc,nameSearch,itemSearch,tags,combined,taggedAsc,taggedDesc,asc,desc,privacy,sectionVisible,grammar};
     console.log('reader required IA observations',JSON.stringify(observations));
-    return {'出力.名称項目検索':yes(nameSearch&&itemSearch),'出力.タグ絞込':yes(tags&&combined),'出力.名称順':yes(manual&&taggedAsc&&taggedDesc&&asc&&desc),'出力.非公開除外':yes(privacy),'出力.設定項目本文':yes(sectionVisible),'出力.文法導線':yes(grammar)};
+    return {'出力.名称項目検索':yes(nameSearch&&itemSearch),'出力.タグ絞込':yes(tags&&combined),'出力.名称順':yes(initialAsc&&taggedAsc&&taggedDesc&&asc&&desc),'出力.非公開除外':yes(privacy),'出力.設定項目本文':yes(sectionVisible),'出力.文法導線':yes(grammar)};
   }finally{await browser.close();}
 }
 export function createDriver(){return{async prepare(){},async observeState(){return{}},async trigger(name,input){assert.equal(name,'公開資料閲覧');assert.equal(input['入力.操作'],'正規設定集と辞書');return observeReaderContract();}}}

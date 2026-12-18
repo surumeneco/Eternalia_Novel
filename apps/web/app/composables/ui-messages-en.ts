@@ -408,11 +408,10 @@ export const enUiMessages = {
 
   "searchSelectSeries": "Choose a series",
   "searchQueryLabel": "Search term",
-  "searchPlaceholder": "Name, text, tags or definitions",
+  "searchPlaceholder": "Name, category, tags or definitions",
   "searchSortLabel": "Sort by",
   "searchRecent": "Most recently published first",
   "searchTitleSort": "Name",
-  "searchManual": "Custom order",
   "searchChooseSeries": "Choose a series to search.",
   "searchLoading": "Loading published materials…",
   "searchLoadError": "Could not load published materials.",

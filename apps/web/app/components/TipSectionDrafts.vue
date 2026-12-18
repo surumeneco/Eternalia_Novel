@@ -29,22 +29,24 @@ const changedElsewhere=computed(()=>!!source.value &&
 function preventSubmit(event:KeyboardEvent) {
   if (!event.isComposing) event.preventDefault();
 }
-const recovery=useAuthorRecovery(()=>dirty.value?{id:source.value?.id??null,title:title.value,body:body.value}:null,async draft=>{
+const confirmRecovery=useRecoveryConfirmation();
+const recovery=useAuthorRecovery(()=>dirty.value?{base:source.value?.revision,id:source.value?.id??null,title:title.value,body:body.value}:null,async draft=>{
   working.value=true;
   try {
     const section=draft.id ? await readSection(draft.id) : null;
+    if(section && !await confirmRecovery(draft.base,section.revision))return false;
     accept(section);title.value=draft.title;body.value=draft.body;
   } finally { working.value=false; }
 });
 onMounted(()=>recovery.start('sections:'+props.seriesId+':'+props.tipId));
 function reset() {
-  recovery.discard();
+  recovery.clearCurrent();
   opened.value=false;
   source.value=null;
   title.value=''; body.value=''; validateTitle.value=false;
   error.value=''; saved.value=false; unconfirmed.value=false;
 }
-defineExpose({dirty,working,reset,discardBackup:recovery.discard});
+defineExpose({dirty,working,reset,discardBackup:recovery.clearCurrent});
 
 async function readSection(id:string):Promise<AdminEditorTarget> {
   const rows=await $fetch<AdminEditorNode[]>('/api/admin/editor-context',
@@ -150,7 +152,7 @@ async function save() {
       </NuxtLink>
     </div>
     <AuthorRecoveryNotice :recovery="recovery" :disabled="locked" />
-        <p v-if="!opened && error" class="error-text" role="alert">{{ error }}</p>
+    <p v-if="!opened && error" class="error-text" role="alert">{{ error }}</p>
     <fieldset v-if="opened" class="section-draft" :disabled="working">
       <legend>{{ source?.draft.title ?? t('tipSectionAdd') }}</legend>
       <label>{{ t('presetName') }}

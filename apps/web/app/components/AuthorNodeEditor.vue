@@ -134,6 +134,7 @@ const composingBody = ref(false);
 const autosavingChapter = ref(false);
 const autosaveStatus = ref<'idle'|'pending'|'saved'|'failed'|'conflict'>('idle');
 const autosaveConfirmedAt = ref<number|null>(null);
+const chapterOverflow = ref(false);
 const chapterRecovery = ref<ChapterRecovery | null>(null);
 const chapterPreviewHandoff = useState<ChapterPreviewHandoff | null>(chapterPreviewHandoffKey, () => null);
 const chapterPreviewPath = computed(() => props.canonicalTarget?.kind === 'chapter' && selected.value?.id === props.canonicalTarget.nodeId
@@ -152,6 +153,7 @@ function recoveryFromTab(nodeId: string): ChapterRecovery | null {
 function clearChapterRecovery(nodeId: string) {
   if (typeof sessionStorage === 'undefined') return;
   try { sessionStorage.removeItem(chapterRecoveryKey(nodeId)); } catch { /* storage unavailable */ }
+  chapterOverflow.value=false;
   if (chapterRecovery.value?.nodeId === nodeId) chapterRecovery.value = null;
 }
 function persistChapterRecovery() {
@@ -165,8 +167,13 @@ function persistChapterRecovery() {
     savedAt: Date.now(), title: form.title,
     pages: [...chapterPages.value], details: { ...form.details },
   };
-  try { sessionStorage.setItem(chapterRecoveryKey(node.id), JSON.stringify(state)); }
-  catch { /* Server autosave still runs if tab storage is unavailable. */ }
+  try {
+    sessionStorage.setItem(chapterRecoveryKey(node.id), JSON.stringify(state));
+    chapterOverflow.value=false;
+  } catch {
+    chapterOverflow.value=true;
+    try { sessionStorage.removeItem(chapterRecoveryKey(node.id)); } catch { /* report via recovery notice */ }
+  }
 }
 function showRecoveryIfPresent() {
   const node = selected.value;
@@ -276,7 +283,7 @@ const createOpen = ref(false);
 const createdDraftPath = ref('');
 const createParentId = ref<string | null>(null);
 const createKind = ref<ReaderKind>('series');
-const creatingStructuredDraft = computed(() => busy.value && (createKind.value === 'chapter' || createKind.value === 'language'));
+const creatingStructuredDraft = computed(() => busy.value && createKind.value !== 'word');
 const createTitle = ref('');
 const titleField = ref<HTMLInputElement|null>(null);
 const titleErrorId = useId();
@@ -376,6 +383,7 @@ const creationDirty = computed(() => createOpen.value &&
     (createKind.value === 'tip' && (createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
     (!createWordIsPublic.value || meaningfulRows(createMeanings.value) !== '[]'))));
+const confirmRecovery=useRecoveryConfirmation();
 const recovery = useAuthorRecovery(() => {
   if(createOpen.value) {
     if(!creationDirty.value && !createTitle.value && !(createKind.value==='word' && newSenses.value.some(m=>m.definition.length>0)))return null;
@@ -386,10 +394,11 @@ const recovery = useAuthorRecovery(() => {
   }
   const node=selected.value;
   if(!node)return null;
-  const content=editorDirty.value && node.kind!=='chapter' ? {title:form.title,body:form.body,details:form.details} : null;
+  const content=editorDirty.value && (node.kind!=='chapter' || chapterOverflow.value)
+    ? {title:form.title,body:form.body,details:form.details,pages:node.kind==='chapter'?chapterPages.value:null} : null;
   if(!content && !dateDirty.value)return null;
-  return {create:false as const,content,date:dateDirty.value?publicStartInput.value:null,invalid:publicStartError.value};
-}, input=>{
+  return {create:false as const,base:recoveredWordRevision.value??node.revision,content,date:dateDirty.value?publicStartInput.value:null,invalid:publicStartError.value};
+}, async input=>{
   if(input.create && createOpen.value) {
     createTitle.value=input.title; createBody.value=input.body; createTimelineYear.value=input.year;
     createUsagePeriod.value=input.usage; createCharacters.value=input.characters; createClasses.value=input.classes;
@@ -397,7 +406,15 @@ const recovery = useAuthorRecovery(() => {
     createMeanings.value=input.meanings; createWordIsPublic.value=input.visible; chapterPages.value=input.pages;
     createGeneration.value++;
   } else if(!input.create && selected.value) {
-    if(input.content){form.title=input.content.title;form.body=input.content.body;form.details=input.content.details;}
+    if(!await confirmRecovery(input.base,selected.value.revision))return false;
+    if(input.content){
+      form.title=input.content.title;form.body=input.content.body;form.details=input.content.details;
+      if(input.content.pages){
+        chapterPages.value=input.content.pages;selectedPage.value=0;
+        chapterOverflow.value=true;
+        if(input.base!==selected.value.revision){autosaveConflict=true;autosaveStatus.value='conflict';}
+      }
+    }
     if(input.date!==null){publicStartInput.value=input.date;publicStartError.value=input.invalid;}
   }
 });
@@ -493,7 +510,7 @@ onBeforeRouteLeave(async (to, from) => {
   if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
   if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
-  if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
+  if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
 });
 // A reused route record can change the canonical target without a leave
 // event. Query-only changes do not affect the canonical editor identity.
@@ -502,7 +519,7 @@ onBeforeRouteUpdate(async (to, from) => {
   if (to.path === from.path) return;
   if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
-  if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
+  if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
   createOpen.value = false;
   createTitle.value = '';
   createTimelineYear.value = '';
@@ -750,7 +767,9 @@ function prepareHandoff(snapshot: AdminEditorNode[], handoff: DuplicateWordHando
   const language = snapshot.find(n=>n.id===source.languageId && n.kind==='language' && n.parentId===source.seriesId);
   const target = snapshot.find(n=>n.id===handoff.targetId && n.kind==='word' && n.parentId===source.languageId);
   if (!language || !isEditable(target) || (source.kind==='edit' && source.nodeId===target.id) ||
-      (target.draft.title.trim()!==source.title.trim() && target.published?.value.title.trim()!==source.title.trim())) {
+      (target.draft.title.trim()!==source.title.trim() && target.published?.value.title.trim()!==source.title.trim() &&
+        !(target.live && target.publicSince!==null && authorityNow.value!==null && target.publicSince>authorityNow.value &&
+          target.live.title.trim()===source.title.trim()))) {
     return 'studioWordDuplicateNotFound';
   }
   try {
@@ -927,8 +946,8 @@ async function reloadNodes() {
   if (!await confirmDiscard()) return;
   cancelAutosaveTimer();
   if (await load()) {
-    recovery.discard();
-    if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
+    recovery.clearCurrent();
+    if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
     restoreEditor();
     resetDate();
     sectionDrafts.value?.reset();
@@ -960,7 +979,7 @@ async function runChange(work: () => Promise<void | false>, okText:string | (()=
 }
 async function openCreate(parentId: string | null, preferredKind: ReaderKind) {
   if (busy.value || autosavingChapter.value || !await confirmDiscard()) return;
-  if (selected.value?.kind === 'chapter') clearChapterRecovery(selected.value.id);
+  if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
   cancelAutosaveTimer();
   restoreEditor();
   createParentId.value = parentId;
@@ -1187,7 +1206,7 @@ async function softDeleteSelected() {
           <section class="studio-editor" :inert="finalizingWordNavigation" :aria-label="t('studioEditorForm')">
             <AuthorReferencePanel v-if="selectedSeriesId && ['chapter','tip','tipSection','word','event'].includes(createOpen ? createKind : selected?.kind ?? '')"
               :series-id="selectedSeriesId" :selected-id="createOpen ? selectedSeriesId : selected!.id" />
-            <form v-if="createOpen" class="create-form" @submit.prevent="createItem">
+            <form v-if="createOpen" class="create-form" :inert="creatingStructuredDraft" @submit.prevent="createItem">
               <p class="create-kind">{{ t('studioKindLabel') }}：{{ kinds[createKind] }}</p>
               <p v-for="parent in createContextParents" :key="parent.id" class="create-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <p v-if="(createKind==='tip'||createKind==='tipSection') && createSettingParent" class="tip-create-parent note">{{ kinds[createSettingParent.kind] }}：{{ createSettingParent.draft.title }}</p>

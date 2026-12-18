@@ -91,7 +91,7 @@ export function matchesAdminEditorEntry(nodes: readonly Pick<NovelNode,'id'|'kin
 export interface AdminGridNode extends Pick<NovelNode, 'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'draftUpdatedAt'> {
   createdAt: number | null;
   draft: Pick<Content, 'title'|'details'>;
-  live?: {parentId:string|null; since:number};
+  live?: {parentId:string|null; since:number; title:string};
   published: { value: Pick<Content,'title'>; parentId?: string | null; publishedAt: number } | null;
 }
 
@@ -134,7 +134,7 @@ export function projectAdminGrid(library: Library, target: Kind, seriesId: strin
     }))},
     published:n.published ? {value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt} : null,
     isPublic:n.isPublic,publicSince:n.publicSince,
-    ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since}} : {}),draftUpdatedAt:n.draftUpdatedAt ?? null,createdAt:n.createdAt ?? null,
+    ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since,title:n.previous.snapshot.value.title}} : {}),draftUpdatedAt:n.draftUpdatedAt ?? null,createdAt:n.createdAt ?? null,
   }));
 }
 
@@ -160,12 +160,11 @@ export function adminEditorAnchorKinds(read: AdminEditorRead): Kind[] {
 }
 export function adminEditorContextDetailKeys(read: AdminEditorRead): readonly string[] {
   if (read.kind==='word') return read.mode==='edit' ? ['characters','wordClasses'] : ['wordClasses'];
-  if (read.kind==='tip' && read.mode==='create') return ['presets'];
   if (read.kind==='event'||read.kind==='periodization') return ['relativeYears','timelineBase'];
   return [];
 }
 
-/** Legacy preview uses the same projection; PostgreSQL selects only these rows/fields. */
+/** PostgreSQL selects only the rows and fields in this projection. */
 export function projectAdminEditorContext(library: Library, read: AdminEditorRead): AdminEditorNode[] {
   const anchorKind = adminEditorAnchorKinds(read)[0];
   if (!anchorKind || !matchesAdminEditorEntry(library.nodes,read.seriesId,anchorKind,read.id)) return [];
@@ -179,6 +178,9 @@ export function projectAdminEditorContext(library: Library, read: AdminEditorRea
     let n:NovelNode|undefined=anchor;
     while (n && !path.has(n.id)) {
       path.add(n.id);
+      const outgoing=n.previous?.snapshot.parentId;
+      const category=outgoing ? indexed.get(outgoing) : undefined;
+      if(n.kind==='tip' && category?.kind==='category' && category.parentId===read.seriesId)scope.add(category.id);
       const parent: string|null = n.published?.parentId!==undefined?n.published.parentId:n.parentId;
       if (n.kind==='series') {
         if (n.id===read.seriesId && parent===null) for (const id of path) scope.add(id);
@@ -200,7 +202,7 @@ export function projectAdminEditorContext(library: Library, read: AdminEditorRea
   const detailId = read.mode==='create'?read.id:anchor.parentId;
   return active.filter(n=>scope.has(n.id)).map(n=>({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,isPublic:n.isPublic,publicSince:n.publicSince,
-    ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since}} : {}),
+    ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since,title:n.previous.snapshot.value.title}} : {}),
     ...(read.mode==='edit'&&n.id===read.id?{editable:true as const}:{}),
     draft:read.mode==='edit'&&n.id===read.id?n.draft:{title:n.draft.title,details:Object.fromEntries(
       (n.id===detailId||(timelineContext&&n.kind==='periodization'&&n.parentId===read.seriesId)?adminEditorContextDetailKeys(read):[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]] as const]))},
@@ -251,7 +253,7 @@ export function projectAdminManagement(library: Library, seriesId: string | null
     draft:{title:n.draft.title},published:n.published?{value:{title:n.published.value.title},
       parentId:n.published.parentId,publishedAt:n.published.publishedAt}:null,
     isPublic:n.isPublic,publicSince:n.publicSince,
-    ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since}} : {}),
+    ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since,title:n.previous.snapshot.value.title}} : {}),
   }));
 }
 
@@ -560,13 +562,14 @@ function assertLibrary(library: Library): void {
 }
 export function newLibrary(): Library { return { nodes: [] }; }
 /** Reserve active draft and retained snapshot positions independently. */
-function nextSiblingOrder(library: Library, kind: Kind, parentId: string | null, excludedId?: string): number {
+function nextSiblingOrder(library: Library, kind: Kind, parentId: string | null, now: number, excludedId?: string): number {
   let max = -1;
   for (const node of library.nodes) {
     if (node.deletedAt != null || node.kind !== kind || node.id === excludedId) continue;
     if (node.parentId === parentId) max = Math.max(max, node.order);
-    if (node.published && (node.published.parentId !== undefined ? node.published.parentId : node.parentId) === parentId) {
-      max = Math.max(max, node.published.order ?? node.order);
+    for (const edition of [node.published,currentEdition(node,now).published]) {
+      if (edition && (edition.parentId !== undefined ? edition.parentId : node.parentId) === parentId)
+        max = Math.max(max, edition.order ?? node.order);
     }
   }
   if (max >= 2147483647) domainError('bad-request', '順序の上限に達しました。先に並べ替えを行ってください。');
@@ -629,7 +632,7 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
   const parentId = parent?.id ?? null;
   // Deletion and draft moves can leave gaps. A moved Tip also reserves its
   // published position in its old category until explicit publication.
-  const order = nextSiblingOrder(next, input.kind, parentId);
+  const order = nextSiblingOrder(next, input.kind, parentId, input.now);
   next.nodes.push({ id: input.id, kind: input.kind, parentId,
     order, draft: content, revision: 1, published: null,
     deletedAt: null,
@@ -784,7 +787,7 @@ export function moveTip(library: Library, id: string, expectedRevision: number, 
     draft.published.order ??= draft.order;
   }
   // Append the draft in its new category without changing the old public list.
-  draft.order = nextSiblingOrder(next, 'tip', categoryId, id);
+  draft.order = nextSiblingOrder(next, 'tip', categoryId, now, id);
   draft.parentId = categoryId;
   draft.revision += 1;
   draft.updatedAt = now;
@@ -794,13 +797,14 @@ export function moveTip(library: Library, id: string, expectedRevision: number, 
 /** Capture the current saved draft, including its published ancestry and references. */
 function capturePublishedSnapshot(next: Library, item: NovelNode, now: number): void {
   const id = item.id;
+  if (item.kind === 'language') validateLanguageStructure(item.draft);
   // Legacy incomplete meanings remain readable, but may not become a new snapshot.
   if (item.kind === 'word' && item.parentId) validateWordClassIds(atTime(next,now), item.parentId, item.draft, 'publication');
   // An explicitly published category switch appends the Tip in the destination;
   // the earlier draft move must not change the old public list ordering.
   if (item.kind === 'tip' && item.published && item.published.parentId !== undefined &&
       item.published.parentId !== item.parentId) {
-    item.order = nextSiblingOrder(next, 'tip', item.parentId, id);
+    item.order = nextSiblingOrder(next, 'tip', item.parentId, now, id);
   }
   const value = clone(item.draft);
   if (item.kind === 'word') captureEtymologySpellings(next, value, now);
@@ -1023,7 +1027,7 @@ function projectReader(library: PublicReadLibrary, id: string, now: number,
     if (published.details.meanings !== undefined) {
       const ownerLanguage = path[path.length - 2];
       const publishedClasses = ownerLanguage?.kind === 'language' && ownerLanguage.published
-        ? parseLanguageWordClasses(ownerLanguage.published.value.details?.wordClasses ?? '[]') : [];
+        ? parseLanguageWordClasses(ownerLanguage.published.value.details?.wordClasses ?? '[]','published') : [];
       details.meanings = JSON.stringify(parseWordMeanings(published.details.meanings)
         .map(meaning => publicMeaning(library, meaning, now, publishedClasses, published.etymologySpellings, indexed)));
     }
@@ -1031,10 +1035,10 @@ function projectReader(library: PublicReadLibrary, id: string, now: number,
   if (node.kind === 'language') {
     if (published.details.usagePeriod !== undefined) details.usagePeriod = published.details.usagePeriod;
     if (published.details.characters !== undefined) {
-      details.characters = JSON.stringify(parseLanguageCharacters(published.details.characters));
+      details.characters = JSON.stringify(parseLanguageCharacters(published.details.characters,'published'));
     }
     if (published.details.wordClasses !== undefined) {
-      details.wordClasses = JSON.stringify(parseLanguageWordClasses(published.details.wordClasses));
+      details.wordClasses = JSON.stringify(parseLanguageWordClasses(published.details.wordClasses,'published'));
     }
   }
   // Only this period's PUBLIC snapshot offset enters the public chronology;

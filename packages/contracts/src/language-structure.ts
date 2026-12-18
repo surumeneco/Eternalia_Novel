@@ -26,7 +26,7 @@ function checkedId(value: unknown): string {
   if (typeof value !== 'string' || !uuid.test(value)) invalid('識別子が不正です。');
   return value;
 }
-export function parseLanguageCharacters(raw: string): LanguageCharacter[] {
+export function parseLanguageCharacters(raw: string, source: 'write'|'published' = 'write'): LanguageCharacter[] {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { invalid('文字・音韻データを読めません。'); }
   if (!Array.isArray(data)) invalid('文字データが不正です。');
@@ -40,7 +40,7 @@ export function parseLanguageCharacters(raw: string): LanguageCharacter[] {
     ids.add(id);
     const glyph = text(value.glyph, '文字');
     if (!glyph) invalid('文字を入力してください。');
-    if (unique.has(glyph)) invalid('同一言語内で文字が重複しています。');
+    if (source==='write' && unique.has(glyph)) invalid('同一言語内で文字が重複しています。');
     unique.add(glyph);
     const pronunciation = text(value.pronunciation ?? '', '発音');
     if (typeof value.canStart !== 'boolean' || typeof value.canEnd !== 'boolean') invalid('語頭・語末の設定が不正です。');
@@ -54,7 +54,7 @@ export function parseLanguageCharacters(raw: string): LanguageCharacter[] {
   }
   return characters;
 }
-export function parseLanguageWordClasses(raw: string): LanguageWordClass[] {
+export function parseLanguageWordClasses(raw: string, source: 'write'|'published' = 'write'): LanguageWordClass[] {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { invalid('品詞データを読めません。'); }
   if (!Array.isArray(data)) invalid('品詞データが不正です。');
@@ -68,7 +68,7 @@ export function parseLanguageWordClasses(raw: string): LanguageWordClass[] {
     ids.add(id);
     const name = text(value.name, '品詞名');
     if (!name) invalid('品詞名を入力してください。');
-    if (unique.has(name)) invalid('同一言語内で品詞が重複しています。');
+    if (source==='write' && unique.has(name)) invalid('同一言語内で品詞が重複しています。');
     unique.add(name);
     return { id, name, description: text(value.description ?? '', '品詞の説明') };
   });

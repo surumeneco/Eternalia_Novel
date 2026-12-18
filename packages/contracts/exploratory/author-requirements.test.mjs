@@ -42,3 +42,33 @@ test('AC-54/69: A remains public until B starts, later draft C stays private acr
   assert.equal(toReader(hidden,id,15),null);
   assert.equal(toReader(hidden,id,21),null);
 });
+
+test('PB-18: replacing a reservation and explicitly reordering siblings never swaps drafts into the live tree',async()=>{
+  const {reorderSiblings}=await import('../dist/index.js');
+  const [root,a,b]=[randomUUID(),randomUUID(),randomUUID()];
+  let db=newLibrary();
+  for(const id of [root,a,b]){
+    db=createNode(db,{kind:id===root?'series':'volume',id,parentId:id===root?null:root,content:content(id),now:1});
+    db=publishNode(db,id,1,2);
+  }
+  db=editNode(db,a,2,content('replaced'),3);
+  db=publishNode(db,a,3,4,10);
+  db=editNode(db,a,4,content('reserved'),5);
+  db=publishNode(db,a,5,6,15);
+  db=reorderSiblings(db,{kind:'volume',parentId:root,orderedIds:[b,a],expectedRevisions:{[a]:6,[b]:2}},7);
+  for(const now of [7,10,14,15]){
+    const editions=publicTree(db,root,now).filter(n=>n.kind==='volume').sort((x,y)=>x.order-y.order);
+    assert.deepEqual(editions.map(n=>[n.order,n.content.title]),[[0,b],[1,now<15?a:'reserved']]);
+  }
+  const privateParent=setVisibility(db,root,2,false,null,8);
+  for(const now of [9,15])assert.equal(toReader(privateParent,a,now),null);
+});
+
+test('D08: publication checks an old duplicate draft again',()=>{
+  const id=randomUUID(),root=randomUUID();
+  let db=createNode(newLibrary(),{id:root,kind:'series',content:content('series'),now:1});
+  db=createNode(db,{id,kind:'language',parentId:root,content:content('language'),now:2});
+  db.nodes.at(-1).draft.details.wordClasses=JSON.stringify([pos('n'),pos('n')]);
+  assert.throws(()=>publishNode(db,id,1,3),e=>e.code==='bad-request');
+  assert.equal(db.nodes.at(-1).published,null);
+});

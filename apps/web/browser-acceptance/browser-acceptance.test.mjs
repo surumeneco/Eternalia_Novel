@@ -1283,6 +1283,8 @@ test('reader renders semantic ruby and keyboard-operable page boundaries', { tim
     const page = await anonymous.newPage();
     await page.goto(base + '/series/' + series + '/stories/' + volume + '/parts/' + part + '/chapters/' + chapter);
     const body = page.locator('.rich-content .rich-body');
+    // Before hydration the non-JS fallback exposes every page.
+    await page.locator('.reading-pages[data-position="top"]').waitFor();
     await page.locator('ruby rt', { hasText: 'かんじ' }).waitFor();
     assert.ok((await body.innerText()).includes('一頁'));
     assert.ok(!(await body.innerText()).includes('二頁'));

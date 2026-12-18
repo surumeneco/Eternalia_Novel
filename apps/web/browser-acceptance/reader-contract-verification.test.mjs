@@ -67,8 +67,9 @@ test('W09 N22/N24: category filters survive detail, back and reload while option
     const tagsInput=main.getByRole('combobox',{name:'タグ',exact:true});
     const sort=main.getByRole('combobox',{name:'並び順',exact:true});
     const titles=main.locator('.domain-list .card-link-title');
+    assert.deepEqual(await sort.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),['title','title-desc']);
     await q.fill('Sea');
-    assert.deepEqual(await titles.allTextContents(),['Sea A','B','Sea C']);
+    assert.deepEqual(await titles.allTextContents(),['B','Sea A','Sea C']);
     assert.equal(await names.count(),1);
     await names.check();
     await sort.selectOption('title-desc');

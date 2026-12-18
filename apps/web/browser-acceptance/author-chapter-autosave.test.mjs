@@ -83,3 +83,66 @@ test('AC-11 chapter autosave, offline recovery, conflict and unpublished snapsho
     assert.deepEqual((await (await reader.request.get(base + '/api/public/items/' + fixture.chapter)).json()).content, originalPublished);
   } finally { await browser.close(); }
 });
+
+test('AC-11: recover initial, structured, nested and private input without committing or overwriting newer drafts', {timeout:120000}, async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {base,author,create,get,request,browser,ready}=await openFixture();
+  try {
+    const series=await create('series',null,'復元の確認');
+    const category=await create('category',series,'カテゴリ');
+    const tip=await create('tip',category,'設定');
+    const root=base+'/admin/series/'+series;
+    const page=await author.newPage();
+    page.setDefaultTimeout(9000);
+    page.on('dialog',d=>d.accept());
+    const writes=[];
+    page.on('request',r=>{if(!['HEAD','GET','OPTIONS'].includes(r.method()))writes.push(r.method()+' '+r.url());});
+    const restore=page.getByRole('button',{name:'入力を復元',exact:true});
+    const visit=async path=>{await page.goto(root+path);await ready(page);};
+    const recover=async()=>{await page.reload();await ready(page);await restore.click();};
+    const title=page.locator('input[data-field=title]').first();
+    await visit('/create/language/'+series);
+    await page.getByRole('button',{name:'品詞を追加',exact:true}).first().click();
+    const field=page.locator('input[data-field=class-name]').first();
+    await field.fill('語義');
+    await recover();
+    assert.equal(await field.inputValue(),'語義');
+    assert.equal(await title.inputValue(),'');
+    await title.fill('言語');
+    await page.getByRole('button',{name:'品詞を追加',exact:true}).last().click();
+    await page.locator('input[data-field=class-name]').last().fill('語義');
+    await page.getByRole('button',{name:'作成',exact:true}).click();
+    await page.getByText('この言語には同名の品詞があります。',{exact:true}).first().waitFor();
+    const edit='/settings/tips/'+tip+'/edit';
+    await visit(edit);
+    await page.getByRole('button',{name:'ここで項目を追加'}).click();
+    const section=page.locator('.section-draft textarea');
+    await section.fill('まだ項目名がない本文');
+    await recover();
+    assert.equal(await section.inputValue(),'まだ項目名がない本文');
+    await visit('/memos');
+    await page.getByRole('button',{name:'新規メモ'}).click();
+    const memo=page.locator('form textarea[data-field=body]');
+    await memo.fill('非公開の入力');
+    await recover();
+    assert.equal(await memo.inputValue(),'非公開の入力');
+    await visit('/masters/tags');
+    const name=page.getByLabel('新規名称',{exact:true});
+    await name.fill('作成前のタグ');
+    await recover();
+    assert.equal(await name.inputValue(),'作成前のタグ');
+    await visit('/settings/categories/'+category+'/edit');
+    await title.fill('タブ内の変更');
+    const row=await get(category);
+    await request('PATCH','/api/admin/nodes/'+category,{expectedRevision:row.revision,content:{...row.draft,title:'別タブの変更'}});
+    await page.reload();await restore.waitFor();
+    await visit('/memos');
+    await visit('/settings/categories/'+category+'/edit');
+    assert.equal(await title.inputValue(),'別タブの変更');
+    await restore.click();
+    await page.getByText(/古い入力を編集欄に復元しますか/).waitFor();
+    assert.equal(await title.inputValue(),'別タブの変更');
+    assert.deepEqual(writes,[]);
+    assert.equal((await get(category)).draft.title,'別タブの変更');
+  } finally {await browser.close();}
+});

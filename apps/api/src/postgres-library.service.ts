@@ -347,6 +347,9 @@ export class PostgresLibraryService implements OnModuleDestroy {
         SELECT id FROM chain WHERE EXISTS(SELECT 1 FROM valid)
         UNION SELECT id FROM published_chain WHERE EXISTS(
           SELECT 1 FROM published_chain WHERE id=$2::uuid AND kind='series' AND next_parent IS NULL)
+        UNION SELECT cat.id FROM published_chain c JOIN published_snapshots p ON p.node_id=c.id
+          JOIN content_nodes cat ON cat.id=(p.previous_publication #>> '{snapshot,parentId}')::uuid
+          WHERE c.kind='tip' AND cat.kind='category' AND cat.parent_id=$2::uuid AND cat.deleted_at IS NULL
         UNION SELECT id FROM content_nodes WHERE kind='periodization' AND parent_id=$2::uuid AND deleted_at IS NULL
           AND $5 IN ('periodization','event') AND EXISTS(SELECT 1 FROM valid)
         UNION SELECT id FROM candidate_parents
@@ -358,7 +361,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
       )
       SELECT n.id,n.kind,n.parent_id,n.sort_order,n.draft_revision,n.is_public,n.public_since,
         CASE WHEN p.previous_publication IS NOT NULL THEN jsonb_build_object(
-          'parentId',p.previous_publication #> '{snapshot,parentId}', 'since',p.previous_publication->'since') END AS live,
+          'parentId',p.previous_publication #> '{snapshot,parentId}', 'since',p.previous_publication->'since',
+          'title',p.previous_publication #>> '{snapshot,value,title}') END AS live,
         CASE WHEN $4='edit' AND n.id=$1::uuid THEN n.draft_content ELSE jsonb_build_object(
           'title',n.draft_content->>'title','details',
           CASE WHEN n.id=(SELECT id FROM chain WHERE depth=CASE WHEN $4='edit' THEN 2 ELSE 1 END)
@@ -406,7 +410,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
         p.snapshot->>'title' AS published_title,p.parent_id AS published_parent_id,p.published_at,
         n.is_public,n.public_since,
         CASE WHEN p.previous_publication IS NOT NULL THEN jsonb_build_object(
-          'parentId',p.previous_publication #> '{snapshot,parentId}', 'since',p.previous_publication->'since') END AS live,n.draft_updated_at,n.created_at
+          'parentId',p.previous_publication #> '{snapshot,parentId}', 'since',p.previous_publication->'since',
+          'title',p.previous_publication #>> '{snapshot,value,title}') END AS live,n.draft_updated_at,n.created_at
       FROM scope JOIN content_nodes n ON n.id=scope.id
       LEFT JOIN published_snapshots p ON p.node_id=n.id
       ORDER BY n.sort_order,n.id
@@ -467,7 +472,8 @@ export class PostgresLibraryService implements OnModuleDestroy {
         p.snapshot->>'title' AS published_title,p.parent_id AS published_parent_id,p.published_at,
         n.is_public,n.public_since,
         CASE WHEN p.previous_publication IS NOT NULL THEN jsonb_build_object(
-          'parentId',p.previous_publication #> '{snapshot,parentId}', 'since',p.previous_publication->'since') END AS live
+          'parentId',p.previous_publication #> '{snapshot,parentId}', 'since',p.previous_publication->'since',
+          'title',p.previous_publication #>> '{snapshot,value,title}') END AS live
       FROM scope JOIN content_nodes n ON n.id=scope.id
       LEFT JOIN published_snapshots p ON p.node_id=n.id
       ORDER BY n.sort_order,n.id

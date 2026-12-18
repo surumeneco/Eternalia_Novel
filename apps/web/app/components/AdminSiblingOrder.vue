@@ -61,6 +61,18 @@ const siblings = computed(() => !scopeValid.value?[]:
 );
 const ordered = computed(() => orderedIds.value.map(id => byId.value.get(id)).filter((item):item is AdminManagementNode => !!item));
 const changed = computed(() => orderedIds.value.some((id,i) => id !== siblings.value[i]?.id));
+const confirmRecovery=useRecoveryConfirmation();
+const recovery=useAuthorRecovery(()=>changed.value ? {
+  ids:orderedIds.value, revisions:Object.fromEntries(siblings.value.map(n=>[n.id,n.revision])),
+}:null,async draft=>{
+  const ids=new Set(draft.ids);
+  if(draft.ids.length!==siblings.value.length || !siblings.value.every(n=>ids.has(n.id))){
+    errorText.value=t('apiErrorConflict');return false;
+  }
+  const newer=siblings.value.find(node=>draft.revisions[node.id]!==node.revision);
+  if(newer && !await confirmRecovery(draft.revisions[newer.id],newer.revision))return false;
+  orderedIds.value=draft.ids;
+});
 function restore() { orderedIds.value = siblings.value.map(node => node.id); }
 watch(siblings, restore, { immediate:true });
 function move(index:number, delta:number) {
@@ -123,7 +135,9 @@ async function save() {
   } finally {busy.value=false;}
 }
 async function confirmDiscard() {
-  return !changed.value || await showConfirmation(t('orderDiscard'));
+  if(!changed.value)return true;
+  if(!await showConfirmation(t('orderDiscard')))return false;
+  recovery.clearCurrent();return true;
 }
 async function reload() {
   if (await confirmDiscard()) await load();
@@ -138,7 +152,8 @@ function beforeUnload(event: BeforeUnloadEvent) {
 onMounted(async()=>{
   window.addEventListener('beforeunload', beforeUnload);
   await refreshAuth();
-  if (auth.value?.authenticated) await load();
+  if (auth.value?.authenticated && await load() && scopeValid.value)
+    await recovery.start('order:'+kind.value+':'+(props.scope.parentId??'root'));
 });
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
 </script>
@@ -157,6 +172,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
       </div>
       <template v-else>
         <p v-if="loaded&&scopeValid" class="order-scope">{{ scopeDescription }}</p>
+        <AuthorRecoveryNotice :recovery="recovery" :disabled="busy || loading" />
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
         <div v-if="loaded&&!scopeValid"><p role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p><NuxtLink to="/admin/series">{{ t('orderBackToGrid') }}</NuxtLink></div>

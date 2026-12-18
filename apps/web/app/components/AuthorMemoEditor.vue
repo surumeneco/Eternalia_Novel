@@ -76,8 +76,10 @@ const dirty = computed(() =>
     tagIds.value.join('\u0000') !== (newMemo.value ? '' : (selected.value?.tags ?? []).join('\u0000'))
   ),
 );
-const recovery=useAuthorRecovery(()=>dirty.value ? {id:selectedId.value,title:title.value,body:body.value,tags:tagIds.value}:null, draft=>{
+const confirmRecovery=useRecoveryConfirmation();
+const recovery=useAuthorRecovery(()=>dirty.value ? {id:selectedId.value,base:selected.value?.revision,title:title.value,body:body.value,tags:tagIds.value}:null, async draft=>{
   if(draft.id && !memos.value.some(m=>m.id===draft.id))throw new Error('Missing memo');
+  if(draft.id && !await confirmRecovery(draft.base,memos.value.find(m=>m.id===draft.id)?.revision))return false;
   newMemo.value=!draft.id; selectedId.value=draft.id;
   title.value=draft.title;body.value=draft.body;tagIds.value=draft.tags;tagPickerGeneration.value++;
 });
@@ -88,7 +90,7 @@ const visibleMemos = computed(() => memos.value.filter(memo =>
 async function confirmDiscard() {
   if(!dirty.value)return true;
   if(!await showConfirmation(t('memoDiscardConfirm')))return false;
-  recovery.discard();return true;
+  recovery.clearCurrent();return true;
 }
 function applySelected() {
   title.value = newMemo.value ? '' : selected.value?.title ?? '';

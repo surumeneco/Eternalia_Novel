@@ -588,11 +588,10 @@ export const uiMessages = {
 
     searchSelectSeries: "シリーズを選択",
     searchQueryLabel: "検索語",
-    searchPlaceholder: "名称・本文・タグ・語義",
+    searchPlaceholder: "名称・カテゴリ・タグ・語義",
     searchSortLabel: "並び順",
     searchRecent: "公開版の更新が新しい順",
     searchTitleSort: "名称順",
-    searchManual: "設定された順序",
     searchChooseSeries: "検索対象のシリーズを選択してください。",
     searchLoading: "公開資料を読み込んでいます。",
     searchLoadError: "公開資料を取得できませんでした。",

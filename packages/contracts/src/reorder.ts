@@ -60,9 +60,11 @@ export function reorderSiblings(library: Library, request: ReorderRequest, now: 
   // reorder affects only the requested siblings, not other public categories.
   const reserved = new Set<number>();
   for (const node of next.nodes) {
-    if (node.deletedAt == null && node.kind === request.kind && !orderedIdSet.has(node.id) && node.published &&
-        (node.published.parentId !== undefined ? node.published.parentId : node.parentId) === request.parentId) {
-      reserved.add(node.published.order ?? node.order);
+    if (node.deletedAt != null || node.kind !== request.kind || orderedIdSet.has(node.id)) continue;
+    const outgoing = node.publicSince !== null && node.publicSince > now ? node.previous?.snapshot : null;
+    for (const edition of [node.published,outgoing]) {
+      if (edition && (edition.parentId !== undefined ? edition.parentId : node.parentId) === request.parentId)
+        reserved.add(edition.order ?? node.order);
     }
   }
   let rank = 0;
@@ -74,7 +76,10 @@ export function reorderSiblings(library: Library, request: ReorderRequest, now: 
     const publicHere = node.published &&
       (node.published.parentId !== undefined ? node.published.parentId : node.parentId) === request.parentId;
     const oldPublicRank = node.published?.order ?? node.order;
-    if (node.order !== rank || (publicHere && oldPublicRank !== rank)) {
+    const outgoing = node.publicSince !== null && node.publicSince > now ? node.previous?.snapshot : null;
+    const liveHere = outgoing && outgoing.parentId === request.parentId;
+    if (node.order !== rank || (publicHere && oldPublicRank !== rank) || (liveHere && outgoing.order !== rank)) {
+      if (liveHere) outgoing.order = rank;
       if (node.published) node.published.order = publicHere ? rank : oldPublicRank;
       node.order = rank;
       node.revision++;
