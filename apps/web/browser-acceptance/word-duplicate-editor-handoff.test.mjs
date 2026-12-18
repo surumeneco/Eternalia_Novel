@@ -57,7 +57,7 @@ test('LG-08: rename collision transfers all meanings without saving either word;
     const page=await author.newPage();
     await page.goto(base+path(source));
     await page.getByRole('heading',{name:'単語：'+prefix+'-source'}).waitFor();
-    await page.getByRole('textbox',{name:'名称・見出し',exact:true}).fill(prefix+'-X');
+    await page.getByRole('textbox',{name:'綴り',exact:true}).fill(prefix+'-X');
     await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'意味・説明'}).fill('未保存の動詞');
     await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'語源の説明'}).fill('未保存の語源');
     const rejection=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/api/admin/nodes/'+source);
@@ -86,25 +86,25 @@ test('LG-08: rename collision transfers all meanings without saving either word;
     // Failure in each entry path leaves the actual original form intact.
     await page.goto(base+path(source));
     await page.getByRole('heading',{name:'単語：'+prefix+'-source'}).waitFor();
-    await page.getByRole('textbox',{name:'名称・見出し',exact:true}).fill(prefix+'-full');
+    await page.getByRole('textbox',{name:'綴り',exact:true}).fill(prefix+'-full');
     await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'意味・説明'}).fill('上限超過でも保持');
     await page.getByRole('button',{name:'下書きを保存'}).click();
     await page.getByRole('alert').getByText('合計30件を超えるため',{exact:false}).waitFor();
     assert.equal(new URL(page.url()).pathname,path(source));
-    assert.equal(await page.getByRole('textbox',{name:'名称・見出し',exact:true}).inputValue(),prefix+'-full');
+    assert.equal(await page.getByRole('textbox',{name:'綴り',exact:true}).inputValue(),prefix+'-full');
     assert.equal(await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'意味・説明'}).inputValue(),'上限超過でも保持');
     assert.equal(await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'語源の説明'}).inputValue(),'入力語源');
     assert.deepEqual(await node(source),sourceBefore);assert.deepEqual(await node(full),fullBefore);
     const createPage=await author.newPage();
     const createPath='/admin/series/'+series+'/create/word/'+language;
     await createPage.goto(base+createPath);await createPage.locator('form.create-form').waitFor();
-    await createPage.getByRole('textbox',{name:'タイトル'}).fill(prefix+'-full');
+    await createPage.getByRole('textbox',{name:'綴り'}).fill(prefix+'-full');
     await createPage.getByRole('combobox',{name:'新しい意味の品詞'}).selectOption(noun);
     await createPage.getByRole('textbox',{name:'新しい意味・説明'}).fill('作成入力の保持');
     await createPage.getByRole('button',{name:'作成',exact:true}).click();
     await createPage.getByRole('alert').getByText('合計30件を超えるため',{exact:false}).waitFor();
     assert.equal(new URL(createPage.url()).pathname,createPath);
-    assert.equal(await createPage.getByRole('textbox',{name:'タイトル'}).inputValue(),prefix+'-full');
+    assert.equal(await createPage.getByRole('textbox',{name:'綴り'}).inputValue(),prefix+'-full');
     assert.equal(await createPage.getByRole('combobox',{name:'新しい意味の品詞'}).inputValue(),noun);
     assert.equal(await createPage.getByRole('textbox',{name:'新しい意味・説明'}).inputValue(),'作成入力の保持');
     assert.deepEqual(await node(full),fullBefore);
@@ -151,7 +151,7 @@ test('LG-08: edits made while duplicate create or rename is in flight are retain
       try {
         await page.goto(base + sourcePath);
         await ready(page);
-        const title = page.getByRole('textbox', { name: creating ? 'タイトル' : '名称・見出し', exact: true });
+        const title = page.getByRole('textbox', { name: '綴り', exact: true });
         const definition = creating ? page.getByRole('textbox', { name: '新しい意味・説明' })
           : page.locator('.word-meaning').first().getByRole('textbox', { name: '意味・説明' });
         const pos = creating ? page.getByRole('combobox', { name: '新しい意味の品詞' }) : null;
@@ -236,7 +236,7 @@ test('LG-08: secondary recovery navigation failure retains the source until retr
       const page=await author.newPage();
       try{
         await page.goto(base+sourcePath);await ready(page);
-        const title=page.getByRole('textbox',{name:creating?'タイトル':'名称・見出し',exact:true});
+        const title=page.getByRole('textbox',{name:'綴り',exact:true});
         const definition=creating?page.getByRole('textbox',{name:'新しい意味・説明'}):page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'});
         const pos=creating?page.getByRole('combobox',{name:'新しい意味の品詞'}):null;
         await title.fill(mark+'-target');
@@ -319,7 +319,7 @@ test('LG-08: collision resolved after 409 stops handoff and retains the input', 
       const receipt=new Promise(resolve=>{receive=resolve;});
       try{
         await page.goto(base+path);await ready(page);
-        const title=page.getByRole('textbox',{name:creating?'タイトル':'名称・見出し',exact:true});
+        const title=page.getByRole('textbox',{name:'綴り',exact:true});
         const definition=creating?page.getByRole('textbox',{name:'新しい意味・説明'}):page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'});
         if(creating)await page.getByRole('combobox',{name:'新しい意味の品詞'}).selectOption(noun);
         await title.fill(spelling);await definition.fill('保持対象 '+entry);
@@ -384,7 +384,7 @@ test('LG-08: incompatible target scope or meaning data rejects handoff without w
       const page=await author.newPage();
       try{
         await page.goto(base+path);await ready(page);
-        const title=page.getByRole('textbox',{name:creating?'タイトル':'名称・見出し',exact:true});
+        const title=page.getByRole('textbox',{name:'綴り',exact:true});
         const definition=creating?page.getByRole('textbox',{name:'新しい意味・説明'}):page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'});
         const pos=creating?page.getByRole('combobox',{name:'新しい意味の品詞'}):null;
         if(pos)await pos.selectOption(noun);
@@ -457,7 +457,7 @@ test('LG-08: empty meanings transfer nothing and an edited definition is handed 
       const page=await author.newPage();
       try{
         await page.goto(base+path);await ready(page);
-        const title=page.getByRole('textbox',{name:creating?'タイトル':'名称・見出し',exact:true});
+        const title=page.getByRole('textbox',{name:'綴り',exact:true});
         await title.fill(mark+'-target');
         assert.equal(await page.locator('.studio-editor form textarea[maxlength="100000"]').count(),0);
         if(other)await page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'}).fill('未保存の意味');
@@ -469,7 +469,7 @@ test('LG-08: empty meanings transfer nothing and an edited definition is handed 
         const problem=await rejected.json();assert.equal(problem.code,'duplicate-spelling');assert.equal(problem.existingWordId,target);
         await page.waitForURL(u=>u.pathname===targetPath);
         if(!other)await page.getByRole('alert').filter({hasText:'追加する意味はありません。'}).waitFor({timeout:12000});
-        assert.equal(await page.getByRole('textbox',{name:'名称・見出し',exact:true}).inputValue(),mark+'-target');
+        assert.equal(await page.getByRole('textbox',{name:'綴り',exact:true}).inputValue(),mark+'-target');
         const rows=page.locator('.word-meanings > section.word-meaning');
         assert.equal(await rows.count(),other?2:1);
         const values=await rows.getByRole('textbox',{name:'意味・説明'}).evaluateAll(fields=>fields.map(f=>f.value));

@@ -48,7 +48,7 @@ test('touch toolbar preserves selected Japanese text and separates draft from pu
         const chapter = await createDraftChapter(author);
         const page = await author.newPage();
         await page.goto(await adminEditorUrl(page, base, chapter));
-        const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+        const editor = page.getByRole('textbox', { name: '本文', exact: true });
         const ruby = page.getByRole('button', { name: '選択文字にルビを付ける' });
         const marker = page.getByRole('button', { name: 'このページの後に追加' });
         await editor.waitFor();
@@ -116,7 +116,7 @@ test('story, setting, dictionary and timeline author editors fit 320px and 390px
             ['word', fixture.word], ['event', fixture.event],
           ]) {
             await page.goto(await adminEditorUrl(page, base, id));
-            const editor = page.getByRole('textbox', { name: kind==='word'?'名称・見出し':'本文・説明', exact: true });
+            const editor = page.getByRole('textbox', { name: {word:'綴り',event:'概要',tipSection:'項目本文',chapter:'本文'}[kind], exact: true });
             await editor.waitFor();
             const dimensions = await page.evaluate(() => ({
               viewport: document.documentElement.clientWidth,
@@ -202,7 +202,7 @@ test('Chromium touch editor enforces GB4/GB5 fallback without Intl.Segmenter',
         });
         await page.goto(await adminEditorUrl(page, base, chapter));
         assert.equal(await page.evaluate(() => typeof Intl.Segmenter), 'undefined');
-        const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+        const editor = page.getByRole('textbox', { name: '本文', exact: true });
         const marker = page.getByRole('button', { name: '選択文字にルビを付ける' });
         await editor.waitFor();
 
@@ -234,7 +234,7 @@ test('Chromium touch editor respects Unicode fallback boundaries across scripts'
         });
         await page.goto(await adminEditorUrl(page, base, chapter));
         assert.equal(await page.evaluate(() => typeof Intl.Segmenter), 'undefined');
-        const editor = page.getByRole('textbox', { name: '本文・説明', exact: true });
+        const editor = page.getByRole('textbox', { name: '本文', exact: true });
         const marker = page.getByRole('button', { name: '選択文字にルビを付ける' });
         await editor.waitFor();
 
@@ -276,7 +276,7 @@ test('MANUSCRIPT-UX-01/02/03: chapter writing surface has readable width and mob
       }]);
       const page = await desktop.newPage();
       await page.goto(await adminEditorUrl(page, base, fixture.chapter));
-      const chapter = page.getByRole('textbox', { name: '本文・説明', exact: true });
+      const chapter = page.getByRole('textbox', { name: '本文', exact: true });
       await chapter.waitFor();
       assert.equal(await page.locator('textarea.manuscript-body').count(), 1,
         'the long-form chapter editor needs a dedicated writing-surface contract');
@@ -319,7 +319,7 @@ test('MANUSCRIPT-UX-01/02/03: chapter writing surface has readable width and mob
       }
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(await adminEditorUrl(page, base, fixture.section));
-      const other = page.getByRole('textbox', { name: '本文・説明', exact: true });
+      const other = page.getByRole('textbox', { name: '項目本文', exact: true });
       await other.waitFor();
       assert.equal(await page.locator('textarea.manuscript-body').count(), 0,
         'other editing domains must retain their existing controls');
@@ -497,8 +497,10 @@ test('W09 N09: failed readback opens the saved draft without a second creation',
     const retry=page.getByRole('link',{name:'作成済みの下書きを開く'});
     assert.equal(await retry.count(),1);
     await page.unroute(path);
-    await retry.tap();
-    await page.waitForURL(await adminEditorUrl(page,base,id));
+    const editUrl=await adminEditorUrl(page,base,id);
+    assert.equal(await retry.getAttribute('href'),new URL(editUrl).pathname);
+    await retry.scrollIntoViewIfNeeded();
+    await Promise.all([page.waitForURL(editUrl),retry.tap()]);
     assert.equal(await page.locator('textarea.manuscript-body').inputValue(),'保存済みの原稿');
     const drafts=await (await author.request.get(base+'/api/admin/nodes')).json();
     assert.equal(drafts.filter(n=>n.draft.title===title).length,1);

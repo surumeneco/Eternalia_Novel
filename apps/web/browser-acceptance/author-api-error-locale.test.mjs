@@ -22,7 +22,7 @@ test('ERROR-01/02/04: stale revision in Studio is English or Japanese without lo
     await page.getByRole('heading',{name:'設定：'+title}).waitFor();
     await selectUiLanguage(page, 'en');
     await page.locator('html[lang=\"en\"]').waitFor();
-    const input=page.getByRole('textbox',{name:'Name or heading'});
+    const input=page.getByRole('textbox',{name:'Setting name'});
     await input.fill(title+'-unsaved-local');
 
     const nodes=await(await context.request.get(base+'/api/admin/nodes')).json();
@@ -41,7 +41,7 @@ test('ERROR-01/02/04: stale revision in Studio is English or Japanese without lo
     await page.locator('button.locale-switch:not(:disabled)').waitFor();
     await page.getByRole('button',{name:'下書きを保存'}).click();
     await page.getByRole('alert').getByText('他の編集により更新されています。',{exact:false}).waitFor();
-    assert.equal(await page.getByRole('textbox',{name:'名称・見出し'}).inputValue(),title+'-unsaved-local');
+    assert.equal(await page.getByRole('textbox',{name:'設定名'}).inputValue(),title+'-unsaved-local');
     const latest=await(await context.request.get(base+'/api/admin/nodes')).json();
     const node=latest.find(n=>n.id===fixture.tip);
     assert.equal(node.revision,previous.revision+1,'failed attempts must not mutate server draft');
@@ -76,7 +76,7 @@ test('A-ED07: rejected individual input is associated with its field, retained a
           assert.equal(await field.evaluate(el=>document.activeElement===el),true);
         };
         await body.fill('Retained local input');await year.fill('0');await title.fill('   ');await submit.click();
-        await assertError(title,locale==='ja'?(create?'タイトル':'名称・見出し'):(create?'Title':'Name or heading'));
+        await assertError(title,locale==='ja'?'出来事名':'Event name');
         assert.equal(await title.inputValue(),'   ');assert.equal(await body.inputValue(),'Retained local input');assert.equal(await year.inputValue(),'0');
         await title.fill('Corrected local title');assert.equal(await title.getAttribute('aria-invalid'),null);
         await year.fill('1.5');await submit.click();await assertError(year,locale==='ja'?'整数':'integer');

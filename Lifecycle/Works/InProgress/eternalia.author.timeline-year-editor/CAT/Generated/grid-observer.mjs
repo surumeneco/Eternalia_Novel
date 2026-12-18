@@ -30,7 +30,7 @@ export async function observeGrid(condition){
   const writes=[];page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push({path:u.pathname,method:r.method(),body:r.postDataJSON()})});
   await page.goto(base+path);await ready(page);
   const form=page.locator(make?'form.create-form':'.studio-editor > form').first();
-  const title=form.getByRole('textbox',{name:make?'タイトル':'名称・見出し',exact:true}),body=form.getByRole('textbox',{name:'本文・説明',exact:true});
+  const title=form.getByRole('textbox',{name:kind==='periodization'?'年代区分名':'出来事名',exact:true}),body=form.getByRole('textbox',{name:'概要',exact:true});
   await title.waitFor();await body.waitFor();
   const year=form.locator('.timeline-year-editor input'),preview=form.locator('.timeline-year-editor output');
   await year.waitFor();const newTitle=mark+'-updated';
