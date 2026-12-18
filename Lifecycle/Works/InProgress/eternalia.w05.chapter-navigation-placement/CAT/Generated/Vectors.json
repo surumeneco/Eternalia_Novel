@@ -1,0 +1,79 @@
+{
+  "cases": [
+    {
+      "id": "case.narrow.first",
+      "input": {
+        "入力.章": "先頭",
+        "入力.表示幅": "狭幅"
+      },
+      "state": {},
+      "trigger": "章末表示"
+    },
+    {
+      "id": "case.narrow.middle",
+      "input": {
+        "入力.章": "中間",
+        "入力.表示幅": "狭幅"
+      },
+      "state": {},
+      "trigger": "章末表示"
+    },
+    {
+      "id": "case.narrow.last",
+      "input": {
+        "入力.章": "末尾",
+        "入力.表示幅": "狭幅"
+      },
+      "state": {},
+      "trigger": "章末表示"
+    },
+    {
+      "id": "case.narrow.only",
+      "input": {
+        "入力.章": "単独",
+        "入力.表示幅": "狭幅"
+      },
+      "state": {},
+      "trigger": "章末表示"
+    },
+    {
+      "id": "case.wide.first",
+      "input": {
+        "入力.章": "先頭",
+        "入力.表示幅": "広幅"
+      },
+      "state": {},
+      "trigger": "章末表示"
+    },
+    {
+      "id": "case.wide.middle",
+      "input": {
+        "入力.章": "中間",
+        "入力.表示幅": "広幅"
+      },
+      "state": {},
+      "trigger": "章末表示"
+    },
+    {
+      "id": "case.wide.last",
+      "input": {
+        "入力.章": "末尾",
+        "入力.表示幅": "広幅"
+      },
+      "state": {},
+      "trigger": "章末表示"
+    },
+    {
+      "id": "case.wide.only",
+      "input": {
+        "入力.章": "単独",
+        "入力.表示幅": "広幅"
+      },
+      "state": {},
+      "trigger": "章末表示"
+    }
+  ],
+  "process": "eternalia.ui.chapter-navigation-placement",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

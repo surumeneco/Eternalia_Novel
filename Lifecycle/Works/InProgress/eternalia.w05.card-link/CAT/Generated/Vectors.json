@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.card.select",
+      "input": {
+        "入力.操作位置": "概要"
+      },
+      "state": {},
+      "trigger": "カード選択"
+    }
+  ],
+  "process": "eternalia.ui.card-link",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

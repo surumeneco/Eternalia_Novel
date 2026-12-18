@@ -1,0 +1,212 @@
+{
+  "coverage_checks": {
+    "秒ゼロ日時入力": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.publication.jst-zero-second-normalization.tce#jst.zero-second.accept:1:1:出力.UTCミリ秒": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 4223371139,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "入力.日時分",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.publication.jst-zero-second-normalization.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "max": 253402268340000,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "出力.UTCミリ秒",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.publication.jst-zero-second-normalization.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.publication.jst-zero-second-normalization.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.publication.jst-zero-second-normalization.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.publication.jst-zero-second-normalization.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.publication"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.publication"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "normalize",
+      "source_pi": "eternalia.publication.jst-zero-second-normalization.pi",
+      "trigger": "秒ゼロ日時入力"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.publication.jst-zero-second-normalization",
+  "process_interfaces": [
+    "eternalia.publication.jst-zero-second-normalization.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.日時分"
+                  },
+                  {
+                    "literal": 60000
+                  }
+                ],
+                "op": "mul"
+              },
+              "target": "出力.UTCミリ秒"
+            }
+          ]
+        }
+      ],
+      "id": "jst.zero-second.accept",
+      "source_artifact": "eternalia.publication.jst-zero-second-normalization.tce",
+      "trigger": "秒ゼロ日時入力",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.publication.jst-zero-second-normalization",
+    "eternalia.publication.jst-zero-second-normalization.pi",
+    "eternalia.publication.jst-zero-second-normalization.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.publication.jst-zero-second-normalization",
+      "kind": "process",
+      "sha256": "3ddf2b529c359431737dba1d288579217df0c0c23a293c532fbc498d22bf5be0"
+    },
+    {
+      "id": "eternalia.publication.jst-zero-second-normalization.pi",
+      "kind": "pi",
+      "sha256": "cb7f5ac8d99c4713993ae9d2270ab121bd3e0c3cef5f17bdc7fd100248836afe"
+    },
+    {
+      "id": "eternalia.publication.jst-zero-second-normalization.tce",
+      "kind": "tce",
+      "sha256": "37ca27c91936ab18e34a26f3c1124113494c9e91784335b1a9b8182dc1cc0e97"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.publication.jst-zero-second-normalization.pi",
+      "artifacts": [
+        "eternalia.publication.jst-zero-second-normalization.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.日時分",
+        "出力.UTCミリ秒"
+      ],
+      "operations": [
+        "normalize"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.publication.jst-zero-second-normalization",
+      "interfaces": [
+        "eternalia.publication.jst-zero-second-normalization.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "秒ゼロ日時入力"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.publication.jst-zero-second-normalization.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "jst.zero-second.accept"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "cb7f5ac8d99c4713993ae9d2270ab121bd3e0c3cef5f17bdc7fd100248836afe",
+    "process": "3ddf2b529c359431737dba1d288579217df0c0c23a293c532fbc498d22bf5be0",
+    "tce": "37ca27c91936ab18e34a26f3c1124113494c9e91784335b1a9b8182dc1cc0e97"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "秒ゼロ日時入力",
+      "origin": "eternalia.publication.jst-zero-second-normalization.pi/normalize"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

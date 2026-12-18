@@ -1,0 +1,364 @@
+{
+  "coverage_checks": {
+    "資料参照": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.reference-memos.tce#failure:1:1:出力.資料表示一致": {
+      "result": "proved"
+    },
+    "eternalia.author.reference-memos.tce#failure:1:2:出力.読取と入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.reference-memos.tce#memo:1:1:出力.資料表示一致": {
+      "result": "proved"
+    },
+    "eternalia.author.reference-memos.tce#memo:1:2:出力.読取と入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.reference-memos.tce#other:1:1:出力.資料表示一致": {
+      "result": "proved"
+    },
+    "eternalia.author.reference-memos.tce#other:1:2:出力.読取と入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.reference-memos.tce#switch:1:1:出力.資料表示一致": {
+      "result": "proved"
+    },
+    "eternalia.author.reference-memos.tce#switch:1:2:出力.読取と入力保持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "私的メモ参照",
+          "他系列の除外",
+          "所属変更時の古い応答除外",
+          "取得失敗と再試行"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.reference-memos.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.資料表示一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.reference-memos.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.読取と入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.reference-memos.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.reference-memos.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.reference-memos.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.reference-memos.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "reference",
+      "source_pi": "eternalia.author.reference-memos.pi",
+      "trigger": "資料参照"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.reference-memos",
+  "process_interfaces": [
+    "eternalia.author.reference-memos.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.資料表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.読取と入力保持"
+            }
+          ]
+        }
+      ],
+      "id": "memo",
+      "source_artifact": "eternalia.author.reference-memos.tce",
+      "trigger": "資料参照",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "私的メモ参照"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.資料表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.読取と入力保持"
+            }
+          ]
+        }
+      ],
+      "id": "other",
+      "source_artifact": "eternalia.author.reference-memos.tce",
+      "trigger": "資料参照",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "他系列の除外"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.資料表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.読取と入力保持"
+            }
+          ]
+        }
+      ],
+      "id": "switch",
+      "source_artifact": "eternalia.author.reference-memos.tce",
+      "trigger": "資料参照",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "所属変更時の古い応答除外"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.資料表示一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.読取と入力保持"
+            }
+          ]
+        }
+      ],
+      "id": "failure",
+      "source_artifact": "eternalia.author.reference-memos.tce",
+      "trigger": "資料参照",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "取得失敗と再試行"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.reference-memos",
+    "eternalia.author.reference-memos.pi",
+    "eternalia.author.reference-memos.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.reference-memos",
+      "kind": "process",
+      "sha256": "002a55aba0bbd9cf5d6f65f5295bbd26119d370f3462b594f25829a3cd7e8559"
+    },
+    {
+      "id": "eternalia.author.reference-memos.pi",
+      "kind": "pi",
+      "sha256": "0f5a28bf9a2028338d3096c5b2aa2594d225b1110ebd49075867ac96a0d4b974"
+    },
+    {
+      "id": "eternalia.author.reference-memos.tce",
+      "kind": "tce",
+      "sha256": "7f585a5333131cd53cd2aedead504f119b411e39a79dc9ff9879d72953b0e93c"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.reference-memos.pi",
+      "artifacts": [
+        "eternalia.author.reference-memos.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.資料表示一致",
+        "出力.読取と入力保持"
+      ],
+      "operations": [
+        "reference"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.reference-memos",
+      "interfaces": [
+        "eternalia.author.reference-memos.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "資料参照"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.reference-memos.tce",
+        "local_coverage": "closed",
+        "outcome_count": 4,
+        "rules": [
+          "memo",
+          "other",
+          "switch",
+          "failure"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "0f5a28bf9a2028338d3096c5b2aa2594d225b1110ebd49075867ac96a0d4b974",
+    "process": "002a55aba0bbd9cf5d6f65f5295bbd26119d370f3462b594f25829a3cd7e8559",
+    "tce": "7f585a5333131cd53cd2aedead504f119b411e39a79dc9ff9879d72953b0e93c"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "資料参照",
+      "origin": "eternalia.author.reference-memos.pi/reference"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

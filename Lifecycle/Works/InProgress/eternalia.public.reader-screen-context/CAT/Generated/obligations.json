@@ -1,0 +1,147 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.read",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.public.reader-screen-context.pi#read",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.public.reader-screen-context",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.public.reader-screen-context",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.public.reader-screen-context",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.nestjs",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:NestJS",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:NestJS",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.node",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Node",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Node",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.postgresql",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:PostgreSQL",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:PostgreSQL",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "reader.chapter",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.public.reader-screen-context.tce#reader.chapter:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "reader.timeline",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.public.reader-screen-context.tce#reader.timeline:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "reader.hidden",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.public.reader-screen-context.tce#reader.hidden:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "reader.scheduled",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.public.reader-screen-context.tce#reader.scheduled:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "reader.foreign",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.public.reader-screen-context.tce#reader.foreign:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.public.reader-screen-context",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.public.reader-screen-context": "fa0a66c23d0de48d7801cda5955c51854550901ccea002a390b41153f92a47bd",
+    "eternalia.public.reader-screen-context.pi": "b0662314b7fc3e6fcdbe0dc7679f298ea37f015e9053bbbfa34f692537e81c8e",
+    "eternalia.public.reader-screen-context.tce": "cf30878ea1f67bd63defa505a0fe8581611e636c91dd79ae653ae4851b05dd65"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

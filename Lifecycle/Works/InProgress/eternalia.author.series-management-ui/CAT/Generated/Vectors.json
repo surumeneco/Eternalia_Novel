@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "id": "case.navigate",
+      "input": {
+        "入力.操作": "管理先を開く"
+      },
+      "state": {},
+      "trigger": "系列管理"
+    },
+    {
+      "id": "case.save",
+      "input": {
+        "入力.操作": "メモ保存"
+      },
+      "state": {},
+      "trigger": "系列管理"
+    },
+    {
+      "id": "case.cancel",
+      "input": {
+        "入力.操作": "メモ削除取消"
+      },
+      "state": {},
+      "trigger": "系列管理"
+    },
+    {
+      "id": "case.remove",
+      "input": {
+        "入力.操作": "メモ削除"
+      },
+      "state": {},
+      "trigger": "系列管理"
+    },
+    {
+      "id": "case.create",
+      "input": {
+        "入力.操作": "タグ追加"
+      },
+      "state": {},
+      "trigger": "系列管理"
+    }
+  ],
+  "process": "eternalia.author.series-management-ui",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

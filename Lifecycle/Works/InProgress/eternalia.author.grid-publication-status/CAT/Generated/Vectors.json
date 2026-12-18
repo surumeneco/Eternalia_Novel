@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.status",
+      "input": {
+        "入力.条件": "管理公開状態"
+      },
+      "state": {},
+      "trigger": "検証"
+    }
+  ],
+  "process": "eternalia.author.grid-publication-status",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

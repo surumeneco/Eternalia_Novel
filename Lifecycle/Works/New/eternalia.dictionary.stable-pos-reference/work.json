@@ -1,0 +1,318 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.dictionary.stable-pos-reference",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/1",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/76d56eb48cbb9bbe7d23e5fa9e530a589bfa37d8/packages/contracts/src/word-meanings.ts"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/**",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/word-pos-reference.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/word-pos-create-policy.ts",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/WordMeaningsReader.vue",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/pages/dictionaries/[id].vue",
+        "apps/web/app/pages/search.vue",
+        "apps/web/app/pages/items/[id].vue",
+        "apps/web/browser-acceptance/word-published-draft-redirect.test.mjs",
+        "apps/web/browser-acceptance/dictionary-spelling-order.test.mjs",
+        "apps/web/browser-acceptance/dictionary-compound-filters.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "apps/api/http-acceptance/word-pos-create-master.test.mjs",
+        "apps/api/tests/postgres-alpha.test.mjs",
+        "packages/contracts/exploratory/novel.test.mjs",
+        "packages/contracts/exploratory/spelling.test.mjs",
+        "packages/contracts/exploratory/word-etymology-public-projection.test.mjs",
+        "packages/contracts/exploratory/nonpublic-soft-delete.test.mjs",
+        "packages/contracts/exploratory/word-pos-create-master.test.mjs",
+        "docs/alpha-ac-traceability.md",
+        "scripts/check-http-acceptance.mjs",
+        "packages/contracts/exploratory/pos-stable-id.test.mjs",
+        "apps/api/http-acceptance/word-pos-stable-id.test.mjs",
+        "apps/web/browser-acceptance/word-class-input-master.test.mjs",
+        "apps/web/browser-acceptance/public-search-compound-filters.test.mjs",
+        "apps/web/browser-acceptance/public-search-cross-series-isolation.test.mjs",
+        "apps/web/browser-acceptance/search-metadata-snapshot.test.mjs",
+        "docs/cat/drafts/dictionary-reader-sort-selection.md"
+      ],
+      "production_paths": [
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/word-pos-reference.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/word-pos-create-policy.ts",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/WordMeaningsReader.vue",
+        "apps/web/app/pages/studio.vue",
+        "apps/web/app/pages/dictionaries/[id].vue",
+        "apps/web/app/pages/search.vue",
+        "apps/web/app/pages/items/[id].vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/word-published-draft-redirect.test.mjs",
+        "apps/web/browser-acceptance/dictionary-spelling-order.test.mjs",
+        "apps/web/browser-acceptance/dictionary-compound-filters.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "apps/api/http-acceptance/word-pos-create-master.test.mjs",
+        "apps/api/tests/postgres-alpha.test.mjs",
+        "packages/contracts/exploratory/novel.test.mjs",
+        "packages/contracts/exploratory/spelling.test.mjs",
+        "packages/contracts/exploratory/word-etymology-public-projection.test.mjs",
+        "packages/contracts/exploratory/nonpublic-soft-delete.test.mjs",
+        "packages/contracts/exploratory/word-pos-create-master.test.mjs",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/current.test.ts",
+        "packages/contracts/exploratory/pos-stable-id.test.mjs",
+        "apps/api/http-acceptance/word-pos-stable-id.test.mjs",
+        "apps/web/browser-acceptance/word-class-input-master.test.mjs",
+        "apps/web/browser-acceptance/public-search-compound-filters.test.mjs",
+        "apps/web/browser-acceptance/public-search-cross-series-isolation.test.mjs",
+        "apps/web/browser-acceptance/search-metadata-snapshot.test.mjs",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/stable-pos-driver.ts"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.dictionary.stable-pos-reference"
+    ],
+    "changed_ids": [
+      "dictionary.classes.stable-id-reference",
+      "dictionary.reader.public-master-name"
+    ],
+    "preserved_ids": [
+      "dictionary.reader.spelling-order",
+      "dictionary.reader.pos-filter",
+      "publication.snapshot-separation",
+      "dictionary.classes.manual-order"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright",
+    "PostgreSQL"
+  ],
+  "checks": [
+    {
+      "id": "green-unspecified",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=15000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/stable-pos-driver.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Binding/driver.json",
+        "packages/contracts/src/word-pos-reference.ts",
+        "packages/contracts/src/novel.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.stable-pos-reference CAT symbolic contract > case.unspecified"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-published",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=15000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/stable-pos-driver.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Binding/driver.json",
+        "packages/contracts/src/word-pos-reference.ts",
+        "packages/contracts/src/novel.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.stable-pos-reference CAT symbolic contract > case.published"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-hidden",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--testTimeout=15000",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Generated/stable-pos-driver.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Binding/driver.json",
+        "packages/contracts/src/word-pos-reference.ts",
+        "packages/contracts/src/novel.ts"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.stable-pos-reference CAT symbolic contract > case.hidden"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "browser-adopted",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/word-class-input-master.test.mjs"
+      ],
+      "input_paths": [
+        "apps/web/browser-acceptance/word-class-input-master.test.mjs",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/word-pos-reference.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/word-pos-create-policy.ts",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/WordMeaningsReader.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/create.vue",
+        "apps/web/app/pages/series/[id]/dictionaries/[languageId]/details.vue",
+        "apps/web/app/pages/series/[id]/dictionaries/[languageId]/words/[wordId].vue",
+        "apps/web/app/pages/search.vue"
+      ],
+      "test_ids": [
+        "LG-05: author creation and meaning editor never offer unregistered POS free-text",
+        "LG-05: a draft-only POS ID remains private until its owning language master is published"
+      ],
+      "timeout_seconds": 300
+    },
+    {
+      "id": "runtime-pos-http",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/api/http-acceptance/word-pos-stable-id.test.mjs"
+      ],
+      "input_paths": [
+        "apps/api/http-acceptance/word-pos-stable-id.test.mjs",
+        "packages/contracts/src/word-meanings.ts",
+        "packages/contracts/src/word-pos-reference.ts",
+        "packages/contracts/src/novel.ts",
+        "packages/contracts/src/word-pos-create-policy.ts",
+        "apps/web/app/components/WordMeaningsEditor.vue",
+        "apps/web/app/components/WordMeaningsReader.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminEditBridge.vue",
+        "apps/web/app/pages/admin/series/[id]/create/[kind]/[parentId].vue",
+        "apps/web/app/pages/admin/series/create.vue",
+        "apps/web/app/pages/series/[id]/dictionaries/[languageId]/details.vue",
+        "apps/web/app/pages/series/[id]/dictionaries/[languageId]/words/[wordId].vue",
+        "apps/web/app/pages/search.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.stable-pos-reference/CAT/Binding/runtime-constraints.json",
+        "apps/api/package.json",
+        "package.json",
+        "package-lock.json",
+        "db/migrations/001_library.sql",
+        "db/migrations/002_auth.sql",
+        "db/migrations/003_author_memos.sql",
+        "db/migrations/004_published_parent.sql",
+        "db/migrations/005_soft_delete.sql",
+        "db/migrations/006_common_masters.sql",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/main.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/dist/app.module.js",
+        "apps/api/dist/main.js"
+      ],
+      "test_ids": [
+        "LG-05: stable ID survives master rename; draft name does not leak; referenced class cannot be removed"
+      ],
+      "timeout_seconds": 180
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "conformance_binding": "CAT/Binding/implementation.json",
+    "technology_constraints": "CAT/Binding/technology-constraints.json",
+    "runtime_constraints": "CAT/Binding/runtime-constraints.json"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.initial",
+      "model_ref": "initial",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.initial"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.volume",
+      "model_ref": "volume",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.volume"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.part",
+      "model_ref": "part",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.part"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.language",
+      "model_ref": "language",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.language"
+    }
+  ],
+  "model_sha256": "cf33171f9105b32920cd6565b725836173d74eec54168724af5f6b06cca0328d",
+  "process": "eternalia.author.grid-parent-scope",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "61a6aeb7f8efb64cbde332474aafc140ad7f9c1c47a59e80fa38aa22168f7f37"
+}

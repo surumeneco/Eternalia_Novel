@@ -1,0 +1,266 @@
+{
+  "coverage_checks": {
+    "未保存離脱取消": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.master-dirty-leave.tce#leave.cancel:1:1:出力.確認表示": {
+      "result": "proved"
+    },
+    "eternalia.author.master-dirty-leave.tce#leave.cancel:1:2:出力.現在画面": {
+      "result": "proved"
+    },
+    "eternalia.author.master-dirty-leave.tce#leave.cancel:1:3:出力.入力名": {
+      "result": "proved"
+    },
+    "eternalia.author.master-dirty-leave.tce#leave.cancel:1:4:出力.保存版不変": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "未保存変更"
+        ]
+      },
+      "id": "入力.入力名",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.master-dirty-leave.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.確認表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-dirty-leave.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "編集",
+          "移動先"
+        ]
+      },
+      "id": "出力.現在画面",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-dirty-leave.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.入力名",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-dirty-leave.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.保存版不変",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-dirty-leave.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.master-dirty-leave.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.master-dirty-leave.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.master-dirty-leave.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "cancel",
+      "source_pi": "eternalia.author.master-dirty-leave.pi",
+      "trigger": "未保存離脱取消"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.master-dirty-leave",
+  "process_interfaces": [
+    "eternalia.author.master-dirty-leave.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.確認表示"
+            },
+            {
+              "expr": {
+                "literal": "編集"
+              },
+              "target": "出力.現在画面"
+            },
+            {
+              "expr": {
+                "ref": "入力.入力名"
+              },
+              "target": "出力.入力名"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.保存版不変"
+            }
+          ]
+        }
+      ],
+      "id": "leave.cancel",
+      "source_artifact": "eternalia.author.master-dirty-leave.tce",
+      "trigger": "未保存離脱取消",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.master-dirty-leave",
+    "eternalia.author.master-dirty-leave.pi",
+    "eternalia.author.master-dirty-leave.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.master-dirty-leave",
+      "kind": "process",
+      "sha256": "4ea3c32a1d09d44cfcfb0c6c32194cd3a72cedff14ab50d4b4a784d88a009af3"
+    },
+    {
+      "id": "eternalia.author.master-dirty-leave.pi",
+      "kind": "pi",
+      "sha256": "8436259ff9cce504420ed108976ab3410087881b53603f7dfa1cf9721d4d1c5f"
+    },
+    {
+      "id": "eternalia.author.master-dirty-leave.tce",
+      "kind": "tce",
+      "sha256": "47862c1b34c9505ea5fdd3f58cc1d72fa83c0cfdd91e4c9e9a5573b54ff653d4"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.master-dirty-leave.pi",
+      "artifacts": [
+        "eternalia.author.master-dirty-leave.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.入力名",
+        "出力.確認表示",
+        "出力.現在画面",
+        "出力.入力名",
+        "出力.保存版不変"
+      ],
+      "operations": [
+        "cancel"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.master-dirty-leave",
+      "interfaces": [
+        "eternalia.author.master-dirty-leave.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "未保存離脱取消"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.master-dirty-leave.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "leave.cancel"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "8436259ff9cce504420ed108976ab3410087881b53603f7dfa1cf9721d4d1c5f",
+    "process": "4ea3c32a1d09d44cfcfb0c6c32194cd3a72cedff14ab50d4b4a784d88a009af3",
+    "tce": "47862c1b34c9505ea5fdd3f58cc1d72fa83c0cfdd91e4c9e9a5573b54ff653d4"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "未保存離脱取消",
+      "origin": "eternalia.author.master-dirty-leave.pi/cancel"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

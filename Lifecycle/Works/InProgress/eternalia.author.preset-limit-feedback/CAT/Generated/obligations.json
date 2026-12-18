@@ -1,0 +1,108 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.edit",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.preset-limit-feedback.pi#edit",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.preset-limit-feedback",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.preset-limit-feedback",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.preset-limit-feedback",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "append",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.preset-limit-feedback.tce#append:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "remove",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.preset-limit-feedback.tce#remove:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "empty",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.preset-limit-feedback.tce#empty:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.author.preset-limit-feedback",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.author.preset-limit-feedback": "de203a1a5a9d0d99f6055d1b7b710957532061510e7ef99efaf418eedc2eaf87",
+    "eternalia.author.preset-limit-feedback.pi": "3b2f68570cdfb245f8b4399faa9305432a64c76140d92308da1b9470f72338cb",
+    "eternalia.author.preset-limit-feedback.tce": "34de2775b7066e9cdb1b71ab8960491ebb7168baeb4a46b5c3882fb3dc7c44e2"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

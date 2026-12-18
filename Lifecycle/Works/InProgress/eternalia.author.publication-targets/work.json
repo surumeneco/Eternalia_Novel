@@ -1,0 +1,182 @@
+{
+  "checks": [
+    {
+      "id": "red-targets",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Generated/current.test.ts",
+        "--testTimeout=240000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/publication-action.ts",
+        "apps/web/browser-acceptance/publication-targets-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-targets CAT symbolic contract > case.targets"
+      ],
+      "timeout_seconds": 300
+    },
+    {
+      "id": "green-targets",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Generated/current.test.ts",
+        "--testTimeout=240000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/publication-action.ts",
+        "apps/web/browser-acceptance/publication-targets-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.author.publication-targets CAT symbolic contract > case.targets"
+      ],
+      "timeout_seconds": 300
+    }
+  ],
+  "entry": "confirmed-spec",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/9d0599a7c6a14e1de56c3873a40c15643f3e3466"
+    }
+  ],
+  "id": "eternalia.author.publication-targets",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "implementation",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/14no6MWmkFuyWYPVS6QdcRmbLbrUBbOpc/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/publication-action.ts",
+        "apps/web/browser-acceptance/visibility-actions-observer.mjs",
+        "apps/web/browser-acceptance/canonical-publication-actions.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "apps/web/tests/publication-action.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "apps/web/browser-acceptance/publication-targets-observer.mjs",
+        "apps/web/browser-acceptance/publication-targets.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/**",
+        ".github/workflows/cat-publication-targets.yml"
+      ],
+      "production_paths": [
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/app/components/AdminPublicationPage.vue",
+        "apps/web/app/utils/publication-action.ts"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/visibility-actions-observer.mjs",
+        "apps/web/browser-acceptance/canonical-publication-actions.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs",
+        "apps/web/tests/publication-action.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "apps/web/browser-acceptance/publication-targets-observer.mjs",
+        "apps/web/browser-acceptance/publication-targets.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.publication-targets/**"
+      ],
+      "base_ref": "9d0599a7c6a14e1de56c3873a40c15643f3e3466"
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.publication-targets"
+    ],
+    "changed_ids": [
+      "A-PB07",
+      "A-PB08",
+      "U26"
+    ],
+    "preserved_ids": [
+      "PB-03",
+      "PB-05",
+      "PB-10",
+      "PB-11",
+      "PB-12",
+      "PB-16",
+      "PB-18",
+      "AC-93"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.publication-targets/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "flow": "spec-implementation",
+  "work_kind": "implementation",
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json"
+  }
+}

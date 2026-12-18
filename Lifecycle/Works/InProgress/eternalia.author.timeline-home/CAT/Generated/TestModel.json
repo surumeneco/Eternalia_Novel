@@ -1,0 +1,329 @@
+{
+  "coverage_checks": {
+    "管理一覧移動": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.操作"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.timeline-home.tce#events:1:1:出力.一覧": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-home.tce#events:1:2:出力.追加先": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-home.tce#filter:1:1:出力.一覧": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-home.tce#filter:1:2:出力.追加先": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-home.tce#periods:1:1:出力.一覧": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-home.tce#periods:1:2:出力.追加先": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "年表を開く",
+          "出来事に切替",
+          "区分で絞込"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.timeline-home.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "年代区分",
+          "出来事"
+        ]
+      },
+      "id": "出力.一覧",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.timeline-home.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "シリーズ",
+          "なし",
+          "指定区分"
+        ]
+      },
+      "id": "出力.追加先",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.timeline-home.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.timeline-home.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.timeline-home.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.timeline-home.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "navigate",
+      "source_pi": "eternalia.author.timeline-home.pi",
+      "trigger": "管理一覧移動"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.timeline-home",
+  "process_interfaces": [
+    "eternalia.author.timeline-home.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "年代区分"
+              },
+              "target": "出力.一覧"
+            },
+            {
+              "expr": {
+                "literal": "シリーズ"
+              },
+              "target": "出力.追加先"
+            }
+          ]
+        }
+      ],
+      "id": "periods",
+      "source_artifact": "eternalia.author.timeline-home.tce",
+      "trigger": "管理一覧移動",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "年表を開く"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "出来事"
+              },
+              "target": "出力.一覧"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.追加先"
+            }
+          ]
+        }
+      ],
+      "id": "events",
+      "source_artifact": "eternalia.author.timeline-home.tce",
+      "trigger": "管理一覧移動",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "出来事に切替"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "出来事"
+              },
+              "target": "出力.一覧"
+            },
+            {
+              "expr": {
+                "literal": "指定区分"
+              },
+              "target": "出力.追加先"
+            }
+          ]
+        }
+      ],
+      "id": "filter",
+      "source_artifact": "eternalia.author.timeline-home.tce",
+      "trigger": "管理一覧移動",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "区分で絞込"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.timeline-home",
+    "eternalia.author.timeline-home.pi",
+    "eternalia.author.timeline-home.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.timeline-home",
+      "kind": "process",
+      "sha256": "fb5d4f0a899d2c8b9dc9ecbb7be2ec187345b89524ea2feb2b9b2f9ab77e1429"
+    },
+    {
+      "id": "eternalia.author.timeline-home.pi",
+      "kind": "pi",
+      "sha256": "0454691ee537d40d3b5688856f1464884101c77822da472b531024ab25074c96"
+    },
+    {
+      "id": "eternalia.author.timeline-home.tce",
+      "kind": "tce",
+      "sha256": "a1ba9e1ee48b37b4bcb1ac2f13c131a4c8e03b8c942828251a9191ef6158395a"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.timeline-home.pi",
+      "artifacts": [
+        "eternalia.author.timeline-home.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.操作",
+        "出力.一覧",
+        "出力.追加先"
+      ],
+      "operations": [
+        "navigate"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.timeline-home",
+      "interfaces": [
+        "eternalia.author.timeline-home.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "管理一覧移動"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.timeline-home.tce",
+        "local_coverage": "closed",
+        "outcome_count": 3,
+        "rules": [
+          "periods",
+          "events",
+          "filter"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "0454691ee537d40d3b5688856f1464884101c77822da472b531024ab25074c96",
+    "process": "fb5d4f0a899d2c8b9dc9ecbb7be2ec187345b89524ea2feb2b9b2f9ab77e1429",
+    "tce": "a1ba9e1ee48b37b4bcb1ac2f13c131a4c8e03b8c942828251a9191ef6158395a"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "管理一覧移動",
+      "origin": "eternalia.author.timeline-home.pi/navigate"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

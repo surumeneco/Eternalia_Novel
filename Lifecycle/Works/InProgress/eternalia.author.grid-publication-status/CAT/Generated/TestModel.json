@@ -1,0 +1,412 @@
+{
+  "coverage_checks": {
+    "検証": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.grid-publication-status.tce#status:1:10:出力.期限再評価": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:11:出力.時刻未取得": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:1:出力.公開設定分離": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:2:出力.公開版なし": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:3:出力.自身非公開": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:4:出力.日時未設定": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:5:出力.祖先遮断": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:6:出力.公開予定": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:7:出力.閲覧可能": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:8:出力.公開所属": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-publication-status.tce#status:1:9:出力.書込みなし": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "管理公開状態"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開設定分離",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開版なし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.自身非公開",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.日時未設定",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.祖先遮断",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開予定",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.閲覧可能",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開所属",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.書込みなし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.期限再評価",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.時刻未取得",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-publication-status.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.grid-publication-status.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.grid-publication-status.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.grid-publication-status.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "operate",
+      "source_pi": "eternalia.author.grid-publication-status.pi",
+      "trigger": "検証"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.grid-publication-status",
+  "process_interfaces": [
+    "eternalia.author.grid-publication-status.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開設定分離"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開版なし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.自身非公開"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.日時未設定"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.祖先遮断"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開予定"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.閲覧可能"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開所属"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.書込みなし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.期限再評価"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.時刻未取得"
+            }
+          ]
+        }
+      ],
+      "id": "status",
+      "source_artifact": "eternalia.author.grid-publication-status.tce",
+      "trigger": "検証",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "管理公開状態"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.grid-publication-status",
+    "eternalia.author.grid-publication-status.pi",
+    "eternalia.author.grid-publication-status.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.grid-publication-status",
+      "kind": "process",
+      "sha256": "eeca7d3c232c21214c39ba8970cfa924280d49259a86ccde2200195c1cef402e"
+    },
+    {
+      "id": "eternalia.author.grid-publication-status.pi",
+      "kind": "pi",
+      "sha256": "dcec5ef8f918d3b159849546cb826f8c3d77f8399ec60c092b04052e11f6eec5"
+    },
+    {
+      "id": "eternalia.author.grid-publication-status.tce",
+      "kind": "tce",
+      "sha256": "b440e30f0a52ab5e56d43f056999c2c1847d6cf237596ecb80fd07278d0ce881"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.grid-publication-status.pi",
+      "artifacts": [
+        "eternalia.author.grid-publication-status.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.公開設定分離",
+        "出力.公開版なし",
+        "出力.自身非公開",
+        "出力.日時未設定",
+        "出力.祖先遮断",
+        "出力.公開予定",
+        "出力.閲覧可能",
+        "出力.公開所属",
+        "出力.書込みなし",
+        "出力.期限再評価",
+        "出力.時刻未取得"
+      ],
+      "operations": [
+        "operate"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.grid-publication-status",
+      "interfaces": [
+        "eternalia.author.grid-publication-status.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "検証"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.grid-publication-status.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "status"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "dcec5ef8f918d3b159849546cb826f8c3d77f8399ec60c092b04052e11f6eec5",
+    "process": "eeca7d3c232c21214c39ba8970cfa924280d49259a86ccde2200195c1cef402e",
+    "tce": "b440e30f0a52ab5e56d43f056999c2c1847d6cf237596ecb80fd07278d0ce881"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "検証",
+      "origin": "eternalia.author.grid-publication-status.pi/operate"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

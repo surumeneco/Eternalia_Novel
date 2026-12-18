@@ -1,0 +1,252 @@
+{
+  "coverage_checks": {
+    "後続関係編集": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.character-following-editor.tce#following.edit:1:1:出力.選択文字の後続欄限定": {
+      "result": "proved"
+    },
+    "eternalia.author.character-following-editor.tce#following.edit:1:2:出力.選択元と後続先の識別": {
+      "result": "proved"
+    },
+    "eternalia.author.character-following-editor.tce#following.edit:1:3:出力.入力と関係の保存維持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "後続関係編集"
+        ]
+      },
+      "id": "入力.断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.character-following-editor.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.選択文字の後続欄限定",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.character-following-editor.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.選択元と後続先の識別",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.character-following-editor.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.入力と関係の保存維持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.character-following-editor.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.character-following-editor.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.character-following-editor.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.character-following-editor.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.ui"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.ui"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "observe",
+      "source_pi": "eternalia.author.character-following-editor.pi",
+      "trigger": "後続関係編集"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.character-following-editor",
+  "process_interfaces": [
+    "eternalia.author.character-following-editor.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.選択文字の後続欄限定"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.選択元と後続先の識別"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力と関係の保存維持"
+            }
+          ]
+        }
+      ],
+      "id": "following.edit",
+      "source_artifact": "eternalia.author.character-following-editor.tce",
+      "trigger": "後続関係編集",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.断面"
+          },
+          {
+            "literal": "後続関係編集"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.character-following-editor",
+    "eternalia.author.character-following-editor.pi",
+    "eternalia.author.character-following-editor.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.character-following-editor",
+      "kind": "process",
+      "sha256": "a325f577b2537f4e27f07d67fee1b3f8358d852a100b22fd6d43975a3acb59af"
+    },
+    {
+      "id": "eternalia.author.character-following-editor.pi",
+      "kind": "pi",
+      "sha256": "12d4a1fc182bfba2d321726ce987a2a72e4f841ddb73351aeb3afdd1ca6b08b8"
+    },
+    {
+      "id": "eternalia.author.character-following-editor.tce",
+      "kind": "tce",
+      "sha256": "30d003e837d79ea1d02cd5c325e01cd5bf07a3fb886575148e6c1367b74b8cde"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.character-following-editor.pi",
+      "artifacts": [
+        "eternalia.author.character-following-editor.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.断面",
+        "出力.選択文字の後続欄限定",
+        "出力.選択元と後続先の識別",
+        "出力.入力と関係の保存維持"
+      ],
+      "operations": [
+        "observe"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.character-following-editor",
+      "interfaces": [
+        "eternalia.author.character-following-editor.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "後続関係編集"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.character-following-editor.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "following.edit"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "12d4a1fc182bfba2d321726ce987a2a72e4f841ddb73351aeb3afdd1ca6b08b8",
+    "process": "a325f577b2537f4e27f07d67fee1b3f8358d852a100b22fd6d43975a3acb59af",
+    "tce": "30d003e837d79ea1d02cd5c325e01cd5bf07a3fb886575148e6c1367b74b8cde"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "後続関係編集",
+      "origin": "eternalia.author.character-following-editor.pi/observe"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

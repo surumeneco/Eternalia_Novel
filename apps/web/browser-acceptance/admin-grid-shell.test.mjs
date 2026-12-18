@@ -1,0 +1,505 @@
+/** W04/W05 / AC-81,83,88,90,93,96: exploratory UI verification.
+ * Fresh disposable database, synthetic author, no writes or manual acceptance.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+assert.notEqual(process.env.NODE_ENV,'production');
+const fixture=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
+const base=process.env.HTTP_BASE_URL;
+assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+const root='/admin/series/'+fixture.seriesA;
+const groups=[
+  ['stories/volumes',fixture.volume],['stories/parts',fixture.part],
+  ['stories/chapters',fixture.chapter],['settings/categories',fixture.category],
+  ['settings/tips',fixture.tip],['settings/sections',fixture.section],
+  ['dictionaries/languages',fixture.language],['dictionaries/words',fixture.word],
+  ['dictionaries/grammar',fixture.grammar],['timeline/periods',fixture.period],
+  ['timeline/events',fixture.event],
+];
+async function authorContext(browser,options={}){
+  const context=await browser.newContext(options);
+  await context.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+  return context;
+}
+async function ready(page){
+  await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+}
+test('W04: each canonical management grid opens its own existing editor', {timeout:180000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const context=await authorContext(browser);
+    const nodes=await (await context.request.get(base+'/api/admin/nodes')).json();
+    const byId=new Map(nodes.map(n=>[n.id,n]));
+    const page=await context.newPage();
+    await page.goto(base+root+'/timeline');
+    await page.waitForURL(url=>url.pathname===root+'/timeline/periods');
+    await ready(page);
+    const timelineNav=page.locator('main nav[aria-label="年表"]');
+    const timelineTable=page.locator('main .admin-node-grid');
+    for(const group of ['periods','events','periods']){
+      const path=root+'/timeline/'+group;
+      if(new URL(page.url()).pathname!==path)await timelineNav.locator('a[href="'+path+'"]').click();
+      await page.waitForURL(url=>url.pathname===path);
+      await timelineTable.locator('a[href="'+path+'/'+(group==='periods'?fixture.period:fixture.event)+'/edit"]').waitFor();
+      assert.equal(await timelineNav.locator('a[aria-current="page"]').getAttribute('href'),path);
+    }
+    for(const [group,id] of groups){
+      const grid=root+'/'+(group==='dictionaries/languages'?'dictionaries':group), edit=root+'/'+group+'/'+id+'/edit';
+      await page.goto(base+grid); await ready(page);
+      const row=page.locator('main .admin-node-grid tr').filter({has:page.locator('a[href="'+edit+'"]')});
+      await row.waitFor();
+      assert.equal(await row.locator('th[scope="row"]').innerText(),byId.get(id).draft.title,grid);
+      assert.equal(await page.locator('main .admin-node-grid a[href*="'+fixture.languageB+'"]').count(),0,grid);
+      if(group==='stories/chapters'){
+        const headers=await page.locator('main .admin-node-grid thead th').allTextContents();
+        const draftIndex=headers.indexOf('下書き更新日時'), publishedIndex=headers.indexOf('公開版更新日時');
+        assert.ok(draftIndex>0&&publishedIndex>draftIndex);
+        const node=byId.get(id);
+        const format=stamp=>new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(stamp);
+        assert.ok(Object.hasOwn(node,'draftUpdatedAt'));
+        assert.equal(await row.locator('th,td').nth(draftIndex).innerText(),node.draftUpdatedAt===null?'記録なし':format(node.draftUpdatedAt));
+        assert.equal(await row.locator('th,td').nth(publishedIndex).innerText(),node.published?format(node.published.publishedAt):'公開版なし');
+      }
+      if(group==='settings/categories'){
+        const table=page.locator('main .admin-node-grid');
+        const headers=await table.locator('thead th').allTextContents();
+        const managedIndex=headers.indexOf('管理設定数');
+        const publicIndex=headers.indexOf('公開設定数（取得時点）');
+        assert.ok(managedIndex>0&&publicIndex>managedIndex);
+        const response=await context.request.get(base+'/api/admin/nodes');
+        assert.match(response.headers()['x-eternalia-server-time']??'',/^\d+$/);
+        const fresh=await response.json();
+        const published=await (await context.request.get(base+'/api/public/series/'+fixture.seriesA+'/tree')).json();
+        const count=(items,kind,parent)=>items.filter(n=>n.kind===kind&&n.parentId===parent).length;
+        await row.locator('th,td').nth(publicIndex).filter({hasText:/^\d+$/}).waitFor().catch(async error=>{
+          console.error('category count row',await row.innerText().catch(()=>'<missing>'));throw error;
+        });
+        assert.equal(Number(await row.locator('th,td').nth(managedIndex).innerText()),count(fresh,'tip',id));
+        assert.equal(Number(await row.locator('th,td').nth(publicIndex).innerText()),count(published,'tip',id));
+      }
+      if(group==='settings/tips'||group==='dictionaries/words'){
+        const table=page.locator('main .admin-node-grid');
+        const isWord=group==='dictionaries/words';
+        assert.equal(await table.getByRole('columnheader',{name:isWord?'品詞・意味':'タグ',exact:true}).count(),1);
+        if(isWord)assert.equal(await page.getByRole('combobox',{name:'品詞',exact:true}).count(),1);
+        const search=page.getByRole('searchbox',{name:isWord?'単語を検索':'設定を検索',exact:true});
+        await search.fill(byId.get(id).draft.title);
+        await row.waitFor();
+        assert.deepEqual(await table.locator('tbody th[scope="row"]').allTextContents(),[byId.get(id).draft.title]);
+      }
+      if(group==='dictionaries/languages'){
+        const table=page.locator('main .admin-node-grid');
+        assert.equal(await table.getByRole('columnheader',{name:'使用時期',exact:true}).count(),1);
+        assert.equal(await row.locator('td').first().innerText(),byId.get(id).draft.details.usagePeriod||'未設定');
+        assert.equal(await page.locator('main a[href="'+root+'/dictionaries/languages"]').count(),0);
+        for(const target of ['words','grammar'])assert.equal(await page.locator('main a[href="'+root+'/dictionaries/'+target+'"]').count(),1);
+        const createPath=root+'/create/language/'+fixture.seriesA;
+        await page.locator('main .grid-create a[href="'+createPath+'"]').click();
+        await page.locator('form.create-form').waitFor();
+        await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+        await page.locator('form.create-form').getByRole('button',{name:'キャンセル',exact:true}).click();
+        await page.waitForURL(url=>url.pathname===grid);
+        await row.waitFor();
+      }
+      await row.locator('a[href="'+edit+'"]').click();
+      await page.waitForURL(url=>url.pathname===edit);
+      // The page route may mount before the asynchronous author data/selection settles.
+      const heading=page.locator('main .page-title h1').filter({hasText:'：'+byId.get(id).draft.title});
+      await heading.waitFor({timeout:10000});
+      assert.ok((await heading.innerText()).endsWith('：'+byId.get(id).draft.title),edit);
+      assert.equal(await page.locator('.studio-editor .create-form').count(),0,edit);
+      await page.locator('.studio-editor .publication-editor').waitFor();
+      const crumbs=page.locator('main nav.topic-path');
+      assert.equal(await crumbs.locator('[aria-current="page"]').innerText(),await heading.innerText(),edit);
+      const returnPath=group==='settings/sections'?root+'/settings/tips/'+byId.get(id).parentId+'/edit':grid;
+      assert.equal(await crumbs.locator('a').last().getAttribute('href'),returnPath,edit);
+      assert.equal(await page.locator('main a[href^="/studio"],main .studio-title').count(),0,edit);
+    }
+    const chapter=root+'/stories/chapters/'+fixture.chapter;
+    await page.goto(base+chapter+'/preview');
+    await page.locator('main').getByRole('heading',{name:byId.get(fixture.chapter).draft.title,exact:true}).waitFor();
+    const returnLink=page.getByRole('link',{name:'編集に戻る',exact:true});
+    assert.equal(await returnLink.getAttribute('href'),chapter+'/edit');
+    await returnLink.click();
+    await page.waitForURL(url=>url.pathname===chapter+'/edit');
+    await context.close();
+  }finally{await browser.close()}
+});
+
+test('W04: canonical foreign edit and anonymous/outsider access never expose author forms', {timeout:90000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const author=await authorContext(browser);
+    const authorPage=await author.newPage();
+    await authorPage.goto(base+root+'/dictionaries/languages/'+fixture.languageB+'/edit');
+    await authorPage.locator('.admin-editor-page h1').waitFor();
+    assert.equal(await authorPage.locator('.studio-editor').count(),0);
+    await author.close();
+    for(const token of [null,fixture.outsiderToken]){
+      const ctx=await browser.newContext();
+      if(token)await ctx.addCookies([{name:'eternalia_author',value:token,url:base,httpOnly:true,sameSite:'Lax'}]);
+      const page=await ctx.newPage();
+      for(const path of [root+'/stories/chapters',root+'/stories/chapters/'+fixture.chapter+'/edit',root+'/publication']){
+        await page.goto(base+path); await ready(page);
+        assert.equal(await page.locator('main .studio-editor,main .admin-node-grid,main .publication-row').count(),0,path);
+        assert.equal(await page.locator('#global-navigation a[href="/admin"]').count(),0,path);
+      }
+      await ctx.close();
+    }
+  }finally{await browser.close()}
+});
+
+test('W05: 320px and desktop shell labels, locale and Escape behavior', {timeout:90000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const width of [320,1280]){
+      const context=await browser.newContext({viewport:{width,height:844}});
+      const page=await context.newPage();
+      await page.goto(base+'/series/'+fixture.seriesA); await ready(page);
+      await page.locator('button.locale-switch:not(:disabled)').waitFor();
+      const labels=['表示言語を選択'];
+      if(width===320)labels.push('新着・更新メニュー','メインメニュー');
+      for(const label of labels){
+        const button=page.getByRole('button',{name:label,exact:true});
+        await button.waitFor();
+        assert.equal(await button.locator('i.bi[aria-hidden="true"]').count(),1);
+      }
+      const locale=page.getByRole('button',{name:'表示言語を選択'});
+      const header=page.locator('.site-header');
+      const height=(await header.boundingBox()).height;
+      if(width===320){
+        for(const label of ['メインメニュー','新着・更新メニュー']){
+          const toggle=page.getByRole('button',{name:label});
+          await toggle.click();
+          assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+          await page.keyboard.press('Escape');
+          assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+          assert.ok(Math.abs((await header.boundingBox()).height-height)<=1);
+        }
+      }
+      await locale.click();
+      await page.locator('#language-list').waitFor();
+      await page.keyboard.press('Escape');
+      assert.equal(await locale.getAttribute('aria-expanded'),'false');
+      await locale.click();
+      await page.locator('#language-list').getByRole('button',{name:'English'}).click();
+      await page.locator('html[lang="en"]').waitFor();
+      assert.ok((await page.locator('main').innerText()).includes(fixture.prefix+'-world-A'));
+      await context.close();
+    }
+  }finally{await browser.close()}
+});
+
+test('AC-85/86: mobile overlays contain keyboard focus, block background and restore the opener', {timeout:90000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const width of [320,390]){
+      const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true});
+      const page=await context.newPage();
+      await page.goto(base+'/series/'+fixture.seriesA);
+      await ready(page);
+      const main=page.locator('#main-content');
+      const footer=page.locator('.site-footer');
+      const header=await page.locator('.site-header').boundingBox();
+      const drawers=[];
+      for(const [toggleSelector,panelSelector] of [['.nav-toggle','#global-navigation'],['.aside-toggle','#updates-aside']]){
+        const toggle=page.locator(toggleSelector);
+        await toggle.focus();
+        await toggle.press('Enter');
+        await page.waitForFunction(sel=>document.querySelector(sel)?.getAttribute('aria-expanded')==='true',toggleSelector);
+        const panel=page.locator(panelSelector);
+        await panel.waitFor();
+        await page.waitForFunction(sel=>document.querySelector(sel)?.contains(document.activeElement),panelSelector);
+        const frame=await panel.boundingBox(),button=await toggle.boundingBox();
+        assert.deepEqual(await page.locator('.site-header').boundingBox(),header);
+        assert.ok(Math.abs(frame.y-(header.y+header.height))<=1 && Math.abs(frame.y+frame.height-844)<=1,JSON.stringify(frame));
+        assert.ok(Math.abs(toggleSelector==='.nav-toggle'?frame.x+frame.width-width:frame.x)<=1);
+        drawers.push([frame.width,frame.height,button.width,button.height,await panel.evaluate(el=>getComputedStyle(el).padding)]);
+        if(drawers.length===2)assert.deepEqual(drawers[0],drawers[1]);
+        assert.equal(await main.evaluate(el=>el.inert),true,'background content must be inert');
+        assert.equal(await footer.evaluate(el=>el.inert),true,'footer must be inert');
+        await page.locator('.page-top-panel a').evaluate(el=>el.focus());
+        assert.equal(await main.evaluate(el=>el.contains(document.activeElement)),false);
+        // Confirmed mobile-shell-focus requires actual focus circulation, not
+        // merely remaining within the panel. Derive the expected targets from
+        // the rendered native tab stops, independently of the product handler.
+        const controls=[];
+        for(const candidate of await panel.locator('a[href], button, [tabindex]').all()){
+          if(await candidate.isVisible() && await candidate.evaluate(el=>el.tabIndex>=0&&!el.matches(':disabled')&&!el.closest('[inert]'))) controls.push(candidate);
+        }
+        const ring=[toggle,...controls];
+        assert.equal(await (controls[0]??panel).evaluate(el=>el===document.activeElement),true,'opening focuses the first real panel control, or the empty panel');
+        for(const direction of [1,-1]){
+          await toggle.focus();
+          for(let step=1;step<=ring.length;step++){
+            await page.keyboard.press(direction===1?'Tab':'Shift+Tab');
+            const index=(ring.length+direction*step)%ring.length;
+            assert.equal(await ring[index].evaluate(el=>el===document.activeElement),true,
+              JSON.stringify({width,panelSelector,direction,step,index,ringSize:ring.length}));
+          }
+        }
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(sel=>document.activeElement===document.querySelector(sel),toggleSelector);
+        assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+        assert.equal(await main.evaluate(el=>el.inert),false);
+        assert.equal(await footer.evaluate(el=>el.inert),false);
+        await toggle.tap();
+        await page.locator('.mobile-menu-backdrop').waitFor();
+        await page.touchscreen.tap(toggleSelector==='.nav-toggle'?4:width-4,800);
+        await page.waitForFunction(sel=>document.querySelector(sel)?.getAttribute('aria-expanded')==='false',toggleSelector);
+        await page.waitForFunction(sel=>document.querySelector(sel)===document.activeElement,toggleSelector);
+        assert.equal(await main.evaluate(el=>el.inert),false);
+      }
+      // A switch must keep exactly one panel open and restore the new opener.
+      const navToggle=page.locator('.nav-toggle');
+      const asideToggle=page.locator('.aside-toggle');
+      await navToggle.click();
+      await asideToggle.click();
+      await page.waitForFunction(()=>document.querySelector('.aside-toggle')?.getAttribute('aria-expanded')==='true');
+      assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
+      assert.equal(await main.evaluate(el=>el.inert),true);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>document.activeElement===document.querySelector('.aside-toggle'));
+      // A real responsive transition must close the mobile overlay, not keep
+      // the desktop background inert or force focus to a hidden toggle.
+      await navToggle.click();
+      await page.setViewportSize({width:1280,height:844});
+      await page.waitForFunction(()=>document.querySelector('.nav-toggle')?.getAttribute('aria-expanded')==='false'&&!document.querySelector('main')?.inert);
+      assert.equal(await page.locator('.mobile-menu-backdrop').count(),0);
+      await page.setViewportSize({width,height:844});
+      await navToggle.waitFor();
+      await navToggle.click();
+      const stories='/series/'+fixture.seriesA+'/stories';
+      await page.locator('#global-navigation a[href="'+stories+'"]').click();
+      await page.waitForURL(url=>url.pathname===stories);
+      await page.waitForFunction(()=>document.activeElement===document.querySelector('#main-content')&&!document.querySelector('#main-content')?.inert);
+      assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
+      await context.close();
+    }
+  }finally{await browser.close()}
+});
+
+test('AC-89/96: canonical text and controls respect inherited browser fonts and reflow at 320/640 CSS pixels', {timeout:150000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    // 640 CSS px is the reflow viewport of a 1280px desktop at 200%;
+    // this is a viewport proxy, not an OS/browser zoom or screen reader test.
+    const paths=['/series/'+fixture.seriesA+'/stories/'+fixture.volume+'/parts/'+fixture.part+'/chapters/'+fixture.chapter,
+      root+'/stories/chapters',root+'/stories/chapters/'+fixture.chapter+'/edit',root+'/publication'];
+    for(const width of [320,640]){
+      const ctx=await authorContext(browser,{viewport:{width,height:900},deviceScaleFactor:width===640?2:1});
+      const page=await ctx.newPage();
+      for(const path of paths){
+        await page.goto(base+path);
+        await ready(page);
+        const expected=path.endsWith('/edit')?'.studio-editor .publication-editor':path.endsWith('/publication')?'.publication-row':path.endsWith('/chapters')?'.admin-node-grid':'main article';
+        await page.locator(expected).first().waitFor();
+        const before=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+        assert.ok(before.scroll<=before.viewport+1,JSON.stringify({path,width,before}));
+        // A browser/user preference expressed at the root must flow through
+        // normal text and input/control surfaces, excluding icon pseudoelements.
+        const samples=await page.evaluate(()=>{
+          document.documentElement.style.fontFamily='monospace';
+          const selectors=['main h1','main h2','main p','main a','main button','main input:not([type="checkbox"]):not([type="radio"])','main textarea','main select'];
+          const found=[];
+          for(const selector of selectors){
+            const nodes=Array.from(document.querySelectorAll(selector)).filter(el=>el.getClientRects().length>0);
+            for(const el of nodes.slice(0,4))found.push({selector,font:getComputedStyle(el).fontFamily});
+          }
+          document.documentElement.style.removeProperty('font-family');
+          return found;
+        });
+        assert.ok(samples.length>=3,path);
+        for(const sample of samples)assert.equal(sample.font,'monospace',JSON.stringify({path,width,sample}));
+        await page.getByRole('button',{name:'表示言語を選択'}).click();
+        await page.locator('#language-list').getByRole('button',{name:'English'}).click();
+        await page.locator('html[lang="en"]').waitFor();
+        const english=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+        assert.ok(english.scroll<=english.viewport+1,JSON.stringify({path,width,english}));
+        await page.getByRole('button',{name:'Choose interface language'}).click();
+        await page.locator('#language-list').getByRole('button',{name:'日本語'}).click();
+        await page.locator('html[lang="ja"]').waitFor();
+      }
+      await ctx.close();
+    }
+  }finally{await browser.close()}
+});
+
+test('AC-83: an expired server session removes author entry controls on public-page focus and rejects protected routes and writes', {timeout:90000},async()=>{
+  const {createHash,randomBytes}=await import('node:crypto');
+  const {default:pg}=await import('pg');
+  assert.ok(process.env.DATABASE_URL);
+  const authorId=process.env.HTTP_ACCEPTANCE_TEST_AUTHOR_ID;
+  assert.match(authorId??'',/^\d{15,25}$/);
+  const token=randomBytes(32).toString('hex');
+  const digest=createHash('sha256').update(token).digest('hex');
+  const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:1});
+  const browser=await chromium.launch({headless:true});
+  try{
+    await pool.query("INSERT INTO author_sessions(session_digest,discord_user_id,expires_at) VALUES ($1,$2,NOW() + INTERVAL '1 hour')",[digest,authorId]);
+    const ctx=await browser.newContext({viewport:{width:1280,height:900}});
+    await ctx.addCookies([{name:'eternalia_author',value:token,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    await page.goto(base+'/'); await ready(page);
+    const header=page.locator('#global-navigation a[href="/admin"]');
+    const footer=page.locator('footer a[href="/admin"]');
+    const create=page.locator('main .author-create-link');
+    await header.waitFor();await footer.waitFor();await create.first().waitFor();
+    await pool.query("UPDATE author_sessions SET expires_at=NOW()-INTERVAL '1 second' WHERE session_digest=$1",[digest]);
+    const me=await ctx.request.get(base+'/api/auth/me');
+    assert.equal((await me.json()).authenticated,false);
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await header.waitFor({state:'detached'});
+    await footer.waitFor({state:'detached'});
+    await create.first().waitFor({state:'detached'});
+    assert.equal(await page.locator('main .author-create-link,main .author-edit-link').count(),0);
+    assert.equal((await ctx.request.get(base+'/api/admin/nodes')).status(),401);
+    const result=await ctx.request.post(base+'/api/admin/nodes',{headers:{origin:base},data:{kind:'series',parentId:null,content:{title:fixture.prefix+'-expired-write',body:'',details:{}}}});
+    assert.equal(result.status(),401);
+    for(const routePath of [root+'/stories/chapters/'+fixture.chapter+'/edit',root+'/publication','/admin/series/create']){
+      await page.goto(base+routePath);await page.waitForURL(url=>url.pathname==='/login');
+      assert.equal(await page.locator('main .studio-editor,main .create-form,main .publication-row').count(),0);
+      assert.equal(await page.locator('#global-navigation a[href="/admin"],footer a[href="/admin"]').count(),0);
+    }
+    await ctx.close();
+    const author=await authorContext(browser);
+    const nodes=await (await author.request.get(base+'/api/admin/nodes')).json();
+    assert.ok(!nodes.some(node=>node.draft.title===fixture.prefix+'-expired-write'));
+    await author.close();
+  }finally{
+    await pool.query('DELETE FROM author_sessions WHERE session_digest=$1',[digest]);
+    await pool.end();await browser.close();
+  }
+});
+
+/** A-GR07 / 320 Table: native table scroll, visible keyboard focus and edit
+ * navigation on narrow viewports. 640px is a viewport proxy for 200% desktop
+ * reflow, not a claim of physical device or browser zoom acceptance. */
+const scrollCases=[
+  ['stories/chapters',fixture.chapter],
+  ['settings/tips',fixture.tip],
+  ['dictionaries/words',fixture.word],
+];
+async function scrollGrid(page,group,id){
+  const grid=root+'/'+group, edit=grid+'/'+id+'/edit';
+  await page.goto(base+grid);await ready(page);
+  const scroller=page.locator('main .admin-grid-scroller');
+  const link=scroller.locator('a[href="'+edit+'"]');
+  await link.waitFor();
+  // Wait for the client snapshot after hydration, not the initial SSR table.
+  await page.waitForFunction(({edit})=>{
+    const sc=document.querySelector('main .admin-grid-scroller');
+    if(!sc)return false;
+    const a=Array.from(sc.querySelectorAll('a[href]')).find(el=>el.getAttribute('href')===edit);
+    const row=a?.closest('tr');
+    const text=row?.textContent??'';
+    return !!row&&!text.includes('実効公開状態未取得')&&!text.includes('Publication status unavailable');
+  },{edit});
+  return {scroller,link,edit};
+}
+async function gridGeometry(scroller){
+  return scroller.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,left:el.scrollLeft,
+    documentWidth:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth}));
+}
+test('A-GR07: narrow management tables permit visible keyboard scrolling and edit navigation',{timeout:150000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const width of [320,390,640]){
+      const context=await authorContext(browser,{viewport:{width,height:844},deviceScaleFactor:width===640?2:1,reducedMotion:'reduce'});
+      try{
+        const page=await context.newPage();
+        for(const [group,id] of scrollCases){
+          const {scroller,link,edit}=await scrollGrid(page,group,id);
+          const initial=await gridGeometry(scroller);
+          assert.ok(initial.documentScroll<=initial.documentWidth+1,JSON.stringify({width,group,initial}));
+          // Reach the scroll region using actual Tab navigation. Entering an
+          // off-screen edit link instead of the region leaves no independent
+          // way to compare non-interactive columns with focus visible.
+          for(let i=0;i<100;i++){
+            await page.keyboard.press('Tab');
+            if(await scroller.evaluate(el=>el.contains(document.activeElement)))break;
+          }
+          const focus=await scroller.evaluate(el=>({self:document.activeElement===el,inside:el.contains(document.activeElement),
+            tag:document.activeElement?.tagName,focusVisible:el.matches(':focus-visible'),outline:getComputedStyle(el).outlineStyle,
+            label:el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')}));
+          console.log('A-GR07 keyboard initial',JSON.stringify({width,group,initial,focus}));
+          assert.ok(focus.inside,JSON.stringify({width,group,focus}));
+          if(initial.scroll>initial.width+1){
+            assert.ok(focus.self&&focus.focusVisible&&focus.outline!=='none',JSON.stringify({width,group,focus}));
+            await page.keyboard.press('ArrowRight');
+            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft>0);
+            await page.keyboard.press('ArrowLeft');
+            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft<=1);
+          }
+          let reached=false;
+          for(let i=0;i<100;i++){
+            if(await link.evaluate(el=>el===document.activeElement)){reached=true;break;}
+            await page.keyboard.press('Tab');
+          }
+          assert.ok(reached,JSON.stringify({width,group}));
+          const visible=await link.evaluate(el=>{
+            const r=el.getBoundingClientRect(),s=el.closest('.admin-grid-scroller').getBoundingClientRect();
+            return r.left>=Math.max(s.left,0)-1&&r.right<=Math.min(s.right,innerWidth)+1&&r.top>=0&&r.bottom<=innerHeight+1&&el.matches(':focus-visible');
+          });
+          assert.ok(visible,JSON.stringify({width,group,geometry:await gridGeometry(scroller)}));
+          await page.keyboard.press('Enter');
+          await page.waitForURL(url=>url.pathname===edit);
+          await page.locator('main .studio-editor .publication-editor').waitFor();
+        }
+      }finally{await context.close();}
+    }
+  }finally{await browser.close();}
+});
+test('A-GR07: emulated touch scroll stays inside the table and reaches editing',{timeout:150000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const width of [320,390]){
+      const context=await authorContext(browser,{viewport:{width,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+      try{
+        const page=await context.newPage();
+        const cdp=await context.newCDPSession(page);
+        for(const [group,id] of scrollCases){
+          const {scroller,link,edit}=await scrollGrid(page,group,id);
+          await scroller.scrollIntoViewIfNeeded();
+          const initial=await gridGeometry(scroller);
+          if(initial.scroll>initial.width+1){
+            const box=await scroller.boundingBox();
+            assert.ok(box&&box.width>60&&box.height>20);
+            const x=Math.round(box.x+box.width*.8),y=Math.round(Math.min(box.y+box.height/2,800));
+            // Dispatch a bounded leftward finger drag within the visible table.
+            // A single synthetic gesture can leave the viewport or be ignored
+            // in headless mobile emulation; actual touch moves are observable.
+            // A tap during kinetic scrolling only stops the fling in Chromium.
+            const gesture=await scroller.evaluateHandle(el=>{
+              const state={ended:false};
+              el.addEventListener('scrollend',()=>{state.ended=true;},{once:true});
+              return state;
+            });
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+            for(let i=1;i<=8;i++){
+              await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-Math.round(box.width*.6*i/8),y}]});
+              await page.waitForTimeout(30);
+            }
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+            await page.waitForFunction(state=>state.ended,gesture);
+            await gesture.dispose();
+            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft>0);
+          }
+          const after=await gridGeometry(scroller);
+          console.log('A-GR07 touch',JSON.stringify({width,group,initial,after}));
+          assert.ok(after.documentScroll<=after.documentWidth+1,JSON.stringify({width,group,after}));
+          // A genuine tap should reach the same canonical editor after scroll.
+          // Playwright may scroll vertically to the row, but touch scroll must
+          // already have changed the table's horizontal position.
+          await link.tap();
+          await page.waitForURL(url=>url.pathname===edit);
+          await page.locator('main .studio-editor .publication-editor').waitFor();
+        }
+        await cdp.detach();
+      }finally{await context.close();}
+    }
+  }finally{await browser.close();}
+});

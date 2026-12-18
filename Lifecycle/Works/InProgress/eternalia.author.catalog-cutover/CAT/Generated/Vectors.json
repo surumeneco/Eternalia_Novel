@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.cutover",
+      "input": {
+        "入力.対象断面": "所属契約"
+      },
+      "state": {},
+      "trigger": "所属契約確認"
+    }
+  ],
+  "process": "eternalia.author.catalog-cutover",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

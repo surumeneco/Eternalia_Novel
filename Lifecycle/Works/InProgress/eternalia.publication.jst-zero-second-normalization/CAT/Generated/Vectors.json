@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.jst.zero-second.accept",
+      "input": {
+        "入力.日時分": 0
+      },
+      "state": {},
+      "trigger": "秒ゼロ日時入力"
+    }
+  ],
+  "process": "eternalia.publication.jst-zero-second-normalization",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

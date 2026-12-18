@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "id": "case.periods",
+      "input": {
+        "入力.条件": "年代区分"
+      },
+      "state": {},
+      "trigger": "管理表示"
+    },
+    {
+      "id": "case.events",
+      "input": {
+        "入力.条件": "全出来事"
+      },
+      "state": {},
+      "trigger": "管理表示"
+    },
+    {
+      "id": "case.filter",
+      "input": {
+        "入力.条件": "区分選択"
+      },
+      "state": {},
+      "trigger": "管理表示"
+    }
+  ],
+  "process": "eternalia.author.timeline-grid",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

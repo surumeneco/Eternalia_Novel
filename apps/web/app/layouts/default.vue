@@ -1,0 +1,337 @@
+<script setup lang="ts">
+import type { RecentReaderNode } from '~/types/reader';
+import { authorRecoveryPrefix, clearAuthorInput } from '~/composables/useAuthorRecovery';
+import { chapterRecoveryPrefix } from '~/utils/chapter-autosave';
+import { mobileBackgroundAllowed } from '~/utils/mobile-shell-background';
+const { t, language } = useUiLocale();
+const route = useRoute();
+const router = useRouter();
+const logoutBusy = ref(false);
+const logoutFailed = ref(false);
+const clientReady = ref(false);
+const navOpen = ref(false);
+const asideOpen = ref(false);
+const languageOpen = ref(false);
+const header = ref<HTMLElement|null>(null);
+const panelTop = ref('4.25rem');
+let headerObserver:ResizeObserver|undefined;
+function measureHeader() {
+  if (header.value) panelTop.value=Math.max(0,header.value.getBoundingClientRect().bottom)+'px';
+}
+const navToggle = ref<HTMLButtonElement | null>(null);
+const asideToggle = ref<HTMLButtonElement | null>(null);
+const localeToggle = ref<HTMLButtonElement | null>(null);
+const localeContainer = ref<HTMLElement | null>(null);
+const navPanel = ref<HTMLElement | null>(null);
+const asidePanel = ref<HTMLElement | null>(null);
+const mainContent = ref<HTMLElement | null>(null);
+const overlayOpen = computed(() => !mobileBackgroundAllowed(navOpen.value ? 'primary' : asideOpen.value ? 'secondary' : 'closed'));
+let mobileViewport: MediaQueryList | undefined;
+function activeOpener() { return navOpen.value ? navToggle.value : asideOpen.value ? asideToggle.value : null; }
+function activePanel() { return navOpen.value ? navPanel.value : asideOpen.value ? asidePanel.value : null; }
+function focusable(panel: HTMLElement | null): HTMLElement[] {
+  return Array.from(panel?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? [])
+    .filter(element => element.getClientRects().length > 0);
+}
+async function closeMobileMenu(restore = true) {
+  const opener = activeOpener();
+  navOpen.value = false;
+  asideOpen.value = false;
+  await nextTick();
+  if (restore && !overlayOpen.value && opener?.getClientRects().length) opener.focus();
+}
+async function toggleMobileMenu(menu: 'nav' | 'aside') {
+  if ((menu === 'nav' && navOpen.value) || (menu === 'aside' && asideOpen.value)) {
+    await closeMobileMenu();
+    return;
+  }
+  languageOpen.value = false;
+  measureHeader();
+  navOpen.value = menu === 'nav';
+  asideOpen.value = menu === 'aside';
+  await nextTick();
+  if (!(menu === 'nav' ? navOpen.value : asideOpen.value)) return;
+  const panel = activePanel();
+  (focusable(panel)[0] ?? panel)?.focus();
+}
+function onViewportChange(event: MediaQueryListEvent) {
+  if (!event.matches && overlayOpen.value) void closeMobileMenu(false);
+}
+async function toggleLanguageMenu() {
+  if (overlayOpen.value) await closeMobileMenu(false);
+  languageOpen.value = !languageOpen.value;
+}
+function dismissLanguageOutside(event: MouseEvent) {
+  if (!languageOpen.value || !localeContainer.value || event.composedPath().includes(localeContainer.value)) return;
+  languageOpen.value = false;
+}
+async function closeLanguageMenu() {
+  languageOpen.value = false;
+  await nextTick();
+  if (!overlayOpen.value) localeToggle.value?.focus();
+}
+function followMobileLink() {
+  if (overlayOpen.value) void closeMobileMenu(false).then(() => mainContent.value?.focus());
+}
+// Menu visibility is a separate cache from the active author editor. Hiding
+// stale controls must not clear the editor's authentication/data refs.
+const { data: auth, error: authError, clear: clearAuth, refresh: refreshAuth } =
+  await useFetch<{ authenticated: boolean }>('/api/auth/me', { key: 'eternalia-author-menu-auth' });
+async function recheckMenuAuth() {
+  await refreshAuth();
+  if (authError.value) clearAuth();
+}
+usePublicReaderRevalidation([{clear:clearAuth,refresh:recheckMenuAuth}]);
+async function signOut() {
+  if (logoutBusy.value || auth.value?.authenticated !== true) return;
+  logoutBusy.value = true;
+  logoutFailed.value = false;
+  try {
+    // Close the mobile overlay before the editor's existing route-leave dialog.
+    if (overlayOpen.value) await closeMobileMenu(false);
+    if (router.currentRoute.value.path !== '/login') {
+      const failure = await router.push('/login');
+      if (failure || router.currentRoute.value.path !== '/login') return;
+    }
+    await $fetch('/api/auth/logout', { method: 'POST', body: {} });
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith(authorRecoveryPrefix)) clearAuthorInput(key);
+        if (key.startsWith(chapterRecoveryPrefix)) sessionStorage.removeItem(key);
+      }
+    } catch { /* storage unavailable */ }
+    // A full navigation discards private Nuxt payloads and author handoffs.
+    window.location.replace('/login');
+  } catch {
+    logoutFailed.value = true;
+    await recheckMenuAuth();
+  } finally {
+    logoutBusy.value = false;
+  }
+}
+function onAuthFocus() {
+  if (document.visibilityState === 'visible') void recheckMenuAuth();
+}
+const { data: recent, pending: recentPending, error: recentError, clear: clearRecent, refresh: refreshRecent } =
+  await useFetch<RecentReaderNode[]>('/api/public/recent');
+const { revalidating: recentRevalidating } = usePublicReaderRevalidation([
+  { clear: clearRecent, refresh: refreshRecent },
+]);
+function dismissMenus(event: KeyboardEvent) {
+  if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+  if (event.key === 'Escape') {
+    if (overlayOpen.value) { event.preventDefault(); void closeMobileMenu(); }
+    else if (languageOpen.value) { event.preventDefault(); void closeLanguageMenu(); }
+    return;
+  }
+  if (event.key !== 'Tab' || !overlayOpen.value) return;
+  const opener = activeOpener();
+  const panel = activePanel();
+  const items = [...(opener ? [opener] : []), ...focusable(panel)];
+  if (!items.length) return;
+  event.preventDefault();
+  const current = items.indexOf(document.activeElement as HTMLElement);
+  const next = current < 0 ? (event.shiftKey ? items.length - 1 : 0)
+    : (current + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+  items[next]?.focus();
+}
+onMounted(() => {
+  clientReady.value = true;
+  if (header.value) {
+    headerObserver=new ResizeObserver(measureHeader);
+    headerObserver.observe(header.value);
+  }
+  void recheckMenuAuth();
+  window.addEventListener('focus', onAuthFocus);
+  mobileViewport = window.matchMedia('(max-width: 1100px)');
+  mobileViewport.addEventListener('change', onViewportChange);
+  window.addEventListener('keydown', dismissMenus);
+  document.addEventListener('click', dismissLanguageOutside, true);
+});
+onBeforeUnmount(() => {
+  if (import.meta.client) {
+    headerObserver?.disconnect();
+    mobileViewport?.removeEventListener('change', onViewportChange);
+    window.removeEventListener('keydown', dismissMenus);
+    document.removeEventListener('click', dismissLanguageOutside, true);
+    window.removeEventListener('focus', onAuthFocus);
+  }
+});
+watch(() => route.fullPath, () => {
+  if (overlayOpen.value) followMobileLink();
+  languageOpen.value = false;
+  if (import.meta.client) void recheckMenuAuth();
+});
+// A canonical route owns its series scope. A query can establish scope only
+// for the public search, never for an author management route.
+const seriesRoot = computed(() => {
+  const adminMatch = /^\/admin\/series\/([^/]+)(?:\/|$)/.exec(route.path);
+  if (adminMatch) {
+    return auth.value?.authenticated === true && typeof route.params.id === 'string'
+      ? '/admin/series/' + encodeURIComponent(route.params.id) : null;
+  }
+  if (route.path.startsWith('/admin')) return null;
+  const readerMatch = /^\/series\/([^/]+)(?:\/|$)/.exec(route.path);
+  if (readerMatch) return '/series/' + readerMatch[1];
+  if (route.path === '/search' && typeof route.query.series === 'string') {
+    return '/series/' + encodeURIComponent(route.query.series);
+  }
+  return null;
+});
+const navigation = computed(() => [
+  { to: '/', label: t('home') },
+  ...(seriesRoot.value ? [
+    { to: seriesRoot.value, label: t('readerKindSeries') },
+    { to: seriesRoot.value + '/stories', label: t('stories') },
+    { to: seriesRoot.value + '/settings', label: t('tips') },
+    { to: seriesRoot.value + '/dictionaries', label: t('dictionaries') },
+    { to: seriesRoot.value + '/timeline', label: t('timeline') },
+  ] : []),
+  { to: seriesRoot.value?.startsWith('/series/') ? '/search?series=' + seriesRoot.value.slice('/series/'.length) : '/search', label: t('shellSearch') },
+  ...(auth.value?.authenticated === true ? [{ to: '/admin', label: t('adminHome') }] : []),
+]);
+function recentLink(node: RecentReaderNode) {
+  return '/jump/' + encodeURIComponent(node.id);
+}
+const recentKindNames = computed<Partial<Record<RecentReaderNode['kind'], string>>>(() => ({
+  chapter: t('chapter'), tip: t('tip'), tipSection: t('tipSection'), word: t('word'),
+  grammar: t('grammar'), event: t('event'),
+}));
+function selectLanguage(value: 'ja' | 'en') {
+  language.value = value;
+  void closeLanguageMenu();
+}
+useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja') } });
+</script>
+<template>
+  <div id="top" class="site-shell" :style="{ '--mobile-panel-top': panelTop }">
+    <a class="skip-to-content" href="#main-content" :inert="overlayOpen">{{ t('skipToContent') }}</a>
+    <header ref="header" class="site-header">
+      <div class="header-inner">
+        <button ref="asideToggle" type="button" class="aside-toggle icon-button" :disabled="!clientReady" :aria-expanded="asideOpen"
+          :aria-label="t('sidebarToggle')" aria-controls="updates-aside" @click="toggleMobileMenu('aside')">
+          <i class="bi" :class="asideOpen ? 'bi-x-lg' : 'bi-list'" aria-hidden="true" />
+        </button>
+        <NuxtLink class="brand" to="/" :inert="overlayOpen">Eternalia</NuxtLink>
+        <nav ref="navPanel" id="global-navigation" tabindex="-1" :inert="asideOpen" :aria-label="t('shellGlobalNav')" class="header-nav" :class="{ 'is-open': navOpen }">
+          <NuxtLink v-for="link in navigation" :key="link.to" :to="link.to" @click="followMobileLink()">{{ link.label }}</NuxtLink>
+          <NuxtLink v-if="!auth?.authenticated" class="login-link" to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
+          <button v-else type="button" data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</button>
+        </nav>
+        <div class="header-actions">
+          <div ref="localeContainer" class="locale-container">
+            <button ref="localeToggle" type="button" class="locale-switch icon-button" :disabled="!clientReady"
+              :aria-label="t('selectLanguage')" :aria-expanded="languageOpen" aria-controls="language-list"
+              @click="toggleLanguageMenu()">
+              <i class="bi bi-translate" aria-hidden="true" />
+            </button>
+            <div v-if="languageOpen" id="language-list" class="language-dropdown" role="group" :aria-label="t('selectLanguage')">
+              <button type="button" :aria-pressed="language === 'ja'" @click="selectLanguage('ja')">日本語</button>
+              <button type="button" :aria-pressed="language === 'en'" @click="selectLanguage('en')">English</button>
+            </div>
+          </div>
+          <button ref="navToggle" type="button" class="nav-toggle icon-button" :disabled="!clientReady"
+            :aria-label="t('navigationToggle')" :aria-expanded="navOpen" aria-controls="global-navigation"
+            @click="toggleMobileMenu('nav')">
+            <i class="bi" :class="navOpen ? 'bi-x-lg' : 'bi-list'" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </header>
+    <div v-if="overlayOpen" class="mobile-menu-backdrop" aria-hidden="true" @click="closeMobileMenu()" />
+    <div class="site-content">
+      <aside ref="asidePanel" id="updates-aside" tabindex="-1" :inert="navOpen" class="site-aside" :class="{ 'is-open': asideOpen }" :aria-label="t('shellAside')">
+        <section class="stone-panel">
+          <h2>{{ t('recent') }}</h2>
+          <ReadingSkeleton v-if="recentRevalidating || recentPending" :label="t('readerLoadingRecent')" :lines="2" />
+          <div v-else-if="recentError" role="alert">
+            <p class="error-text">{{ t('recentLoadError') }}</p>
+            <button type="button" class="inline-action" @click="refreshRecent()">{{ t('retry') }}</button>
+          </div>
+          <ol v-else-if="recent?.length" class="recent-aside-list">
+            <li v-for="node in recent.slice(0, 10)" :key="node.id">
+              <NuxtLink class="recent-aside-item" :to="recentLink(node)"
+                :aria-labelledby="'recent-aside-title-' + node.id" :aria-describedby="'recent-aside-meta-' + node.id"
+                @click="followMobileLink()">
+                <span :id="'recent-aside-title-' + node.id" class="recent-aside-title">{{ node.content.title }}</span>
+                <span :id="'recent-aside-meta-' + node.id" class="recent-aside-meta note">
+                  <span class="recent-series-name">{{ node.seriesTitle }}</span>
+                  <span class="recent-kind">{{ recentKindNames[node.kind] ?? node.kind }}</span>
+                  <RecentUpdateDates :public-since="node.publicSince" :published-at="node.publishedAt" />
+                </span>
+              </NuxtLink>
+            </li>
+          </ol>
+          <p v-else>{{ t('noRecent') }}</p>
+        </section>
+      </aside>
+      <main ref="mainContent" id="main-content" :inert="overlayOpen" class="site-main" tabindex="-1">
+        <p v-if="logoutFailed" role="alert" class="error-text">{{ t('shellLogoutFailed') }}</p>
+        <slot />
+        <div class="page-top-panel"><a href="#top"><i class="bi bi-arrow-up-circle" aria-hidden="true" /> {{ t('backToTop') }}</a></div>
+      </main>
+    </div>
+    <footer class="site-footer" :inert="overlayOpen">
+      <small>Eternalia — {{ t('shellFooterDescription') }} <NuxtLink v-if="auth?.authenticated" to="/admin">{{ t('adminHome') }}</NuxtLink></small>
+    </footer>
+    <AppDialogHost />
+  </div>
+</template>
+<style scoped>
+.header-actions { margin-left:auto; display:flex; align-items:center; gap:.5rem; }
+.icon-button { display:grid;place-items:center;width:2.7rem;height:2.7rem; border:1px solid #003f58;
+  background:#00394c;color:#fff;flex:none; font-size:1.35rem; }
+.nav-toggle.icon-button,.aside-toggle.icon-button { display:none; }
+.locale-container { position:relative; }
+.language-dropdown { position:absolute;z-index:120;right:0;top:calc(100% + .4rem);
+  display:grid;min-width:10rem;padding:.35rem;background:var(--color-background-base);border:1px solid var(--color-border-base); box-shadow:0 10px 25px #0008; }
+.language-dropdown button { color:var(--color-text-base);background:transparent;border:0;padding:.6rem;text-align:left; }
+.language-dropdown button:hover,.language-dropdown button[aria-pressed="true"] { background:var(--color-background-soft); }
+.recent-aside-list { list-style:none;padding:0;margin:0;display:grid;gap:.6rem; }
+.recent-aside-list li { border-bottom:1px solid var(--color-border-base);overflow-wrap:anywhere; }
+.recent-aside-item { display:grid;gap:.35rem;padding:.5rem;text-decoration:none; }
+.recent-aside-item:hover,.recent-aside-item:focus-visible { background:var(--color-background-soft); }
+.recent-aside-title { text-decoration:underline; }
+.recent-aside-meta { display:grid;gap:.2rem;font-size:var(--font-size-s); }
+.mobile-menu-backdrop { position:fixed;inset:0;z-index:60;background:#0006;touch-action:none; }
+:global(body:has(.mobile-menu-backdrop)) { overflow:hidden; }
+@media(max-width:1100px) {
+  .nav-toggle.icon-button,.aside-toggle.icon-button {
+    display:grid;min-width:44px;min-height:44px;padding:0;margin:0;line-height:1;
+    touch-action:manipulation;
+  }
+  .icon-button[aria-expanded=true],.icon-button:active { background:#00658a; }
+  .site-header { position:relative; z-index:80; }
+  .header-inner { flex-wrap:nowrap;gap:clamp(.3rem,2vw,1.2rem);padding-inline:.75rem; }
+  .header-actions { margin-left:auto; }
+  .header-nav,.site-aside {
+    position:fixed;z-index:70;top:var(--mobile-panel-top);bottom:0;
+    width:min(19rem,85vw);max-height:calc(100dvh - var(--mobile-panel-top));
+    overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
+    padding:1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom));
+    background:var(--color-background-base);box-shadow:0 8px 24px #000b;
+    border:1px solid var(--color-border-base);
+  }
+  .site-aside { left:0; padding-left:calc(1rem + env(safe-area-inset-left)); }
+  .site-aside > .stone-panel { padding:0;border:0;box-shadow:none; }
+  .header-nav { right:0; padding-right:calc(1rem + env(safe-area-inset-right)); }
+  .header-nav a,.header-nav button[data-author-logout] { min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere; }
+  .header-nav a, .header-nav button[data-author-logout] { color:var(--color-text-base); }
+  .header-nav a:visited { color:var(--color-text-base); }
+}
+/* When the initial text size grows, keep all three controls inside the
+   viewport. The brand gets its own row without reducing text size. */
+@media (width < 20em) and (max-width: 1100px) {
+  .header-inner {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-items: center;
+    padding: 0;
+    gap: 0;
+  }
+  .brand { grid-area: 1 / 1 / 2 / -1; line-height: 1.2; overflow-wrap: anywhere; }
+  .header-actions { display: contents; }
+  .icon-button { width: clamp(44px, 25vw, 2.7rem); height: max(44px, 2rem); padding: 0; line-height: 1; margin: 0; }
+  .language-dropdown { left: 50%; right: auto; transform: translateX(-50%); width: min(10rem, 100vw - 1rem); min-width: 0; }
+}
+</style>

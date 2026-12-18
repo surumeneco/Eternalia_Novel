@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.batch-publication-language/.cat-flow/evidence/green-mixed.json",
+      "id": "case.mixed",
+      "model_ref": "mixed",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.mixed"
+    }
+  ],
+  "model_sha256": "fa37c837ce50ea7c854184a1f299a4d912880792a67f03923fa85472721d2ef4",
+  "process": "eternalia.author.batch-publication-language",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "4522980ada82b6c5ffc036a716ee24f81e8b05d8e26ba84db2da119fbac63559"
+}

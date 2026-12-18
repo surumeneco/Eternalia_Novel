@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "id": "case.initial",
+      "input": {
+        "入力.操作": "章一覧を開く"
+      },
+      "state": {},
+      "trigger": "親を指定"
+    },
+    {
+      "id": "case.volume",
+      "input": {
+        "入力.操作": "編を指定"
+      },
+      "state": {},
+      "trigger": "親を指定"
+    },
+    {
+      "id": "case.part",
+      "input": {
+        "入力.操作": "部を指定"
+      },
+      "state": {},
+      "trigger": "親を指定"
+    },
+    {
+      "id": "case.language",
+      "input": {
+        "入力.操作": "言語を指定"
+      },
+      "state": {},
+      "trigger": "親を指定"
+    }
+  ],
+  "process": "eternalia.author.grid-parent-scope",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

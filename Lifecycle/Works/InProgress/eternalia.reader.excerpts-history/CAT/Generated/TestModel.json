@@ -1,0 +1,332 @@
+{
+  "coverage_checks": {
+    "公開一覧検索確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.reader.excerpts-history.tce#excerpt:1:1:出力.ホーム抜粋": {
+      "result": "proved"
+    },
+    "eternalia.reader.excerpts-history.tce#excerpt:1:2:出力.シリーズ一覧抜粋": {
+      "result": "proved"
+    },
+    "eternalia.reader.excerpts-history.tce#excerpt:1:3:出力.領域一覧抜粋": {
+      "result": "proved"
+    },
+    "eternalia.reader.excerpts-history.tce#excerpt:1:4:出力.検索抜粋": {
+      "result": "proved"
+    },
+    "eternalia.reader.excerpts-history.tce#excerpt:1:5:出力.検索条件復帰": {
+      "result": "proved"
+    },
+    "eternalia.reader.excerpts-history.tce#excerpt:1:6:出力.条件解除": {
+      "result": "proved"
+    },
+    "eternalia.reader.excerpts-history.tce#excerpt:1:7:出力.公開境界保持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "抜粋と検索復帰"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.reader.excerpts-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.ホーム抜粋",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.excerpts-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.シリーズ一覧抜粋",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.excerpts-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.領域一覧抜粋",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.excerpts-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.検索抜粋",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.excerpts-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.検索条件復帰",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.excerpts-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.条件解除",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.excerpts-history.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開境界保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.excerpts-history.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.reader.excerpts-history.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.reader.excerpts-history.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.reader.excerpts-history.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.reader"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.reader.excerpts-history.pi",
+      "trigger": "公開一覧検索確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.reader.excerpts-history",
+  "process_interfaces": [
+    "eternalia.reader.excerpts-history.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.ホーム抜粋"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.シリーズ一覧抜粋"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.領域一覧抜粋"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.検索抜粋"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.検索条件復帰"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.条件解除"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開境界保持"
+            }
+          ]
+        }
+      ],
+      "id": "excerpt",
+      "source_artifact": "eternalia.reader.excerpts-history.tce",
+      "trigger": "公開一覧検索確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "抜粋と検索復帰"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.reader.excerpts-history",
+    "eternalia.reader.excerpts-history.pi",
+    "eternalia.reader.excerpts-history.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.reader.excerpts-history",
+      "kind": "process",
+      "sha256": "e0d69969f6bc6c373e3fb6ee4c267b426b1aaff74ee0e9436470031027b0f574"
+    },
+    {
+      "id": "eternalia.reader.excerpts-history.pi",
+      "kind": "pi",
+      "sha256": "77680a61dbfa81da4792c3a427b3e384e07a0f5fdb04b6f130aab96142183d2c"
+    },
+    {
+      "id": "eternalia.reader.excerpts-history.tce",
+      "kind": "tce",
+      "sha256": "6ae75698cee9033e8f1bb8a4e7237fac93f976d0ba54d01bfb57481ad6ed4442"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.reader.excerpts-history.pi",
+      "artifacts": [
+        "eternalia.reader.excerpts-history.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.ホーム抜粋",
+        "出力.シリーズ一覧抜粋",
+        "出力.領域一覧抜粋",
+        "出力.検索抜粋",
+        "出力.検索条件復帰",
+        "出力.条件解除",
+        "出力.公開境界保持"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.reader.excerpts-history",
+      "interfaces": [
+        "eternalia.reader.excerpts-history.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "公開一覧検索確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.reader.excerpts-history.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "excerpt"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "77680a61dbfa81da4792c3a427b3e384e07a0f5fdb04b6f130aab96142183d2c",
+    "process": "e0d69969f6bc6c373e3fb6ee4c267b426b1aaff74ee0e9436470031027b0f574",
+    "tce": "6ae75698cee9033e8f1bb8a4e7237fac93f976d0ba54d01bfb57481ad6ed4442"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "公開一覧検索確認",
+      "origin": "eternalia.reader.excerpts-history.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

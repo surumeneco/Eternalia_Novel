@@ -1,0 +1,374 @@
+{
+  "coverage_checks": {
+    "親を指定": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.操作"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.grid-parent-scope.tce#initial:1:1:出力.表示行": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-parent-scope.tce#initial:1:2:出力.追加先": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-parent-scope.tce#language:1:1:出力.表示行": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-parent-scope.tce#language:1:2:出力.追加先": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-parent-scope.tce#part:1:1:出力.表示行": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-parent-scope.tce#part:1:2:出力.追加先": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-parent-scope.tce#volume:1:1:出力.表示行": {
+      "result": "proved"
+    },
+    "eternalia.author.grid-parent-scope.tce#volume:1:2:出力.追加先": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "章一覧を開く",
+          "編を指定",
+          "部を指定",
+          "言語を指定"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.grid-parent-scope.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "系列内",
+          "選択部",
+          "選択言語"
+        ]
+      },
+      "id": "出力.表示行",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-parent-scope.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "なし",
+          "部",
+          "言語"
+        ]
+      },
+      "id": "出力.追加先",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.grid-parent-scope.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.grid-parent-scope.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.grid-parent-scope.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.grid-parent-scope.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "filter",
+      "source_pi": "eternalia.author.grid-parent-scope.pi",
+      "trigger": "親を指定"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.grid-parent-scope",
+  "process_interfaces": [
+    "eternalia.author.grid-parent-scope.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "系列内"
+              },
+              "target": "出力.表示行"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.追加先"
+            }
+          ]
+        }
+      ],
+      "id": "initial",
+      "source_artifact": "eternalia.author.grid-parent-scope.tce",
+      "trigger": "親を指定",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "章一覧を開く"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "選択部"
+              },
+              "target": "出力.表示行"
+            },
+            {
+              "expr": {
+                "literal": "部"
+              },
+              "target": "出力.追加先"
+            }
+          ]
+        }
+      ],
+      "id": "volume",
+      "source_artifact": "eternalia.author.grid-parent-scope.tce",
+      "trigger": "親を指定",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "編を指定"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "選択部"
+              },
+              "target": "出力.表示行"
+            },
+            {
+              "expr": {
+                "literal": "部"
+              },
+              "target": "出力.追加先"
+            }
+          ]
+        }
+      ],
+      "id": "part",
+      "source_artifact": "eternalia.author.grid-parent-scope.tce",
+      "trigger": "親を指定",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "部を指定"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "選択言語"
+              },
+              "target": "出力.表示行"
+            },
+            {
+              "expr": {
+                "literal": "言語"
+              },
+              "target": "出力.追加先"
+            }
+          ]
+        }
+      ],
+      "id": "language",
+      "source_artifact": "eternalia.author.grid-parent-scope.tce",
+      "trigger": "親を指定",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "言語を指定"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.grid-parent-scope",
+    "eternalia.author.grid-parent-scope.pi",
+    "eternalia.author.grid-parent-scope.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.grid-parent-scope",
+      "kind": "process",
+      "sha256": "6585bfe763fdd2cfd0aea79813492ecb76db556dff3fa21bddd2cb4f82954fdd"
+    },
+    {
+      "id": "eternalia.author.grid-parent-scope.pi",
+      "kind": "pi",
+      "sha256": "972c6c041752eadbff38b174703945acdde56754ba61c83edebac30a2f17560e"
+    },
+    {
+      "id": "eternalia.author.grid-parent-scope.tce",
+      "kind": "tce",
+      "sha256": "8634efb6f4fd10c91b487acd9af90ff245e0d6303fbd1960f70942a7f554f5f8"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.grid-parent-scope.pi",
+      "artifacts": [
+        "eternalia.author.grid-parent-scope.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.操作",
+        "出力.表示行",
+        "出力.追加先"
+      ],
+      "operations": [
+        "filter"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.grid-parent-scope",
+      "interfaces": [
+        "eternalia.author.grid-parent-scope.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "親を指定"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.grid-parent-scope.tce",
+        "local_coverage": "closed",
+        "outcome_count": 4,
+        "rules": [
+          "initial",
+          "volume",
+          "part",
+          "language"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "972c6c041752eadbff38b174703945acdde56754ba61c83edebac30a2f17560e",
+    "process": "6585bfe763fdd2cfd0aea79813492ecb76db556dff3fa21bddd2cb4f82954fdd",
+    "tce": "8634efb6f4fd10c91b487acd9af90ff245e0d6303fbd1960f70942a7f554f5f8"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "親を指定",
+      "origin": "eternalia.author.grid-parent-scope.pi/filter"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

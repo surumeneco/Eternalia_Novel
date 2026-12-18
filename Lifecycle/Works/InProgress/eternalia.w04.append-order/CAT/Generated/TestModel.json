@@ -1,0 +1,212 @@
+{
+  "coverage_checks": {
+    "欠番末尾追加": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.node.append-order.tce#append.gap:1:1:出力.追加順序": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "max": 2147483646,
+        "min": 1,
+        "type": "integer"
+      },
+      "id": "入力.既存最大",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.node.append-order.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "max": 2147483647,
+        "min": 2,
+        "type": "integer"
+      },
+      "id": "出力.追加順序",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.node.append-order.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.node.append-order.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.node.append-order.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.node.append-order.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.node.create"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.node.create"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "append",
+      "source_pi": "eternalia.node.append-order.pi",
+      "trigger": "欠番末尾追加"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.node.append-order",
+  "process_interfaces": [
+    "eternalia.node.append-order.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "入力.既存最大"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "出力.追加順序"
+            }
+          ]
+        }
+      ],
+      "id": "append.gap",
+      "source_artifact": "eternalia.node.append-order.tce",
+      "trigger": "欠番末尾追加",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.node.append-order",
+    "eternalia.node.append-order.pi",
+    "eternalia.node.append-order.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.node.append-order",
+      "kind": "process",
+      "sha256": "2c7e4c946e0fbb85644d6aa730b1d100bf0e649b8ddc8f2a57c3d781fa23a0c8"
+    },
+    {
+      "id": "eternalia.node.append-order.pi",
+      "kind": "pi",
+      "sha256": "def70eb0244f330b36487bee43109af9c6d521cc7c7eb26635249556c32aa359"
+    },
+    {
+      "id": "eternalia.node.append-order.tce",
+      "kind": "tce",
+      "sha256": "c0d1e522d1931e29b2166f62761431ade26682dc5c07963496f6261dd73facfd"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.node.append-order.pi",
+      "artifacts": [
+        "eternalia.node.append-order.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.既存最大",
+        "出力.追加順序"
+      ],
+      "operations": [
+        "append"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.node.append-order",
+      "interfaces": [
+        "eternalia.node.append-order.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "欠番末尾追加"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.node.append-order.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "append.gap"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "def70eb0244f330b36487bee43109af9c6d521cc7c7eb26635249556c32aa359",
+    "process": "2c7e4c946e0fbb85644d6aa730b1d100bf0e649b8ddc8f2a57c3d781fa23a0c8",
+    "tce": "c0d1e522d1931e29b2166f62761431ade26682dc5c07963496f6261dd73facfd"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "欠番末尾追加",
+      "origin": "eternalia.node.append-order.pi/append"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

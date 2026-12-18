@@ -1,0 +1,120 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.manage",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.series-management-ui.pi#manage",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.series-management-ui",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.series-management-ui",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.series-management-ui",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "navigate",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-management-ui.tce#navigate:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "save",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-management-ui.tce#save:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "cancel",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-management-ui.tce#cancel:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "remove",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-management-ui.tce#remove:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "create",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-management-ui.tce#create:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.author.series-management-ui",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.author.series-management-ui": "43ffe8b17d23286c3c898226d60ff45b4f419f7c9d4c6129cd612fa61f65aaad",
+    "eternalia.author.series-management-ui.pi": "2cb68c2c8f816863aeb1f9867c61571219ae1eee9b273c0e5df1c7b101150a6d",
+    "eternalia.author.series-management-ui.tce": "ff9594e63700b567bcb7cf3fd021f115b7d2590964b3237c7b5bd0775214a29a"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

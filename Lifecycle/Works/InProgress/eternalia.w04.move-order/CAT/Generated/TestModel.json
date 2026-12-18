@@ -1,0 +1,240 @@
+{
+  "coverage_checks": {
+    "設定所属移動": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.node.move-order.tce#move.occupied:1:1:状態.下書き順序": {
+      "proof_method": "typed-domain-closure/v1",
+      "result": "proved"
+    },
+    "eternalia.node.move-order.tce#move.occupied:1:2:出力.成功": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.成功",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.node.move-order.pi"
+    },
+    {
+      "domain": {
+        "max": 2147483647,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "状態.下書き順序",
+      "role": "state"
+    },
+    {
+      "domain": {
+        "max": 2147483647,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "状態.公開順序",
+      "role": "state"
+    },
+    {
+      "domain": {
+        "max": 2147483646,
+        "min": 0,
+        "type": "integer"
+      },
+      "id": "状態.移動先最大",
+      "role": "state"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.node.move-order.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.node.move-order.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.node.move-order.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author.settings"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author.settings"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "move",
+      "source_pi": "eternalia.node.move-order.pi",
+      "trigger": "設定所属移動"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.node.move-order",
+  "process_interfaces": [
+    "eternalia.node.move-order.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [
+            "状態.公開順序",
+            "状態.移動先最大"
+          ],
+          "write": [
+            {
+              "expr": {
+                "args": [
+                  {
+                    "ref": "状態.移動先最大"
+                  },
+                  {
+                    "literal": 1
+                  }
+                ],
+                "op": "add"
+              },
+              "target": "状態.下書き順序"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.成功"
+            }
+          ]
+        }
+      ],
+      "id": "move.occupied",
+      "source_artifact": "eternalia.node.move-order.tce",
+      "trigger": "設定所属移動",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.node.move-order",
+    "eternalia.node.move-order.pi",
+    "eternalia.node.move-order.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.node.move-order",
+      "kind": "process",
+      "sha256": "99eeb77424e5b4e2f8c2b25060d4218fdaf6f95a168abce70e0a44bbc7059af8"
+    },
+    {
+      "id": "eternalia.node.move-order.pi",
+      "kind": "pi",
+      "sha256": "446e899a2e806f9ad9029bf1944eb0807245436a01ff1314860a34a3d434c080"
+    },
+    {
+      "id": "eternalia.node.move-order.tce",
+      "kind": "tce",
+      "sha256": "79e2a67dc590d685e52c0d534af744868168887177df04be51990df15e284df9"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.node.move-order.pi",
+      "artifacts": [
+        "eternalia.node.move-order.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.成功"
+      ],
+      "operations": [
+        "move"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.node.move-order",
+      "interfaces": [
+        "eternalia.node.move-order.pi"
+      ],
+      "observations": [],
+      "state": [
+        "状態.下書き順序",
+        "状態.公開順序",
+        "状態.移動先最大"
+      ],
+      "triggers": [
+        "設定所属移動"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.node.move-order.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "move.occupied"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "446e899a2e806f9ad9029bf1944eb0807245436a01ff1314860a34a3d434c080",
+    "process": "99eeb77424e5b4e2f8c2b25060d4218fdaf6f95a168abce70e0a44bbc7059af8",
+    "tce": "79e2a67dc590d685e52c0d534af744868168887177df04be51990df15e284df9"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "設定所属移動",
+      "origin": "eternalia.node.move-order.pi/move"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "id": "case.scoped",
+      "input": {
+        "入力.シリーズ": "\u0000"
+      },
+      "state": {},
+      "trigger": "所属確定"
+    },
+    {
+      "id": "case.unresolved",
+      "input": {
+        "入力.シリーズ": ""
+      },
+      "state": {},
+      "trigger": "所属確定"
+    }
+  ],
+  "process": "eternalia.author.tag-catalog-scope",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

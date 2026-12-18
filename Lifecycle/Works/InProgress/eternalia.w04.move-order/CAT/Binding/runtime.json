@@ -1,0 +1,13 @@
+{
+  "schema": "cat-node-service-technology/v1",
+  "repository": "eternalia",
+  "check": "runtime-move-order",
+  "package": "apps/api/package.json",
+  "engine_package": "package.json",
+  "postgres": {
+    "database": "eternalia_locale",
+    "migrations": "db/migrations",
+    "table": "schema_migrations",
+    "column": "filename"
+  }
+}

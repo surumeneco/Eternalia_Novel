@@ -1,0 +1,192 @@
+{
+  "coverage_checks": {
+    "スクロール方式確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.reduced-motion.tce#motion.reduce:1:1:出力.方式": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "即時",
+          "滑らか"
+        ]
+      },
+      "id": "出力.方式",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.reduced-motion.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.reduced-motion.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.reduced-motion.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.reduced-motion.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "reduced-motion",
+      "source_pi": "eternalia.ui.reduced-motion.pi",
+      "trigger": "スクロール方式確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.reduced-motion",
+  "process_interfaces": [
+    "eternalia.ui.reduced-motion.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "即時"
+              },
+              "target": "出力.方式"
+            }
+          ]
+        }
+      ],
+      "id": "motion.reduce",
+      "source_artifact": "eternalia.ui.reduced-motion.tce",
+      "trigger": "スクロール方式確認",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.reduced-motion",
+    "eternalia.ui.reduced-motion.pi",
+    "eternalia.ui.reduced-motion.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.reduced-motion",
+      "kind": "process",
+      "sha256": "cb0ab9ecdf850153828edbb39a6f5d4cb2244ad46f0e5cf4e27f8798e17b084d"
+    },
+    {
+      "id": "eternalia.ui.reduced-motion.pi",
+      "kind": "pi",
+      "sha256": "23b59b31f896ce9a1cf2245e5ebf1a47c9c5468e08245210b970fdf36979351e"
+    },
+    {
+      "id": "eternalia.ui.reduced-motion.tce",
+      "kind": "tce",
+      "sha256": "a882aed4e804a9073acc67a74003971d2e50827f40fe13d83a28b13ae3997706"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.reduced-motion.pi",
+      "artifacts": [
+        "eternalia.ui.reduced-motion.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.方式"
+      ],
+      "operations": [
+        "reduced-motion"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.reduced-motion",
+      "interfaces": [
+        "eternalia.ui.reduced-motion.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "スクロール方式確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.reduced-motion.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "motion.reduce"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "23b59b31f896ce9a1cf2245e5ebf1a47c9c5468e08245210b970fdf36979351e",
+    "process": "cb0ab9ecdf850153828edbb39a6f5d4cb2244ad46f0e5cf4e27f8798e17b084d",
+    "tce": "a882aed4e804a9073acc67a74003971d2e50827f40fe13d83a28b13ae3997706"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "スクロール方式確認",
+      "origin": "eternalia.ui.reduced-motion.pi/reduced-motion"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

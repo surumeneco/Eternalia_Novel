@@ -1,0 +1,1438 @@
+{
+  "coverage_checks": {
+    "メニュー操作": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.操作",
+        "状態.メニュー"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.mobile-shell-focus.tce#closed.backdrop:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.backdrop:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.backdrop:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.cycle:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.cycle:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.cycle:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.escape:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.escape:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.escape:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.primary:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.primary:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.primary:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.resize:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.resize:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.resize:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.secondary:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.secondary:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#closed.secondary:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.backdrop:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.backdrop:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.backdrop:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.cycle:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.cycle:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.cycle:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.escape:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.escape:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.escape:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.primary:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.primary:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.primary:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.resize:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.resize:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.resize:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.secondary:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.secondary:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#main.secondary:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.backdrop:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.backdrop:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.backdrop:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.cycle:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.cycle:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.cycle:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.escape:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.escape:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.escape:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.primary:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.primary:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.primary:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.resize:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.resize:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.resize:1:3:状態.メニュー": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.secondary:1:1:出力.背景操作可": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.secondary:1:2:出力.表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.mobile-shell-focus.tce#side.secondary:1:3:状態.メニュー": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "主切替",
+          "副切替",
+          "取消",
+          "背景",
+          "広幅化",
+          "循環"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.ui.mobile-shell-focus.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.背景操作可",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.mobile-shell-focus.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "閉",
+          "主",
+          "副"
+        ]
+      },
+      "id": "出力.表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.mobile-shell-focus.pi"
+    },
+    {
+      "domain": {
+        "type": "enum",
+        "values": [
+          "閉",
+          "主",
+          "副"
+        ]
+      },
+      "id": "状態.メニュー",
+      "role": "state"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.mobile-shell-focus.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.mobile-shell-focus.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.mobile-shell-focus.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.ui.shell"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.ui.shell"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "toggle",
+      "source_pi": "eternalia.ui.mobile-shell-focus.pi",
+      "trigger": "メニュー操作"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.mobile-shell-focus",
+  "process_interfaces": [
+    "eternalia.ui.mobile-shell-focus.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "主"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "主"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "closed.primary",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "閉"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "主切替"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "副"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "副"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "closed.secondary",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "閉"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "副切替"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "main.primary",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "主"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "主切替"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "副"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "副"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "main.secondary",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "主"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "副切替"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "主"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "主"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "side.primary",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "副"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "主切替"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "side.secondary",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "副"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "副切替"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "closed.escape",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "閉"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "取消"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "main.escape",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "主"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "取消"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "side.escape",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "副"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "取消"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "closed.backdrop",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "閉"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "背景"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "main.backdrop",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "主"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "背景"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "side.backdrop",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "副"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "背景"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "closed.resize",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "閉"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "広幅化"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "main.resize",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "主"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "広幅化"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "side.resize",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "副"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "広幅化"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "literal": "閉"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "closed.cycle",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "閉"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "循環"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "ref": "状態.メニュー"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "ref": "状態.メニュー"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "main.cycle",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "主"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "循環"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.背景操作可"
+            },
+            {
+              "expr": {
+                "ref": "状態.メニュー"
+              },
+              "target": "出力.表示"
+            },
+            {
+              "expr": {
+                "ref": "状態.メニュー"
+              },
+              "target": "状態.メニュー"
+            }
+          ]
+        }
+      ],
+      "id": "side.cycle",
+      "source_artifact": "eternalia.ui.mobile-shell-focus.tce",
+      "trigger": "メニュー操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "状態.メニュー"
+              },
+              {
+                "literal": "副"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "循環"
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.mobile-shell-focus",
+    "eternalia.ui.mobile-shell-focus.pi",
+    "eternalia.ui.mobile-shell-focus.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.mobile-shell-focus",
+      "kind": "process",
+      "sha256": "067962fe5b3aa7b62f33a7df0c68f7c06e89cae5cf9b7653d83c0302bc7550e2"
+    },
+    {
+      "id": "eternalia.ui.mobile-shell-focus.pi",
+      "kind": "pi",
+      "sha256": "109628d25283d814fae11baa2185db2f79fd14ccce1ca9251c385153f829bce1"
+    },
+    {
+      "id": "eternalia.ui.mobile-shell-focus.tce",
+      "kind": "tce",
+      "sha256": "e0a09ba380edbe8fb1aeaea6b33d1223687190d08c4cbb97361cbdf263860397"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.mobile-shell-focus.pi",
+      "artifacts": [
+        "eternalia.ui.mobile-shell-focus.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.操作",
+        "出力.背景操作可",
+        "出力.表示"
+      ],
+      "operations": [
+        "toggle"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.mobile-shell-focus",
+      "interfaces": [
+        "eternalia.ui.mobile-shell-focus.pi"
+      ],
+      "observations": [],
+      "state": [
+        "状態.メニュー"
+      ],
+      "triggers": [
+        "メニュー操作"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.mobile-shell-focus.tce",
+        "local_coverage": "closed",
+        "outcome_count": 18,
+        "rules": [
+          "closed.primary",
+          "closed.secondary",
+          "main.primary",
+          "main.secondary",
+          "side.primary",
+          "side.secondary",
+          "closed.escape",
+          "main.escape",
+          "side.escape",
+          "closed.backdrop",
+          "main.backdrop",
+          "side.backdrop",
+          "closed.resize",
+          "main.resize",
+          "side.resize",
+          "closed.cycle",
+          "main.cycle",
+          "side.cycle"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "109628d25283d814fae11baa2185db2f79fd14ccce1ca9251c385153f829bce1",
+    "process": "067962fe5b3aa7b62f33a7df0c68f7c06e89cae5cf9b7653d83c0302bc7550e2",
+    "tce": "e0a09ba380edbe8fb1aeaea6b33d1223687190d08c4cbb97361cbdf263860397"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "メニュー操作",
+      "origin": "eternalia.ui.mobile-shell-focus.pi/toggle"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

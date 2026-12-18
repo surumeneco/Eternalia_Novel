@@ -1,0 +1,69 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.append",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.node.append-order.pi#append",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.node.append-order",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.node.append-order",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "append.gap",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.node.append-order.tce#append.gap:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.node.append-order",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.node.append-order": "2c7e4c946e0fbb85644d6aa730b1d100bf0e649b8ddc8f2a57c3d781fa23a0c8",
+    "eternalia.node.append-order.pi": "def70eb0244f330b36487bee43109af9c6d521cc7c7eb26635249556c32aa359",
+    "eternalia.node.append-order.tce": "c0d1e522d1931e29b2166f62761431ade26682dc5c07963496f6261dd73facfd"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

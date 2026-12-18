@@ -1,0 +1,456 @@
+{
+  "coverage_checks": {
+    "管理先を開く": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.要求"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.admin-series-context-read.tce#series.absent:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.absent:1:2:出力.シリーズ名": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.anonymous:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.anonymous:1:2:出力.シリーズ名": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.deleted:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.deleted:1:2:出力.シリーズ名": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.outsider:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.outsider:1:2:出力.シリーズ名": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.present:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.present:1:2:出力.シリーズ名": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.wrong:1:1:出力.応答": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-series-context-read.tce#series.wrong:1:2:出力.シリーズ名": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "作者のシリーズ",
+          "削除済み",
+          "シリーズ以外",
+          "存在しないID",
+          "未認証",
+          "作者以外"
+        ]
+      },
+      "id": "入力.要求",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.admin-series-context-read.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.応答",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-series-context-read.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "対象",
+          "なし"
+        ]
+      },
+      "id": "出力.シリーズ名",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-series-context-read.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.admin-series-context-read.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.admin-series-context-read.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.admin-series-context-read.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.ui"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.ui"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "read",
+      "source_pi": "eternalia.author.admin-series-context-read.pi",
+      "trigger": "管理先を開く"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.admin-series-context-read",
+  "process_interfaces": [
+    "eternalia.author.admin-series-context-read.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 200
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": "対象"
+              },
+              "target": "出力.シリーズ名"
+            }
+          ]
+        }
+      ],
+      "id": "series.present",
+      "source_artifact": "eternalia.author.admin-series-context-read.tce",
+      "trigger": "管理先を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "作者のシリーズ"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 200
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.シリーズ名"
+            }
+          ]
+        }
+      ],
+      "id": "series.deleted",
+      "source_artifact": "eternalia.author.admin-series-context-read.tce",
+      "trigger": "管理先を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "削除済み"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 200
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.シリーズ名"
+            }
+          ]
+        }
+      ],
+      "id": "series.wrong",
+      "source_artifact": "eternalia.author.admin-series-context-read.tce",
+      "trigger": "管理先を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "シリーズ以外"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 200
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.シリーズ名"
+            }
+          ]
+        }
+      ],
+      "id": "series.absent",
+      "source_artifact": "eternalia.author.admin-series-context-read.tce",
+      "trigger": "管理先を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "存在しないID"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 401
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.シリーズ名"
+            }
+          ]
+        }
+      ],
+      "id": "series.anonymous",
+      "source_artifact": "eternalia.author.admin-series-context-read.tce",
+      "trigger": "管理先を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "未認証"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 401
+              },
+              "target": "出力.応答"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.シリーズ名"
+            }
+          ]
+        }
+      ],
+      "id": "series.outsider",
+      "source_artifact": "eternalia.author.admin-series-context-read.tce",
+      "trigger": "管理先を開く",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.要求"
+          },
+          {
+            "literal": "作者以外"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.admin-series-context-read",
+    "eternalia.author.admin-series-context-read.pi",
+    "eternalia.author.admin-series-context-read.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.admin-series-context-read",
+      "kind": "process",
+      "sha256": "da51a89af22cc47409b2613a96716256612f035bc9911d6609bb2f166ff70edc"
+    },
+    {
+      "id": "eternalia.author.admin-series-context-read.pi",
+      "kind": "pi",
+      "sha256": "40defe9dfc292493117f56245cdb10f3bdc4889d7dc25f111f39e5ad6cedc32c"
+    },
+    {
+      "id": "eternalia.author.admin-series-context-read.tce",
+      "kind": "tce",
+      "sha256": "4e1180745437fca91e062538f9f3baa23b4f01fc74aeb45ee25d0473ad9bf809"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.admin-series-context-read.pi",
+      "artifacts": [
+        "eternalia.author.admin-series-context-read.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.要求",
+        "出力.応答",
+        "出力.シリーズ名"
+      ],
+      "operations": [
+        "read"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.admin-series-context-read",
+      "interfaces": [
+        "eternalia.author.admin-series-context-read.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "管理先を開く"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.admin-series-context-read.tce",
+        "local_coverage": "closed",
+        "outcome_count": 6,
+        "rules": [
+          "series.present",
+          "series.deleted",
+          "series.wrong",
+          "series.absent",
+          "series.anonymous",
+          "series.outsider"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "40defe9dfc292493117f56245cdb10f3bdc4889d7dc25f111f39e5ad6cedc32c",
+    "process": "da51a89af22cc47409b2613a96716256612f035bc9911d6609bb2f166ff70edc",
+    "tce": "4e1180745437fca91e062538f9f3baa23b4f01fc74aeb45ee25d0473ad9bf809"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "管理先を開く",
+      "origin": "eternalia.author.admin-series-context-read.pi/read"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

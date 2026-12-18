@@ -1,0 +1,268 @@
+{
+  "coverage_checks": {
+    "文脈表示": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.navigation-context.tce#context.open:1:1:出力.PCログイン": {
+      "result": "proved"
+    },
+    "eternalia.ui.navigation-context.tce#context.open:1:2:出力.携帯ログイン": {
+      "result": "proved"
+    },
+    "eternalia.ui.navigation-context.tce#context.open:1:3:出力.管理経路": {
+      "result": "proved"
+    },
+    "eternalia.ui.navigation-context.tce#context.open:1:4:出力.公開経路": {
+      "result": "proved"
+    },
+    "eternalia.ui.navigation-context.tce#context.open:1:5:出力.匿名管理非表示": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.PCログイン",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.navigation-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.携帯ログイン",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.navigation-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.管理経路",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.navigation-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開経路",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.navigation-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.匿名管理非表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.navigation-context.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.navigation-context.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.navigation-context.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.navigation-context.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "open",
+      "source_pi": "eternalia.ui.navigation-context.pi",
+      "trigger": "文脈表示"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.navigation-context",
+  "process_interfaces": [
+    "eternalia.ui.navigation-context.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.PCログイン"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.携帯ログイン"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.管理経路"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開経路"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.匿名管理非表示"
+            }
+          ]
+        }
+      ],
+      "id": "context.open",
+      "source_artifact": "eternalia.ui.navigation-context.tce",
+      "trigger": "文脈表示",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.navigation-context",
+    "eternalia.ui.navigation-context.pi",
+    "eternalia.ui.navigation-context.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.navigation-context",
+      "kind": "process",
+      "sha256": "6725560ac5d036836630d3d23f6b4ded3a2e4d4e94acb91effb80e8bb465571e"
+    },
+    {
+      "id": "eternalia.ui.navigation-context.pi",
+      "kind": "pi",
+      "sha256": "3c835a349aa3fb22b9ab89e1734489c679fb1ce433690867c8018532e35ae923"
+    },
+    {
+      "id": "eternalia.ui.navigation-context.tce",
+      "kind": "tce",
+      "sha256": "dbead2823fe79ef2ed0eb78c4201a49101eeb4bd5ebd64d493d7bd08cbb0b02f"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.navigation-context.pi",
+      "artifacts": [
+        "eternalia.ui.navigation-context.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.PCログイン",
+        "出力.携帯ログイン",
+        "出力.管理経路",
+        "出力.公開経路",
+        "出力.匿名管理非表示"
+      ],
+      "operations": [
+        "open"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.navigation-context",
+      "interfaces": [
+        "eternalia.ui.navigation-context.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "文脈表示"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.navigation-context.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "context.open"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "3c835a349aa3fb22b9ab89e1734489c679fb1ce433690867c8018532e35ae923",
+    "process": "6725560ac5d036836630d3d23f6b4ded3a2e4d4e94acb91effb80e8bb465571e",
+    "tce": "dbead2823fe79ef2ed0eb78c4201a49101eeb4bd5ebd64d493d7bd08cbb0b02f"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "文脈表示",
+      "origin": "eternalia.ui.navigation-context.pi/open"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

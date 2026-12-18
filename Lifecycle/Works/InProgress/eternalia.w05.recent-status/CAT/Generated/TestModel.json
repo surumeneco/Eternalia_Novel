@@ -1,0 +1,222 @@
+{
+  "coverage_checks": {
+    "再取得失敗": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.recent-status.tce#recent.reload.failure:1:1:出力.取得中表示": {
+      "result": "proved"
+    },
+    "eternalia.ui.recent-status.tce#recent.reload.failure:1:2:出力.失敗後表示": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "読込",
+          "空",
+          "失敗",
+          "一覧",
+          "その他"
+        ]
+      },
+      "id": "出力.取得中表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.recent-status.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "読込",
+          "空",
+          "失敗",
+          "一覧",
+          "その他"
+        ]
+      },
+      "id": "出力.失敗後表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.recent-status.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.recent-status.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.recent-status.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.recent-status.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "reload-failure",
+      "source_pi": "eternalia.ui.recent-status.pi",
+      "trigger": "再取得失敗"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.recent-status",
+  "process_interfaces": [
+    "eternalia.ui.recent-status.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "読込"
+              },
+              "target": "出力.取得中表示"
+            },
+            {
+              "expr": {
+                "literal": "失敗"
+              },
+              "target": "出力.失敗後表示"
+            }
+          ]
+        }
+      ],
+      "id": "recent.reload.failure",
+      "source_artifact": "eternalia.ui.recent-status.tce",
+      "trigger": "再取得失敗",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.recent-status",
+    "eternalia.ui.recent-status.pi",
+    "eternalia.ui.recent-status.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.recent-status",
+      "kind": "process",
+      "sha256": "749e57d241b348144a69c499be6cb9a9192356c983e9d6f1316aca0608861d3a"
+    },
+    {
+      "id": "eternalia.ui.recent-status.pi",
+      "kind": "pi",
+      "sha256": "87c94aa9a8e81077201b69d5932dadf190c82b324b16e32878de862a54fed760"
+    },
+    {
+      "id": "eternalia.ui.recent-status.tce",
+      "kind": "tce",
+      "sha256": "4b178607d7affb1cca5753377fc4b4d0509cbabd6d8d8ed0f650fa93c40a652c"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.recent-status.pi",
+      "artifacts": [
+        "eternalia.ui.recent-status.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.取得中表示",
+        "出力.失敗後表示"
+      ],
+      "operations": [
+        "reload-failure"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.recent-status",
+      "interfaces": [
+        "eternalia.ui.recent-status.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "再取得失敗"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.recent-status.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "recent.reload.failure"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "87c94aa9a8e81077201b69d5932dadf190c82b324b16e32878de862a54fed760",
+    "process": "749e57d241b348144a69c499be6cb9a9192356c983e9d6f1316aca0608861d3a",
+    "tce": "4b178607d7affb1cca5753377fc4b4d0509cbabd6d8d8ed0f650fa93c40a652c"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "再取得失敗",
+      "origin": "eternalia.ui.recent-status.pi/reload-failure"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

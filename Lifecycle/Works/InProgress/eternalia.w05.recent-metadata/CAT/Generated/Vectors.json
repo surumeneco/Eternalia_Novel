@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "id": "case.recent.metadata.read",
+      "input": {
+        "入力.公開版更新": 0,
+        "入力.公開開始": 0,
+        "入力.所属名": "a",
+        "入力.種別": "chapter"
+      },
+      "state": {},
+      "trigger": "公開項目の表示"
+    }
+  ],
+  "process": "eternalia.public.recent-metadata",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

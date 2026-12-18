@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.catalog-cutover/.cat-flow/evidence/green-cutover.json",
+      "id": "case.cutover",
+      "model_ref": "cutover",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.cutover"
+    }
+  ],
+  "model_sha256": "6fbed0705b0efc168821ff775b75c268985301e9ebdb46da7a955a601d4c6d6d",
+  "process": "eternalia.author.catalog-cutover",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "7f31b758c97af3fff462688a485efe0f5feb4fd2173462a8cf61aa89b4a9347e"
+}

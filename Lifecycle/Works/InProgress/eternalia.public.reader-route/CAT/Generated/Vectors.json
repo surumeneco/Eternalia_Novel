@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.route",
+      "input": {
+        "入力.対象断面": "読者正規経路と作者作成導線の固定検証断面"
+      },
+      "state": {},
+      "trigger": "経路確認"
+    }
+  ],
+  "process": "eternalia.public.reader-route",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

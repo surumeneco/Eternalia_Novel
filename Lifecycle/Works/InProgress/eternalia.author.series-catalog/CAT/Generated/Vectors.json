@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "id": "case.scope",
+      "input": {
+        "入力.条件": "一覧所属分離"
+      },
+      "state": {},
+      "trigger": "管理操作"
+    },
+    {
+      "id": "case.unique",
+      "input": {
+        "入力.条件": "タグ一意性"
+      },
+      "state": {},
+      "trigger": "管理操作"
+    },
+    {
+      "id": "case.cross",
+      "input": {
+        "入力.条件": "越境書込み拒否"
+      },
+      "state": {},
+      "trigger": "管理操作"
+    },
+    {
+      "id": "case.delete",
+      "input": {
+        "入力.条件": "メモ論理削除"
+      },
+      "state": {},
+      "trigger": "管理操作"
+    },
+    {
+      "id": "case.series-delete",
+      "input": {
+        "入力.条件": "シリーズ削除保護"
+      },
+      "state": {},
+      "trigger": "管理操作"
+    },
+    {
+      "id": "case.invalid-series",
+      "input": {
+        "入力.条件": "所属不正"
+      },
+      "state": {},
+      "trigger": "管理操作"
+    }
+  ],
+  "process": "eternalia.author.series-catalog",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

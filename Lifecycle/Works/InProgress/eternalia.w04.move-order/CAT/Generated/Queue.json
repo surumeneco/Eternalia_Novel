@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/tmp/order-ws/Lifecycle/Works/InProgress/eternalia.w04.move-order/.cat-flow/evidence/green-move-order.json",
+      "id": "case.move.occupied",
+      "model_ref": "move.occupied",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.move.occupied"
+    }
+  ],
+  "model_sha256": "1bd7bea9a2b9022c67b2a98ee4a91a1a9f2897065018be3e04194e114ed6854e",
+  "process": "eternalia.node.move-order",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "814066d1fe577e2ca401b2d24556417125d5aed287a03d8b5c694c144e05b777"
+}

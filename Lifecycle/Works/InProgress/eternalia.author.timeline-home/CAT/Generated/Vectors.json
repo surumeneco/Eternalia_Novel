@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "id": "case.periods",
+      "input": {
+        "入力.操作": "年表を開く"
+      },
+      "state": {},
+      "trigger": "管理一覧移動"
+    },
+    {
+      "id": "case.events",
+      "input": {
+        "入力.操作": "出来事に切替"
+      },
+      "state": {},
+      "trigger": "管理一覧移動"
+    },
+    {
+      "id": "case.filter",
+      "input": {
+        "入力.操作": "区分で絞込"
+      },
+      "state": {},
+      "trigger": "管理一覧移動"
+    }
+  ],
+  "process": "eternalia.author.timeline-home",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.card.select",
+      "model_ref": "card.select",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.card.select"
+    }
+  ],
+  "model_sha256": "14d4bbb7f73d83e2a2e08ea43ebc3cf8df44e397beefd60cc8de4a96e15b1c03",
+  "process": "eternalia.ui.card-link",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "fba3b5b79d691b86e114b9882303c08221697d0ec1d59ca2f65f4b9f716ce549"
+}

@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "case.left",
+      "input": {
+        "入力.右文字順位": 1,
+        "入力.左文字順位": 0
+      },
+      "state": {},
+      "trigger": "文字比較"
+    },
+    {
+      "id": "case.equal",
+      "input": {
+        "入力.右文字順位": 0,
+        "入力.左文字順位": 0
+      },
+      "state": {},
+      "trigger": "文字比較"
+    },
+    {
+      "id": "case.right",
+      "input": {
+        "入力.右文字順位": 0,
+        "入力.左文字順位": 1
+      },
+      "state": {},
+      "trigger": "文字比較"
+    }
+  ],
+  "process": "eternalia.dictionary.character-rank-order",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

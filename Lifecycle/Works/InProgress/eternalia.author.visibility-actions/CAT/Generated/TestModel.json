@@ -1,0 +1,332 @@
+{
+  "coverage_checks": {
+    "公開設定操作": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.visibility-actions.tce#visibility:1:1:出力.個別確認": {
+      "result": "proved"
+    },
+    "eternalia.author.visibility-actions.tce#visibility:1:2:出力.取消保持": {
+      "result": "proved"
+    },
+    "eternalia.author.visibility-actions.tce#visibility:1:3:出力.非公開版保持": {
+      "result": "proved"
+    },
+    "eternalia.author.visibility-actions.tce#visibility:1:4:出力.再公開下書き反映": {
+      "result": "proved"
+    },
+    "eternalia.author.visibility-actions.tce#visibility:1:5:出力.一括対象別確認": {
+      "result": "proved"
+    },
+    "eternalia.author.visibility-actions.tce#visibility:1:6:出力.一括対象別結果": {
+      "result": "proved"
+    },
+    "eternalia.author.visibility-actions.tce#visibility:1:7:出力.一括永続状態": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "公開中と非公開と公開版なし"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.visibility-actions.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.個別確認",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.visibility-actions.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.取消保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.visibility-actions.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.非公開版保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.visibility-actions.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.再公開下書き反映",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.visibility-actions.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.一括対象別確認",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.visibility-actions.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.一括対象別結果",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.visibility-actions.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.一括永続状態",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.visibility-actions.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.visibility-actions.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.visibility-actions.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.visibility-actions.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.author.visibility-actions.pi",
+      "trigger": "公開設定操作"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.visibility-actions",
+  "process_interfaces": [
+    "eternalia.author.visibility-actions.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.個別確認"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非公開版保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.再公開下書き反映"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.一括対象別確認"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.一括対象別結果"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.一括永続状態"
+            }
+          ]
+        }
+      ],
+      "id": "visibility",
+      "source_artifact": "eternalia.author.visibility-actions.tce",
+      "trigger": "公開設定操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "公開中と非公開と公開版なし"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.visibility-actions",
+    "eternalia.author.visibility-actions.pi",
+    "eternalia.author.visibility-actions.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.visibility-actions",
+      "kind": "process",
+      "sha256": "cac481af77f118bb097d4c459194f9b942355dfb56e406f45dac37ad74cffab9"
+    },
+    {
+      "id": "eternalia.author.visibility-actions.pi",
+      "kind": "pi",
+      "sha256": "9ac247c59d44aca2450ae6ae85c5cf7be955c2f37cd173d248aa1175961a97ff"
+    },
+    {
+      "id": "eternalia.author.visibility-actions.tce",
+      "kind": "tce",
+      "sha256": "8430db7af006cffff7fd94192f32089a2349e43e93bdf81c7790f1cabd6ad439"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.visibility-actions.pi",
+      "artifacts": [
+        "eternalia.author.visibility-actions.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.個別確認",
+        "出力.取消保持",
+        "出力.非公開版保持",
+        "出力.再公開下書き反映",
+        "出力.一括対象別確認",
+        "出力.一括対象別結果",
+        "出力.一括永続状態"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.visibility-actions",
+      "interfaces": [
+        "eternalia.author.visibility-actions.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "公開設定操作"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.visibility-actions.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "visibility"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "9ac247c59d44aca2450ae6ae85c5cf7be955c2f37cd173d248aa1175961a97ff",
+    "process": "cac481af77f118bb097d4c459194f9b942355dfb56e406f45dac37ad74cffab9",
+    "tce": "8430db7af006cffff7fd94192f32089a2349e43e93bdf81c7790f1cabd6ad439"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "公開設定操作",
+      "origin": "eternalia.author.visibility-actions.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "id": "case.create.valid",
+      "input": {
+        "入力.タグ列": "有効"
+      },
+      "state": {},
+      "trigger": "設定作成"
+    },
+    {
+      "id": "case.create.duplicate",
+      "input": {
+        "入力.タグ列": "重複"
+      },
+      "state": {},
+      "trigger": "設定作成"
+    },
+    {
+      "id": "case.create.malformed",
+      "input": {
+        "入力.タグ列": "形式不正"
+      },
+      "state": {},
+      "trigger": "設定作成"
+    },
+    {
+      "id": "case.edit.valid",
+      "input": {
+        "入力.タグ列": "有効"
+      },
+      "state": {},
+      "trigger": "設定更新"
+    },
+    {
+      "id": "case.edit.duplicate",
+      "input": {
+        "入力.タグ列": "重複"
+      },
+      "state": {},
+      "trigger": "設定更新"
+    },
+    {
+      "id": "case.edit.malformed",
+      "input": {
+        "入力.タグ列": "形式不正"
+      },
+      "state": {},
+      "trigger": "設定更新"
+    }
+  ],
+  "process": "eternalia.author.tip-tag-storage",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

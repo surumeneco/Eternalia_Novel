@@ -1,0 +1,352 @@
+{
+  "coverage_checks": {
+    "日時一括保存": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.selected-schedule-save.tce#dates:1:1:出力.一括入口": {
+      "result": "proved"
+    },
+    "eternalia.author.selected-schedule-save.tce#dates:1:2:出力.対象確認": {
+      "result": "proved"
+    },
+    "eternalia.author.selected-schedule-save.tce#dates:1:3:出力.取消保持": {
+      "result": "proved"
+    },
+    "eternalia.author.selected-schedule-save.tce#dates:1:4:出力.個別日時保存": {
+      "result": "proved"
+    },
+    "eternalia.author.selected-schedule-save.tce#dates:1:5:出力.対象外不変": {
+      "result": "proved"
+    },
+    "eternalia.author.selected-schedule-save.tce#dates:1:6:出力.適用不可明示": {
+      "result": "proved"
+    },
+    "eternalia.author.selected-schedule-save.tce#dates:1:7:出力.部分失敗": {
+      "result": "proved"
+    },
+    "eternalia.author.selected-schedule-save.tce#dates:1:8:出力.読戻し不明": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "個別日時一括保存"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.selected-schedule-save.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.一括入口",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.selected-schedule-save.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.対象確認",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.selected-schedule-save.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.取消保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.selected-schedule-save.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.個別日時保存",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.selected-schedule-save.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.対象外不変",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.selected-schedule-save.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.適用不可明示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.selected-schedule-save.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.部分失敗",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.selected-schedule-save.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.読戻し不明",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.selected-schedule-save.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.selected-schedule-save.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.selected-schedule-save.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.selected-schedule-save.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.author.selected-schedule-save.pi",
+      "trigger": "日時一括保存"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.selected-schedule-save",
+  "process_interfaces": [
+    "eternalia.author.selected-schedule-save.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.一括入口"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.対象確認"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.個別日時保存"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.対象外不変"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.適用不可明示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.部分失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.読戻し不明"
+            }
+          ]
+        }
+      ],
+      "id": "dates",
+      "source_artifact": "eternalia.author.selected-schedule-save.tce",
+      "trigger": "日時一括保存",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "個別日時一括保存"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.selected-schedule-save",
+    "eternalia.author.selected-schedule-save.pi",
+    "eternalia.author.selected-schedule-save.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.selected-schedule-save",
+      "kind": "process",
+      "sha256": "9c7859c3a5dc737b2a5b445e2a2172ff27f54880b419dd1e561cf35243c9a0f0"
+    },
+    {
+      "id": "eternalia.author.selected-schedule-save.pi",
+      "kind": "pi",
+      "sha256": "5c2971adf24660ddb6c5b8671049cf440376d4b2bd8b57e5937f945cb8d1fa14"
+    },
+    {
+      "id": "eternalia.author.selected-schedule-save.tce",
+      "kind": "tce",
+      "sha256": "84e7e437345bd49e66b413fa23a29628cbbf0a57fbbbcf7f0c2a543603f13f50"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.selected-schedule-save.pi",
+      "artifacts": [
+        "eternalia.author.selected-schedule-save.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.一括入口",
+        "出力.対象確認",
+        "出力.取消保持",
+        "出力.個別日時保存",
+        "出力.対象外不変",
+        "出力.適用不可明示",
+        "出力.部分失敗",
+        "出力.読戻し不明"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.selected-schedule-save",
+      "interfaces": [
+        "eternalia.author.selected-schedule-save.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "日時一括保存"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.selected-schedule-save.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "dates"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "5c2971adf24660ddb6c5b8671049cf440376d4b2bd8b57e5937f945cb8d1fa14",
+    "process": "9c7859c3a5dc737b2a5b445e2a2172ff27f54880b419dd1e561cf35243c9a0f0",
+    "tce": "84e7e437345bd49e66b413fa23a29628cbbf0a57fbbbcf7f0c2a543603f13f50"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "日時一括保存",
+      "origin": "eternalia.author.selected-schedule-save.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

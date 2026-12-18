@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "case.motion.reduce",
+      "input": {},
+      "state": {},
+      "trigger": "スクロール方式確認"
+    }
+  ],
+  "process": "eternalia.ui.reduced-motion",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

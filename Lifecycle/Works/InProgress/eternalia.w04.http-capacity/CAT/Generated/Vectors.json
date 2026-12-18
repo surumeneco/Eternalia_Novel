@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "case.capacity.chapter",
+      "input": {},
+      "state": {},
+      "trigger": "最大本文保存"
+    }
+  ],
+  "process": "eternalia.content.http-capacity",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

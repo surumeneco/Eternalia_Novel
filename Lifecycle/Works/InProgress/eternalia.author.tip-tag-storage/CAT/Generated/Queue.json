@@ -1,0 +1,56 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.create.valid",
+      "model_ref": "create.valid",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.create.valid"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.duplicate",
+      "model_ref": "create.duplicate",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.create.duplicate"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.create.malformed",
+      "model_ref": "create.malformed",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.create.malformed"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.edit.valid",
+      "model_ref": "edit.valid",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.edit.valid"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.edit.duplicate",
+      "model_ref": "edit.duplicate",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.edit.duplicate"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.edit.malformed",
+      "model_ref": "edit.malformed",
+      "order": 6,
+      "status": "pending",
+      "vector_ref": "case.edit.malformed"
+    }
+  ],
+  "model_sha256": "8cc164b7bf87d16157596c5c1588a461967af12783d1e3a27652a78b14004ab8",
+  "process": "eternalia.author.tip-tag-storage",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "34e9a514fd15c37ded4c05843a24a5147a9cf8b4f106891284b16b5d22865077"
+}

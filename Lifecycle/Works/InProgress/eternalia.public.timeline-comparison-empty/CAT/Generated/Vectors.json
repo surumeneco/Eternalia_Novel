@@ -1,0 +1,63 @@
+{
+  "cases": [
+    {
+      "id": "case.none",
+      "input": {
+        "入力.表示条件": "公開区分なし"
+      },
+      "state": {},
+      "trigger": "年表表示"
+    },
+    {
+      "id": "case.empty",
+      "input": {
+        "入力.表示条件": "公開出来事なし"
+      },
+      "state": {},
+      "trigger": "年表表示"
+    },
+    {
+      "id": "case.without-year",
+      "input": {
+        "入力.表示条件": "年未設定のみ"
+      },
+      "state": {},
+      "trigger": "年表表示"
+    },
+    {
+      "id": "case.select",
+      "input": {
+        "入力.表示条件": "空の区分を選ぶ"
+      },
+      "state": {},
+      "trigger": "年表表示"
+    },
+    {
+      "id": "case.clear",
+      "input": {
+        "入力.表示条件": "全指定を解除"
+      },
+      "state": {},
+      "trigger": "年表表示"
+    },
+    {
+      "id": "case.failed",
+      "input": {
+        "入力.表示条件": "通信失敗"
+      },
+      "state": {},
+      "trigger": "年表表示"
+    },
+    {
+      "id": "case.retry",
+      "input": {
+        "入力.表示条件": "再取得成功"
+      },
+      "state": {},
+      "trigger": "年表表示"
+    }
+  ],
+  "process": "eternalia.public.timeline-comparison-empty",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -1,0 +1,291 @@
+{
+  "coverage_checks": {
+    "品詞照合": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.品詞が所属言語マスタ内",
+        "入力.品詞指定あり"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.dictionary.master-only-create.tce#absent:1:1:出力.登録可": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.master-only-create.tce#member:1:1:出力.登録可": {
+      "result": "proved"
+    },
+    "eternalia.dictionary.master-only-create.tce#none:1:1:出力.登録可": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "入力.品詞指定あり",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.master-only-create.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "入力.品詞が所属言語マスタ内",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.dictionary.master-only-create.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.登録可",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.dictionary.master-only-create.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.dictionary.master-only-create.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.dictionary.master-only-create.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.dictionary.master-only-create.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.dictionary.author-create"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.dictionary.author-create"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "check",
+      "source_pi": "eternalia.dictionary.master-only-create.pi",
+      "trigger": "品詞照合"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.dictionary.master-only-create",
+  "process_interfaces": [
+    "eternalia.dictionary.master-only-create.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.登録可"
+            }
+          ]
+        }
+      ],
+      "id": "none",
+      "source_artifact": "eternalia.dictionary.master-only-create.tce",
+      "trigger": "品詞照合",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.品詞指定あり"
+          }
+        ],
+        "op": "not"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.登録可"
+            }
+          ]
+        }
+      ],
+      "id": "member",
+      "source_artifact": "eternalia.dictionary.master-only-create.tce",
+      "trigger": "品詞照合",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.品詞指定あり"
+          },
+          {
+            "ref": "入力.品詞が所属言語マスタ内"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.登録可"
+            }
+          ]
+        }
+      ],
+      "id": "absent",
+      "source_artifact": "eternalia.dictionary.master-only-create.tce",
+      "trigger": "品詞照合",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.品詞指定あり"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.品詞が所属言語マスタ内"
+              }
+            ],
+            "op": "not"
+          }
+        ],
+        "op": "and"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.dictionary.master-only-create",
+    "eternalia.dictionary.master-only-create.pi",
+    "eternalia.dictionary.master-only-create.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.dictionary.master-only-create",
+      "kind": "process",
+      "sha256": "47d3e5685f6a987f12f4e331e4afabc2a871f7daa4047074d5cbb3cf89479304"
+    },
+    {
+      "id": "eternalia.dictionary.master-only-create.pi",
+      "kind": "pi",
+      "sha256": "bced7658cbaeb229435754802c77cd758070d2bfad31e5fcbebda880e61d9be5"
+    },
+    {
+      "id": "eternalia.dictionary.master-only-create.tce",
+      "kind": "tce",
+      "sha256": "ec463f6e051bf9b869ab36c22807ab7e34fd586cf6ff61e97446e7bef1686682"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.dictionary.master-only-create.pi",
+      "artifacts": [
+        "eternalia.dictionary.master-only-create.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.品詞指定あり",
+        "入力.品詞が所属言語マスタ内",
+        "出力.登録可"
+      ],
+      "operations": [
+        "check"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.dictionary.master-only-create",
+      "interfaces": [
+        "eternalia.dictionary.master-only-create.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "品詞照合"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.dictionary.master-only-create.tce",
+        "local_coverage": "closed",
+        "outcome_count": 3,
+        "rules": [
+          "none",
+          "member",
+          "absent"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "bced7658cbaeb229435754802c77cd758070d2bfad31e5fcbebda880e61d9be5",
+    "process": "47d3e5685f6a987f12f4e331e4afabc2a871f7daa4047074d5cbb3cf89479304",
+    "tce": "ec463f6e051bf9b869ab36c22807ab7e34fd586cf6ff61e97446e7bef1686682"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "品詞照合",
+      "origin": "eternalia.dictionary.master-only-create.pi/check"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

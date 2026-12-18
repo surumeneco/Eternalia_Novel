@@ -1,0 +1,268 @@
+{
+  "coverage_checks": {
+    "文脈表示": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.reader.setting-sections.tce#context.open:1:1:出力.公開目次": {
+      "result": "proved"
+    },
+    "eternalia.reader.setting-sections.tce#context.open:1:2:出力.初期全開": {
+      "result": "proved"
+    },
+    "eternalia.reader.setting-sections.tce#context.open:1:3:出力.個別開閉": {
+      "result": "proved"
+    },
+    "eternalia.reader.setting-sections.tce#context.open:1:4:出力.目次再展開": {
+      "result": "proved"
+    },
+    "eternalia.reader.setting-sections.tce#context.open:1:5:出力.非公開秘匿": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開目次",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.setting-sections.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.初期全開",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.setting-sections.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.個別開閉",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.setting-sections.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.目次再展開",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.setting-sections.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.非公開秘匿",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.reader.setting-sections.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.reader.setting-sections.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.reader.setting-sections.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.reader.setting-sections.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "open",
+      "source_pi": "eternalia.reader.setting-sections.pi",
+      "trigger": "文脈表示"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.reader.setting-sections",
+  "process_interfaces": [
+    "eternalia.reader.setting-sections.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開目次"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.初期全開"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.個別開閉"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.目次再展開"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非公開秘匿"
+            }
+          ]
+        }
+      ],
+      "id": "context.open",
+      "source_artifact": "eternalia.reader.setting-sections.tce",
+      "trigger": "文脈表示",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.reader.setting-sections",
+    "eternalia.reader.setting-sections.pi",
+    "eternalia.reader.setting-sections.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.reader.setting-sections",
+      "kind": "process",
+      "sha256": "b79dfde00a286275dd5323470c918c7487db20700f40b716fd618282a5250615"
+    },
+    {
+      "id": "eternalia.reader.setting-sections.pi",
+      "kind": "pi",
+      "sha256": "6e54fd714fe919274e8916cade97edc0202e1615e63dad3eb7c45500c377572c"
+    },
+    {
+      "id": "eternalia.reader.setting-sections.tce",
+      "kind": "tce",
+      "sha256": "e7c80d4365ff230ea53db2b172135777bf8f2427adb4c36ab06742e36399094d"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.reader.setting-sections.pi",
+      "artifacts": [
+        "eternalia.reader.setting-sections.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.公開目次",
+        "出力.初期全開",
+        "出力.個別開閉",
+        "出力.目次再展開",
+        "出力.非公開秘匿"
+      ],
+      "operations": [
+        "open"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.reader.setting-sections",
+      "interfaces": [
+        "eternalia.reader.setting-sections.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "文脈表示"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.reader.setting-sections.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "context.open"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "6e54fd714fe919274e8916cade97edc0202e1615e63dad3eb7c45500c377572c",
+    "process": "b79dfde00a286275dd5323470c918c7487db20700f40b716fd618282a5250615",
+    "tce": "e7c80d4365ff230ea53db2b172135777bf8f2427adb4c36ab06742e36399094d"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "文脈表示",
+      "origin": "eternalia.reader.setting-sections.pi/open"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

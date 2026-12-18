@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.language.following",
+      "input": {
+        "入力.断面": "最大文字数"
+      },
+      "state": {},
+      "trigger": "言語詳細閲覧"
+    }
+  ],
+  "process": "eternalia.public.language-following",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

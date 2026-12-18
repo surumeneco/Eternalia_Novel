@@ -1,0 +1,312 @@
+{
+  "coverage_checks": {
+    "対象確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.publication-targets.tce#targets:1:1:出力.個別操作一意": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-targets.tce#targets:1:2:出力.管理行操作一意": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-targets.tce#targets:1:3:出力.全種別個別所属": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-targets.tce#targets:1:4:出力.全種別管理行所属": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-targets.tce#targets:1:5:出力.取消無変更": {
+      "result": "proved"
+    },
+    "eternalia.author.publication-targets.tce#targets:1:6:出力.正規経路": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "全12種の非公開対象と公開版なし"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.publication-targets.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.個別操作一意",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.publication-targets.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.管理行操作一意",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.publication-targets.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.全種別個別所属",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.publication-targets.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.全種別管理行所属",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.publication-targets.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.取消無変更",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.publication-targets.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.正規経路",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.publication-targets.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.publication-targets.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.publication-targets.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.publication-targets.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.author.publication-targets.pi",
+      "trigger": "対象確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.publication-targets",
+  "process_interfaces": [
+    "eternalia.author.publication-targets.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.個別操作一意"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.管理行操作一意"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全種別個別所属"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.全種別管理行所属"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消無変更"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.正規経路"
+            }
+          ]
+        }
+      ],
+      "id": "targets",
+      "source_artifact": "eternalia.author.publication-targets.tce",
+      "trigger": "対象確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "全12種の非公開対象と公開版なし"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.publication-targets",
+    "eternalia.author.publication-targets.pi",
+    "eternalia.author.publication-targets.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.publication-targets",
+      "kind": "process",
+      "sha256": "35a7ca6076002beeb34e1ca9e1959f489383e58ee72c561d7d029cb1a83a261e"
+    },
+    {
+      "id": "eternalia.author.publication-targets.pi",
+      "kind": "pi",
+      "sha256": "814dd4740370b49a5b5adaf9a2d62e70aeb831d05e187752f9f1ac1d8f2609d5"
+    },
+    {
+      "id": "eternalia.author.publication-targets.tce",
+      "kind": "tce",
+      "sha256": "6602d8cd2972666fd5c080b1a42b9436db8740b0d781ad29066e6c050604485f"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.publication-targets.pi",
+      "artifacts": [
+        "eternalia.author.publication-targets.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.個別操作一意",
+        "出力.管理行操作一意",
+        "出力.全種別個別所属",
+        "出力.全種別管理行所属",
+        "出力.取消無変更",
+        "出力.正規経路"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.publication-targets",
+      "interfaces": [
+        "eternalia.author.publication-targets.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "対象確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.publication-targets.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "targets"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "814dd4740370b49a5b5adaf9a2d62e70aeb831d05e187752f9f1ac1d8f2609d5",
+    "process": "35a7ca6076002beeb34e1ca9e1959f489383e58ee72c561d7d029cb1a83a261e",
+    "tce": "6602d8cd2972666fd5c080b1a42b9436db8740b0d781ad29066e6c050604485f"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "対象確認",
+      "origin": "eternalia.author.publication-targets.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

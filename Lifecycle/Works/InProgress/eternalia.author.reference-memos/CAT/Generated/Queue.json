@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.memo",
+      "model_ref": "memo",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.memo"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.other",
+      "model_ref": "other",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.other"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.switch",
+      "model_ref": "switch",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.switch"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.failure",
+      "model_ref": "failure",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.failure"
+    }
+  ],
+  "model_sha256": "53d0b65f18e5b7444ac04508a36e16eb100bd8cccd7b3eff8be75aa664cdab6c",
+  "process": "eternalia.author.reference-memos",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "580f6ff65edf56a9acaa21abfca1e34cb5bd6c16360a36b1af624aacc338a6ee"
+}

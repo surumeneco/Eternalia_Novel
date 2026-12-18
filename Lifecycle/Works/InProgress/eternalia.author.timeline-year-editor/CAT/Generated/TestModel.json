@@ -1,0 +1,677 @@
+{
+  "coverage_checks": {
+    "編集入力": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.条件"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.timeline-year-editor.tce#cancel:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#cancel:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#create-event:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#create-event:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#create-period:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#create-period:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#create-root:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#create-root:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#edit-event:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#edit-event:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#edit-period:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#edit-period:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#edit-root:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#edit-root:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#invalid:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#invalid:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#unknown:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#unknown:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#unsafe:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#unsafe:1:2:出力.保存": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#unset:1:1:出力.換算表示": {
+      "result": "proved"
+    },
+    "eternalia.author.timeline-year-editor.tce#unset:1:2:出力.保存": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "区分新規0",
+          "出来事新規負年",
+          "区分編集負年",
+          "出来事編集0",
+          "出来事未設定",
+          "区分相対年欠損",
+          "不正小数",
+          "不正範囲",
+          "年数のみ未保存",
+          "初回基準作成",
+          "基準区分編集"
+        ]
+      },
+      "id": "入力.条件",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.timeline-year-editor.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.換算表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.timeline-year-editor.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "新規",
+          "更新",
+          "なし"
+        ]
+      },
+      "id": "出力.保存",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.timeline-year-editor.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.timeline-year-editor.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.timeline-year-editor.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.timeline-year-editor.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "edit",
+      "source_pi": "eternalia.author.timeline-year-editor.pi",
+      "trigger": "編集入力"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.timeline-year-editor",
+  "process_interfaces": [
+    "eternalia.author.timeline-year-editor.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "0"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "新規"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "create-period",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "区分新規0"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "95"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "新規"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "create-event",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "出来事新規負年"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "-200"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "更新"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "edit-period",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "区分編集負年"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "100"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "更新"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "edit-event",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "出来事編集0"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "未設定・換算不能"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "更新"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "unset",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "出来事未設定"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "未設定・換算不能"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "unknown",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "区分相対年欠損"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "未設定・換算不能"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "invalid",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "不正小数"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "未設定・換算不能"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "unsafe",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "不正範囲"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "92"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "なし"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "cancel",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "年数のみ未保存"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "0"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "新規"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "create-root",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "初回基準作成"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "0"
+              },
+              "target": "出力.換算表示"
+            },
+            {
+              "expr": {
+                "literal": "更新"
+              },
+              "target": "出力.保存"
+            }
+          ]
+        }
+      ],
+      "id": "edit-root",
+      "source_artifact": "eternalia.author.timeline-year-editor.tce",
+      "trigger": "編集入力",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.条件"
+          },
+          {
+            "literal": "基準区分編集"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.timeline-year-editor",
+    "eternalia.author.timeline-year-editor.pi",
+    "eternalia.author.timeline-year-editor.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.timeline-year-editor",
+      "kind": "process",
+      "sha256": "0ca898b0d7682029d8d9e34a6817579bf75c67446ed987a3bd13be10a9d30b53"
+    },
+    {
+      "id": "eternalia.author.timeline-year-editor.pi",
+      "kind": "pi",
+      "sha256": "a2afad17d8d4d9fe001e2166f5867d47494d51d7be7c5270f00c360bd06939c0"
+    },
+    {
+      "id": "eternalia.author.timeline-year-editor.tce",
+      "kind": "tce",
+      "sha256": "330c6bde3ac5c2559460e2f8fb195053a3fcb4dbc2fda328b3c524f781d87947"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.timeline-year-editor.pi",
+      "artifacts": [
+        "eternalia.author.timeline-year-editor.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.条件",
+        "出力.換算表示",
+        "出力.保存"
+      ],
+      "operations": [
+        "edit"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.timeline-year-editor",
+      "interfaces": [
+        "eternalia.author.timeline-year-editor.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "編集入力"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.timeline-year-editor.tce",
+        "local_coverage": "closed",
+        "outcome_count": 11,
+        "rules": [
+          "create-period",
+          "create-event",
+          "edit-period",
+          "edit-event",
+          "unset",
+          "unknown",
+          "invalid",
+          "unsafe",
+          "cancel",
+          "create-root",
+          "edit-root"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "a2afad17d8d4d9fe001e2166f5867d47494d51d7be7c5270f00c360bd06939c0",
+    "process": "0ca898b0d7682029d8d9e34a6817579bf75c67446ed987a3bd13be10a9d30b53",
+    "tce": "330c6bde3ac5c2559460e2f8fb195053a3fcb4dbc2fda328b3c524f781d87947"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "編集入力",
+      "origin": "eternalia.author.timeline-year-editor.pi/edit"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

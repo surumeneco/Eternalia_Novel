@@ -1,0 +1,132 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.choose",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.locale-dropdown.pi#choose",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.locale-dropdown",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.locale-dropdown",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.ui.locale-dropdown",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "locale.outside",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.locale-dropdown.tce#locale.outside:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "locale.escape",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.locale-dropdown.tce#locale.escape:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "locale.ja",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.locale-dropdown.tce#locale.ja:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "locale.en",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.locale-dropdown.tce#locale.en:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "locale.nav",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.locale-dropdown.tce#locale.nav:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "locale.side",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.locale-dropdown.tce#locale.side:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "locale.navigate",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.ui.locale-dropdown.tce#locale.navigate:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.ui.locale-dropdown",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.ui.locale-dropdown": "bb8956252eaed5fe4ab53aea3850e4e5b10bed1bbd00130be521ecb91caecdb4",
+    "eternalia.ui.locale-dropdown.pi": "f2f436420832d8b67efd823d6c58063e0134167113ab609f37d0a02bcddac74f",
+    "eternalia.ui.locale-dropdown.tce": "6c6c0bdffc299c724a917e75d78951cf3fa00d6176c46747136624f40c2008de"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

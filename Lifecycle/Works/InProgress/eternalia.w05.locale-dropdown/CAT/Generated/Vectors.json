@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "id": "case.locale.outside",
+      "input": {
+        "入力.操作": "外側クリック"
+      },
+      "state": {
+        "状態.言語": "ja"
+      },
+      "trigger": "言語メニュー操作"
+    },
+    {
+      "id": "case.locale.escape",
+      "input": {
+        "入力.操作": "取消"
+      },
+      "state": {
+        "状態.言語": "ja"
+      },
+      "trigger": "言語メニュー操作"
+    },
+    {
+      "id": "case.locale.ja",
+      "input": {
+        "入力.操作": "日本語"
+      },
+      "state": {
+        "状態.言語": "ja"
+      },
+      "trigger": "言語メニュー操作"
+    },
+    {
+      "id": "case.locale.en",
+      "input": {
+        "入力.操作": "英語"
+      },
+      "state": {
+        "状態.言語": "ja"
+      },
+      "trigger": "言語メニュー操作"
+    },
+    {
+      "id": "case.locale.nav",
+      "input": {
+        "入力.操作": "主メニュー"
+      },
+      "state": {
+        "状態.言語": "ja"
+      },
+      "trigger": "言語メニュー操作"
+    },
+    {
+      "id": "case.locale.side",
+      "input": {
+        "入力.操作": "副メニュー"
+      },
+      "state": {
+        "状態.言語": "ja"
+      },
+      "trigger": "言語メニュー操作"
+    },
+    {
+      "id": "case.locale.navigate",
+      "input": {
+        "入力.操作": "画面遷移"
+      },
+      "state": {
+        "状態.言語": "ja"
+      },
+      "trigger": "言語メニュー操作"
+    }
+  ],
+  "process": "eternalia.ui.locale-dropdown",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.dictionary.reader-sort-selection",
+  "entry": "issue",
+  "flow": "issue-work",
+  "mode": "shadow",
+  "work_kind": "specification",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/1",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1v7p6qOMV6FLIt-Yp_HZ07k8KfOiRUesS/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/19Of1aedkX08JAl7c788eQc6f9j7K1ree/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1jbEyxADNSk43Gukde1nO7ePblxSJWE69/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/0645d3aa8b1ab9aa0c14ea326df599a8f92f834e/apps/web/app/pages/dictionaries/%5Bid%5D.vue"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/0645d3aa8b1ab9aa0c14ea326df599a8f92f834e/apps/web/app/components/LanguageStructureEditor.vue"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/0645d3aa8b1ab9aa0c14ea326df599a8f92f834e/apps/web/app/components/WordMeaningsEditor.vue"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-sort-selection/work.json",
+        "docs/cat/drafts/dictionary-reader-sort-selection.md",
+        "docs/alpha-ac-traceability.md"
+      ],
+      "production_paths": [],
+      "test_paths": []
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.dictionary"
+    ],
+    "changed_ids": [
+      "dictionary.reader.spelling-order",
+      "dictionary.reader.pos-filter",
+      "dictionary.classes.default-order",
+      "dictionary.classes.manual-order",
+      "dictionary.classes.master-only"
+    ],
+    "preserved_ids": [
+      "dictionary.reader.language-filter",
+      "dictionary.reader.word-search",
+      "publication.public-projection",
+      "publication.snapshot-separation"
+    ]
+  },
+  "specification": {
+    "status": "draft",
+    "decision_ref": null,
+    "artifact_refs": [
+      "docs/cat/drafts/dictionary-reader-sort-selection.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue"
+  ],
+  "checks": [],
+  "depends_on": []
+}

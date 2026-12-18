@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.summary",
+      "input": {
+        "入力.対象断面": "公開投影における編・部・カテゴリ・言語の集約と章の日時"
+      },
+      "state": {},
+      "trigger": "公開集約確認"
+    }
+  ],
+  "process": "eternalia.public.child-summaries",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

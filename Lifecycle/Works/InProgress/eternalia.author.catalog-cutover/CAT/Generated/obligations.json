@@ -1,0 +1,96 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.inspect",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.catalog-cutover.pi#inspect",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.catalog-cutover",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.catalog-cutover",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.nestjs",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:NestJS",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:NestJS",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.node",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Node",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Node",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.postgresql",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:PostgreSQL",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:PostgreSQL",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "cutover",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.catalog-cutover.tce#cutover:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.author.catalog-cutover",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.author.catalog-cutover": "cbe36df149ce225cea144d1cce9e2fa4e8437517a8981ed9572730eac2fe1de2",
+    "eternalia.author.catalog-cutover.pi": "0ae9b7c945d513c2c805edfebaace3dd24890fb86b4b46ab2af010be67615dfa",
+    "eternalia.author.catalog-cutover.tce": "d8b94c1457d0391bc02c507e5a30abd222c0e78b33c5080f90164cc5a77d0ebe"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

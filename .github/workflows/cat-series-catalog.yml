@@ -1,0 +1,66 @@
+name: CAT series catalog
+on:
+  push:
+    branches: ['feature/w04-series-catalog-20261204']
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eternalia
+          POSTGRES_USER: eternalia
+          POSTGRES_PASSWORD: ci-temp-password
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U eternalia -d eternalia" --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://eternalia:ci-temp-password@127.0.0.1:5432/eternalia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: surumeneco/CAT-TDD
+          ref: ba2d2769555ad79d4ee0f07495c6d37b7542f73f
+          path: .cat-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          test "$(git -C .cat-runtime rev-parse HEAD:.cat-system)" = 71f8d239489dd891af0f026c83dc021de0a506ed
+          npm ci
+          npm run build:contracts
+          npm run build -w @eternalia/api
+          npm run db:migrate
+          npm install --no-save --package-lock=false --ignore-scripts vitest@3.2.4
+      - name: Canonical CAT Green and queue completion
+        run: |
+          W=Lifecycle/Works/InProgress/eternalia.author.series-catalog/work.json
+          C=.cat-runtime/.cat-system/scripts/cat_flow.py
+          python "$C" conformance --work "$W" --kind process-closure
+          python "$C" compile --work "$W" --kind model
+          python "$C" conformance --work "$W" --kind model-conformance
+          python "$C" compile --work "$W" --kind vectors
+          python "$C" compile --work "$W" --kind queue
+          for id in scope unique cross delete series-delete invalid-series; do
+            python "$C" compile --work "$W" --kind tests
+            python "$C" run --work "$W" --id "green-$id" --execute
+            python "$C" queue-state --work "$W" --evidence "${W%/work.json}/.cat-flow/evidence/green-$id.json"
+          done
+          python "$C" obligations --work "$W"
+          python "$C" conformance --work "$W" --kind implementation-conformance || test "$?" = 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-series-catalog-green
+          path: |
+            Lifecycle/Works/InProgress/eternalia.author.series-catalog/.cat-flow
+            Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/Queue.json
+            Lifecycle/Works/InProgress/eternalia.author.series-catalog/CAT/Generated/obligations.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7

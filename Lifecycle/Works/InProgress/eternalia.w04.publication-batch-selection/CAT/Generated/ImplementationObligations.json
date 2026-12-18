@@ -1,0 +1,114 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.batch",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.publication-batch-selection.pi#batch",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.publication-batch-selection",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.publication-batch-selection",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.publication-batch-selection",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "hidden",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.publication-batch-selection.tce#hidden:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "confirm",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.publication-batch-selection.tce#confirm:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "cancel",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.publication-batch-selection.tce#cancel:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "partial",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.publication-batch-selection.tce#partial:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.author.publication-batch-selection",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.author.publication-batch-selection": "5447b5396e707c5c7f8c812c6a4f21e0bb83e7cb3cec184cf71e6ec399a40b02",
+    "eternalia.author.publication-batch-selection.pi": "b72cd4f41c31d099c606b8af6305dbfebce902a29823008242f9677b69e5aa81",
+    "eternalia.author.publication-batch-selection.tce": "e46843c580b43d8c861850f4e0ef2bb485a529e48b7a581e7390594b3739f166"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

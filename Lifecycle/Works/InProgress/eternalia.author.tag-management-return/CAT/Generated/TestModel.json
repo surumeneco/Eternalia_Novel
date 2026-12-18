@@ -1,0 +1,775 @@
+{
+  "coverage_checks": {
+    "編集操作": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.取得成功",
+        "入力.操作"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.tag-management-return.tce#return.cancel:1:10:出力.取消入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.cancel:1:1:出力.管理表示": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.cancel:1:2:出力.正規管理呼出": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.cancel:1:3:出力.再取得": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.cancel:1:4:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.cancel:1:5:出力.選択適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.cancel:1:6:出力.候補適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.cancel:1:7:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.cancel:1:8:出力.親書込なし": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.cancel:1:9:出力.位置保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:10:出力.取消入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:1:出力.管理表示": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:2:出力.正規管理呼出": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:3:出力.再取得": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:4:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:5:出力.選択適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:6:出力.候補適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:7:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:8:出力.親書込なし": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.failure:1:9:出力.位置保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:10:出力.取消入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:1:出力.管理表示": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:2:出力.正規管理呼出": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:3:出力.再取得": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:4:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:5:出力.選択適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:6:出力.候補適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:7:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:8:出力.親書込なし": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#return.success:1:9:出力.位置保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:10:出力.取消入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:1:出力.管理表示": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:2:出力.正規管理呼出": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:3:出力.再取得": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:4:出力.元入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:5:出力.選択適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:6:出力.候補適合": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:7:出力.取得失敗": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:8:出力.親書込なし": {
+      "result": "proved"
+    },
+    "eternalia.author.tag-management-return.tce#selection:1:9:出力.位置保持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "復帰",
+          "取消",
+          "選択"
+        ]
+      },
+      "id": "入力.操作",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "入力.取得成功",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.管理表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.正規管理呼出",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.再取得",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.元入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.選択適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.候補適合",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.取得失敗",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.親書込なし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.位置保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.取消入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.tag-management-return.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.tag-management-return.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.tag-management-return.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.tag-management-return.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "operate",
+      "source_pi": "eternalia.author.tag-management-return.pi",
+      "trigger": "編集操作"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.tag-management-return",
+  "process_interfaces": [
+    "eternalia.author.tag-management-return.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.管理表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.正規管理呼出"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.再取得"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.選択適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.候補適合"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.親書込なし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.位置保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消入力保持"
+            }
+          ]
+        }
+      ],
+      "id": "return.success",
+      "source_artifact": "eternalia.author.tag-management-return.tce",
+      "trigger": "編集操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "復帰"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "ref": "入力.取得成功"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.管理表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.正規管理呼出"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.再取得"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.選択適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.候補適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.親書込なし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.位置保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消入力保持"
+            }
+          ]
+        }
+      ],
+      "id": "return.failure",
+      "source_artifact": "eternalia.author.tag-management-return.tce",
+      "trigger": "編集操作",
+      "when": {
+        "args": [
+          {
+            "args": [
+              {
+                "ref": "入力.操作"
+              },
+              {
+                "literal": "復帰"
+              }
+            ],
+            "op": "eq"
+          },
+          {
+            "args": [
+              {
+                "ref": "入力.取得成功"
+              },
+              {
+                "literal": false
+              }
+            ],
+            "op": "eq"
+          }
+        ],
+        "op": "and"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.管理表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.正規管理呼出"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.再取得"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.選択適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.候補適合"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.親書込なし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.位置保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消入力保持"
+            }
+          ]
+        }
+      ],
+      "id": "return.cancel",
+      "source_artifact": "eternalia.author.tag-management-return.tce",
+      "trigger": "編集操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "取消"
+          }
+        ],
+        "op": "eq"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.管理表示"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.正規管理呼出"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.再取得"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.元入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.選択適合"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.候補適合"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.取得失敗"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.親書込なし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.位置保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.取消入力保持"
+            }
+          ]
+        }
+      ],
+      "id": "selection",
+      "source_artifact": "eternalia.author.tag-management-return.tce",
+      "trigger": "編集操作",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.操作"
+          },
+          {
+            "literal": "選択"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.tag-management-return",
+    "eternalia.author.tag-management-return.pi",
+    "eternalia.author.tag-management-return.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.tag-management-return",
+      "kind": "process",
+      "sha256": "2a14e8cbc822328bcb25c89f5ac599d06adbd237b7093fac6833a8db80bfa087"
+    },
+    {
+      "id": "eternalia.author.tag-management-return.pi",
+      "kind": "pi",
+      "sha256": "2f42748b05e50bedee96e30ee6df2adf2a9adc0bb9df356530f65c03ef432fdb"
+    },
+    {
+      "id": "eternalia.author.tag-management-return.tce",
+      "kind": "tce",
+      "sha256": "63643da1f4bb924de48f18516aadc9ee225f4a64dacc9bf914182b0345cf77da"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.tag-management-return.pi",
+      "artifacts": [
+        "eternalia.author.tag-management-return.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.操作",
+        "入力.取得成功",
+        "出力.管理表示",
+        "出力.正規管理呼出",
+        "出力.再取得",
+        "出力.元入力保持",
+        "出力.選択適合",
+        "出力.候補適合",
+        "出力.取得失敗",
+        "出力.親書込なし",
+        "出力.位置保持",
+        "出力.取消入力保持"
+      ],
+      "operations": [
+        "operate"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.tag-management-return",
+      "interfaces": [
+        "eternalia.author.tag-management-return.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "編集操作"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.tag-management-return.tce",
+        "local_coverage": "closed",
+        "outcome_count": 4,
+        "rules": [
+          "return.success",
+          "return.failure",
+          "return.cancel",
+          "selection"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "2f42748b05e50bedee96e30ee6df2adf2a9adc0bb9df356530f65c03ef432fdb",
+    "process": "2a14e8cbc822328bcb25c89f5ac599d06adbd237b7093fac6833a8db80bfa087",
+    "tce": "63643da1f4bb924de48f18516aadc9ee225f4a64dacc9bf914182b0345cf77da"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "編集操作",
+      "origin": "eternalia.author.tag-management-return.pi/operate"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

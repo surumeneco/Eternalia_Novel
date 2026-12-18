@@ -1,0 +1,228 @@
+{
+  "coverage_checks": {
+    "別行保存": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.master-row-edit.tce#row.save-other:1:1:出力.タグ別行入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.master-row-edit.tce#row.save-other:1:2:出力.区分別行入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.master-row-edit.tce#row.save-other:1:3:出力.保存対象だけ反映": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.タグ別行入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-row-edit.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.区分別行入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-row-edit.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.保存対象だけ反映",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-row-edit.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.master-row-edit.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.master-row-edit.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.master-row-edit.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author.master"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author.master"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "save-other",
+      "source_pi": "eternalia.author.master-row-edit.pi",
+      "trigger": "別行保存"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.master-row-edit",
+  "process_interfaces": [
+    "eternalia.author.master-row-edit.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.タグ別行入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.区分別行入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.保存対象だけ反映"
+            }
+          ]
+        }
+      ],
+      "id": "row.save-other",
+      "source_artifact": "eternalia.author.master-row-edit.tce",
+      "trigger": "別行保存",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.master-row-edit",
+    "eternalia.author.master-row-edit.pi",
+    "eternalia.author.master-row-edit.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.master-row-edit",
+      "kind": "process",
+      "sha256": "9532eccb5dedad7ede2e6aa507aab27428e26c7ee256c8a102102fcf25879fe4"
+    },
+    {
+      "id": "eternalia.author.master-row-edit.pi",
+      "kind": "pi",
+      "sha256": "97af3c3573e032a8a723f8c0d8a051b6bcb9976bdbe0c411b07df23cf19f6f56"
+    },
+    {
+      "id": "eternalia.author.master-row-edit.tce",
+      "kind": "tce",
+      "sha256": "b7698c48cf2e34b9a547988cea1e71eb32c3f9744fcbafdb3656142df2642be0"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.master-row-edit.pi",
+      "artifacts": [
+        "eternalia.author.master-row-edit.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.タグ別行入力保持",
+        "出力.区分別行入力保持",
+        "出力.保存対象だけ反映"
+      ],
+      "operations": [
+        "save-other"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.master-row-edit",
+      "interfaces": [
+        "eternalia.author.master-row-edit.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "別行保存"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.master-row-edit.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "row.save-other"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "97af3c3573e032a8a723f8c0d8a051b6bcb9976bdbe0c411b07df23cf19f6f56",
+    "process": "9532eccb5dedad7ede2e6aa507aab27428e26c7ee256c8a102102fcf25879fe4",
+    "tce": "b7698c48cf2e34b9a547988cea1e71eb32c3f9744fcbafdb3656142df2642be0"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "別行保存",
+      "origin": "eternalia.author.master-row-edit.pi/save-other"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

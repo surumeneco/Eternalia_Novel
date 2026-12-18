@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.capacity.chapter",
+      "model_ref": "capacity.chapter",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.capacity.chapter"
+    }
+  ],
+  "model_sha256": "8955fe902f8b69c8e6d95c7d4f2db8f69f3e955161c647ff7c0f76e017bbcabf",
+  "process": "eternalia.content.http-capacity",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "db39d44954330f2c5d8f79c87d050b72e69906d23569b44b2c3b5247ea50d402"
+}

@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "id": "case.hidden",
+      "input": {
+        "入力.公開元表記": "al",
+        "入力.参照先公開綴り": "era",
+        "入力.参照状態": "自身非公開",
+        "入力.語源上の意味": "空"
+      },
+      "state": {},
+      "trigger": "語源表示"
+    },
+    {
+      "id": "case.ancestor",
+      "input": {
+        "入力.公開元表記": "al",
+        "入力.参照先公開綴り": "era",
+        "入力.参照状態": "祖先非公開",
+        "入力.語源上の意味": "空"
+      },
+      "state": {},
+      "trigger": "語源表示"
+    },
+    {
+      "id": "case.scheduled",
+      "input": {
+        "入力.公開元表記": "al",
+        "入力.参照先公開綴り": "era",
+        "入力.参照状態": "予約待ち",
+        "入力.語源上の意味": "空"
+      },
+      "state": {},
+      "trigger": "語源表示"
+    },
+    {
+      "id": "case.unpublished",
+      "input": {
+        "入力.公開元表記": "al",
+        "入力.参照先公開綴り": "era",
+        "入力.参照状態": "未公開",
+        "入力.語源上の意味": "空"
+      },
+      "state": {},
+      "trigger": "語源表示"
+    },
+    {
+      "id": "case.missing",
+      "input": {
+        "入力.公開元表記": "al",
+        "入力.参照先公開綴り": "era",
+        "入力.参照状態": "不存在",
+        "入力.語源上の意味": "空"
+      },
+      "state": {},
+      "trigger": "語源表示"
+    },
+    {
+      "id": "case.public",
+      "input": {
+        "入力.公開元表記": "al",
+        "入力.参照先公開綴り": "era",
+        "入力.参照状態": "公開",
+        "入力.語源上の意味": "空"
+      },
+      "state": {},
+      "trigger": "語源表示"
+    }
+  ],
+  "process": "eternalia.reader.etymology-reference",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

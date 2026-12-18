@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.reader.chapter",
+      "model_ref": "reader.chapter",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.reader.chapter"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.reader.timeline",
+      "model_ref": "reader.timeline",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.reader.timeline"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.reader.hidden",
+      "model_ref": "reader.hidden",
+      "order": 3,
+      "status": "pending",
+      "vector_ref": "case.reader.hidden"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.reader.scheduled",
+      "model_ref": "reader.scheduled",
+      "order": 4,
+      "status": "pending",
+      "vector_ref": "case.reader.scheduled"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.reader.foreign",
+      "model_ref": "reader.foreign",
+      "order": 5,
+      "status": "pending",
+      "vector_ref": "case.reader.foreign"
+    }
+  ],
+  "model_sha256": "691319ba9a9ad9a07ef3e3c100d6db7a3a39502ce51af4062c52a6b5ab847056",
+  "process": "eternalia.public.reader-screen-context",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "28d8922d5b6f47f958dfb5402c524f6623d76a1c9bfcb5e547090c837a050605"
+}

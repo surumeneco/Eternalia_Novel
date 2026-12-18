@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "id": "case.return.success",
+      "input": {
+        "入力.取得成功": true,
+        "入力.操作": "復帰"
+      },
+      "state": {},
+      "trigger": "編集操作"
+    },
+    {
+      "id": "case.return.failure",
+      "input": {
+        "入力.取得成功": false,
+        "入力.操作": "復帰"
+      },
+      "state": {},
+      "trigger": "編集操作"
+    },
+    {
+      "id": "case.return.cancel",
+      "input": {
+        "入力.取得成功": false,
+        "入力.操作": "取消"
+      },
+      "state": {},
+      "trigger": "編集操作"
+    },
+    {
+      "id": "case.selection",
+      "input": {
+        "入力.取得成功": false,
+        "入力.操作": "選択"
+      },
+      "state": {},
+      "trigger": "編集操作"
+    }
+  ],
+  "process": "eternalia.author.tag-management-return",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

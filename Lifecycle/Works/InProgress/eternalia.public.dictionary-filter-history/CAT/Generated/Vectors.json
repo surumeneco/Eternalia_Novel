@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "id": "case.back",
+      "input": {
+        "入力.操作": "詳細から戻る"
+      },
+      "state": {},
+      "trigger": "単語一覧表示"
+    },
+    {
+      "id": "case.reload",
+      "input": {
+        "入力.操作": "再読込"
+      },
+      "state": {},
+      "trigger": "単語一覧表示"
+    },
+    {
+      "id": "case.direct",
+      "input": {
+        "入力.操作": "条件付きURL"
+      },
+      "state": {},
+      "trigger": "単語一覧表示"
+    },
+    {
+      "id": "case.clear",
+      "input": {
+        "入力.操作": "条件解除"
+      },
+      "state": {},
+      "trigger": "単語一覧表示"
+    },
+    {
+      "id": "case.change",
+      "input": {
+        "入力.操作": "別言語へ移動"
+      },
+      "state": {},
+      "trigger": "単語一覧表示"
+    }
+  ],
+  "process": "eternalia.public.dictionary-filter-history",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

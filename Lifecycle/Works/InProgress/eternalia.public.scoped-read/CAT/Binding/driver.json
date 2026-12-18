@@ -1,0 +1,5 @@
+{
+  "schema": "cat-test-driver/v2",
+  "process": "eternalia.public.scoped-read",
+  "driver": "./state-driver"
+}

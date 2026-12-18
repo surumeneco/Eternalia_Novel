@@ -1,0 +1,69 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.request",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.web.admin-ssr-cache.pi#request",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.web.admin-ssr-cache",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.web.admin-ssr-cache",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "admin.html.no-store",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.web.admin-ssr-cache.tce#admin.html.no-store:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.web.admin-ssr-cache",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.web.admin-ssr-cache": "d4896c0e85c6ddf6b0c27c8c98d72b1a6f8171303cb6e80b6a3b686200450ec7",
+    "eternalia.web.admin-ssr-cache.pi": "f68d78abf068577049ad958ed6e64ef81bee0f11038f84cdbd2bc52cb88c05b6",
+    "eternalia.web.admin-ssr-cache.tce": "a1bbba13d3bd4dc79c052e29c881d15d562f85f2b9b86a19251d1510a7010e28"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

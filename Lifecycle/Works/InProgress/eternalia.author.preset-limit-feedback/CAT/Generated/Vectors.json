@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "id": "case.append",
+      "input": {
+        "入力.操作": "追加"
+      },
+      "state": {
+        "状態.件数": 0
+      },
+      "trigger": "行編集"
+    },
+    {
+      "id": "case.remove",
+      "input": {
+        "入力.操作": "削除"
+      },
+      "state": {
+        "状態.件数": 1
+      },
+      "trigger": "行編集"
+    },
+    {
+      "id": "case.empty",
+      "input": {
+        "入力.操作": "削除"
+      },
+      "state": {
+        "状態.件数": 0
+      },
+      "trigger": "行編集"
+    }
+  ],
+  "process": "eternalia.author.preset-limit-feedback",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

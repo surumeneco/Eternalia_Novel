@@ -1,0 +1,352 @@
+{
+  "coverage_checks": {
+    "経路確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.editor-route.tce#route:1:1:出力.旧編集経路廃止": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-route.tce#route:1:2:出力.正規編集所属": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-route.tce#route:1:3:出力.正規作成所属": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-route.tce#route:1:4:出力.匿名保護": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-route.tce#route:1:5:出力.不正指定拒否": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-route.tce#route:1:6:出力.閲覧時変更なし": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-route.tce#route:1:7:出力.ログアウト離脱保護": {
+      "result": "proved"
+    },
+    "eternalia.author.editor-route.tce#route:1:8:出力.ログアウト可能": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "作者と匿名の正規個別編集経路とShell認証操作"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.editor-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.旧編集経路廃止",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.正規編集所属",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.正規作成所属",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.匿名保護",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.不正指定拒否",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.閲覧時変更なし",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.ログアウト離脱保護",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-route.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.ログアウト可能",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.editor-route.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.editor-route.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.editor-route.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.editor-route.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.author.editor-route.pi",
+      "trigger": "経路確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.editor-route",
+  "process_interfaces": [
+    "eternalia.author.editor-route.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.旧編集経路廃止"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.正規編集所属"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.正規作成所属"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.匿名保護"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.不正指定拒否"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.閲覧時変更なし"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.ログアウト離脱保護"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.ログアウト可能"
+            }
+          ]
+        }
+      ],
+      "id": "route",
+      "source_artifact": "eternalia.author.editor-route.tce",
+      "trigger": "経路確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "作者と匿名の正規個別編集経路とShell認証操作"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.editor-route",
+    "eternalia.author.editor-route.pi",
+    "eternalia.author.editor-route.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.editor-route",
+      "kind": "process",
+      "sha256": "90d6f796f0368454b7b7fd749bef26e4eadc0152872ee392363613be68f0da68"
+    },
+    {
+      "id": "eternalia.author.editor-route.pi",
+      "kind": "pi",
+      "sha256": "7df55e08db4736adeb6612f038960ce23245ef3d85c0fbe67bfd1bb4965bfce9"
+    },
+    {
+      "id": "eternalia.author.editor-route.tce",
+      "kind": "tce",
+      "sha256": "54342c144638b42a9b3017170b8c0318834dc5b059bea8b397438f7e86081c95"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.editor-route.pi",
+      "artifacts": [
+        "eternalia.author.editor-route.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.旧編集経路廃止",
+        "出力.正規編集所属",
+        "出力.正規作成所属",
+        "出力.匿名保護",
+        "出力.不正指定拒否",
+        "出力.閲覧時変更なし",
+        "出力.ログアウト離脱保護",
+        "出力.ログアウト可能"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.editor-route",
+      "interfaces": [
+        "eternalia.author.editor-route.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "経路確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.editor-route.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "route"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "7df55e08db4736adeb6612f038960ce23245ef3d85c0fbe67bfd1bb4965bfce9",
+    "process": "90d6f796f0368454b7b7fd749bef26e4eadc0152872ee392363613be68f0da68",
+    "tce": "54342c144638b42a9b3017170b8c0318834dc5b059bea8b397438f7e86081c95"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "経路確認",
+      "origin": "eternalia.author.editor-route.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

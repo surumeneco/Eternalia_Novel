@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.mixed",
+      "input": {
+        "入力.対象集合": "初回公開と公開中と非公開単語"
+      },
+      "state": {},
+      "trigger": "一括公開操作"
+    }
+  ],
+  "process": "eternalia.author.batch-publication-language",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

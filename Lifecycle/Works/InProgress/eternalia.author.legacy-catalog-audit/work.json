@@ -1,0 +1,53 @@
+{
+  "checks": [],
+  "entry": "issue",
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/249ad83f123742503eca7fdf72d0965d71158957/db/migrations/008_series_catalog.sql"
+    }
+  ],
+  "id": "eternalia.author.legacy-catalog-audit",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "mode": "shadow",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/15X2GtGxr7iO4HrFgi5tmqqRGCKeC5flY/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    }
+  ],
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/InProgress/eternalia.author.legacy-catalog-audit/**"
+      ]
+    }
+  ],
+  "schema": "cat-work/v1",
+  "scope": {
+    "process_ids": [
+      "eternalia.author.series-catalog"
+    ],
+    "changed_ids": [],
+    "preserved_ids": [
+      "CM-02",
+      "CM-12",
+      "ST-04"
+    ]
+  },
+  "specification": {
+    "artifact_refs": [],
+    "decision_ref": null,
+    "status": "unknown"
+  },
+  "technologies": [
+    "PostgreSQL"
+  ],
+  "flow": "issue-work",
+  "work_kind": "analysis"
+}

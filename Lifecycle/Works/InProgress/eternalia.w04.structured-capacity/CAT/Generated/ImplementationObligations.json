@@ -1,0 +1,96 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.save",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.content.structured-capacity.pi#save",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.content.structured-capacity",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.content.structured-capacity",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.content.structured-capacity",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "capacity.characters",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.content.structured-capacity.tce#capacity.characters:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "capacity.wordclasses",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.content.structured-capacity.tce#capacity.wordclasses:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "capacity.meanings",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.content.structured-capacity.tce#capacity.meanings:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "capacity.presets",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.content.structured-capacity.tce#capacity.presets:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.content.structured-capacity",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.content.structured-capacity": "7005f45833b92294d3b62f16a7c9e21ae90678827d95439150c741ef9c84354b",
+    "eternalia.content.structured-capacity.pi": "f5a530bb0691570e0f8b52a677743c83e45ac8cdedd1bec117d57ac30d2c40d6",
+    "eternalia.content.structured-capacity.tce": "1e675e021c4bd355128eca0a38282121415daef451b965e044fc0104a4759501"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

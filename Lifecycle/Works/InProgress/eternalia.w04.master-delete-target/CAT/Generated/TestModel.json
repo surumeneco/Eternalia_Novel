@@ -1,0 +1,408 @@
+{
+  "coverage_checks": {
+    "区分削除取消": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.保存名",
+        "入力.変更名"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.master-delete-target.tce#delete.cancel:1:1:出力.確認表示": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.cancel:1:2:出力.確認対象名": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.cancel:1:3:出力.区分文言": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.cancel:1:4:出力.タグ文言": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.cancel:1:5:出力.入力名": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.cancel:1:6:出力.保存版不変": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.unchanged:1:1:出力.確認表示": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.unchanged:1:2:出力.確認対象名": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.unchanged:1:3:出力.区分文言": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.unchanged:1:4:出力.タグ文言": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.unchanged:1:5:出力.入力名": {
+      "result": "proved"
+    },
+    "eternalia.author.master-delete-target.tce#delete.unchanged:1:6:出力.保存版不変": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "削除対象区分",
+          "未保存名称"
+        ]
+      },
+      "id": "入力.保存名",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.master-delete-target.pi"
+    },
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "削除対象区分",
+          "未保存名称"
+        ]
+      },
+      "id": "入力.変更名",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.master-delete-target.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.確認表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-delete-target.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.確認対象名",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-delete-target.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.区分文言",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-delete-target.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.タグ文言",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-delete-target.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "string"
+      },
+      "id": "出力.入力名",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-delete-target.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.保存版不変",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.master-delete-target.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.master-delete-target.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.master-delete-target.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.master-delete-target.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "cancel",
+      "source_pi": "eternalia.author.master-delete-target.pi",
+      "trigger": "区分削除取消"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.master-delete-target",
+  "process_interfaces": [
+    "eternalia.author.master-delete-target.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.確認表示"
+            },
+            {
+              "expr": {
+                "ref": "入力.保存名"
+              },
+              "target": "出力.確認対象名"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.区分文言"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.タグ文言"
+            },
+            {
+              "expr": {
+                "ref": "入力.変更名"
+              },
+              "target": "出力.入力名"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.保存版不変"
+            }
+          ]
+        }
+      ],
+      "id": "delete.cancel",
+      "source_artifact": "eternalia.author.master-delete-target.tce",
+      "trigger": "区分削除取消",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.保存名"
+          },
+          {
+            "ref": "入力.変更名"
+          }
+        ],
+        "op": "ne"
+      }
+    },
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.確認表示"
+            },
+            {
+              "expr": {
+                "ref": "入力.保存名"
+              },
+              "target": "出力.確認対象名"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.区分文言"
+            },
+            {
+              "expr": {
+                "literal": false
+              },
+              "target": "出力.タグ文言"
+            },
+            {
+              "expr": {
+                "ref": "入力.変更名"
+              },
+              "target": "出力.入力名"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.保存版不変"
+            }
+          ]
+        }
+      ],
+      "id": "delete.unchanged",
+      "source_artifact": "eternalia.author.master-delete-target.tce",
+      "trigger": "区分削除取消",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.保存名"
+          },
+          {
+            "ref": "入力.変更名"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.master-delete-target",
+    "eternalia.author.master-delete-target.pi",
+    "eternalia.author.master-delete-target.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.master-delete-target",
+      "kind": "process",
+      "sha256": "25d3f29da57519edd0e3172e7b693436b20ca0f8b714b906dc7a58b2ee2a7bea"
+    },
+    {
+      "id": "eternalia.author.master-delete-target.pi",
+      "kind": "pi",
+      "sha256": "676224205ff3c9d141bb26e10560eb2d1e353aa936cd438c52a5e192703af7d3"
+    },
+    {
+      "id": "eternalia.author.master-delete-target.tce",
+      "kind": "tce",
+      "sha256": "a129c78f1d9a6f20f9ee0447b76dd8f9c5c3a347e7d2fffebd07f1fe6aa8912c"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.master-delete-target.pi",
+      "artifacts": [
+        "eternalia.author.master-delete-target.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.保存名",
+        "入力.変更名",
+        "出力.確認表示",
+        "出力.確認対象名",
+        "出力.区分文言",
+        "出力.タグ文言",
+        "出力.入力名",
+        "出力.保存版不変"
+      ],
+      "operations": [
+        "cancel"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.master-delete-target",
+      "interfaces": [
+        "eternalia.author.master-delete-target.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "区分削除取消"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.master-delete-target.tce",
+        "local_coverage": "closed",
+        "outcome_count": 2,
+        "rules": [
+          "delete.cancel",
+          "delete.unchanged"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "676224205ff3c9d141bb26e10560eb2d1e353aa936cd438c52a5e192703af7d3",
+    "process": "25d3f29da57519edd0e3172e7b693436b20ca0f8b714b906dc7a58b2ee2a7bea",
+    "tce": "a129c78f1d9a6f20f9ee0447b76dd8f9c5c3a347e7d2fffebd07f1fe6aa8912c"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "区分削除取消",
+      "origin": "eternalia.author.master-delete-target.pi/cancel"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

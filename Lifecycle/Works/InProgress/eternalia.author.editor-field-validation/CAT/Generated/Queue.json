@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.editor-field-validation/.cat-flow/evidence/green-fields.json",
+      "id": "case.fields",
+      "model_ref": "fields",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.fields"
+    }
+  ],
+  "model_sha256": "cb835f78af2c4be205809be64a70440b283d9b8c83722ca345e42d85a20d062f",
+  "process": "eternalia.author.editor-field-validation",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "91900d2fefdcd4c8c31737c54d47d1e97e919d39419f96d5e9e78dffac26dcb4"
+}

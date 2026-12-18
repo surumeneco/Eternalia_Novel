@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.action.surface",
+      "model_ref": "action.surface",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.action.surface"
+    }
+  ],
+  "model_sha256": "ef0b9c51e0f4d1ca0ec7de8d1d414c6eb2ab671f16411a89700c1ede40cd112a",
+  "process": "eternalia.ui.action-controls",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "0270b48af4d91e0c1ab82dfe5d04e9e11f7616b6d11e7ccb4260dea51a73dacc"
+}

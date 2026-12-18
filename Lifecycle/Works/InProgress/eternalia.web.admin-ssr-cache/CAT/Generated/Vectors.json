@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "case.admin.html.no-store",
+      "input": {
+        "入力.方法": "GET",
+        "入力.経路": "管理ホーム"
+      },
+      "state": {},
+      "trigger": "管理HTML要求"
+    }
+  ],
+  "process": "eternalia.web.admin-ssr-cache",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

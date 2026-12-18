@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.language-profile/.cat-flow/evidence/green-profile.json",
+      "id": "case.profile",
+      "model_ref": "profile",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.profile"
+    }
+  ],
+  "model_sha256": "cb088de9ff74f82328f93009117640a637fb407a74d168bb7a025c91725fb163",
+  "process": "eternalia.author.language-profile",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "401f0e9547ac72a74b2be2e04598bd24e4c35479c02297c908c00ea50567cebd"
+}

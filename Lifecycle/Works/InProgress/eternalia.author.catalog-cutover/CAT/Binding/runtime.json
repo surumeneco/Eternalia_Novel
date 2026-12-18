@@ -1,0 +1,14 @@
+{
+  "schema": "cat-node-service-technology/v1",
+  "repository": "eternalia",
+  "check": "runtime-cutover",
+  "package": "apps/api/package.json",
+  "engine_package": "package.json",
+  "postgres": {
+    "database": "eternalia"
+  },
+  "nest": {
+    "module": "apps/api/dist/app.module.js",
+    "export": "AppModule"
+  }
+}

@@ -1,0 +1,1 @@
+{"schema":"cat-test-driver/v2","process":"eternalia.web.admin-ssr-cache","driver":"./cache-driver.mjs"}

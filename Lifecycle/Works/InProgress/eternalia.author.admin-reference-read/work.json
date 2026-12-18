@@ -1,0 +1,227 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.author.admin-reference-read",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/165",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1Kq3Ubm5cKJopx09DpvrX79Z8mrcvimsJ/view"
+    },
+    {
+      "uri": "https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/commit/992d566329ce0171c8ba4ed2563357f014ad4d69"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "base_ref": "992d566329ce0171c8ba4ed2563357f014ad4d69",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/author-memos.service.ts",
+        "apps/web/app/components/AuthorReferencePanel.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/browser-acceptance/admin-reference-read-observer.mjs",
+        "apps/web/browser-acceptance/admin-reference-read.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/**",
+        ".github/workflows/cat-admin-reference-read.yml",
+        "apps/web/browser-acceptance/author-reference-memos.test.mjs",
+        "apps/web/browser-acceptance/browser-acceptance.test.mjs"
+      ],
+      "production_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/author-memos.service.ts",
+        "apps/web/app/components/AuthorReferencePanel.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/admin-reference-read-observer.mjs",
+        "apps/web/browser-acceptance/admin-reference-read.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/**"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.author.admin-reference-read"
+    ],
+    "changed_ids": [
+      "A-BE01.references"
+    ],
+    "preserved_ids": [
+      "A-ED09",
+      "G12",
+      "AU",
+      "WR-04",
+      "ST-06",
+      "LG-10",
+      "TL-07"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/17s8_TaV_Uls8oDiBG2iVscXO9kX7M1_q/view",
+    "artifact_refs": [
+      "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright",
+    "Node",
+    "NestJS",
+    "PostgreSQL"
+  ],
+  "checks": [
+    {
+      "id": "red-reference",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/author-memos.service.ts",
+        "apps/web/app/components/AuthorReferencePanel.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/browser-acceptance/admin-reference-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-reference-read CAT symbolic contract > case.reference.read"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "green-reference",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Generated/current.test.ts",
+        "--testTimeout=360000",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/author-memos.service.ts",
+        "apps/web/app/components/AuthorReferencePanel.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/browser-acceptance/admin-reference-read-observer.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Generated/state-driver.ts",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Binding/driver.json",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Binding/runtime.json"
+      ],
+      "test_ids": [
+        "eternalia.author.admin-reference-read CAT symbolic contract > case.reference.read"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "runtime-reference",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/admin-reference-read.test.mjs"
+      ],
+      "input_paths": [
+        "packages/contracts/src/novel.ts",
+        "apps/api/src/postgres-library.service.ts",
+        "apps/api/src/library-storage.service.ts",
+        "apps/api/src/admin-nodes.controller.ts",
+        "apps/api/src/author-memos.service.ts",
+        "apps/web/app/components/AuthorReferencePanel.vue",
+        "apps/web/app/components/AuthorNodeEditor.vue",
+        "apps/web/browser-acceptance/admin-reference-read-observer.mjs",
+        "apps/web/browser-acceptance/admin-reference-read.test.mjs",
+        "Lifecycle/Works/InProgress/eternalia.author.admin-reference-read/CAT/Binding/runtime.json",
+        "package.json",
+        "package-lock.json",
+        "apps/api/package.json",
+        "apps/api/dist/app.module.js"
+      ],
+      "test_ids": [
+        "A-BE01: scoped reference search and detail preserves editor input"
+      ],
+      "timeout_seconds": 420
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "technology_constraints": "CAT/Binding/technology.json",
+    "runtime_constraints": "CAT/Binding/runtime.json"
+  }
+}

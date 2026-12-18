@@ -1,0 +1,270 @@
+{
+  "coverage_checks": {
+    "管理ページ表示": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.series-management-context.tce#series.open:1:1:出力.主見出し": {
+      "result": "proved"
+    },
+    "eternalia.ui.series-management-context.tce#series.open:1:2:出力.祖先経路": {
+      "result": "proved"
+    },
+    "eternalia.ui.series-management-context.tce#series.open:1:3:出力.現在地": {
+      "result": "proved"
+    },
+    "eternalia.ui.series-management-context.tce#series.open:1:4:出力.主操作": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "対象シリーズ名",
+          "汎用名",
+          "その他"
+        ]
+      },
+      "id": "出力.主見出し",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.series-management-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "正規階層",
+          "不足",
+          "不一致"
+        ]
+      },
+      "id": "出力.祖先経路",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.series-management-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "対象名非リンク",
+          "対象名リンク",
+          "不足",
+          "不一致"
+        ]
+      },
+      "id": "出力.現在地",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.series-management-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "対象編集",
+          "他対象編集",
+          "なし",
+          "重複"
+        ]
+      },
+      "id": "出力.主操作",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.series-management-context.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.series-management-context.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.series-management-context.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.series-management-context.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "open-series",
+      "source_pi": "eternalia.ui.series-management-context.pi",
+      "trigger": "管理ページ表示"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.series-management-context",
+  "process_interfaces": [
+    "eternalia.ui.series-management-context.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": "対象シリーズ名"
+              },
+              "target": "出力.主見出し"
+            },
+            {
+              "expr": {
+                "literal": "正規階層"
+              },
+              "target": "出力.祖先経路"
+            },
+            {
+              "expr": {
+                "literal": "対象名非リンク"
+              },
+              "target": "出力.現在地"
+            },
+            {
+              "expr": {
+                "literal": "対象編集"
+              },
+              "target": "出力.主操作"
+            }
+          ]
+        }
+      ],
+      "id": "series.open",
+      "source_artifact": "eternalia.ui.series-management-context.tce",
+      "trigger": "管理ページ表示",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.series-management-context",
+    "eternalia.ui.series-management-context.pi",
+    "eternalia.ui.series-management-context.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.series-management-context",
+      "kind": "process",
+      "sha256": "b613a42f295fb90f64393cd4de340e10389eed677ab75ccb500465b781c78aa6"
+    },
+    {
+      "id": "eternalia.ui.series-management-context.pi",
+      "kind": "pi",
+      "sha256": "558e3aa69c0e918a6096d4f25e127b581c27fa496361c5f55c1e68619e6c24e1"
+    },
+    {
+      "id": "eternalia.ui.series-management-context.tce",
+      "kind": "tce",
+      "sha256": "e20e9655aa99eb47c907942154277a4b37cbb58e0d521de008a1e18eb462d0ea"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.series-management-context.pi",
+      "artifacts": [
+        "eternalia.ui.series-management-context.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.主見出し",
+        "出力.祖先経路",
+        "出力.現在地",
+        "出力.主操作"
+      ],
+      "operations": [
+        "open-series"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.series-management-context",
+      "interfaces": [
+        "eternalia.ui.series-management-context.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "管理ページ表示"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.series-management-context.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "series.open"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "558e3aa69c0e918a6096d4f25e127b581c27fa496361c5f55c1e68619e6c24e1",
+    "process": "b613a42f295fb90f64393cd4de340e10389eed677ab75ccb500465b781c78aa6",
+    "tce": "e20e9655aa99eb47c907942154277a4b37cbb58e0d521de008a1e18eb462d0ea"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "管理ページ表示",
+      "origin": "eternalia.ui.series-management-context.pi/open-series"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

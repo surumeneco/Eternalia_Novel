@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.empty",
+      "model_ref": "empty",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.empty"
+    },
+    {
+      "evidence_ref": null,
+      "id": "case.restore",
+      "model_ref": "restore",
+      "order": 2,
+      "status": "pending",
+      "vector_ref": "case.restore"
+    }
+  ],
+  "model_sha256": "17af4fc3ca13b7252a1577c2d6e4f2be4e0027305b921f940a4af05b8f1b40a6",
+  "process": "eternalia.ui.form-control-consistency",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "e77539283c457e253a321f95efd9f9422a5c178d2725f3d9dc203b870dcdec96"
+}

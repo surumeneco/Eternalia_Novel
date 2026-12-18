@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "case.recent.reload.failure",
+      "input": {},
+      "state": {},
+      "trigger": "再取得失敗"
+    }
+  ],
+  "process": "eternalia.ui.recent-status",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

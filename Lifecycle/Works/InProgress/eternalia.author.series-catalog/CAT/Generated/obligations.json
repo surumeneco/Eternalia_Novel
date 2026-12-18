@@ -1,0 +1,126 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.manage",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.series-catalog.pi#manage",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.series-catalog",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.series-catalog",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.nestjs",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:NestJS",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:NestJS",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.node",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Node",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Node",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.postgresql",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:PostgreSQL",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:PostgreSQL",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "scope",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-catalog.tce#scope:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "unique",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-catalog.tce#unique:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "cross",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-catalog.tce#cross:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "delete",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-catalog.tce#delete:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "series-delete",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-catalog.tce#series-delete:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "invalid-series",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.series-catalog.tce#invalid-series:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.author.series-catalog",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.author.series-catalog": "1326e565a436feb0fef7dbc88728b88b514c76f0f5b78adb6616d2c739f9283c",
+    "eternalia.author.series-catalog.pi": "53678c500cf08d37a022165a38c6d0122e0efa56d2c7c11e5ad8eb2ec87e702f",
+    "eternalia.author.series-catalog.tce": "b7f7d3a02535a50bd8c315918f63b966740f9b01ed38cd93475a18f1c7069a78"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

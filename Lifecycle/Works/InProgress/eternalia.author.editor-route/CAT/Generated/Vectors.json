@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.route",
+      "input": {
+        "入力.対象断面": "作者と匿名の正規個別編集経路とShell認証操作"
+      },
+      "state": {},
+      "trigger": "経路確認"
+    }
+  ],
+  "process": "eternalia.author.editor-route",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

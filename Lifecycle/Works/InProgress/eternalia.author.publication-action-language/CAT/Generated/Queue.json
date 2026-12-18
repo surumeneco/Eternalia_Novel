@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/mnt/data/eternalia/Lifecycle/Works/InProgress/eternalia.author.publication-action-language/.cat-flow/evidence/green-private.json",
+      "id": "case.private",
+      "model_ref": "private",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.private"
+    },
+    {
+      "evidence_ref": "/mnt/data/eternalia/Lifecycle/Works/InProgress/eternalia.author.publication-action-language/.cat-flow/evidence/green-apply.json",
+      "id": "case.apply",
+      "model_ref": "apply",
+      "order": 2,
+      "status": "done",
+      "vector_ref": "case.apply"
+    },
+    {
+      "evidence_ref": "/mnt/data/eternalia/Lifecycle/Works/InProgress/eternalia.author.publication-action-language/.cat-flow/evidence/green-publish.json",
+      "id": "case.publish",
+      "model_ref": "publish",
+      "order": 3,
+      "status": "done",
+      "vector_ref": "case.publish"
+    }
+  ],
+  "model_sha256": "1768cbbef93c092b40648a53c1564fe49e315c76a325cb4939114586e26f516c",
+  "process": "eternalia.author.publication-action-language",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "6ffa451915806306d828a01767f49872a3a4d81356475f0e13cea4971c180134"
+}

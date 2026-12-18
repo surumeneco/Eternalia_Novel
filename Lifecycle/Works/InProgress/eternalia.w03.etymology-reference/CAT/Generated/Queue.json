@@ -1,0 +1,56 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/tmp/eternalia-current/Lifecycle/Works/InProgress/eternalia.w03.etymology-reference/.cat-flow/evidence/green-hidden.json",
+      "id": "case.hidden",
+      "model_ref": "hidden",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.hidden"
+    },
+    {
+      "evidence_ref": "/tmp/eternalia-current/Lifecycle/Works/InProgress/eternalia.w03.etymology-reference/.cat-flow/evidence/green-ancestor.json",
+      "id": "case.ancestor",
+      "model_ref": "ancestor",
+      "order": 2,
+      "status": "done",
+      "vector_ref": "case.ancestor"
+    },
+    {
+      "evidence_ref": "/tmp/eternalia-current/Lifecycle/Works/InProgress/eternalia.w03.etymology-reference/.cat-flow/evidence/green-scheduled.json",
+      "id": "case.scheduled",
+      "model_ref": "scheduled",
+      "order": 3,
+      "status": "done",
+      "vector_ref": "case.scheduled"
+    },
+    {
+      "evidence_ref": "/tmp/eternalia-current/Lifecycle/Works/InProgress/eternalia.w03.etymology-reference/.cat-flow/evidence/green-unpublished.json",
+      "id": "case.unpublished",
+      "model_ref": "unpublished",
+      "order": 4,
+      "status": "done",
+      "vector_ref": "case.unpublished"
+    },
+    {
+      "evidence_ref": "/tmp/eternalia-current/Lifecycle/Works/InProgress/eternalia.w03.etymology-reference/.cat-flow/evidence/green-missing.json",
+      "id": "case.missing",
+      "model_ref": "missing",
+      "order": 5,
+      "status": "done",
+      "vector_ref": "case.missing"
+    },
+    {
+      "evidence_ref": "/tmp/eternalia-current/Lifecycle/Works/InProgress/eternalia.w03.etymology-reference/.cat-flow/evidence/green-public.json",
+      "id": "case.public",
+      "model_ref": "public",
+      "order": 6,
+      "status": "done",
+      "vector_ref": "case.public"
+    }
+  ],
+  "model_sha256": "c7840ebf6a0d692491367058f6deed864fb9010f4f81a82314d27f4f90944643",
+  "process": "eternalia.reader.etymology-reference",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "ef8940ae3ebf1ae1a2adb2ff654f0017bb6accfc92d3ce034f5c0d94bb942e04"
+}

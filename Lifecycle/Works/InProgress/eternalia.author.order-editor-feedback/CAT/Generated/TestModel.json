@@ -1,0 +1,332 @@
+{
+  "coverage_checks": {
+    "管理編集結果確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.order-editor-feedback.tce#feedback:1:1:出力.通常編集の内部改訂非表示": {
+      "result": "proved"
+    },
+    "eternalia.author.order-editor-feedback.tce#feedback:1:2:出力.認証不可の操作案内": {
+      "result": "proved"
+    },
+    "eternalia.author.order-editor-feedback.tce#feedback:1:3:出力.並べ替え結果未確認": {
+      "result": "proved"
+    },
+    "eternalia.author.order-editor-feedback.tce#feedback:1:4:出力.並べ替え拒否": {
+      "result": "proved"
+    },
+    "eternalia.author.order-editor-feedback.tce#feedback:1:5:出力.競合入力保持": {
+      "result": "proved"
+    },
+    "eternalia.author.order-editor-feedback.tce#feedback:1:6:出力.再取得と再操作": {
+      "result": "proved"
+    },
+    "eternalia.author.order-editor-feedback.tce#feedback:1:7:出力.対象外不変": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "管理編集結果"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.order-editor-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.通常編集の内部改訂非表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.order-editor-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.認証不可の操作案内",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.order-editor-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.並べ替え結果未確認",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.order-editor-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.並べ替え拒否",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.order-editor-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.競合入力保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.order-editor-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.再取得と再操作",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.order-editor-feedback.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.対象外不変",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.order-editor-feedback.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.order-editor-feedback.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.order-editor-feedback.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.order-editor-feedback.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.author.order-editor-feedback.pi",
+      "trigger": "管理編集結果確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.order-editor-feedback",
+  "process_interfaces": [
+    "eternalia.author.order-editor-feedback.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.通常編集の内部改訂非表示"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.認証不可の操作案内"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.並べ替え結果未確認"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.並べ替え拒否"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.競合入力保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.再取得と再操作"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.対象外不変"
+            }
+          ]
+        }
+      ],
+      "id": "feedback",
+      "source_artifact": "eternalia.author.order-editor-feedback.tce",
+      "trigger": "管理編集結果確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "管理編集結果"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.order-editor-feedback",
+    "eternalia.author.order-editor-feedback.pi",
+    "eternalia.author.order-editor-feedback.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.order-editor-feedback",
+      "kind": "process",
+      "sha256": "ac9a7ed3b3a43a513e3f0097882c4ebf9275a4c634957b06bfb7ab64088d72d3"
+    },
+    {
+      "id": "eternalia.author.order-editor-feedback.pi",
+      "kind": "pi",
+      "sha256": "aa2394a8bdcd998533b5dc2f6ebc20442594cd500fe3553b3a35d99aeb6bd193"
+    },
+    {
+      "id": "eternalia.author.order-editor-feedback.tce",
+      "kind": "tce",
+      "sha256": "a7831ff7049f0549f42398ebad2c6bf2ec8771f4e20f3a7cb6c541c7ce04d1c2"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.order-editor-feedback.pi",
+      "artifacts": [
+        "eternalia.author.order-editor-feedback.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.通常編集の内部改訂非表示",
+        "出力.認証不可の操作案内",
+        "出力.並べ替え結果未確認",
+        "出力.並べ替え拒否",
+        "出力.競合入力保持",
+        "出力.再取得と再操作",
+        "出力.対象外不変"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.order-editor-feedback",
+      "interfaces": [
+        "eternalia.author.order-editor-feedback.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "管理編集結果確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.order-editor-feedback.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "feedback"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "aa2394a8bdcd998533b5dc2f6ebc20442594cd500fe3553b3a35d99aeb6bd193",
+    "process": "ac9a7ed3b3a43a513e3f0097882c4ebf9275a4c634957b06bfb7ab64088d72d3",
+    "tce": "a7831ff7049f0549f42398ebad2c6bf2ec8771f4e20f3a7cb6c541c7ce04d1c2"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "管理編集結果確認",
+      "origin": "eternalia.author.order-editor-feedback.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

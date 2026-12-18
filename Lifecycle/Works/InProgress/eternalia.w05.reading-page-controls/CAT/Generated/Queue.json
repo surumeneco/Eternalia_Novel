@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.reading.page.roundtrip",
+      "model_ref": "reading.page.roundtrip",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.reading.page.roundtrip"
+    }
+  ],
+  "model_sha256": "232fbf87ef948ec949fd5bb1c8f2785848498f0400d0192d7da805e0774e7c03",
+  "process": "eternalia.ui.reading-page-controls",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "e346b9c092ce9cfd7a03392e66a840df3f685843ae0f9453e39aef0553403764"
+}

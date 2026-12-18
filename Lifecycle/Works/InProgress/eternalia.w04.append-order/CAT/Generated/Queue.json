@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/tmp/append-ws/Lifecycle/Works/InProgress/eternalia.w04.append-order/.cat-flow/evidence/green-append-order.json",
+      "id": "case.append.gap",
+      "model_ref": "append.gap",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.append.gap"
+    }
+  ],
+  "model_sha256": "e604dafa54b2442c8b21bcbf492ad8c6320f38659bde39442b08aabd615fb919",
+  "process": "eternalia.node.append-order",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "1efc052114c8a03b3fabca8be8a4471795c8dacfd93b0f5e9c03767bf986c7c4"
+}

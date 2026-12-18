@@ -1,0 +1,5 @@
+{
+  "schema": "cat-test-driver/v2",
+  "process": "eternalia.dictionary.character-rank-order",
+  "driver": "./character-rank-driver"
+}

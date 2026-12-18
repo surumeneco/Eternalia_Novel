@@ -1,0 +1,352 @@
+{
+  "coverage_checks": {
+    "公開集約確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.対象断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.public.child-summaries.tce#summary:1:1:出力.公開開始日時投影": {
+      "result": "proved"
+    },
+    "eternalia.public.child-summaries.tce#summary:1:2:出力.編部最新章": {
+      "result": "proved"
+    },
+    "eternalia.public.child-summaries.tce#summary:1:3:出力.カテゴリ公開設定数": {
+      "result": "proved"
+    },
+    "eternalia.public.child-summaries.tce#summary:1:4:出力.カテゴリ最新設定": {
+      "result": "proved"
+    },
+    "eternalia.public.child-summaries.tce#summary:1:5:出力.言語最新単語": {
+      "result": "proved"
+    },
+    "eternalia.public.child-summaries.tce#summary:1:6:出力.同一対象一リンク": {
+      "result": "proved"
+    },
+    "eternalia.public.child-summaries.tce#summary:1:7:出力.非公開と下書き秘匿": {
+      "result": "proved"
+    },
+    "eternalia.public.child-summaries.tce#summary:1:8:出力.公開日時と更新日時の表示": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "公開投影における編・部・カテゴリ・言語の集約と章の日時"
+        ]
+      },
+      "id": "入力.対象断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.child-summaries.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開開始日時投影",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.child-summaries.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.編部最新章",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.child-summaries.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.カテゴリ公開設定数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.child-summaries.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.カテゴリ最新設定",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.child-summaries.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.言語最新単語",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.child-summaries.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.同一対象一リンク",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.child-summaries.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.非公開と下書き秘匿",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.child-summaries.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開日時と更新日時の表示",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.child-summaries.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.public.child-summaries.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.public.child-summaries.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.public.child-summaries.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.public"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.public"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "inspect",
+      "source_pi": "eternalia.public.child-summaries.pi",
+      "trigger": "公開集約確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.public.child-summaries",
+  "process_interfaces": [
+    "eternalia.public.child-summaries.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開開始日時投影"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.編部最新章"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.カテゴリ公開設定数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.カテゴリ最新設定"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.言語最新単語"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.同一対象一リンク"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非公開と下書き秘匿"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開日時と更新日時の表示"
+            }
+          ]
+        }
+      ],
+      "id": "summary",
+      "source_artifact": "eternalia.public.child-summaries.tce",
+      "trigger": "公開集約確認",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.対象断面"
+          },
+          {
+            "literal": "公開投影における編・部・カテゴリ・言語の集約と章の日時"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.public.child-summaries",
+    "eternalia.public.child-summaries.pi",
+    "eternalia.public.child-summaries.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.public.child-summaries",
+      "kind": "process",
+      "sha256": "69fe9529bf5b448475ed2abc4f2b24e3f43741d5b1d2d562227be67c22f56e6f"
+    },
+    {
+      "id": "eternalia.public.child-summaries.pi",
+      "kind": "pi",
+      "sha256": "3d48d27cb5b4a32bf5efde3e66373a7dfa923b6351f5b90c33c018495c883097"
+    },
+    {
+      "id": "eternalia.public.child-summaries.tce",
+      "kind": "tce",
+      "sha256": "184a92bc45d96cb683e4e3d876783b60b2b9cc3cec817ae104fe91710112b875"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.public.child-summaries.pi",
+      "artifacts": [
+        "eternalia.public.child-summaries.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.対象断面",
+        "出力.公開開始日時投影",
+        "出力.編部最新章",
+        "出力.カテゴリ公開設定数",
+        "出力.カテゴリ最新設定",
+        "出力.言語最新単語",
+        "出力.同一対象一リンク",
+        "出力.非公開と下書き秘匿",
+        "出力.公開日時と更新日時の表示"
+      ],
+      "operations": [
+        "inspect"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.public.child-summaries",
+      "interfaces": [
+        "eternalia.public.child-summaries.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "公開集約確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.public.child-summaries.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "summary"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "3d48d27cb5b4a32bf5efde3e66373a7dfa923b6351f5b90c33c018495c883097",
+    "process": "69fe9529bf5b448475ed2abc4f2b24e3f43741d5b1d2d562227be67c22f56e6f",
+    "tce": "184a92bc45d96cb683e4e3d876783b60b2b9cc3cec817ae104fe91710112b875"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "公開集約確認",
+      "origin": "eternalia.public.child-summaries.pi/inspect"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

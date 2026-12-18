@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createNode, moveTip, newLibrary, publishNode, publicTree, reorderSiblings, toReader } from '../dist/index.js';
+const now=1800000000000;
+const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const get=(db,n)=>db.nodes.find(node=>node.id===id(n));
+const add=(db,n,kind,parent=null)=>createNode(db,{id:id(n),kind,parentId:parent===null?null:id(parent),now,content:{title:`${kind} ${n}`,body:'',details:{}}});
+const pub=(db,n)=>publishNode(db,id(n),get(db,n).revision,now+1);
+const move=(db,n,target)=>moveTip(db,id(n),get(db,n).revision,id(target),now+2);
+const reorder=(db,parent,ns)=>reorderSiblings(db,{parentId:id(parent),kind:'tip',orderedIds:ns.map(id),expectedRevisions:Object.fromEntries(ns.map(n=>[id(n),get(db,n).revision]))},now+3);
+const ranks=(db,parent)=>publicTree(db,id(1),now+4).filter(n=>n.kind==='tip'&&n.parentId===id(parent)).map(n=>[n.id,n.order]);
+function setup(){
+ let db=add(newLibrary(),1,'series');
+ for(const n of [2,3,4]) db=add(db,n,'category',1);
+ for(const [n,parent] of [[5,2],[6,2],[7,2],[8,3],[9,3]]) db=add(db,n,'tip',parent);
+ for(const n of [1,2,3,4,5,6,7,8,9]) db=pub(db,n);
+ return db;
+}
+test('A-BE08: moves, reorders in both categories and publish preserve separate public ranks',()=>{
+ let db=setup(); const old=structuredClone(get(db,6).published);
+ db=move(db,6,3);
+ assert.equal(get(db,6).order,2);
+ assert.deepEqual(get(db,6).published,old);
+ db=reorder(db,3,[6,9,8]);
+ assert.deepEqual([6,9,8].map(n=>get(db,n).order),[0,1,2]);
+ assert.deepEqual(get(db,6).published,old);
+ db=reorder(db,2,[7,5]);
+ assert.deepEqual(ranks(db,2),[[id(7),0],[id(6),1],[id(5),2]]);
+ assert.deepEqual(ranks(db,3),[[id(9),1],[id(8),2]]);
+ const before=structuredClone(db);
+ db=pub(db,6);
+ assert.deepEqual(ranks(db,2),[[id(7),0],[id(5),2]]);
+ assert.deepEqual(ranks(db,3),[[id(9),1],[id(8),2],[id(6),3]]);
+ assert.deepEqual(db.nodes.filter(n=>n.id!==id(6)),before.nodes.filter(n=>n.id!==id(6)));
+});
+test('A-BE08: repeated moves, empty destination, return to public parent and unpublished move',()=>{
+ let db=setup(); const old=structuredClone(get(db,6).published);
+ db=move(move(db,6,3),6,4);
+ assert.equal(get(db,6).order,0);
+ assert.deepEqual(get(db,6).published,old);
+ db=move(db,6,2);
+ assert.equal(get(db,6).order,3);
+ assert.equal(toReader(db,id(6),now+4).order,1);
+ db=reorder(db,2,[6,7,5]);
+ assert.equal(toReader(db,id(6),now+4).order,0);
+ db=add(db,10,'tip',4);
+ db=move(db,10,3);
+ assert.equal(get(db,10).order,2);
+ assert.equal(get(db,10).published,null);
+});
+test('A-BE08: reject order overflow without modifying input; explicit reorder frees ordinary slots',()=>{
+ let db=setup();
+ get(db,9).order=2147483647; get(db,9).published.order=2147483647;
+ const before=structuredClone(db);
+ assert.throws(()=>add(db,10,'tip',3),e=>e.code==='bad-request');
+ assert.throws(()=>move(db,6,3),e=>e.code==='bad-request');
+ assert.deepEqual(db,before);
+ db=reorder(db,3,[8,9]);
+ db=move(db,6,3);
+ assert.equal(get(db,6).order,2);
+});
+test('A-BE08: publication into a destination with a reserved moved-out public slot',()=>{
+ let db=setup();
+ db=move(db,9,4);
+ db=move(db,6,3);
+ assert.equal(get(db,6).order,2);
+ db=reorder(db,3,[6,8]);
+ assert.deepEqual([6,8].map(n=>get(db,n).order),[0,2]);
+ db=pub(db,6);
+ assert.deepEqual(ranks(db,3),[[id(9),1],[id(8),2],[id(6),3]]);
+});

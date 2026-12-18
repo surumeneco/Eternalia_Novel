@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "id": "case.meaning",
+      "input": {
+        "入力.操作": "語義と品詞"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.spelling",
+      "input": {
+        "入力.操作": "綴りと品詞"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.missing",
+      "input": {
+        "入力.操作": "該当なし"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.clear",
+      "input": {
+        "入力.操作": "条件解除"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.empty",
+      "input": {
+        "入力.操作": "空の言語"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    },
+    {
+      "id": "case.descending",
+      "input": {
+        "入力.操作": "設定を名称降順"
+      },
+      "state": {},
+      "trigger": "一覧条件変更"
+    }
+  ],
+  "process": "eternalia.reader.domain-list",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

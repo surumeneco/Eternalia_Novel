@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.feedback",
+      "input": {
+        "入力.対象断面": "空状態と取得失敗"
+      },
+      "state": {},
+      "trigger": "一覧状態確認"
+    }
+  ],
+  "process": "eternalia.author.grid-state-feedback",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

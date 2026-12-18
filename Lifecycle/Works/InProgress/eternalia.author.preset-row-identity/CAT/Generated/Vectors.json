@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.preset.identity",
+      "input": {
+        "入力.断面": "プリセット編集"
+      },
+      "state": {},
+      "trigger": "プリセット編集"
+    }
+  ],
+  "process": "eternalia.author.preset-row-identity",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

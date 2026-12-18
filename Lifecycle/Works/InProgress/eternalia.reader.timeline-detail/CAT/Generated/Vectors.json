@@ -1,0 +1,63 @@
+{
+  "cases": [
+    {
+      "id": "case.period",
+      "input": {
+        "入力.条件": "区分既知"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.period-unknown",
+      "input": {
+        "入力.条件": "基準不整合"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.event-negative",
+      "input": {
+        "入力.条件": "出来事負年"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.event-zero",
+      "input": {
+        "入力.条件": "出来事零年"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.event-unplaced",
+      "input": {
+        "入力.条件": "出来事年欠損"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.wrong-route",
+      "input": {
+        "入力.条件": "誤経路"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    },
+    {
+      "id": "case.transport-error",
+      "input": {
+        "入力.条件": "通信失敗"
+      },
+      "state": {},
+      "trigger": "詳細表示"
+    }
+  ],
+  "process": "eternalia.reader.timeline-detail",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

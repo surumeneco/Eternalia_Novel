@@ -1,0 +1,5 @@
+{
+  "schema": "cat-test-driver/v2",
+  "process": "eternalia.author.editor-route-transition",
+  "driver": "./state-driver"
+}

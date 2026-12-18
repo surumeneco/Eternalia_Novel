@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.canonical-order/.cat-flow/evidence/green-order.json",
+      "id": "case.order",
+      "model_ref": "order",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.order"
+    }
+  ],
+  "model_sha256": "edc1f0c7318789a1cb581508bc31f2b4865d9c41645c98340b828e8d9067076f",
+  "process": "eternalia.author.canonical-order",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "53d713c2576ed1c4b98ca28f7fba36d7eb4e6ebda08537e99108690097500c9b"
+}

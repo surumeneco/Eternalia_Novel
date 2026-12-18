@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": "/home/runner/work/Eternalia_Novel/Eternalia_Novel/Lifecycle/Works/InProgress/eternalia.author.grid-publication-status/.cat-flow/evidence/green-status.json",
+      "id": "case.status",
+      "model_ref": "status",
+      "order": 1,
+      "status": "done",
+      "vector_ref": "case.status"
+    }
+  ],
+  "model_sha256": "4253a1c4b15c4771d1ec7d72f8cc5ad943be612ba9961672fdf535ec43dcb093",
+  "process": "eternalia.author.grid-publication-status",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "98d56efe069efefcf6a5fb9566b4d8416fffeb092c8cc16cd0113581a66ade32"
+}

@@ -1,0 +1,126 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.list",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.reader.domain-list.pi#list",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.reader.domain-list",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.reader.domain-list",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.reader.domain-list",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.playwright",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Playwright",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Playwright",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vue",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vue",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vue",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "meaning",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.domain-list.tce#meaning:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "spelling",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.domain-list.tce#spelling:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "missing",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.domain-list.tce#missing:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "clear",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.domain-list.tce#clear:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "empty",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.domain-list.tce#empty:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "descending",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.reader.domain-list.tce#descending:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.reader.domain-list",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.reader.domain-list": "209564b2603031a82e4749a4e349e106d4a0f240d9b8db12a524957620b5956d",
+    "eternalia.reader.domain-list.pi": "656c673058c09399b40eb988933d148b445360d42deff6242c79e14c2a8861eb",
+    "eternalia.reader.domain-list.tce": "69827992ec5b1a36017808d3ed9ea7b22368f8b5a86db0d96a6d0b9df82dccc9"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}

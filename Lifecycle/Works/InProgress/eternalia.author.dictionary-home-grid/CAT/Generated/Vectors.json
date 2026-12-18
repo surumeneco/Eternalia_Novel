@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.home",
+      "input": {
+        "入力.条件": "辞書管理"
+      },
+      "state": {},
+      "trigger": "表示"
+    }
+  ],
+  "process": "eternalia.author.dictionary-home-grid",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

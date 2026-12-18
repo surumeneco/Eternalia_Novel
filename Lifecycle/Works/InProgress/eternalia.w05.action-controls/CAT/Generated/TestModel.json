@@ -1,0 +1,228 @@
+{
+  "coverage_checks": {
+    "操作群表示確認": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.ui.action-controls.tce#action.surface:1:1:出力.共通寸法": {
+      "result": "proved"
+    },
+    "eternalia.ui.action-controls.tce#action.surface:1:2:出力.操作階層": {
+      "result": "proved"
+    },
+    "eternalia.ui.action-controls.tce#action.surface:1:3:出力.状態寸法不変": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.共通寸法",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.action-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.操作階層",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.action-controls.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.状態寸法不変",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.ui.action-controls.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.ui.action-controls.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.ui.action-controls.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.ui.action-controls.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.actor.user"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.actor.user"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "action-surface",
+      "source_pi": "eternalia.ui.action-controls.pi",
+      "trigger": "操作群表示確認"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.ui.action-controls",
+  "process_interfaces": [
+    "eternalia.ui.action-controls.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.共通寸法"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.操作階層"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.状態寸法不変"
+            }
+          ]
+        }
+      ],
+      "id": "action.surface",
+      "source_artifact": "eternalia.ui.action-controls.tce",
+      "trigger": "操作群表示確認",
+      "when": {
+        "literal": true
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.ui.action-controls",
+    "eternalia.ui.action-controls.pi",
+    "eternalia.ui.action-controls.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.ui.action-controls",
+      "kind": "process",
+      "sha256": "38a27eaad09a84f2e2e07fc99251e5d6348035b36d4fa9cfde5f8bf11510e657"
+    },
+    {
+      "id": "eternalia.ui.action-controls.pi",
+      "kind": "pi",
+      "sha256": "66a3c2afd8a47a4706d2f77b511054f6602e906d9c112a5b3959c7b65570cf71"
+    },
+    {
+      "id": "eternalia.ui.action-controls.tce",
+      "kind": "tce",
+      "sha256": "3010be72336045bd66ec4bb6e989d96866018483921b442f9063fc0867152985"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.ui.action-controls.pi",
+      "artifacts": [
+        "eternalia.ui.action-controls.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "出力.共通寸法",
+        "出力.操作階層",
+        "出力.状態寸法不変"
+      ],
+      "operations": [
+        "action-surface"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.ui.action-controls",
+      "interfaces": [
+        "eternalia.ui.action-controls.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "操作群表示確認"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.ui.action-controls.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "action.surface"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "66a3c2afd8a47a4706d2f77b511054f6602e906d9c112a5b3959c7b65570cf71",
+    "process": "38a27eaad09a84f2e2e07fc99251e5d6348035b36d4fa9cfde5f8bf11510e657",
+    "tce": "3010be72336045bd66ec4bb6e989d96866018483921b442f9063fc0867152985"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "操作群表示確認",
+      "origin": "eternalia.ui.action-controls.pi/action-surface"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

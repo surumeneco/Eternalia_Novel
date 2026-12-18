@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "id": "case.focus.option",
+      "input": {
+        "入力.操作": "候補移動"
+      },
+      "state": {},
+      "trigger": "焦点移動"
+    },
+    {
+      "id": "case.focus.link",
+      "input": {
+        "入力.操作": "リンク移動"
+      },
+      "state": {},
+      "trigger": "焦点移動"
+    }
+  ],
+  "process": "eternalia.reader.timeline-keyboard",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

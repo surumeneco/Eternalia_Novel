@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "id": "case.save.first",
+      "input": {
+        "入力.保存先": "先頭"
+      },
+      "state": {},
+      "trigger": "行別日時保存"
+    },
+    {
+      "id": "case.save.second",
+      "input": {
+        "入力.保存先": "後続"
+      },
+      "state": {},
+      "trigger": "行別日時保存"
+    }
+  ],
+  "process": "eternalia.author.publication-row-edit",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

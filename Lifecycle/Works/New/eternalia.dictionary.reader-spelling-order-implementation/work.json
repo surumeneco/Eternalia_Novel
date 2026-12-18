@@ -1,0 +1,307 @@
+{
+  "schema": "cat-work/v1",
+  "id": "eternalia.dictionary.reader-spelling-order-implementation",
+  "entry": "confirmed-spec",
+  "flow": "spec-implementation",
+  "mode": "implementation",
+  "work_kind": "implementation",
+  "issue_ref": "https://github.com/surumeneco/Eternalia_Novel/issues/1",
+  "project_entry_ref": "https://drive.google.com/file/d/1clwfVJ3e_t1_QKFfOWxxRIzE9WMFvTiM/view",
+  "normative": [
+    {
+      "uri": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view"
+    }
+  ],
+  "evidence": [
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/b84cdc9340430659493e6bc14d240ce88570d246/apps/web/app/pages/dictionaries/%5Bid%5D.vue"
+    },
+    {
+      "uri": "https://github.com/surumeneco/Eternalia_Novel/blob/255e3ac59e93d764ee0ed669b06384a4fbe21214/apps/web/app/components/ReaderDomainListing.vue"
+    }
+  ],
+  "repositories": [
+    {
+      "name": "eternalia",
+      "path": "../../../..",
+      "branch_pattern": "feature/*",
+      "allowed_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/**",
+        "apps/web/app/pages/dictionaries/[id].vue",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/browser-acceptance/dictionary-spelling-order.test.mjs",
+        "scripts/check-http-acceptance.mjs",
+        "docs/alpha-ac-traceability.md",
+        "apps/web/app/components/ReaderDomainListing.vue"
+      ],
+      "production_paths": [
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/utils/dictionary-order.ts"
+      ],
+      "test_paths": [
+        "apps/web/browser-acceptance/dictionary-spelling-order.test.mjs",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts"
+      ]
+    }
+  ],
+  "scope": {
+    "process_ids": [
+      "eternalia.dictionary.reader-spelling-order"
+    ],
+    "changed_ids": [
+      "dictionary.reader.spelling-order"
+    ],
+    "preserved_ids": [
+      "dictionary.reader.pos-filter",
+      "dictionary.reader.language-filter",
+      "publication.public-projection"
+    ]
+  },
+  "specification": {
+    "status": "confirmed",
+    "decision_ref": "https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/view",
+    "artifact_refs": [
+      "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Confirmed/Process.md",
+      "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Confirmed/PI.md",
+      "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Confirmed/TCE.md"
+    ]
+  },
+  "technologies": [
+    "TypeScript",
+    "Vue",
+    "Vitest",
+    "Playwright"
+  ],
+  "checks": [
+    {
+      "id": "red-left",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/reader-order-driver.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.left"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-left",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/reader-order-driver.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.left"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-equal",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/reader-order-driver.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.equal"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-equal",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/reader-order-driver.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.equal"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "red-right",
+      "stage": "red",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/reader-order-driver.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.right"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "green-right",
+      "stage": "green",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/reader-order-driver.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.right"
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "regression-all",
+      "stage": "regression",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "--maxWorkers=1",
+        "--reporter=junit",
+        "--outputFile={report}"
+      ],
+      "input_paths": [
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/current.test.ts",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Generated/reader-order-driver.ts",
+        "apps/web/app/utils/dictionary-order.ts",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "Lifecycle/Works/New/eternalia.dictionary.reader-spelling-order-implementation/CAT/Binding/driver.json"
+      ],
+      "test_ids": [
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.left",
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.equal",
+        "eternalia.dictionary.reader-spelling-order CAT symbolic contract > case.order.right"
+      ],
+      "timeout_seconds": 420
+    },
+    {
+      "id": "browser-dictionary-spelling-order",
+      "stage": "implementation-conformance",
+      "runner": "junit",
+      "cwd": "@repo:eternalia",
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=junit",
+        "--test-reporter-destination={report}",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "apps/web/browser-acceptance/dictionary-spelling-order.test.mjs"
+      ],
+      "input_paths": [
+        "apps/web/browser-acceptance/dictionary-spelling-order.test.mjs",
+        "apps/web/app/components/ReaderDomainListing.vue",
+        "apps/web/app/utils/dictionary-order.ts"
+      ],
+      "test_ids": [
+        "LG-07: each public language displays spelling ascending, independent of creation order and POS filter"
+      ],
+      "timeout_seconds": 300
+    }
+  ],
+  "depends_on": [],
+  "compilation": {
+    "schema": "cat-compile/v2",
+    "process": "CAT/Confirmed/Process.md",
+    "pi": "CAT/Confirmed/PI.md",
+    "pis": [
+      "CAT/Confirmed/PI.md"
+    ],
+    "tce": "CAT/Confirmed/TCE.md",
+    "tces": [
+      "CAT/Confirmed/TCE.md"
+    ],
+    "model": "CAT/Generated/TestModel.json",
+    "vectors": "CAT/Generated/Vectors.json",
+    "queue": "CAT/Generated/Queue.json",
+    "binding": "CAT/Binding/driver.json",
+    "tests_output": "CAT/Generated/current.test.ts",
+    "obligations": "CAT/Generated/obligations.json",
+    "allow_draft": false,
+    "conformance_binding": "CAT/Binding/implementation.json",
+    "technology_constraints": "CAT/Binding/technology-constraints.json"
+  }
+}

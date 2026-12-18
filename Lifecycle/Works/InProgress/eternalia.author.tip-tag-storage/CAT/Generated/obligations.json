@@ -1,0 +1,117 @@
+{
+  "intrinsic_rule_proofs": [],
+  "items": [
+    {
+      "category": "interface",
+      "id": "interface.create",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.tip-tag-storage.pi#create",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface.edit",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:public-interface",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.tip-tag-storage.pi#edit",
+      "status": "not-run"
+    },
+    {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.tip-tag-storage",
+      "status": "not-run"
+    },
+    {
+      "category": "capability",
+      "id": "capability.closed-set",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:capability-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.tip-tag-storage",
+      "status": "not-run"
+    },
+    {
+      "category": "domain",
+      "id": "domain.semantic-map",
+      "limitation": "verification has not yet established this obligation",
+      "method": "model-conformance",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.author.tip-tag-storage",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.typescript",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:TypeScript",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:TypeScript",
+      "status": "not-run"
+    },
+    {
+      "category": "implementation-constraint",
+      "id": "implementation-constraint.vitest",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-skill:Vitest",
+      "reason": "verification evidence not collected",
+      "source_ref": "technology:Vitest",
+      "status": "not-run"
+    }
+  ],
+  "model_outcome_frames": [
+    {
+      "outcome": 1,
+      "rule_id": "create.valid",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.tip-tag-storage.tce#create.valid:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "create.duplicate",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.tip-tag-storage.tce#create.duplicate:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "create.malformed",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.tip-tag-storage.tce#create.malformed:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "edit.valid",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.tip-tag-storage.tce#edit.valid:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "edit.duplicate",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.tip-tag-storage.tce#edit.duplicate:outcome:1"
+    },
+    {
+      "outcome": 1,
+      "rule_id": "edit.malformed",
+      "semantic_role": "source-to-model-frame-correspondence",
+      "source_ref": "eternalia.author.tip-tag-storage.tce#edit.malformed:outcome:1"
+    }
+  ],
+  "model_semantic_authority": "cat-markdown/v2",
+  "model_status": "confirmed",
+  "process": "eternalia.author.tip-tag-storage",
+  "schema": "cat-implementation-obligations/v1",
+  "source_sha256": {
+    "eternalia.author.tip-tag-storage": "534a7269d0bba0d71f6bd5f3a2076f5af321d3fd57f0cca08bf2103f707c583d",
+    "eternalia.author.tip-tag-storage.pi": "8bad82fa1bcb8b8c4a2abaf2758cbe95ff5f1e441d3cb7ae5ded7cbd714b78c9",
+    "eternalia.author.tip-tag-storage.tce": "975df8b6869d55a1727de0e6336d997835e59f93d31c4697db79177fabd00aa9"
+  },
+  "unresolved_effect_ids": [],
+  "unresolved_rule_ids": []
+}
