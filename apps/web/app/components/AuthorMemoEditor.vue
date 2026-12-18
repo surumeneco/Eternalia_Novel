@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import TagPicker from '~/components/TagPicker.vue';
 import { localizeMutationError } from '~/utils/api-error-localization';
+import { unresolvedTagLabel } from '~/utils/unresolved-tag-label';
 const props = defineProps<{seriesId: string; seriesTitle?: string | null}>();
 const { t, language } = useUiLocale();
 const scopedRoot = computed(() => '/admin/series/' + encodeURIComponent(props.seriesId));
@@ -45,6 +46,10 @@ const tagLoaded = ref(false);
 let tagRequestGeneration = 0;
 const tagSearchIncomplete = computed(() => Boolean(search.value.trim()) && (!tagLoaded.value || tagLoadError.value || tagLoading.value));
 const catalogNames = computed(() => new Map(tagCatalog.value.map(tag => [tag.id,tag.name])));
+function memoTagName(id: string, index: number) {
+  return catalogNames.value.get(id) ??
+    unresolvedTagLabel(index, language.value, tagLoading.value, tagLoadError.value);
+}
 const localized = (ja: string, en: string) => language.value === 'en' ? en : ja;
 async function refreshTagCatalog() {
   const api = tagApi.value;
@@ -72,7 +77,7 @@ const dirty = computed(() =>
   ),
 );
 const visibleMemos = computed(() => memos.value.filter(memo =>
-  !search.value.trim() || [memo.title,memo.body,...memo.tags.map(id => catalogNames.value.get(id) ?? id)]
+  !search.value.trim() || [memo.title,memo.body,...memo.tags.map(id => catalogNames.value.get(id) ?? '')]
     .some(value => value.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())),
 ));
 async function confirmDiscard() {
@@ -218,8 +223,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
               <li v-for="memo in visibleMemos" :key="memo.id">
                 <button type="button" :disabled="busy || loading" :aria-pressed="selectedId === memo.id && !newMemo" @click="selectMemo(memo.id)">
                   {{ memo.title }}
-                  <span class="note">{{ new Date(memo.updatedAt).toLocaleDateString('ja-JP') }}</span>
-                  <span v-if="memo.tags.length" class="note">{{ memo.tags.map(id=>catalogNames.get(id) ?? id).join(' / ') }}</span>
+                  <time class="note" :datetime="memo.updatedAt">{{ new Date(memo.updatedAt).toLocaleDateString(language==='en'?'en-US':'ja-JP') }}</time>
+                  <span v-if="memo.tags.length" class="note">{{ memo.tags.map(memoTagName).join(' / ') }}</span>
                 </button>
               </li>
             </ul>
@@ -233,7 +238,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
               <label>{{ t('studioTitleLabel') }} <input v-model="title" maxlength="150" required /></label>
               <label>{{ t('memoBody') }} <textarea v-model="body" rows="14" maxlength="100000" /></label>
               <TagPicker v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
-                :reset-key="tagPickerGeneration" :load-error="tagLoadError" :refresh-catalog="refreshTagCatalog" />
+                :reset-key="tagPickerGeneration" :load-error="tagLoadError" :loading="tagLoading" :refresh-catalog="refreshTagCatalog" />
               <button type="submit" class="inline-action action-primary" :disabled="busy || loading">{{ t('memoSave') }}</button>
               <button v-if="selected && !newMemo" type="button" class="inline-action action-danger" :disabled="busy || loading" @click="removeMemo"><i class="bi bi-trash" aria-hidden="true" />{{ localized('メモを削除','Delete note') }}</button>
             </form>

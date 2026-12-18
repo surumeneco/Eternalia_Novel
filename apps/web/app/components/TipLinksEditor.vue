@@ -18,10 +18,12 @@ const emit = defineEmits<{
 interface TagMaster { id: string; seriesId: string; group: string; name: string; order: number; }
 const tagCatalog = ref<TagMaster[]>([]);
 const tagLoadError = ref(false);
+const tagLoading = ref(true);
 let tagRequestGeneration = 0;
 async function refreshTagCatalog() {
   const id = seriesId.value;
   const generation = ++tagRequestGeneration;
+  tagLoading.value = !!id;
   if (!id) return;
   try {
     const catalog = await $fetch<TagMaster[]>(`/api/admin/series/${encodeURIComponent(id)}/masters/tags`);
@@ -34,6 +36,8 @@ async function refreshTagCatalog() {
     tagLoadError.value = false;
   } catch {
     if (generation === tagRequestGeneration && seriesId.value === id) tagLoadError.value = true;
+  } finally {
+    if (generation === tagRequestGeneration && seriesId.value === id) tagLoading.value = false;
   }
 }
 const selectedRelatedId = ref('');
@@ -107,7 +111,7 @@ function removeRelated(id: string) {
   <section class="tip-links-editor" :aria-label="t('tipLinksAria')">
     <h3>{{ t('tipTags') }}</h3>
     <TagPicker :model-value="tagIds" :catalog="tagCatalog" :series-id="seriesId"
-      :reset-key="contextId" :load-error="tagLoadError" @update:model-value="changeTags" :refresh-catalog="refreshTagCatalog" />
+      :reset-key="contextId" :load-error="tagLoadError" :loading="tagLoading" @update:model-value="changeTags" :refresh-catalog="refreshTagCatalog" />
     <slot name="sections" />
     <h3>{{ t('tipRelated') }}</h3>
     <div class="related-add">

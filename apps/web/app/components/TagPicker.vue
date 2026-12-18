@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import AdminMasterCatalog from '~/components/AdminMasterCatalog.vue';
+import { unresolvedTagLabel } from '~/utils/unresolved-tag-label';
 interface TagEntry { id: string; group: string; name: string; order: number; seriesId?: string; }
 const props = defineProps<{
   modelValue: string[]; catalog: TagEntry[]; seriesId?: string;
-  resetKey: string | number; loadError?: boolean;
+  resetKey: string | number; loadError?: boolean; loading?: boolean;
   refreshCatalog: () => Promise<void>;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();
@@ -18,6 +19,13 @@ const availableTags = computed(() => {
     (!query || [tag.name, tag.group].some(value => value.toLocaleLowerCase().includes(query))));
 });
 const catalogById = computed(() => new Map(props.catalog.map(tag => [tag.id, tag])));
+function selectedName(id: string, index: number) {
+  return catalogById.value.get(id)?.name ??
+    unresolvedTagLabel(index, language.value, !!props.loading, !!props.loadError);
+}
+function searchKey(event: KeyboardEvent) {
+  if (!event.isComposing) event.preventDefault();
+}
 const canAdd = computed(() => availableTags.value.some(tag => tag.id === selectedTagId.value));
 watch([() => props.resetKey, () => props.seriesId], () => { search.value = ''; selectedTagId.value = ''; });
 watch(availableTags, tags => { if (!tags.some(tag => tag.id === selectedTagId.value)) selectedTagId.value = ''; });
@@ -63,7 +71,7 @@ async function requestClose() {
   <div class="tag-picker">
     <div class="tag-add">
       <label>{{ text('タグを検索','Search tags') }}
-        <input v-model="search" type="search" :aria-label="text('タグを検索','Search tags')" />
+        <input v-model="search" type="search" :aria-label="text('タグを検索','Search tags')" @keydown.enter="searchKey" />
       </label>
       <label>{{ text('タグを選択','Choose a tag') }}
         <select v-model="selectedTagId" :aria-label="text('タグを選択','Choose a tag')">
@@ -72,19 +80,19 @@ async function requestClose() {
         </select>
       </label>
       <button type="button" class="inline-action" :disabled="!canAdd" @click="addTag">{{ text('タグを追加','Add tag') }}</button>
-      <button type="button" class="inline-action" :disabled="!seriesId" @click="refreshCatalog()">{{ t('studioReload') }}</button>
+      <button type="button" class="inline-action" :disabled="!seriesId || loading" @click="refreshCatalog()">{{ t('studioReload') }}</button>
     </div>
-    <p v-if="loadError" role="alert" class="error-text">{{ text('タグマスタを取得できません。','Could not load tag catalog.') }}</p>
+    <p v-if="loading" role="status" class="note">{{ t('loading') }}</p>
+    <p v-else-if="loadError" role="alert" class="error-text">{{ text('タグマスタを取得できません。','Could not load tag catalog.') }}</p>
     <p v-else-if="!catalog.length" class="note">{{ text('選択できるタグがありません。','No tags are available.') }}</p>
     <p v-if="seriesId" class="note">
       <a :href="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`" aria-haspopup="dialog" @click.prevent="openManager">{{ t('tagMaster') }}</a>
     </p>
     <ul v-if="modelValue.length" class="tag-list">
-      <li v-for="id in modelValue" :key="id">
+      <li v-for="(id, index) in modelValue" :key="id">
         <small v-if="catalogById.get(id)?.group">{{ catalogById.get(id)?.group }} / </small>
-        <span>{{ catalogById.get(id)?.name ?? id }}</span>
-        <small v-if="!catalogById.has(id)">{{ text('マスタ未取得・未登録','Unavailable tag') }}</small>
-        <button type="button" class="inline-action" :aria-label="(catalogById.get(id)?.name ?? id) + t('tipRemoveSuffix')" @click="removeTag(id)">{{ t('tipRemove') }}</button>
+        <span>{{ selectedName(id, index) }}</span>
+        <button type="button" class="inline-action" :aria-label="selectedName(id, index) + t('tipRemoveSuffix')" @click="removeTag(id)">{{ t('tipRemove') }}</button>
       </li>
     </ul>
     <Teleport v-if="managerOpen" to="body">
@@ -92,10 +100,12 @@ async function requestClose() {
         <div class="tag-management-actions">
           <button type="button" class="inline-action" :disabled="closing" autofocus @click="requestClose">{{ text('編集に戻る','Return to editor') }}</button>
         </div>
-        <Suspense>
-          <AdminMasterCatalog ref="manager" type="tags" :series-id="seriesId" :inert="closing" />
-          <template #fallback><p role="status">{{ t('loading') }}</p></template>
-        </Suspense>
+        <div class="tag-management-content" role="region" :aria-label="t('tagMaster')" tabindex="0">
+          <Suspense>
+            <AdminMasterCatalog ref="manager" type="tags" :series-id="seriesId" :inert="closing" />
+            <template #fallback><p role="status">{{ t('loading') }}</p></template>
+          </Suspense>
+        </div>
       </dialog>
     </Teleport>
   </div>
@@ -106,7 +116,9 @@ async function requestClose() {
 .tag-add label { display:block;flex:1;min-width:min(8rem, 100%); }
 .tag-list { list-style:none;padding:0;display:flex;gap:.5rem;flex-wrap:wrap; }
 .tag-list li { display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;overflow-wrap:anywhere; }
-.tag-management-dialog { width:min(56rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;padding:1rem;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);background:var(--color-background-base);color:var(--color-text-base); }
+.tag-management-dialog { width:min(56rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:hidden;padding:1rem;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);background:var(--color-background-base);color:var(--color-text-base); }
+.tag-management-dialog[open] { display:grid;grid-template-rows:auto minmax(0,1fr); }
+.tag-management-content { min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain; }
 .tag-management-dialog::backdrop { background:#0009; }
 .tag-management-actions { display:flex;justify-content:flex-end;margin-bottom:.75rem; }
 </style>

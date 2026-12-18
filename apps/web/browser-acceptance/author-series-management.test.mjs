@@ -281,3 +281,100 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
     }
   }finally{await browser.close();}
 });
+
+test('W09 MT06: tag catalog failure never exposes internal identifiers or loses selection', {timeout:90000},async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {selectUiLanguage}=await import('./ui-language.mjs');
+  const {browser,author,create,request,get,ready}=await openFixture();
+  try {
+    const series=await create('series',null,'tags-'+randomUUID()),category=await create('category',series,'人物');
+    const root='/admin/series/'+series,tagApi='/api'+root+'/masters/tags';
+    const tags=[];
+    for(const name of ['先頭','末尾'])tags.push(await request('POST',tagApi,{group:'分類',name,order:tags.length}));
+    const ids=tags.map(t=>t.id);
+    const memo=await request('POST','/api'+root+'/memos',{title:'手元のメモ',body:'記録',tags:ids});
+    const tip=await create('tip',category,'設定','概要',{tagIds:JSON.stringify(ids)});
+    for(const isMemo of [true,false]){
+      const page=await author.newPage();
+      page.setDefaultTimeout(6000);
+      let state='offline';
+      await page.route(url=>url.pathname===tagApi,route=>{
+        if(state==='offline')return route.fulfill({status:503,json:{message:'unavailable'}});
+        if(state==='missing')return route.fulfill({status:200,json:tags.slice(1)});
+        if(state==='wrong')return route.fulfill({status:200,json:[{...tags[0],name:'別シリーズの名前',seriesId:randomUUID()}]});
+        return route.continue();
+      });
+      await page.goto(base+root+(isMemo?'/memos':'/settings/tips/'+tip+'/edit'));await ready(page);
+      if(isMemo)await page.locator('.memo-list button').first().click();
+      const picker=page.locator('.tag-picker'),selected=picker.locator('.tag-list li span');
+      const retry=picker.getByRole('button',{name:'再読込',exact:true});
+      const error=picker.getByText('タグマスタを取得できません。',{exact:true});
+      await error.waitFor();
+      const ensureNoIds=async()=>{
+        const text=await page.locator('main').innerText();
+        const labels=await picker.locator('.tag-list button').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label')));
+        assert.equal(new Set(labels).size,2);
+        for(const id of ids)assert.ok(!text.includes(id)&&!labels.some(label=>label.includes(id)));
+      };
+      await ensureNoIds();
+      const content=page.locator(isMemo?'.memo-editor textarea':'.studio-editor form textarea').first();
+      await content.fill('未保存の編集');
+      const writes=[];
+      page.on('request',req=>{if(new URL(req.url()).pathname.startsWith('/api/admin/')&&req.method()!=='GET')writes.push(req.method());});
+      await picker.locator('input[type=search]').press('Enter');
+      state='missing';await retry.click();await error.waitFor({state:'hidden'});
+      await picker.getByText('未登録のタグ（1）',{exact:true}).waitFor();
+      assert.deepEqual(await selected.allTextContents(),['未登録のタグ（1）','末尾']);await ensureNoIds();
+      state='wrong';await retry.click();await error.waitFor();
+      assert.equal(await page.getByText('別シリーズの名前').count(),0);
+      await ensureNoIds();
+      state='ready';await retry.click();await error.waitFor({state:'hidden'});
+      await picker.getByText('先頭',{exact:true}).waitFor();
+      assert.deepEqual(await selected.allTextContents(),['先頭','末尾']);
+      assert.equal(await content.inputValue(),'未保存の編集');
+      assert.deepEqual(writes,[]);
+      if(isMemo){
+        await selectUiLanguage(page,'en');
+        const stamp=page.locator('.memo-list time');
+        assert.equal(await stamp.getAttribute('datetime'),memo.updatedAt);
+        assert.equal(await stamp.innerText(),await page.evaluate(s=>new Date(s).toLocaleDateString('en-US'),memo.updatedAt));
+        await selectUiLanguage(page,'ja');
+        assert.equal(await stamp.innerText(),await page.evaluate(s=>new Date(s).toLocaleDateString('ja-JP'),memo.updatedAt));
+        assert.deepEqual((await request('GET','/api'+root+'/memos/'+memo.id)).tags,ids);
+      }else assert.deepEqual(JSON.parse((await get(tip)).draft.details.tagIds),ids);
+      await page.close();
+    }
+  }finally{await browser.close();}
+});
+
+test('W09 MT06: the return action stays reachable above a scrolling tag table', {timeout:90000},async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {browser,author,create,request,ready}=await openFixture();
+  try {
+    const series=await create('series',null,'long-'+randomUUID()),root='/admin/series/'+series;
+    for(let i=0;i<32;i++)await request('POST','/api'+root+'/masters/tags',{group:'分類',name:'タグ'+i,order:i});
+    for(const width of [320,1280]){
+      const page=await author.newPage();page.setDefaultTimeout(6000);
+      await page.setViewportSize({width,height:620});
+      await page.goto(base+root+'/memos');await ready(page);
+      await page.locator('.memo-actions button').first().click();
+      const opener=page.locator('.tag-picker a[aria-haspopup=dialog]');
+      await opener.click();
+      const dialog=page.locator('dialog.tag-management-dialog[open]');
+      await dialog.getByRole('textbox',{name:'新規名称'}).waitFor();
+      const metrics=await dialog.evaluate(el=>{
+        const scroll=el.querySelector('.tag-management-content')??el;
+        const button=el.querySelector('.tag-management-actions button');
+        const initial=button.getBoundingClientRect().top;
+        scroll.scrollTop=scroll.scrollHeight;
+        const rect=button.getBoundingClientRect();
+        return {scrolled:scroll.scrollTop>0,visible:rect.top>=0&&rect.bottom<=innerHeight,stationary:Math.abs(initial-rect.top)<1};
+      });
+      assert.deepEqual(metrics,{scrolled:true,visible:true,stationary:true});
+      await dialog.getByRole('button',{name:'編集に戻る'}).click();
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(await opener.evaluate(el=>el===document.activeElement),true);
+      await page.close();
+    }
+  }finally{await browser.close();}
+});
