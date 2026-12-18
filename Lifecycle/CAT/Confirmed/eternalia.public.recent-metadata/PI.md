@@ -46,6 +46,6 @@ decision_ref: https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/
 ## 制約
 | 式 |
 | --- |
-| `UTF16長(入力.所属名) >= 1 かつ UTF16長(入力.所属名) <= 150` |
+| `UTF16長(入力.所属名) >= 1` |
 
 入力の所属名は公開版を持つ系列の既存の有効な名称。日時は日時表示対応範囲のUTC epoch ms。種別は現行新着対象6種。表示日時はtime要素のdatetimeにより同じ瞬間の値として観測し、表示種別は翻訳した資料種別、所属名は翻訳なしの公開名称。欠落・未解釈はnullであり空文字や0とは区別する。

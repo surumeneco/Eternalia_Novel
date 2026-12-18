@@ -159,7 +159,9 @@ function clearChapterRecovery(nodeId: string) {
 function persistChapterRecovery() {
   const node = selected.value;
   if (typeof sessionStorage === 'undefined' || !auth.value?.authenticated || node?.kind !== 'chapter') return;
-  if (!editorDirty.value) return;
+  // Leave the outstanding chapter candidate untouched. The tab recovery
+  // composable captures subsequent edits independently until it is resolved.
+  if (!editorDirty.value || chapterRecovery.value?.nodeId === node.id) return;
   const previous = recoveryFromTab(node.id);
   const state: ChapterRecovery = {
     version: 1, nodeId: node.id,
@@ -186,17 +188,26 @@ function showRecoveryIfPresent() {
   autosaveConflict = false;
   autosaveStatus.value = 'idle';
 }
-function restoreChapterRecovery() {
+async function restoreChapterRecovery() {
   const recovery = chapterRecovery.value;
   const node = selected.value;
   if (!recovery || !node || node.kind !== 'chapter' || node.id !== recovery.nodeId) return;
+  if (busy.value || autosavingChapter.value) return;
+  cancelAutosaveTimer();
+  if (editorDirty.value && !await showConfirmation(t('studioUnsavedDiscard'))) {
+    scheduleChapterAutosave();
+    return;
+  }
+  if (chapterRecovery.value !== recovery || selected.value?.id !== node.id ||
+      busy.value || autosavingChapter.value) return;
+  autosaveConflict = false;
   form.title = recovery.title;
   form.details = { ...recovery.details };
   chapterPages.value = [...recovery.pages];
   selectedPage.value = 0;
   chapterRecovery.value = null;
   // Never silently overwrite a newer server draft with recovered tab data.
-  if (recovery.baseRevision !== node.revision) {
+  if (recovery.baseRevision !== selected.value.revision) {
     autosaveConflict = true;
     autosaveStatus.value = 'conflict';
   } else scheduleChapterAutosave();
@@ -234,7 +245,7 @@ async function autosaveChapter() {
     }
     success = true;
     if (selected.value?.id === nodeId && !editorDirty.value) {
-      clearChapterRecovery(nodeId);
+      if (!chapterRecovery.value) clearChapterRecovery(nodeId);
       autosaveConfirmedAt.value = authorityNow.value;
       autosaveStatus.value = 'saved';
     }
@@ -394,7 +405,7 @@ const recovery = useAuthorRecovery(() => {
   }
   const node=selected.value;
   if(!node)return null;
-  const content=editorDirty.value && (node.kind!=='chapter' || chapterOverflow.value)
+  const content=editorDirty.value && (node.kind!=='chapter' || chapterOverflow.value || chapterRecovery.value?.nodeId===node.id)
     ? {title:form.title,body:form.body,details:form.details,pages:node.kind==='chapter'?chapterPages.value:null} : null;
   if(!content && !dateDirty.value)return null;
   return {create:false as const,base:recoveredWordRevision.value??node.revision,content,date:dateDirty.value?publicStartInput.value:null,invalid:publicStartError.value};
@@ -418,6 +429,15 @@ const recovery = useAuthorRecovery(() => {
     if(input.date!==null){publicStartInput.value=input.date;publicStartError.value=input.invalid;}
   }
 });
+const guardedRecovery = {
+  ...recovery,
+  async restore() {
+    if (busy.value || autosavingChapter.value) return;
+    cancelAutosaveTimer();
+    try { await recovery.restore(); }
+    finally { scheduleChapterAutosave(); }
+  },
+};
 const sectionDrafts=ref<InstanceType<typeof TipSectionDrafts>>();
 function refreshSection(section:AdminEditorNode) {
   if(section.kind!=='tipSection'||section.parentId!==selected.value?.id)return;
@@ -488,7 +508,8 @@ function restoreChapterPreview(target: AdminEditorTarget, seriesId: string) {
     form.title = pending.input.title;
     chapterPages.value = [...pending.input.pages];
     form.details = { ...pending.input.details };
-    chapterRecovery.value = null;
+    if (chapterRecovery.value && chapterRecoveryMatches(chapterRecovery.value, pending.input))
+      chapterRecovery.value = null;
     autosaveConflict = pending.input.conflicted || pending.input.baseRevision !== target.revision;
     autosaveStatus.value = autosaveConflict ? 'conflict' : 'idle';
   }
@@ -963,7 +984,7 @@ async function runChange(work: () => Promise<void | false>, okText:string | (()=
     if (!reloadAfter || await load(typeof reloadAfter==='function'?reloadAfter:undefined)) {
       statusText.value = typeof okText==='function' ? okText() : okText;
       if (selected.value?.kind === 'chapter' && !editorDirty.value) {
-        clearChapterRecovery(selected.value.id);
+        if (!chapterRecovery.value) clearChapterRecovery(selected.value.id);
         autosaveConflict = false;
         autosaveStatus.value = 'idle';
       }
@@ -1171,7 +1192,7 @@ async function softDeleteSelected() {
     await $fetch('/api/admin/nodes/' + node.id + '/soft-delete', {
       method: 'POST', body: { expectedRevision: node.revision },
     });
-    if (node.kind === 'chapter') clearChapterRecovery(node.id);
+    if (node.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(node.id);
   }, t('studioSoftDeleted'));
 }
 </script>
@@ -1196,7 +1217,7 @@ async function softDeleteSelected() {
       </div>
       <template v-else>
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
-        <AuthorRecoveryNotice :recovery="recovery" :disabled="busy" />
+        <AuthorRecoveryNotice :recovery="guardedRecovery" :disabled="busy || autosavingChapter" />
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <button v-if="errorText && !selected && props.canonicalTarget && createdWordBuffer?.id===props.canonicalTarget.nodeId"
           class="inline-action" type="button" @click="initializeEditor">{{ t('studioReload') }}</button>

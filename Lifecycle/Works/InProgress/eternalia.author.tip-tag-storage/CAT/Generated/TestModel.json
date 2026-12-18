@@ -392,7 +392,7 @@
     {
       "id": "eternalia.author.tip-tag-storage",
       "kind": "process",
-      "sha256": "60992b8372fe23960e7bc501f2cd42e4fc40afa33a5d62e61ec584d164fd98c2"
+      "sha256": "534a7269d0bba0d71f6bd5f3a2076f5af321d3fd57f0cca08bf2103f707c583d"
     },
     {
       "id": "eternalia.author.tip-tag-storage.pi",
@@ -460,7 +460,7 @@
   },
   "source_sha256": {
     "pi": "8bad82fa1bcb8b8c4a2abaf2758cbe95ff5f1e441d3cb7ae5ded7cbd714b78c9",
-    "process": "60992b8372fe23960e7bc501f2cd42e4fc40afa33a5d62e61ec584d164fd98c2",
+    "process": "534a7269d0bba0d71f6bd5f3a2076f5af321d3fd57f0cca08bf2103f707c583d",
     "tce": "975df8b6869d55a1727de0e6336d997835e59f93d31c4697db79177fabd00aa9"
   },
   "status": "confirmed",

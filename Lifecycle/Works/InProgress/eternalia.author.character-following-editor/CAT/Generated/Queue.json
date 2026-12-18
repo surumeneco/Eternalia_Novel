@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.following.edit",
+      "model_ref": "following.edit",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.following.edit"
+    }
+  ],
+  "model_sha256": "de50d81a1c4581876acaf6fe2c5648bf01750e3e062cb10289fe873704f21d53",
+  "process": "eternalia.author.character-following-editor",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "c96f5015ee21a61d7a8f0e3a0197524f4724223aec2cfc23562576e2f9e34679"
+}

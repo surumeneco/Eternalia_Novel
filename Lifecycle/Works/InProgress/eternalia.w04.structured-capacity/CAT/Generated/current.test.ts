@@ -25,12 +25,12 @@ function accept(after: Record<string,unknown>, output: Record<string,unknown>, a
 }
 
 describe("eternalia.content.structured-capacity CAT symbolic contract", () => {
-  it("case.capacity.presets", async () => {
-    // TCE: capacity.presets
+  it("case.capacity.characters", async () => {
+    // TCE: capacity.characters
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
-    const input = {"入力.種類":"presets"} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    const input = {"入力.種類":"characters"} as Record<string,unknown>
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("最大入力登録", input)

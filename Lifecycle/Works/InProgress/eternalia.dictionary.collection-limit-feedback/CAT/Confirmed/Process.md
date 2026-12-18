@@ -14,9 +14,9 @@ language: ja
 refs: ["eternalia.dictionary.collection-limit-feedback.pi", "eternalia.dictionary.collection-limit-feedback.tce"]
 decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/view
 ---
-# Process: 辞書編集の件数上限表示
+# Process: 辞書編集の連続編集
 
-320 §2.4 RepeatCollection/Button・§4.2.1・§5、A-CW05、LG-02/05/06/11。既存の実装上限（文字120、品詞50、意味30、各意味の語源12）は変更しない。件数が上限に達した場合、無効な追加操作の近傍に対象と上限件数を表示する。上限未満へ削除すると追加が可能となり、その理由表示は不要になる。再追加で上限に達すれば再表示する。先頭と末尾の既存追加入口、各集合の所属、未保存編集と明示保存の境界を維持する。既定の日英表示を維持する。以下は使い捨てDBと正規作者画面の四集合における境界断面の観測であり、全状態の一般証明や上限値の新規決定ではない。
+320 RepeatCollection・§4.2.1、420 CW05、LG-02/05/06/11。文字・品詞・意味・語源の各集合で、追加、対象行の削除、再追加を続けて行える。操作した集合の他の行、他の集合、保存済みの入力を維持する。
 
 ## 契約
 閉世界: 真
@@ -41,4 +41,4 @@ decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/
 ## 起点
 | ID | 由来 |
 | --- | --- |
-| 上限表示確認 | eternalia.dictionary.collection-limit-feedback.pi/inspect |
+| 連続編集確認 | eternalia.dictionary.collection-limit-feedback.pi/inspect |

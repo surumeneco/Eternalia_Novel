@@ -1,0 +1,252 @@
+{
+  "coverage_checks": {
+    "プリセット編集": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.preset-row-identity.tce#preset.identity:1:1:出力.編集移動時の行同一性": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-row-identity.tce#preset.identity:1:2:出力.削除後の連続操作フォーカス": {
+      "result": "proved"
+    },
+    "eternalia.author.preset-row-identity.tce#preset.identity:1:3:出力.入力順序と保存形式の維持": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "プリセット編集"
+        ]
+      },
+      "id": "入力.断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.preset-row-identity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.編集移動時の行同一性",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.preset-row-identity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.削除後の連続操作フォーカス",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.preset-row-identity.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.入力順序と保存形式の維持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.preset-row-identity.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.preset-row-identity.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.preset-row-identity.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.preset-row-identity.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.ui"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.ui"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "observe",
+      "source_pi": "eternalia.author.preset-row-identity.pi",
+      "trigger": "プリセット編集"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.preset-row-identity",
+  "process_interfaces": [
+    "eternalia.author.preset-row-identity.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.編集移動時の行同一性"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.削除後の連続操作フォーカス"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.入力順序と保存形式の維持"
+            }
+          ]
+        }
+      ],
+      "id": "preset.identity",
+      "source_artifact": "eternalia.author.preset-row-identity.tce",
+      "trigger": "プリセット編集",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.断面"
+          },
+          {
+            "literal": "プリセット編集"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.preset-row-identity",
+    "eternalia.author.preset-row-identity.pi",
+    "eternalia.author.preset-row-identity.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.preset-row-identity",
+      "kind": "process",
+      "sha256": "90eb1390182fcbbf142994bb9520e24d86b95405d905d7c137cd309fc0b8c4b9"
+    },
+    {
+      "id": "eternalia.author.preset-row-identity.pi",
+      "kind": "pi",
+      "sha256": "6362b0295120e3001f7083df0e82cd41eb7e60fb1a738e970da899d011f51e1c"
+    },
+    {
+      "id": "eternalia.author.preset-row-identity.tce",
+      "kind": "tce",
+      "sha256": "cd839dc8f4ab340db404037d1274b281c03df92c319de7a9ee3881432423524b"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.preset-row-identity.pi",
+      "artifacts": [
+        "eternalia.author.preset-row-identity.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.断面",
+        "出力.編集移動時の行同一性",
+        "出力.削除後の連続操作フォーカス",
+        "出力.入力順序と保存形式の維持"
+      ],
+      "operations": [
+        "observe"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.preset-row-identity",
+      "interfaces": [
+        "eternalia.author.preset-row-identity.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "プリセット編集"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.preset-row-identity.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "preset.identity"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "6362b0295120e3001f7083df0e82cd41eb7e60fb1a738e970da899d011f51e1c",
+    "process": "90eb1390182fcbbf142994bb9520e24d86b95405d905d7c137cd309fc0b8c4b9",
+    "tce": "cd839dc8f4ab340db404037d1274b281c03df92c319de7a9ee3881432423524b"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "プリセット編集",
+      "origin": "eternalia.author.preset-row-identity.pi/observe"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "case.following.edit",
+      "input": {
+        "入力.断面": "後続関係編集"
+      },
+      "state": {},
+      "trigger": "後続関係編集"
+    }
+  ],
+  "process": "eternalia.author.character-following-editor",
+  "schema": "cat-test-vectors/v2",
+  "selection_rule": "rule-witness/v1"
+}

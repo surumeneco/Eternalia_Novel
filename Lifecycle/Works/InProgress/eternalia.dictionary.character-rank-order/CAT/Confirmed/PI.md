@@ -23,8 +23,8 @@ decision_ref: https://drive.google.com/file/d/1LqX-Noytb_oWymIrpO01eO5PvThGlVGx/
 ## 項目
 | ID | 方向 | Domain | 存在 |
 | --- | --- | --- | --- |
-| 入力.左文字順位 | 受信 | integer[0..119] | 必須 |
-| 入力.右文字順位 | 受信 | integer[0..119] | 必須 |
+| 入力.左文字順位 | 受信 | integer[0..] | 必須 |
+| 入力.右文字順位 | 受信 | integer[0..] | 必須 |
 | 出力.文字順 | 送信 | enum{左前,同順位,右前} | 必須 |
 
 ## 操作

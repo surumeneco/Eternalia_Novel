@@ -1,0 +1,292 @@
+{
+  "coverage_checks": {
+    "言語詳細閲覧": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.public.language-following.tce#language.following:1:1:出力.比較情報保持": {
+      "result": "proved"
+    },
+    "eternalia.public.language-following.tce#language.following:1:2:出力.反復抑制": {
+      "result": "proved"
+    },
+    "eternalia.public.language-following.tce#language.following:1:3:出力.選択関係一致": {
+      "result": "proved"
+    },
+    "eternalia.public.language-following.tce#language.following:1:4:出力.公開境界保持": {
+      "result": "proved"
+    },
+    "eternalia.public.language-following.tce#language.following:1:5:出力.狭幅操作": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "最大文字数"
+        ]
+      },
+      "id": "入力.断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.public.language-following.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.比較情報保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.language-following.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.反復抑制",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.language-following.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.選択関係一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.language-following.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開境界保持",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.language-following.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.狭幅操作",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.public.language-following.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.public.language-following.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.public.language-following.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.public.language-following.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.reader"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.reader"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "observe",
+      "source_pi": "eternalia.public.language-following.pi",
+      "trigger": "言語詳細閲覧"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.public.language-following",
+  "process_interfaces": [
+    "eternalia.public.language-following.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.比較情報保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.反復抑制"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.選択関係一致"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開境界保持"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.狭幅操作"
+            }
+          ]
+        }
+      ],
+      "id": "language.following",
+      "source_artifact": "eternalia.public.language-following.tce",
+      "trigger": "言語詳細閲覧",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.断面"
+          },
+          {
+            "literal": "最大文字数"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.public.language-following",
+    "eternalia.public.language-following.pi",
+    "eternalia.public.language-following.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.public.language-following",
+      "kind": "process",
+      "sha256": "9ae1ec22d6880de6e1e40f793f1c20495226f36eab18424bf99c2f46f3757224"
+    },
+    {
+      "id": "eternalia.public.language-following.pi",
+      "kind": "pi",
+      "sha256": "493d48ea2f4b2ae90cb429e4cd3bc9e7f02f15cf4728f1039bf1bcb175583839"
+    },
+    {
+      "id": "eternalia.public.language-following.tce",
+      "kind": "tce",
+      "sha256": "213636d894997aa96ebc2ce0e0c68ff76cfaf17d390a439763619108bcc35d23"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.public.language-following.pi",
+      "artifacts": [
+        "eternalia.public.language-following.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.断面",
+        "出力.比較情報保持",
+        "出力.反復抑制",
+        "出力.選択関係一致",
+        "出力.公開境界保持",
+        "出力.狭幅操作"
+      ],
+      "operations": [
+        "observe"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.public.language-following",
+      "interfaces": [
+        "eternalia.public.language-following.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "言語詳細閲覧"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.public.language-following.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "language.following"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "493d48ea2f4b2ae90cb429e4cd3bc9e7f02f15cf4728f1039bf1bcb175583839",
+    "process": "9ae1ec22d6880de6e1e40f793f1c20495226f36eab18424bf99c2f46f3757224",
+    "tce": "213636d894997aa96ebc2ce0e0c68ff76cfaf17d390a439763619108bcc35d23"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "言語詳細閲覧",
+      "origin": "eternalia.public.language-following.pi/observe"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

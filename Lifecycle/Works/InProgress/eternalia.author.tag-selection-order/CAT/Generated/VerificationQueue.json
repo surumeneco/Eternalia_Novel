@@ -81,7 +81,7 @@
       "vector_ref": "case.memo.open"
     }
   ],
-  "model_sha256": "b679051c823be006fcec34bf9250fb2c7a091b98b2d602c53d91cb0351aee1a9",
+  "model_sha256": "869acbeef040302ddf4bd5785dd01d0f708a572ff83c6c02d9cb3a471d1304f4",
   "process": "eternalia.author.tag-selection-order",
   "schema": "cat-tdd-queue/v1",
   "vectors_sha256": "344c6f65e8a65e04f4a3eb6dc20fe9ba3388d13d19de8dba98e485b6314af7af"

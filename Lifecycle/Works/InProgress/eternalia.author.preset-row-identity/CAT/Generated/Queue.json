@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.preset.identity",
+      "model_ref": "preset.identity",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.preset.identity"
+    }
+  ],
+  "model_sha256": "c15e8044f46fd89aaa3affc32d6593a802ad65bab9cff1dd0f97ebd713537dc7",
+  "process": "eternalia.author.preset-row-identity",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "3bc62672b7a72e6a5a8990fffbd6d8ca19b31b8cbd21a8f3045d3272d93c1e3f"
+}

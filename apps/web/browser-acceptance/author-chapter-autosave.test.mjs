@@ -53,9 +53,32 @@ test('AC-11 chapter autosave, offline recovery, conflict and unpublished snapsho
     page.once('dialog', dialog => dialog.accept());
     await page.reload();
     await page.getByRole('button', { name: '未保存原稿を復元' }).waitFor({timeout:15_000});
+    // Editing a second draft while the first is pending must preserve both.
+    const alternative='復元保留中の入力-'+fixture.prefix;
+    await editor.fill(alternative);
+    await page.waitForFunction(value=>Object.keys(sessionStorage).some(key=>
+      key.startsWith('eternalia:author-input:') && sessionStorage.getItem(key)?.includes(value)),alternative);
+    page.once('dialog',dialog=>dialog.accept());
+    await page.reload();
+    await page.getByRole('button',{name:'入力を復元',exact:true}).click();
+    assert.equal(await editor.inputValue(),alternative);
+    await page.getByRole('button',{name:'未保存原稿を復元'}).click();
+    const replaceDialog=page.locator('dialog.eternalia-dialog[open]');
+    await replaceDialog.waitFor();
+    // Hold the decision longer than the normal autosave delay.
+    await page.waitForTimeout(1800);
+    assert.equal((await chapterFrom(context.request)).draft.pages[0],first);
+    await replaceDialog.getByRole('button',{name:/キャンセル|取消/}).first().click();
+    await page.getByText('自動保存済み').waitFor({timeout:15_000});
+    assert.equal((await chapterFrom(context.request)).draft.pages[0],alternative);
+    await page.reload();
     await page.getByRole('button', { name: '未保存原稿を復元' }).click();
     assert.equal(await editor.inputValue(), offline);
-    await page.getByText('自動保存済み').waitFor({timeout:15_000});
+    await page.getByText('他の編集元との改訂競合を検知しました。',{exact:false}).first().waitFor();
+    assert.equal((await chapterFrom(context.request)).draft.pages[0],alternative);
+    await page.getByRole('button',{name:'下書きを保存'}).click();
+    await page.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:'実行'}).click();
+    await page.getByText('下書きを保存しました。').waitFor({timeout:15_000});
     assert.equal((await chapterFrom(context.request)).draft.pages[0], offline);
 
     // A separate editor updates the revision first. Our stale PATCH must 409,

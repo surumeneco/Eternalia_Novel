@@ -15,7 +15,7 @@ language: ja
 decision_ref: https://drive.google.com/file/d/1fhqCVP1cfsBXN4QRGBT--UzaCh-wgNtA/view
 ---
 
-# PI: 型別最大入力の作成・編集
+# PI: 構造化入力の作成・編集
 
 ## 境界
 | 相手Process | 方向 |

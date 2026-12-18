@@ -30,7 +30,7 @@ describe("eternalia.dictionary.duplicate-meaning-handoff CAT symbolic contract",
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
     const input = {"入力.既存件数":0,"入力.追加件数":1} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("引継ぎ列準備", input)

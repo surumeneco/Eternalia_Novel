@@ -53,7 +53,6 @@
     {
       "direction": "receive",
       "domain": {
-        "max": 1000,
         "min": 2,
         "type": "integer"
       },
@@ -66,7 +65,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 1,
           "type": "integer"
         },
@@ -81,7 +79,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 1,
           "type": "integer"
         },
@@ -96,7 +93,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 2,
           "type": "integer"
         },
@@ -111,7 +107,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 2,
           "type": "integer"
         },
@@ -126,7 +121,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 1,
           "type": "integer"
         },
@@ -141,7 +135,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 1,
           "type": "integer"
         },
@@ -156,7 +149,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 1,
           "type": "integer"
         },
@@ -181,7 +173,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 1,
           "type": "integer"
         },
@@ -196,7 +187,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 1,
           "type": "integer"
         },
@@ -211,7 +201,6 @@
       "direction": "send",
       "domain": {
         "of": {
-          "max": 1000,
           "min": 1,
           "type": "integer"
         },
@@ -363,12 +352,12 @@
     {
       "id": "eternalia.ui.reading-page-controls",
       "kind": "process",
-      "sha256": "db0b9a18d2071872527c93421aed12573cdad8113af694558948e9e1f9ab4ad2"
+      "sha256": "4ba39d44c60695b4d4b984b0e5704d2cdb76899ca96394f9269764021280f54d"
     },
     {
       "id": "eternalia.ui.reading-page-controls.pi",
       "kind": "pi",
-      "sha256": "d3e1c073e115c0a04a7c68c4dd5cae9b6efbe738ff7938aaa28ea7fcb4dd5097"
+      "sha256": "755bfd12d7b9cd83332d5b977f4ed167ae71c2acfafe24bf1d3f99a0641a85a0"
     },
     {
       "id": "eternalia.ui.reading-page-controls.tce",
@@ -432,8 +421,8 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "d3e1c073e115c0a04a7c68c4dd5cae9b6efbe738ff7938aaa28ea7fcb4dd5097",
-    "process": "db0b9a18d2071872527c93421aed12573cdad8113af694558948e9e1f9ab4ad2",
+    "pi": "755bfd12d7b9cd83332d5b977f4ed167ae71c2acfafe24bf1d3f99a0641a85a0",
+    "process": "4ba39d44c60695b4d4b984b0e5704d2cdb76899ca96394f9269764021280f54d",
     "tce": "7bed259e72d2e89cb1883dc222767941175fc8bc0eac274a14d035ee247d550d"
   },
   "status": "confirmed",

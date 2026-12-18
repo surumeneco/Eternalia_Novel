@@ -229,7 +229,7 @@
     {
       "id": "eternalia.dictionary.fixed-collection-add",
       "kind": "process",
-      "sha256": "6e657e43327a37ee5283054eab8e74cbb3dcfd21aef15dfd277eabaf57ace37e"
+      "sha256": "bb0780cfe07fa0393a5c16259038109c946888c51520fa7daefb0f85525da207"
     },
     {
       "id": "eternalia.dictionary.fixed-collection-add.pi",
@@ -294,7 +294,7 @@
   },
   "source_sha256": {
     "pi": "ff43971056034fc9745eebcc0cba39e443b335482b60b421a94d98cd1bcacd98",
-    "process": "6e657e43327a37ee5283054eab8e74cbb3dcfd21aef15dfd277eabaf57ace37e",
+    "process": "bb0780cfe07fa0393a5c16259038109c946888c51520fa7daefb0f85525da207",
     "tce": "393093e936fef2d14e41581523227cb4db6cea480e6d750d4dbb3400230cecd5"
   },
   "status": "confirmed",

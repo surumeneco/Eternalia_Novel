@@ -30,7 +30,7 @@ describe("eternalia.dictionary.manual-collection-order CAT symbolic contract", (
     const driver = createDriver()
     const pre = {} as Record<string,unknown>
     const input = {"入力.位置":1,"入力.対象":"文字","入力.方向":"前","入力.末尾位置":1} as Record<string,unknown>
-    await driver.prepare(pre, input)
+    await driver.prepare(structuredClone(pre), structuredClone(input))
     const before = await driver.observeState()
     for (const id of []) { expect(equalCATValue(id,before[id],pre[id],[])).toBe(true); }
     const output = await driver.trigger("行移動", input)

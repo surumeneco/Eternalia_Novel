@@ -27,7 +27,6 @@ decision_ref: https://drive.google.com/file/d/1vfmUqtU6WItN6FAsPNUz6fN2Ezi4Sw-j/
 | --- | --- | --- | --- |
 | 入力.操作 | 受信 | enum{追加,削除} | 必須 |
 | 出力.追加可 | 送信 | 真偽 | 必須 |
-| 出力.理由表示 | 送信 | 真偽 | 必須 |
 
 ## 操作
 | ID | 方向 | 起点 |

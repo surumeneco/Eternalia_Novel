@@ -1,16 +1,23 @@
 {
   "coverage_checks": {
     "文字比較": {
+      "abstract_state_count": 4,
       "excluded_by_pi_constraints": false,
       "guard_refs": [
         "入力.右文字順位",
         "入力.左文字順位"
       ],
-      "overlap_count": 0,
+      "overlap_count": null,
       "overlaps": [],
+      "partition_fields": [
+        "入力.右文字順位",
+        "入力.左文字順位"
+      ],
+      "proof_method": "integer-reference-order-partition/v1",
+      "proof_scope": "local-guard-truth-partition-not-effect-or-implementation",
       "result": "proved",
       "uncovered": [],
-      "uncovered_count": 0,
+      "uncovered_count": null,
       "unreachable_rules": []
     }
   },
@@ -32,7 +39,6 @@
     {
       "direction": "receive",
       "domain": {
-        "max": 119,
         "min": 0,
         "type": "integer"
       },
@@ -44,7 +50,6 @@
     {
       "direction": "receive",
       "domain": {
-        "max": 119,
         "min": 0,
         "type": "integer"
       },
@@ -217,12 +222,12 @@
     {
       "id": "eternalia.dictionary.character-rank-order",
       "kind": "process",
-      "sha256": "0587dd21ad0d3827b1120b351eaba5fa4e63ca4f7b1a14bc8e810faa2c9f5c49"
+      "sha256": "933ddb426b3a0b35f46c3701a3a1c9a59fdd4acacae6b07ec5ad11ae729fa9c7"
     },
     {
       "id": "eternalia.dictionary.character-rank-order.pi",
       "kind": "pi",
-      "sha256": "5e820272ce6f0fa210032720bd0630cecb199796163fcb112142ad78846a7efa"
+      "sha256": "86522da5b328b3fae29e026bdee1277d1f96ff207a42ee1ad1540c3113cccf15"
     },
     {
       "id": "eternalia.dictionary.character-rank-order.tce",
@@ -279,8 +284,8 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "5e820272ce6f0fa210032720bd0630cecb199796163fcb112142ad78846a7efa",
-    "process": "0587dd21ad0d3827b1120b351eaba5fa4e63ca4f7b1a14bc8e810faa2c9f5c49",
+    "pi": "86522da5b328b3fae29e026bdee1277d1f96ff207a42ee1ad1540c3113cccf15",
+    "process": "933ddb426b3a0b35f46c3701a3a1c9a59fdd4acacae6b07ec5ad11ae729fa9c7",
     "tce": "51bb18aaef534532f08bebe76190d4f899150641f7619cc70a618492b7a5db3a"
   },
   "status": "confirmed",

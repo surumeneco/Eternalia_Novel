@@ -11,6 +11,15 @@
       "status": "not-run"
     },
     {
+      "category": "interface",
+      "id": "interface-set.closed",
+      "limitation": "verification has not yet established this obligation",
+      "method": "technology-inspector:interface-closed-set",
+      "reason": "verification evidence not collected",
+      "source_ref": "eternalia.content.structured-capacity",
+      "status": "not-run"
+    },
+    {
       "category": "capability",
       "id": "capability.closed-set",
       "limitation": "verification has not yet established this obligation",
@@ -78,9 +87,9 @@
   "process": "eternalia.content.structured-capacity",
   "schema": "cat-implementation-obligations/v1",
   "source_sha256": {
-    "eternalia.content.structured-capacity": "8b8ff11183a38a6a6fd6f36e088d4b1f4a345719b0d34d5c70061c5596a6ad8d",
-    "eternalia.content.structured-capacity.pi": "b1cdf30166a5f5f0d45ecfe7ea05d093624ef93e54a96bcfbd90546d0fc224cc",
-    "eternalia.content.structured-capacity.tce": "5bf3612b18fbb557df0642793b3e7b6d105474a28c2f3f0a0a61dac288a13f47"
+    "eternalia.content.structured-capacity": "7005f45833b92294d3b62f16a7c9e21ae90678827d95439150c741ef9c84354b",
+    "eternalia.content.structured-capacity.pi": "f5a530bb0691570e0f8b52a677743c83e45ac8cdedd1bec117d57ac30d2c40d6",
+    "eternalia.content.structured-capacity.tce": "1e675e021c4bd355128eca0a38282121415daef451b965e044fc0104a4759501"
   },
   "unresolved_effect_ids": [],
   "unresolved_rule_ids": []

@@ -1,16 +1,21 @@
 {
   "coverage_checks": {
     "引継ぎ列準備": {
+      "abstract_state_count": 2,
       "excluded_by_pi_constraints": false,
       "guard_refs": [
-        "入力.既存件数",
         "入力.追加件数"
       ],
-      "overlap_count": 0,
+      "overlap_count": null,
       "overlaps": [],
+      "partition_fields": [
+        "入力.追加件数"
+      ],
+      "proof_method": "integer-literal-partition/v1",
+      "proof_scope": "local-guard-truth-partition-not-effect-or-implementation",
       "result": "proved",
       "uncovered": [],
-      "uncovered_count": 0,
+      "uncovered_count": null,
       "unreachable_rules": []
     }
   },
@@ -42,25 +47,12 @@
     },
     "eternalia.dictionary.duplicate-meaning-handoff.tce#empty:1:4:出力.内容順序保持": {
       "result": "proved"
-    },
-    "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:1:1:出力.受理": {
-      "result": "proved"
-    },
-    "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:1:2:出力.返却件数": {
-      "result": "proved"
-    },
-    "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:1:3:出力.入力不変": {
-      "result": "proved"
-    },
-    "eternalia.dictionary.duplicate-meaning-handoff.tce#limit:1:4:出力.内容順序保持": {
-      "result": "proved"
     }
   },
   "fields": [
     {
       "direction": "receive",
       "domain": {
-        "max": 30,
         "min": 0,
         "type": "integer"
       },
@@ -72,7 +64,6 @@
     {
       "direction": "receive",
       "domain": {
-        "max": 30,
         "min": 0,
         "type": "integer"
       },
@@ -215,37 +206,13 @@
       "when": {
         "args": [
           {
-            "args": [
-              {
-                "args": [
-                  {
-                    "ref": "入力.既存件数"
-                  },
-                  {
-                    "ref": "入力.追加件数"
-                  }
-                ],
-                "op": "add"
-              },
-              {
-                "literal": 30
-              }
-            ],
-            "op": "le"
+            "ref": "入力.追加件数"
           },
           {
-            "args": [
-              {
-                "ref": "入力.追加件数"
-              },
-              {
-                "literal": 0
-              }
-            ],
-            "op": "gt"
+            "literal": 0
           }
         ],
-        "op": "and"
+        "op": "gt"
       }
     },
     {
@@ -295,62 +262,6 @@
         ],
         "op": "eq"
       }
-    },
-    {
-      "allowed": [
-        {
-          "absent_outputs": [],
-          "unchanged": [],
-          "write": [
-            {
-              "expr": {
-                "literal": false
-              },
-              "target": "出力.受理"
-            },
-            {
-              "expr": {
-                "literal": 0
-              },
-              "target": "出力.返却件数"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.入力不変"
-            },
-            {
-              "expr": {
-                "literal": true
-              },
-              "target": "出力.内容順序保持"
-            }
-          ]
-        }
-      ],
-      "id": "limit",
-      "source_artifact": "eternalia.dictionary.duplicate-meaning-handoff.tce",
-      "trigger": "引継ぎ列準備",
-      "when": {
-        "args": [
-          {
-            "args": [
-              {
-                "ref": "入力.既存件数"
-              },
-              {
-                "ref": "入力.追加件数"
-              }
-            ],
-            "op": "add"
-          },
-          {
-            "literal": 30
-          }
-        ],
-        "op": "gt"
-      }
     }
   ],
   "schema": "cat-test-model/v2",
@@ -364,17 +275,17 @@
     {
       "id": "eternalia.dictionary.duplicate-meaning-handoff",
       "kind": "process",
-      "sha256": "e5bd22b25c3a0154675becff8abbdb4a8f473c7da451b045d00b9c294e15aaa6"
+      "sha256": "961742a012701a8eb1c4ce52af14df460df999cb9626d4d7277fff6ac374af64"
     },
     {
       "id": "eternalia.dictionary.duplicate-meaning-handoff.pi",
       "kind": "pi",
-      "sha256": "e2b4dd191bf12d8530cd7aa79e7796b4153ead847251991b33d07586ccb29b3e"
+      "sha256": "d8181f051f8b7b98b394eba662cc7115cfd8ad377715519a56af9ce116c063aa"
     },
     {
       "id": "eternalia.dictionary.duplicate-meaning-handoff.tce",
       "kind": "tce",
-      "sha256": "6c4da118ecc0aff11bf96d3d8042504fbfd1355bd3d2327dbb2e771b63a91b6d"
+      "sha256": "02f346cdffb4aa3c2ad68e7fb0fb3063ae2b6cfda8fa441fa60b77b4706f5dff"
     }
   ],
   "source_semantic_map": {
@@ -418,20 +329,19 @@
       {
         "artifact": "eternalia.dictionary.duplicate-meaning-handoff.tce",
         "local_coverage": "closed",
-        "outcome_count": 3,
+        "outcome_count": 2,
         "rules": [
           "add",
-          "empty",
-          "limit"
+          "empty"
         ]
       }
     ],
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "e2b4dd191bf12d8530cd7aa79e7796b4153ead847251991b33d07586ccb29b3e",
-    "process": "e5bd22b25c3a0154675becff8abbdb4a8f473c7da451b045d00b9c294e15aaa6",
-    "tce": "6c4da118ecc0aff11bf96d3d8042504fbfd1355bd3d2327dbb2e771b63a91b6d"
+    "pi": "d8181f051f8b7b98b394eba662cc7115cfd8ad377715519a56af9ce116c063aa",
+    "process": "961742a012701a8eb1c4ce52af14df460df999cb9626d4d7277fff6ac374af64",
+    "tce": "02f346cdffb4aa3c2ad68e7fb0fb3063ae2b6cfda8fa441fa60b77b4706f5dff"
   },
   "status": "confirmed",
   "triggers": [

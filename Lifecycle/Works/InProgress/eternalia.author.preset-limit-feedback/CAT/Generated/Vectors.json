@@ -11,36 +11,6 @@
       "trigger": "行編集"
     },
     {
-      "id": "case.reach",
-      "input": {
-        "入力.操作": "追加"
-      },
-      "state": {
-        "状態.件数": 29
-      },
-      "trigger": "行編集"
-    },
-    {
-      "id": "case.full",
-      "input": {
-        "入力.操作": "追加"
-      },
-      "state": {
-        "状態.件数": 30
-      },
-      "trigger": "行編集"
-    },
-    {
-      "id": "case.restore",
-      "input": {
-        "入力.操作": "削除"
-      },
-      "state": {
-        "状態.件数": 30
-      },
-      "trigger": "行編集"
-    },
-    {
       "id": "case.remove",
       "input": {
         "入力.操作": "削除"

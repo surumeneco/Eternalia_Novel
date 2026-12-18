@@ -97,7 +97,7 @@
       "vector_ref": "case.origin.down.boundary"
     }
   ],
-  "model_sha256": "10a9a3db211ecc69621ce0e8ced34dba09bec42eb8d7b91db0b6fd161944c52c",
+  "model_sha256": "15b332a628cec4de7d3d72b8041088087ff7f74ed53925c5a1fcb7f54127c022",
   "process": "eternalia.dictionary.manual-collection-order",
   "schema": "cat-tdd-queue/v1",
   "vectors_sha256": "5716b7c8702f0af49ed751df919ff298a5ba9fb933484a76f294165135f8ed65"

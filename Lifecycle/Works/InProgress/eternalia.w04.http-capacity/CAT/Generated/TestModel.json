@@ -130,17 +130,17 @@
     {
       "id": "eternalia.content.http-capacity",
       "kind": "process",
-      "sha256": "fbb3e67de19f04ec9b3833beee50e96a3b5aaf2747d4beb6c223d9ef8701ae8f"
+      "sha256": "68c75e617650c0764279c1aeee7347792637361de71d635ecda1b2ebc3cce6a1"
     },
     {
       "id": "eternalia.content.http-capacity.pi",
       "kind": "pi",
-      "sha256": "788d2dca44a29296c8a04a6515c3d6be8161ac959779b9a782dc8d8ed9b0fc8a"
+      "sha256": "cf5d26d257a5c741d3f700dad0eac8641839dbb525dc7e262ced502781677441"
     },
     {
       "id": "eternalia.content.http-capacity.tce",
       "kind": "tce",
-      "sha256": "a30f3ce86b313e79b393094ff044b36912c903f2a1be9422534cef4dd9c09708"
+      "sha256": "f24df6ea6116a7756540cd10a891ab40a6a8d8d3843e037c8c3fe6bf13645f8b"
     }
   ],
   "source_semantic_map": {
@@ -189,9 +189,9 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "788d2dca44a29296c8a04a6515c3d6be8161ac959779b9a782dc8d8ed9b0fc8a",
-    "process": "fbb3e67de19f04ec9b3833beee50e96a3b5aaf2747d4beb6c223d9ef8701ae8f",
-    "tce": "a30f3ce86b313e79b393094ff044b36912c903f2a1be9422534cef4dd9c09708"
+    "pi": "cf5d26d257a5c741d3f700dad0eac8641839dbb525dc7e262ced502781677441",
+    "process": "68c75e617650c0764279c1aeee7347792637361de71d635ecda1b2ebc3cce6a1",
+    "tce": "f24df6ea6116a7756540cd10a891ab40a6a8d8d3843e037c8c3fe6bf13645f8b"
   },
   "status": "confirmed",
   "triggers": [

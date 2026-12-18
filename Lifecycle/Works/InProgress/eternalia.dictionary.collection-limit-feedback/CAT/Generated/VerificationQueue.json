@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "evidence_ref": null,
+      "id": "case.repeat",
+      "model_ref": "repeat",
+      "order": 1,
+      "status": "current",
+      "vector_ref": "case.repeat"
+    }
+  ],
+  "model_sha256": "354b4c30dc8b3874806ed45be762850225500c8c97c4ce124d54070bdff2cdb6",
+  "process": "eternalia.dictionary.collection-limit-feedback",
+  "schema": "cat-tdd-queue/v1",
+  "vectors_sha256": "b29c68968ee44f9fccb33ea9f919c38af39eef8f1483d145fdaa5b4b75004e34"
+}

@@ -18,7 +18,7 @@ export async function observeCharacterFollowingEditor() {
       await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
       const prefix='following-'+randomUUID(),headers={Origin:base};
       const request=async(method,path,data)=>{const r=await ctx.request.fetch(base+path,{method,headers,data});assert.ok(r.ok(),method+' '+path+' '+await r.text());return r.json();};
-      const chars=Array.from({length:120},(_,i)=>({id:randomUUID(),glyph:String.fromCodePoint(0x4e00+Math.max(0,i-1)),pronunciation:'sound-'+i,canStart:true,canEnd:i%2===0,nextIds:[]}));
+      const chars=Array.from({length:120},(_,i)=>({id:randomUUID(),glyph:String.fromCodePoint(0x4e00+i),pronunciation:'sound-'+i,canStart:true,canEnd:i%2===0,nextIds:[]}));
       chars[0].nextIds=[chars[1].id];chars[2].nextIds=[chars[1].id,chars[2].id];chars[119].nextIds=[chars[2].id];
       const s=(await request('POST','/api/admin/nodes',{kind:'series',parentId:null,content:{title:prefix,body:'',details:{}}})).id;
       const l=(await request('POST','/api/admin/nodes',{kind:'language',parentId:s,content:{title:prefix,body:'',details:{characters:JSON.stringify(chars),wordClasses:'[]'}}})).id;
@@ -75,7 +75,7 @@ export async function observeCharacterFollowingEditor() {
       records.push({width,counts,singlePanels,sourceFirst,sourceLast,distinctTargets,selectedAfterMove,layout,firstInitial,lastInitial,switched,cleaned,afterMove,persisted});
       await ctx.close();
     }
-    const result={'出力.最大件数時の後続欄限定':records.every(r=>Math.max(...r.counts)===120&&r.singlePanels.every(n=>n===1)),
+    const result={'出力.選択文字の後続欄限定':records.every(r=>Math.max(...r.counts)===120&&r.singlePanels.every(n=>n===1)),
       '出力.選択元と後続先の識別':records.every(r=>r.sourceFirst&&r.sourceLast&&r.distinctTargets&&r.selectedAfterMove&&r.layout),
       '出力.入力と関係の保存維持':records.every(r=>r.firstInitial&&r.lastInitial&&r.switched&&r.cleaned&&r.afterMove&&r.persisted)};
     console.log('character following evidence',JSON.stringify(records));
