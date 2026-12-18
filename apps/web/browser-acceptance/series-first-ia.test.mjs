@@ -12,7 +12,7 @@ const base = process.env.HTTP_BASE_URL;
 assert.match(base ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
 
 
-// IA-05/AC-81: every implemented management grid must be reachable through its area home.
+// IA-05/AC-81 and A08/A11: settings sections are managed through their parent setting.
 test('IA-05: settings sections and grammar grids are reachable from their area homes', { timeout: 30000 }, async () => {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -24,12 +24,48 @@ test('IA-05: settings sections and grammar grids are reachable from their area h
       await page.goto(base + root + '/' + area);
       const target = root + '/' + area + '/' + group;
       await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-      await page.locator('main a[href="' + target + '"]').click();
+      if (group === 'sections') {
+        const tips = root + '/settings/tips';
+        const tipEdit = tips + '/' + fixture.tip + '/edit';
+        const tipLink = page.locator('main a[href="' + tips + '"]');
+        await tipLink.waitFor();
+        assert.equal(await page.locator('main a[href="' + target + '"]').count(), 0);
+        await tipLink.click();
+        await page.locator('.admin-node-grid a[href="' + tipEdit + '"]').click();
+        await page.locator('.tip-section-list a[href="' + target + '?tip=' + fixture.tip + '"]').click();
+      } else {
+        await page.locator('main a[href="' + target + '"]').click();
+      }
       // The dictionary home is itself a grid; the old grid can still be mounted during navigation.
       await page.waitForURL(url=>url.pathname===target);
       const nodeId = group === 'sections' ? fixture.section : fixture.grammar;
       await page.locator('main .admin-node-grid a[href="' + target + '/' + nodeId + '/edit"]').waitFor();
       assert.equal(new URL(page.url()).pathname, target);
+      if (group === 'sections') {
+        const gridLink = path => page.locator('main a[href="' + root + path + '"]');
+        assert.equal(new URL(page.url()).searchParams.get('tip'), fixture.tip);
+        await gridLink('/settings/tips/' + fixture.tip + '/edit').waitFor();
+        await gridLink('/create/tipSection/' + fixture.tip).waitFor();
+        await gridLink('/order/tipSection/' + fixture.tip).waitFor();
+        await page.reload();
+        await gridLink('/create/tipSection/' + fixture.tip).waitFor();
+        await page.goto(base + target + '?tip=' + fixture.unpublishedTip);
+        await gridLink('/create/tipSection/' + fixture.unpublishedTip).waitFor();
+        assert.equal(await gridLink('/settings/sections/' + fixture.section + '/edit').count(), 0);
+        for (const invalid of [
+          '/admin/series/' + fixture.seriesB + '/settings/sections?tip=' + fixture.tip,
+          target + '?tip=' + fixture.category,
+          target + '?tip=',
+          target + '?tip=' + fixture.tip + '&tip=' + fixture.unpublishedTip,
+        ]) {
+          await page.goto(base + invalid);
+          await page.locator('main [role="alert"]').waitFor();
+          assert.equal(await page.locator('main .admin-node-grid, main .grid-create a').count(), 0);
+        }
+        await gridLink('/settings/sections').click();
+        await page.locator('select[data-parent-filter="tip"]').waitFor();
+        await gridLink('/settings/sections/' + fixture.section + '/edit').waitFor();
+      }
     }
     await context.close();
   } finally { await browser.close(); }
