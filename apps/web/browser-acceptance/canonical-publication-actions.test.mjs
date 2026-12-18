@@ -430,3 +430,32 @@ test('W09: a newer chapter saved between publish and readback is not overwritten
     assert.notEqual(external.published.value.body,external.draft.body);
   } finally {await browser.close();}
 });
+
+test('W09: a start time already passed at readback is not reported as a future reservation', async()=>{
+  const browser=await chromium.launch({headless:true});
+  try {
+    const chapter=await create('chapter',fixture.part);
+    const ctx=await browser.newContext({locale:'ja-JP'});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    // Only the initial server time sample is old. The actual publish and readback use the live server.
+    let sampled=0;
+    await page.route('**/api/admin/editor-context?**',async route=>{
+      const response=await route.fetch();
+      sampled=Number(response.headers()['x-eternalia-server-time']);
+      await route.fulfill({response,headers:{...response.headers(),'x-eternalia-server-time':String(sampled-600000)}});
+    },{times:1});
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+chapter+'/edit');
+    const editor=page.locator('.publication-editor');
+    await editor.waitFor();
+    assert.ok(sampled>0);
+    const value=new Date(sampled-60000+9*3600000).toISOString().slice(0,16);
+    await editor.locator('input[type=datetime-local]').fill(value);
+    await editor.getByRole('button',{name:'公開する',exact:true}).click();
+    await page.locator('dialog[open] .dialog-confirm').click();
+    await page.getByText(/^(公開しました。|公開を予約しました。)$/).waitFor({timeout:6000});
+    assert.equal(await page.getByText('公開しました。',{exact:true}).count(),1);
+    assert.equal((await get(chapter)).publicSince,Date.parse(value+'+09:00'));
+    await reader(chapter,200,(await get(chapter)).draft.title);
+  } finally {await browser.close();}
+});

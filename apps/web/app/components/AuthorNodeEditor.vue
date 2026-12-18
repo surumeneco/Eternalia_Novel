@@ -949,14 +949,14 @@ async function reloadNodes() {
   }
 }
 
-async function runChange(work: () => Promise<void | false>, okText:string, reloadAfter: boolean | VerifySave = true) {
+async function runChange(work: () => Promise<void | false>, okText:string | (()=>string), reloadAfter: boolean | VerifySave = true) {
   if (busy.value || autosavingChapter.value || sectionDrafts.value?.working) return;
   cancelAutosaveTimer();
   busy.value = true; errorText.value=''; statusText.value='';
   try {
     if (await work() === false) return;
     if (!reloadAfter || await load(typeof reloadAfter==='function'?reloadAfter:undefined)) {
-      statusText.value = okText;
+      statusText.value = typeof okText==='function' ? okText() : okText;
       if (selected.value?.kind === 'chapter' && !editorDirty.value) {
         clearChapterRecovery(selected.value.id);
         autosaveConflict = false;
@@ -1138,7 +1138,7 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
       return false;
     }
     if (plan.submitted !== undefined && publicStartInput.value === plan.submitted) resetDate();
-  },t(publicationSuccess(plan,authorityNow.value,operation?.success ?? 'pubDateSaved')), false);
+  },()=>t(publicationSuccess(plan,authorityNow.value,operation?.success ?? 'pubDateSaved')), false);
 }
 async function softDeleteSelected() {
   const node = selected.value;
