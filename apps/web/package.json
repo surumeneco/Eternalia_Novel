@@ -1,7 +1,7 @@
 {
   "name": "@eternalia/web",
   "private": true,
-  "version": "0.0.0-draft",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {"dev":"nuxt dev --host 0.0.0.0", "build":"nuxt build", "typecheck":"nuxt typecheck"},
   "dependencies": {"bootstrap":"5.3.8", "nuxt":"^4.0.0", "vue":"^3.5.0"},

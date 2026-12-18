@@ -1,14 +1,14 @@
 {
   "name": "@eternalia/api",
   "private": true,
-  "version": "0.0.0-draft",
+  "version": "0.1.0",
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env ../../node_modules/@nestjs/cli/bin/nest.js start --watch",
     "build": "nest build",
     "start": "node --env-file-if-exists=../../.env dist/main.js"
   },
   "dependencies": {
-    "@eternalia/contracts": "0.0.0-draft",
+    "@eternalia/contracts": "0.1.0",
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",

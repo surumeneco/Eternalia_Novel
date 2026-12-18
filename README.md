@@ -1,4 +1,4 @@
-# Eternalia_Novel — 小説執筆・公開・閲覧Webアプリ（α版）
+# Eternalia_Novel — 小説執筆・公開・閲覧Webアプリ（v0.1.0）
 
 作者向けの小説・設定集・創作言語/辞書・年表の編集管理と、匿名読者向けの公開/閲覧を行うWebアプリ。採用構成は **Nuxt 4 / Vue / TypeScript + NestJS / TypeScript + PostgreSQL + Discord OAuth2**。下書き保存と明示的な公開版更新を分離し、公開可否はサーバー側で祖先の状態・公開開始日時を含めて判定します。
 
