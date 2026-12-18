@@ -30,8 +30,8 @@ const props = defineProps<{
   canonicalCreate?: { seriesId:string|null; parentId:string|null; kind:string };
 }>();
 const duplicateHandoff = useDuplicateWordHandoff();
-import { parsePresets, parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
-import { insertManuscriptMarkup, type ManuscriptInsertionKind } from '~/utils/manuscript-markup';
+import { MAX_CHAPTER_LENGTH, MAX_CHAPTER_PAGES, parsePresets, parseRelativeYear, parseLanguageWordClasses, parseWordMeanings, diagnoseWordSpelling, appendDuplicateWordMeaning, canSoftDeleteOwnState, pagesForChapter, joinChapterPages, type WordMeaning } from '@eternalia/contracts';
+import ChapterManuscriptEditor from './ChapterManuscriptEditor.vue';
 import { chapterRecoveryKey, chapterRecoveryMatches, isAutosaveRevisionConflict, parseChapterRecovery, chapterPreviewHandoffKey, type ChapterRecovery, type ChapterPreviewHandoff } from '~/utils/chapter-autosave';
 
 interface AuthState { configured: boolean; authenticated: boolean }
@@ -120,7 +120,6 @@ const form = reactive<{ title:string; body:string; details:Record<string,string>
 });
 // Preserve optimistic concurrency when returning a buffer after a failed handoff.
 const recoveredWordRevision = ref<number | null>(null);
-const bodyTextarea = ref<HTMLTextAreaElement | null>(null);
 const composingBody = ref(false);
 const autosavingChapter = ref(false);
 const autosaveStatus = ref<'idle'|'pending'|'saved'|'failed'|'conflict'>('idle');
@@ -198,7 +197,7 @@ async function autosaveChapter() {
   if (!node || node.kind !== 'chapter' || !editorDirty.value || autosavingChapter.value ||
       busy.value || composingBody.value || autosaveConflict || !auth.value?.authenticated) return;
   if (!validateTitle(false)) { autosaveStatus.value = 'idle'; return; }
-  if (chapterPages.value.length > 1000 || chapterBodyLength.value > 100000) {
+  if (chapterPages.value.length > MAX_CHAPTER_PAGES || chapterBodyLength.value > MAX_CHAPTER_LENGTH) {
     autosaveStatus.value = 'failed';
     errorText.value = t('studioBodyTooLong');
     return;
@@ -241,72 +240,7 @@ function retryChapterAutosave() {
 }
 const chapterPages = ref<string[]>(['']);
 const selectedPage = ref(0);
-const selectedPageBody = computed<string>({
-  get: () => chapterPages.value[selectedPage.value] ?? '',
-  set: value => { chapterPages.value[selectedPage.value] = value; },
-});
 const chapterBodyLength = computed(() => joinChapterPages(chapterPages.value).length);
-function jumpPage(index: number) {
-  if (busy.value || composingBody.value || index < 0 || index >= chapterPages.value.length) return;
-  selectedPage.value = index;
-  nextTick(() => bodyTextarea.value?.focus());
-}
-function addPageAfter() {
-  if (busy.value || composingBody.value || chapterPages.value.length >= 1000 ||
-      chapterBodyLength.value + '[[page]]'.length > 100000) {
-    errorText.value = t('studioBodyTooLong');
-    return;
-  }
-  chapterPages.value.splice(selectedPage.value + 1, 0, '');
-  selectedPage.value++;
-  errorText.value = '';
-  nextTick(() => bodyTextarea.value?.focus());
-}
-function reorderPage(delta: number) {
-  if (busy.value || composingBody.value) return;
-  const current = selectedPage.value, next = current + delta;
-  if (next < 0 || next >= chapterPages.value.length) return;
-  // Move complete page values, never recreate them from substrings or a marker.
-  const [page] = chapterPages.value.splice(current, 1);
-  chapterPages.value.splice(next, 0, page ?? '');
-  selectedPage.value = next;
-  nextTick(() => bodyTextarea.value?.focus());
-}
-function insertMarkup(kind: ManuscriptInsertionKind) {
-  const el = bodyTextarea.value;
-  if (!el || composingBody.value || busy.value) return;
-  const start = el.selectionStart;
-  const end = el.selectionEnd;
-  const body = selectedPageBody.value;
-  const result = insertManuscriptMarkup(body, start, end, kind);
-  if (!result) {
-    errorText.value = t('studioRubyInvalid');
-    return;
-  }
-  if (chapterBodyLength.value - body.length + result.value.length > 100000) {
-    errorText.value = t('studioBodyTooLong');
-    return;
-  }
-  // A direct v-model assignment (and setRangeText) bypasses the browser's
-  // native Undo history. insertText preserves a single undoable edit in
-  // Chromium; retain a value fallback for browsers where it is unavailable.
-  const replaceEnd = end;
-  const insertedText = result.value.slice(start, result.value.length - (body.length - replaceEnd));
-  el.focus();
-  el.setSelectionRange(start, replaceEnd);
-  let nativeInserted = false;
-  try {
-    nativeInserted = document.execCommand('insertText', false, insertedText);
-  } catch { /* Unsupported editing command; use the model fallback below. */ }
-  selectedPageBody.value = nativeInserted && el.value === result.value ? el.value : result.value;
-  errorText.value = '';
-  nextTick(() => {
-    const current = bodyTextarea.value;
-    if (!current) return;
-    current.focus();
-    current.setSelectionRange(result.selectionStart, result.selectionEnd);
-  });
-}
 const categoryPresets = computed<string>({
   get: () => form.details.presets ?? '[]',
   set: value => { form.details.presets = value; },
@@ -334,8 +268,10 @@ const languageWordClasses = computed<string>({
   set: value => { form.details.wordClasses = value; },
 });
 const createOpen = ref(false);
+const createdDraftPath = ref('');
 const createParentId = ref<string | null>(null);
 const createKind = ref<ReaderKind>('series');
+const creatingStructuredDraft = computed(() => busy.value && (createKind.value === 'chapter' || createKind.value === 'language'));
 const createTitle = ref('');
 const titleField = ref<HTMLInputElement|null>(null);
 const titleErrorId = useId();
@@ -364,6 +300,8 @@ function rejectTimelineYear() {
 const createTimelineYear = ref('');
 const createBody = ref('');
 const createUsagePeriod = ref('');
+const createCharacters = ref('[]');
+const createClasses = ref('[]');
 function initialBodyLabel(kind:ReaderKind):'studioOverviewLabel'|'studioSynopsisLabel'|'studioGrammarExplanationLabel'|'studioBodyLabel'|null {
   switch(kind){
     case 'series': case 'volume': case 'language': return 'studioOverviewLabel';
@@ -410,7 +348,8 @@ const creationDirty = computed(() => createOpen.value &&
     (!!createBodyLabel.value && createBody.value.length > 0) ||
     (timelineYearKey(createKind.value)!==null && createTimelineYear.value.length>0) ||
     (createKind.value === 'category' && createCategoryPresets.value !== '[]') ||
-    (createKind.value === 'language' && createUsagePeriod.value.length > 0) ||
+    (createKind.value === 'language' && (createUsagePeriod.value.length > 0 || createCharacters.value !== '[]' || createClasses.value !== '[]')) ||
+    (createKind.value === 'chapter' && chapterBodyLength.value > 0) ||
     (createKind.value === 'tip' && (createTipTags.value !== '[]' || createTipRelatedIds.value !== '[]')) ||
     (createKind.value === 'word' &&
     (!createWordIsPublic.value || createWordPartOfSpeech.value.length > 0 || createWordDefinition.value.length > 0))));
@@ -891,6 +830,7 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
   } finally { busy.value=false; }
 }
 async function initializeEditor() {
+  createdDraftPath.value = '';
 
   if (auth.value?.authenticated) {
     const loaded = await load();
@@ -986,6 +926,10 @@ async function openCreate(parentId: string | null, preferredKind: ReaderKind) {
   if (parentId) selectedSeriesId.value = owningSeriesId(parentId);
   else selectedSeriesId.value = null;
   createKind.value = preferredKind;
+  createCharacters.value = '[]';
+  createClasses.value = '[]';
+  chapterPages.value = [''];
+  selectedPage.value = 0;
   createTitle.value = '';
   createTimelineYear.value = '';
   createBody.value = '';
@@ -1001,7 +945,12 @@ async function openCreate(parentId: string | null, preferredKind: ReaderKind) {
   createOpen.value = true;
 }
 async function createItem() {
-  if (!validateTitle()) return;
+  if (busy.value || composingBody.value || !validateTitle()) return;
+  if (createKind.value==='chapter' && chapterBodyLength.value > MAX_CHAPTER_LENGTH) {
+    errorText.value = t('studioBodyTooLong');
+    return;
+  }
+  if (createKind.value==='language' && languageStructureField.value && !await languageStructureField.value.validateRequiredFields()) return;
   const yearKey=timelineYearKey(createKind.value);
   if(yearKey && !createFixedBase.value && (invalidTimelineYear(createTimelineYear.value)||(createKind.value==='periodization'&&!createTimelineYear.value.trim()))){rejectTimelineYear();return;}
   if (!await validateCreatePos()) return;
@@ -1022,11 +971,11 @@ async function createItem() {
           ...(createKind.value === 'word' ? { isPublic: createWordIsPublic.value } : {}),
           content:{
             title:createTitle.value.trim(), ...(createBodyLabel.value ? {body:createBody.value} : {}),
-            ...(createKind.value === 'chapter' ? { pages:[''] } : {}),
+            ...(createKind.value === 'chapter' ? { pages:[...chapterPages.value] } : {}),
             details:createKind.value === 'category' ? { presets:createCategoryPresets.value } :
               createKind.value === 'word' ? { meanings: attempt.partOfSpeechId || attempt.definition.trim()
                 ? JSON.stringify([{id:crypto.randomUUID(),...attempt,etymologies:[]}]) : '[]' } :
-              createKind.value === 'language' ? {characters:'[]',wordClasses:'[]',usagePeriod:createUsagePeriod.value} :
+              createKind.value === 'language' ? {characters:createCharacters.value,wordClasses:createClasses.value,usagePeriod:createUsagePeriod.value} :
               createKind.value === 'tip' ? {tagIds:createTipTags.value,relatedTipIds:createTipRelatedIds.value} :
               yearKey ? {[yearKey]:createFixedBase.value?'0':createTimelineYear.value} : {},
           },
@@ -1047,13 +996,15 @@ async function createItem() {
     selectedSeriesId.value = createKind.value === 'series'
       ? response.id : owningSeriesId(createParentId.value);
     createdId = response.id;
-  }, t('studioCreated'));
+  }, t('studioCreated'), saved => saved.id===createdId && saved.kind===createKind.value && saved.parentId===createParentId.value);
   if (createdId) {
     await nextTick();
     const seriesId=selectedSeriesId.value;
     if(seriesId && selected.value?.id===createdId){
       restoreEditor();
       await navigateTo(adminEditPath(seriesId,createKind.value,createdId), {replace:true});
+    } else if (seriesId && !isDisposed()) {
+      createdDraftPath.value=adminEditPath(seriesId,createKind.value,createdId);
     }
   }
   if (source?.kind==='create' && duplicateOutcome.wordId) await handoffDuplicate(source,duplicateOutcome.wordId);
@@ -1075,7 +1026,7 @@ async function saveDraft() {
     node = selected.value;
     if (!node) return;
   }
-  if (node.kind === 'chapter' && (chapterPages.value.length > 1000 || chapterBodyLength.value > 100000)) {
+  if (node.kind === 'chapter' && (chapterPages.value.length > MAX_CHAPTER_PAGES || chapterBodyLength.value > MAX_CHAPTER_LENGTH)) {
     errorText.value = t('studioBodyTooLong');
     return;
   }
@@ -1179,6 +1130,7 @@ async function softDeleteSelected() {
       <template v-else>
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
+        <NuxtLink v-if="createdDraftPath" class="inline-action" :to="createdDraftPath" replace>{{ t('studioOpenCreatedDraft') }}</NuxtLink>
         <button v-if="handoffRecoveryAvailable" type="button" class="inline-action" :disabled="busy" @click="returnToHandoffSource()">{{ t('studioWordDuplicateRecover') }}</button>
         <div class="studio-grid">
           <section class="studio-editor" :aria-label="t('studioEditorForm')">
@@ -1190,14 +1142,20 @@ async function softDeleteSelected() {
               <p v-if="(createKind==='tip'||createKind==='tipSection') && createSettingParent" class="tip-create-parent note">{{ kinds[createSettingParent.kind] }}：{{ createSettingParent.draft.title }}</p>
               <TimelineYearEditor ref="timelineYearField" v-if="createKind==='event'" kind="event" v-model="createTimelineYear"
                 :period-title="createEventPeriod?.draft.title" :offset="createEventPeriod?.draft.details.relativeYears" :base-title="createBaseTitle" />
-              <label>{{ titleLabel }}<input ref="titleField" v-model="createTitle" maxlength="150" required
+              <label>{{ titleLabel }}<input ref="titleField" v-model="createTitle" maxlength="150" required :disabled="creatingStructuredDraft"
                 :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined" @invalid.prevent="validateTitle()" /></label>
               <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
               <TimelineYearEditor ref="timelineYearField" v-if="createKind==='periodization'" kind="periodization" v-model="createTimelineYear" :base-title="createBaseTitle" :fixed-base="createFixedBase" />
-              <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" maxlength="10000" /></label>
+              <label v-if="createKind==='language'">{{ t('languageUsagePeriod') }}<input v-model="createUsagePeriod" maxlength="10000" :disabled="creatingStructuredDraft" /></label>
               <label v-if="createBodyLabel">{{ t(createBodyLabel) }}
-                <textarea v-model="createBody" rows="5" maxlength="100000" />
+                <textarea v-model="createBody" rows="5" maxlength="100000" :disabled="creatingStructuredDraft" />
               </label>
+              <fieldset v-if="createKind==='chapter' || createKind==='language'" class="create-fields" :disabled="busy">
+                <ChapterManuscriptEditor v-if="createKind==='chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
+                    :busy="busy" @error="errorText = $event" />
+                <LanguageStructureEditor v-else ref="languageStructureField"
+                  v-model:characters="createCharacters" v-model:word-classes="createClasses" />
+              </fieldset>
               <CategoryPresetEditor v-if="createKind==='category'" v-model="createCategoryPresets" />
               <TipLinksEditor v-if="createKind==='tip'" :key="createGeneration" v-model:tags="createTipTags" v-model:related-tip-ids="createTipRelatedIds"
                 :parent-id="createParentId ?? undefined" :nodes="nodes">
@@ -1239,7 +1197,7 @@ async function softDeleteSelected() {
                 </label>
               </template>
               <div class="action-row">
-                <button class="inline-action action-primary" type="submit" :disabled="busy">{{ t('studioCreate') }}</button>
+                <button class="inline-action action-primary" type="submit" :disabled="busy || composingBody">{{ t('studioCreate') }}</button>
                 <button class="inline-action" type="button" :disabled="busy" @click="cancelCreate">{{ t('studioCancel') }}</button>
               </div>
             </form>
@@ -1275,26 +1233,8 @@ async function softDeleteSelected() {
                 <ul v-if="selected.kind === 'word' && spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
                 </ul>
-                <div v-if="selected.kind === 'chapter'" class="manuscript-toolbar" role="group" :aria-label="t('studioManuscriptToolbar')">
-                  <button type="button" class="inline-action" :disabled="busy || composingBody" @mousedown.prevent @click="insertMarkup('ruby')">{{ t('studioRubyButton') }}</button>
-                  <nav class="page-controls" :aria-label="t('studioPageControls')">
-                    <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === 0" @click="jumpPage(selectedPage - 1)">{{ t('studioPagePrevious') }}</button>
-                    <label>{{ t('studioPageSelect') }}
-                      <select :value="selectedPage" :disabled="busy || composingBody" @change="jumpPage(Number(($event.target as HTMLSelectElement).value))">
-                        <option v-for="(_, index) in chapterPages" :key="index" :value="index">{{ index + 1 }} / {{ chapterPages.length }}</option>
-                      </select>
-                    </label>
-                    <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === chapterPages.length - 1" @click="jumpPage(selectedPage + 1)">{{ t('studioPageNext') }}</button>
-                    <button type="button" class="inline-action" :disabled="busy || composingBody" @click="addPageAfter">{{ t('studioPageButton') }}</button>
-                    <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === 0" @click="reorderPage(-1)">{{ t('studioPageMoveUp') }}</button>
-                    <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === chapterPages.length - 1" @click="reorderPage(1)">{{ t('studioPageMoveDown') }}</button>
-                  </nav>
-                </div>
-                <label v-if="selected.kind === 'chapter'">{{ t('studioBodyLabel') }}
-                  <textarea ref="bodyTextarea" class="manuscript-body" v-model="selectedPageBody" rows="14" maxlength="100000"
-                    @compositionstart="composingBody = true" @compositionend="composingBody = false; scheduleChapterAutosave()"
-                    :placeholder="t('studioMarkupPlaceholder')"></textarea>
-                </label>
+                <ChapterManuscriptEditor v-if="selected.kind === 'chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
+                  :busy="busy" @error="errorText = $event" @composition-end="scheduleChapterAutosave()" />
                 <label v-else-if="initialBodyLabel(selected.kind)">{{ t(initialBodyLabel(selected.kind)!) }}
                   <textarea v-model="form.body" rows="14" maxlength="100000"></textarea>
                 </label>
@@ -1389,6 +1329,7 @@ async function softDeleteSelected() {
 </template>
 
 <style scoped>
+.create-fields { min-inline-size:0; margin:0; padding:0; border:0; }
 .tip-preset-preview,.language-grammar-list { margin-block:1rem; }
 .tip-preset-list,.language-grammar-list ol { padding-inline-start:1.5rem; }
 .tip-preset-list li,.language-grammar-list li { margin-block:.5rem; overflow-wrap:anywhere; }
@@ -1416,24 +1357,9 @@ async function softDeleteSelected() {
 .studio-editor h2 { overflow-wrap:anywhere; }
 label { display:block;margin-block:var(--space-field-group-gap);font-weight:650; }
 textarea { min-height:6rem;resize:vertical;line-height:1.7; }
-/* Author manuscript only: a readable horizontal writing measure with ample room
- * for Japanese prose. Keep the inherited stone palette and leave the other
- * structured editors' input geometry unchanged. These are trial UX values. */
-textarea.manuscript-body {
-  width: 100%;
-  max-width: 72ch;
-  min-height: clamp(24rem, 58vh, 46rem);
-  line-height: 1.95;
-  font-weight: 400; /* override bold label weight for the editable prose itself */
-  padding: clamp(.8rem, 1.4vw, 1.1rem);
-  overflow-wrap: anywhere;
-}
 .create-visibility-option { display:flex;align-items:center;gap:.6rem; }
 .create-visibility-option input { display:inline-block;width:auto;margin:0; }
 .action-row { display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0; }
-.manuscript-toolbar { display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 .4rem;align-items:center; }
-.page-controls { display:flex;flex-wrap:wrap;gap:.35rem;align-items:end; }
-.page-controls select { margin-top:.2rem;min-width:5rem;width:auto; }
 hr { border:0;border-top:1px solid var(--color-border-base);margin:1.5rem 0; }
 .spelling-warnings { color:#ffe2a9;margin:.25rem 0 1rem; }
 </style>

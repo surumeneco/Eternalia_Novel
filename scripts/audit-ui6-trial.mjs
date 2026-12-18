@@ -30,6 +30,7 @@ export const UI6_TRIAL_ASSIGNMENTS = Object.freeze({
   AuthorReferencePanel: 'furniture',
   CategoryPresetEditor: 'furniture',
   LanguageStructureEditor: 'furniture',
+  ChapterManuscriptEditor: 'furniture',
   LanguageStructureReader: 'furniture',
   ReaderPanel: 'structure',
   PageFrame: 'structure',

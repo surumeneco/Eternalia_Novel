@@ -327,3 +327,180 @@ test('MANUSCRIPT-UX-01/02/03: chapter writing surface has readable width and mob
       await desktop.close();
     } finally { await browser.close(); }
   });
+
+test('W09 N09/N36: the first chapter save retains inserted pages, ruby and literal page markers', {timeout:45000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const author=await authorContext(browser,390);
+    const page=await author.newPage();
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/create/chapter/'+fixture.part);
+    const form=page.locator('form.create-form');
+    await form.waitFor();
+    const editor=form.locator('textarea.manuscript-body');
+    assert.equal(await editor.count(),1);
+    const title=fixture.prefix+'-multi-chapter';
+    const text='前｜漢字《かんじ》👨‍👩‍👧後[[page]]末';
+    await editor.fill(text);
+    const split=form.getByRole('button',{name:'カーソル位置で分割',exact:true});
+    const at=async i=>editor.evaluate((el,n)=>{el.focus();el.setSelectionRange(n,n);},i);
+    const pages=form.locator('.page-controls select');
+    for(const offset of [2,text.indexOf('👨')+2]){
+      await at(offset);await split.tap();
+      assert.equal(await pages.locator('option').count(),1);
+      assert.equal(await editor.inputValue(),text);
+    }
+    await at(text.indexOf('後'));
+    await editor.dispatchEvent('compositionstart');
+    assert.equal(await split.isDisabled(),true);
+    await editor.dispatchEvent('compositionend');
+    await at(text.indexOf('後'));
+    await split.tap();
+    assert.equal(await editor.inputValue(),'後[[page]]末');
+    assert.equal(await editor.evaluate(el=>el.selectionStart),0);
+    await pages.selectOption('0');
+    assert.equal(await editor.inputValue(),'前｜漢字《かんじ》👨‍👩‍👧');
+    await form.getByRole('button',{name:'末尾にページを追加',exact:true}).tap();
+    assert.equal(await pages.inputValue(),'2');
+    await editor.fill('末尾');
+    await pages.selectOption('0');
+    await at(0);await split.tap();
+    assert.equal(await pages.inputValue(),'1');
+    assert.equal(await editor.inputValue(),'前｜漢字《かんじ》👨‍👩‍👧');
+    await form.locator('input[maxlength="150"]').first().fill(title);
+    const created=page.waitForResponse(r=>r.request().method()==='POST'&&r.url()===base+'/api/admin/nodes');
+    await form.locator('button[type="submit"]').tap();
+    const response=await created;assert.equal(response.status(),201,await response.text());
+    const {id}=await response.json();
+    await page.waitForURL(await adminEditorUrl(page,base,id));
+    const drafts=await (await author.request.get(base+'/api/admin/nodes')).json();
+    const node=drafts.find(n=>n.id===id);
+    assert.deepEqual(node.draft.pages,['','前｜漢字《かんじ》👨‍👩‍👧','後[[page]]末','末尾']);
+    assert.equal(node.published,null);
+    assert.equal((await author.request.get(base+'/api/public/items/'+id)).status(),404);
+    await page.reload();
+    await page.locator('textarea.manuscript-body').waitFor();
+    await page.locator('.page-controls select').selectOption('1');
+    const body=page.locator('textarea.manuscript-body');
+    await body.evaluate(el=>{el.focus();el.setSelectionRange(1,1);});
+    await page.getByRole('button',{name:'カーソル位置で分割',exact:true}).tap();
+    assert.equal(await body.inputValue(),'｜漢字《かんじ》👨‍👩‍👧');
+    assert.equal(await page.locator('.page-controls option').count(),5);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }finally{await browser.close();}
+});
+
+test('W09 N09: create a language with ordered characters and parts of speech in one save', async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const author=await authorContext(browser);
+    const page=await author.newPage();
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/create/language/'+fixture.seriesA);
+    const form=page.locator('form.create-form');
+    await form.waitFor();
+    assert.equal(await form.locator('.language-structure').count(),1);
+    await form.locator('input[maxlength="150"]').first().fill(fixture.prefix+'-language-create');
+    await form.getByRole('button',{name:'文字を追加',exact:true}).first().tap();
+    await form.locator('input[maxlength="40"]').fill('α');
+    await form.getByRole('button',{name:'品詞を追加',exact:true}).first().tap();
+    await form.locator('button[type="submit"]').tap();
+    const pos=form.locator('input[maxlength="80"]');
+    assert.equal(await pos.getAttribute('aria-invalid'),'true');
+    await pos.fill('名詞');
+    const created=page.waitForResponse(r=>r.request().method()==='POST'&&r.url()===base+'/api/admin/nodes');
+    await form.locator('button[type="submit"]').tap();
+    const response=await created;assert.equal(response.status(),201,await response.text());
+    const {id}=await response.json();
+    await page.waitForURL(await adminEditorUrl(page,base,id));
+    await page.reload();
+    await page.locator('.language-structure').waitFor();
+    assert.equal(await page.locator('input[maxlength="40"]').inputValue(),'α');
+    assert.equal(await page.locator('input[maxlength="80"]').inputValue(),'名詞');
+    assert.equal((await author.request.get(base+'/api/public/items/'+id)).status(),404);
+  }finally{await browser.close();}
+});
+
+test('W09 N09: pending creation locks fields, failed saves retain the entire draft', {timeout:45000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const author=await authorContext(browser,390);
+    for(const [kind,parent] of [['chapter',fixture.part],['language',fixture.seriesA]]){
+      const page=await author.newPage();
+      await page.goto(base+'/admin/series/'+fixture.seriesA+'/create/'+kind+'/'+parent);
+      const form=page.locator('form.create-form');
+      const title=form.locator('input[maxlength="150"]').first();
+      await title.fill(fixture.prefix+'-pending-'+kind);
+      if(kind==='language')await form.getByRole('button',{name:'文字を追加',exact:true}).first().tap();
+      const field=form.locator(kind==='language'?'input[maxlength="40"]':'textarea.manuscript-body');
+      await field.fill('原稿');
+      const pending=Promise.withResolvers(),release=Promise.withResolvers();
+      await page.route('**/api/admin/nodes',async route=>{
+        pending.resolve();
+        await release.promise;
+        await route.fulfill({status:400,json:{message:'検証用の保存拒否'}});
+      });
+      await form.locator('button[type="submit"]').tap();
+      await pending.promise;
+      try {
+        assert.equal(await field.isDisabled(),true,kind);
+        assert.equal(await title.isDisabled(),true);
+      } finally { release.resolve(); }
+      await page.locator('main [role="alert"]').first().waitFor();
+      assert.equal(await field.isEnabled(),true);
+      assert.equal(await field.inputValue(),'原稿');
+      assert.equal(await title.inputValue(),fixture.prefix+'-pending-'+kind);
+      await page.close();
+    }
+  }finally{await browser.close();}
+});
+
+test('W09 N36: splitting after a Windows line break preserves the stored line endings', async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const author=await authorContext(browser);
+    const response=await author.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{
+      kind:'chapter',parentId:fixture.part,content:{title:fixture.prefix+'-crlf',pages:['A\r\nB\r\nCD'],details:{}}}});
+    assert.equal(response.status(),201,await response.text());
+    const {id}=await response.json();
+    const page=await author.newPage();
+    await page.goto(await adminEditorUrl(page,base,id));
+    const body=page.locator('textarea.manuscript-body');
+    assert.equal(await body.inputValue(),'A\nB\nCD');
+    await body.evaluate(el=>{el.focus();el.setSelectionRange(5,5);});
+    await page.getByRole('button',{name:'カーソル位置で分割',exact:true}).tap();
+    assert.equal(await body.inputValue(),'D');
+    await page.locator('.page-controls select').selectOption('0');
+    assert.equal(await body.inputValue(),'A\nB\nC');
+    await page.getByRole('button',{name:'下書きを保存',exact:true}).tap();
+    await page.getByText('下書きを保存しました。',{exact:true}).first().waitFor();
+    const drafts=await (await author.request.get(base+'/api/admin/nodes')).json();
+    assert.deepEqual(drafts.find(n=>n.id===id).draft.pages,['A\r\nB\r\nC','D']);
+  }finally{await browser.close();}
+});
+
+test('W09 N09: failed readback opens the saved draft without a second creation', async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const author=await authorContext(browser);
+    const page=await author.newPage();
+    const title=fixture.prefix+'-retry-read';
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/create/chapter/'+fixture.part);
+    const form=page.locator('form.create-form');
+    await form.locator('input[maxlength="150"]').first().fill(title);
+    await form.locator('textarea.manuscript-body').fill('保存済みの原稿');
+    const path='**/api/admin/editor-context?*';
+    await page.route(path,route=>route.fulfill({status:503,json:{}}));
+    const created=page.waitForResponse(r=>r.request().method()==='POST'&&r.url()===base+'/api/admin/nodes');
+    await form.locator('button[type="submit"]').tap();
+    const {id}=await (await created).json();
+    await page.locator('main [role="alert"]').first().waitFor();
+    assert.equal(await form.count(),0);
+    const retry=page.getByRole('link',{name:'作成済みの下書きを開く'});
+    assert.equal(await retry.count(),1);
+    await page.unroute(path);
+    await retry.tap();
+    await page.waitForURL(await adminEditorUrl(page,base,id));
+    assert.equal(await page.locator('textarea.manuscript-body').inputValue(),'保存済みの原稿');
+    const drafts=await (await author.request.get(base+'/api/admin/nodes')).json();
+    assert.equal(drafts.filter(n=>n.draft.title===title).length,1);
+  }finally{await browser.close();}
+});
