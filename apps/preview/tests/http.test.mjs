@@ -1,7 +1,7 @@
 // Exploratory end-to-end HTTP tests for LOCAL preview. Not CAT-generated.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import http from 'node:http';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +11,24 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const script=path.resolve(here,'../src/server.mjs');
+test('preview fixture stores templates and meanings without category or word bodies', () => {
+  const dir=mkdtempSync(path.join(tmpdir(),'eternalia-seed-'));
+  try {
+    execFileSync(process.execPath,[path.resolve(here,'../src/seed.mjs')],{env:{...process.env,PREVIEW_DATA_DIR:dir}});
+    const {nodes}=JSON.parse(readFileSync(path.join(dir,'preview-data.json'),'utf8'));
+    const word=nodes.find(n=>n.kind==='word'), category=nodes.find(n=>n.kind==='category');
+    for(const n of [category,word]){
+      assert.equal(Object.hasOwn(n.draft,'body'),false);
+      assert.equal(Object.hasOwn(n.published.value,'body'),false);
+    }
+    assert.match(JSON.parse(category.draft.details.presets)[0].body,/年齢/);
+    const sense=JSON.parse(word.draft.details.meanings)[0];
+    assert.equal(sense.definition,'光');
+    const language=nodes.find(n=>n.id===word.parentId);
+    assert.equal(JSON.parse(language.draft.details.wordClasses)[0].id,sense.partOfSpeechId);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
 test('complete HTTP editing/publication/read workflow + reload persistence', { timeout:20000 }, async () => {
   const dir=mkdtempSync(path.join(tmpdir(),'eternalia-http-'));
   const port=18000+Math.floor(Math.random()*18000);

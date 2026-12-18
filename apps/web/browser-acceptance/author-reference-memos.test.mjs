@@ -69,9 +69,9 @@ test('W09: category and Tip keep the right parent, references preserve input and
   const {base,browser,author,anon,create,publish,ready,get}=await openFixture();
   try {
     const series=await create('series',null,'panel-'+randomUUID());
-    const category=await create('category',series,'人物','前[[page]]後');
+    const category=await create('category',series,'人物');
     await create('category',series,'地理');
-    const tip=await create('tip',category,'旅人','｜旅人《たびびと》');
+    const tip=await create('tip',category,'旅人','前[[page]]後');
     const section=await create('tipSection',tip,'生涯','｜故郷《こきょう》');
     const pos=randomUUID();
     const language=await create('language',series,'言語','',{wordClasses:JSON.stringify([{id:pos,name:'名詞'}])});
@@ -84,6 +84,8 @@ test('W09: category and Tip keep the right parent, references preserve input and
     const path='/series/'+series+'/settings/'+category;
     await reader.goto(base+path);await ready(reader);
     assert.equal(await reader.locator('.author-create-link').count(),0);
+    assert.equal(await reader.locator('.rich-page').count(),0);
+    await reader.goto(base+path+'/'+tip);await ready(reader);
     assert.equal(await reader.locator('.rich-page').count(),1);
     assert.equal(await reader.locator('.rich-body').first().textContent(),'前[[page]]後');
     await reader.goto(base+'/jump/'+word);

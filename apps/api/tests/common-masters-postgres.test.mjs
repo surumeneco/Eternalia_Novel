@@ -68,3 +68,41 @@ test('Series Tag and site-wide Div masters support stable IDs, ordering, guarded
     await svc.onModuleDestroy();
   }
 });
+
+test('W09 D01: group is optional, uniqueness includes ungrouped names within one series', async()=>{
+  const db=new Pool({connectionString:process.env.DATABASE_URL});
+  const master=new CommonMastersService();
+  const series=[randomUUID(),randomUUID()];
+  const [a,b]=series;
+  const entry={name:'人物',order:0};
+  try {
+    for(const id of series) await db.query("INSERT INTO content_nodes(id,kind,draft_content,draft_revision) VALUES ($1,'series',$2,1)",[id,{title:id,body:'',details:{}}]);
+    const empty=await master.create('tags',entry,a);
+    assert.equal(empty.group,null);
+    const query="SELECT group_name FROM common_master_tags WHERE id=$1";
+    assert.equal((await db.query(query,[empty.id])).rows[0].group_name,null);
+    for(const group of [null,'','　 ',' \t ']) {
+      await assert.rejects(master.create('tags',{...entry,group},a),e=>e.status===409);
+    }
+    await assert.rejects(master.create('tags',{...entry,group:1},a),e=>e.status===400);
+    await assert.rejects(master.create('classifications',{...entry,value:'1'}),e=>e.status===400);
+    await assert.rejects(master.create('tags',{name:' ',order:0},a),e=>e.status===400);
+    const other=await master.create('tags',{...entry,group:''},b);
+    assert.equal(other.group,null);
+    const grouped=await master.create('tags',{...entry,group:' 地域 '},a);
+    assert.equal(grouped.group,'地域');
+    await assert.rejects(master.edit('tags',grouped.id,{...entry,group:' ',expectedRevision:1},a),e=>e.status===409);
+    assert.deepEqual((await master.list('tags',a)).find(x=>x.id===grouped.id),grouped);
+    const moved=await master.edit('tags',empty.id,{...entry,group:'登場',expectedRevision:1},a);
+    assert.equal(moved.group,'登場');
+    const retained=await master.edit('tags',moved.id,{...entry,order:2,expectedRevision:2},a);
+    assert.equal(retained.group,'登場');
+    const cleared=await master.edit('tags',grouped.id,{...entry,group:null,expectedRevision:1},a);
+    assert.equal(cleared.group,null);
+    await assert.rejects(db.query("INSERT INTO common_master_tags(id,series_id,name,sort_order) VALUES($1,$2,$3,0)",[randomUUID(),a,entry.name]),e=>e.code==='23505');
+  } finally {
+    await db.query('DELETE FROM common_master_tags WHERE series_id=ANY($1::uuid[])',[series]);
+    await db.query('DELETE FROM content_nodes WHERE id=ANY($1::uuid[])',[series]);
+    await master.onModuleDestroy();await db.end();
+  }
+});

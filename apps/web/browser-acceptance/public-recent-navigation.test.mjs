@@ -29,9 +29,9 @@ async function author(method, path, data) {
   assert.ok(response.ok, method + ' ' + path + ': ' + response.status + ' ' + body);
   return JSON.parse(body);
 }
-async function create(kind, parentId, title) {
+async function create(kind, parentId, title, details = {}) {
   return (await author('POST', '/api/admin/nodes', {
-    kind, parentId, content: { title, body: 'published:' + title, details: {} },
+    kind, parentId, content: { title, ...(kind==='word'||kind==='category'?{}:{body:'published:' + title}), details },
   })).id;
 }
 async function revision(id) {
@@ -61,9 +61,14 @@ test('AC-55: home recent links navigate for all six published item types',
       const tipId = await create('tip', categoryId, tipTitle);
       const tipSectionTitle = prefix + '-tip-section';
       const tipSectionId = await create('tipSection', tipId, tipSectionTitle);
-      const languageId = await create('language', seriesId, prefix + '-language');
+      const pos = crypto.randomUUID();
+      const languageId = await create('language', seriesId, prefix + '-language', {
+        wordClasses: JSON.stringify([{id:pos,name:'名詞',description:''}]),
+      });
       const wordTitle = prefix + '-word';
-      const wordId = await create('word', languageId, wordTitle);
+      const wordId = await create('word', languageId, wordTitle, {
+        meanings: JSON.stringify([{id:crypto.randomUUID(),partOfSpeechId:pos,definition:'published:' + wordTitle,etymologies:[]}]),
+      });
       const grammarTitle = prefix + '-grammar';
       const grammarId = await create('grammar', languageId, grammarTitle);
       const periodId = await create('periodization', seriesId, prefix + '-period');

@@ -73,12 +73,19 @@ for (const route of routes) {
     }, now + 10);
     const direct = toReader(db, leaf, now + 20);
     assert.equal(direct?.content.title, 'published-' + route.at(-1));
-    assert.equal(direct?.content.body, 'public-' + route.at(-1));
+    const draft = db.nodes.find(node => node.id === leaf).draft;
+    assert.equal(draft.title, 'secret-draft-' + route.at(-1));
+    if (route.at(-1) === 'word') {
+      assert.equal(Object.hasOwn(direct.content, 'body'), false);
+      assert.equal(Object.hasOwn(draft, 'body'), false);
+    } else {
+      assert.equal(direct?.content.body, 'public-' + route.at(-1));
+      assert.equal(draft.body, 'private-updated-body');
+    }
     assert.ok(!JSON.stringify(publicTree(db, series, now + 20)).includes('secret-draft-'));
     assert.ok(!JSON.stringify(publicRecent(db, now + 20)).includes('private-updated-body'));
     assert.equal(publicPath(db, leaf, now + 20).at(-1)?.content.title,
       'published-' + route.at(-1));
-    assert.equal(db.nodes.find(node => node.id === leaf)?.draft.body, 'private-updated-body');
   });
 }
 

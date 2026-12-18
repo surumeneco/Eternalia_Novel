@@ -459,3 +459,32 @@ test('W09: a start time already passed at readback is not reported as a future r
     await reader(chapter,200,(await get(chapter)).draft.title);
   } finally {await browser.close();}
 });
+
+test('W09: normalized chapter titles do not cause a repeating autosave', async()=>{
+  const browser=await chromium.launch({headless:true});
+  try {
+    const chapter=await create('chapter',fixture.part);
+    const path=base+'/api/admin/nodes/'+chapter;
+    const ctx=await browser.newContext();
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+chapter+'/edit');
+    let writes=0;
+    page.on('request',r=>{if(r.method()==='PATCH'&&r.url()===path)writes++;});
+    const title=page.locator('.studio-editor form input[maxlength="150"]').first();
+    const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&r.url()===path,{timeout:8000});
+    await title.fill('　改題 ');
+    assert.ok((await saved).ok());
+    await page.waitForTimeout(2200);
+    const node=await get(chapter);
+    assert.equal(node.draft.title,'改題');
+    assert.equal(await title.inputValue(),'　改題 ');
+    await title.fill('もう一度変更');
+    await page.locator('.chapter-autosave p').filter({hasText:'自動保存しています'}).waitFor({timeout:2000});
+    await title.fill(' 改題　');
+    await page.waitForTimeout(1800);
+    assert.doesNotMatch(await page.locator('.chapter-autosave').innerText(),/自動保存しています/);
+    assert.equal(writes,1);
+    assert.equal(node.revision,2);
+  } finally {await browser.close();}
+});

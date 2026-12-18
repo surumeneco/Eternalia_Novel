@@ -120,9 +120,7 @@ function matchingMeanings(node:ReaderScreenNode,needle:string){
 function itemSummary(node:ReaderScreenNode){
   if(node.kind==='word'){
     const all=matchingMeanings(node,query.value.trim().toLocaleLowerCase());
-    // Preserve published legacy descriptions when no structured sense exists.
-    // A description is not a POS-bearing sense and cannot satisfy a POS filter.
-    if(!all.length)return !wordMeanings(node).length?richContentExcerpt(node.content.body??'')||t('readerMeaningUnregistered'):t('readerMeaningUnregistered');
+    if(!all.length)return t('readerMeaningUnregistered');
     const summaries=all.slice(0,3).map(m=>[m.partOfSpeech,richContentExcerpt(m.definition??'',65)].filter(Boolean).join('：'));
     if(all.length>3)summaries.push(t('readerMoreMeanings')+' '+(all.length-3));
     return summaries.join('\n');
@@ -141,7 +139,6 @@ const filtered=computed(()=>{
     if(node.kind==='word'){
       if(!q&&!speech.value)return true;
       if(!speech.value&&includesText(node.content.title,q))return true;
-      if(!speech.value&&!wordMeanings(node).length)return includesText(node.content.body??'',q);
       return matchingMeanings(node,q).length>0;
     }
     if(node.kind==='tip'){

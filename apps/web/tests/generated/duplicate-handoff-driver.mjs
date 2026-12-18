@@ -37,8 +37,9 @@ export async function observeHandoff(entry,condition){
     const before=saved.filter(n=>n.id===source||n.id===target);
     const page=await author.newPage();await page.goto(base+sourcePath);await ready(page);
     const input='unsaved '+mark;
-    let latestInput=input,title,definition,pos,visibility,button,body;
-    const changedBody='未保存の意味以外の本文 '+mark;
+    let latestInput=input,title,definition,pos,visibility,button,date;
+    // The publication date belongs to the original word and is never a meaning.
+    const changedDate='2099-02-03T09:15:12';
     if(creating){
       await page.locator('form.create-form').waitFor();
       title=page.getByRole('textbox',{name:'タイトル',exact:true});
@@ -54,8 +55,9 @@ export async function observeHandoff(entry,condition){
         await page.locator('.word-meaning').first().getByRole('textbox',{name:'語源の説明'}).fill('edited origin');
       }
       if(condition==='nonmeaning-changed'){
-        body=page.locator('.studio-editor form textarea[maxlength="100000"]').first();
-        await body.fill(changedBody);
+        date=page.locator('.publication-editor input[type="datetime-local"]');
+        await date.fill(changedDate);
+        assert.equal(await date.inputValue(),changedDate);
       }
       button=page.getByRole('button',{name:'下書きを保存'});
     }
@@ -147,7 +149,7 @@ export async function observeHandoff(entry,condition){
     let retained=false,exact=false;
     if(screen==='元入力'){
       if(creating)retained=(await title.inputValue())===mark+'-X'&&(await definition.inputValue())===(empty?'':latestInput)&&(empty||await pos.inputValue()===noun)&&!(await visibility.isChecked());
-      else retained=(await title.inputValue())===mark+'-X'&&equal(await readMeanings(page),expectedSource)&&(!body||await body.inputValue()===changedBody);
+      else retained=(await title.inputValue())===mark+'-X'&&equal(await readMeanings(page),expectedSource)&&(!date||await date.inputValue()===changedDate);
     }
     if(screen==='衝突先')exact=(await page.getByRole('textbox',{name:'名称・見出し',exact:true}).inputValue())===mark+'-Y'&&equal(await readMeanings(page),expectedTarget);
     if(['missing','ineligible','invalid'].includes(condition))assert.equal(faults,1);

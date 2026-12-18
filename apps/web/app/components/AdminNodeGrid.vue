@@ -84,7 +84,7 @@ async function refresh(){
     snapshotStatus.value='ready';
   }catch(cause){if(!isDisposed()&&generation===refreshGeneration&&url===gridUrl.value){snapshotError.value=cause;setServerTime(null);snapshotStatus.value='error';}}
 }
-interface GridTag { id:string; seriesId?:string; group:string; name:string; }
+interface GridTag { id:string; seriesId?:string; group:string|null; name:string; }
 const tagCatalog=ref<GridTag[]>([]);
 const tagStatus=ref<'idle'|'loading'|'loaded'|'error'>('idle');
 const tagRetry=ref(0);
@@ -188,7 +188,7 @@ function tagIds(node:AdminGridNode):string[]|null{
 }
 function tagNames(node:AdminGridNode):string[]{
   return (tagIds(node)??[]).flatMap(id=>{
-    const tag=tagsById.value.get(id);return tag?[tag.group,tag.name]:[];
+    const tag=tagsById.value.get(id);return tag?[tag.group??'',tag.name]:[];
   });
 }
 function tagSummary(node:AdminGridNode):string{
@@ -199,7 +199,7 @@ function tagSummary(node:AdminGridNode):string{
   if(tagStatus.value==='error')return t('gridCountUnavailable');
   return ids.map(id=>{
     const tag=tagsById.value.get(id);
-    return tag?tag.group+' / '+tag.name:id+' ('+t('gridUnavailableTag')+')';
+    return tag?[tag.group,tag.name].filter(Boolean).join(' / '):t('gridUnavailableTag');
   }).join('、');
 }
 const classesByLanguage=computed(()=>new Map<string,readonly LanguageWordClass[]>(eligibleParents.value.filter(n=>n.kind==='language').map(n=>{
@@ -224,7 +224,7 @@ function excerpt(source:string,limit:number){
 }
 function wordSummary(node:AdminGridNode):string{
   const meanings=matchingMeanings(node,query.value.trim().toLocaleLowerCase());
-  if(!meanings.length)return excerpt(node.draft.body??'',150)||t('readerMeaningUnregistered');
+  if(!meanings.length)return t('readerMeaningUnregistered');
   const classes=classesByLanguage.value.get(node.parentId??'')??[];
   const rows=meanings.slice(0,3).map(meaning=>{
     const name=classes.find(cls=>cls.id===meaning.partOfSpeechId)?.name??t('gridUnavailableWordClass');
@@ -238,7 +238,6 @@ function matchesSearch(node:AdminGridNode):boolean{
   if(node.kind==='tip')return !needle||[node.draft.title,parentTitle(node,'category'),...tagNames(node)].some(value=>includesText(value,needle));
   if(node.kind==='word'){
     if(!speech.value&&includesText(node.draft.title,needle))return true;
-    if(!speech.value&&!wordMeanings(node).length)return includesText(node.draft.body??'',needle);
     return matchingMeanings(node,needle).length>0;
   }
   return !needle||includesText(node.draft.title,needle);

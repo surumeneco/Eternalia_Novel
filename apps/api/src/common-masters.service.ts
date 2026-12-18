@@ -12,7 +12,7 @@ export type MasterType = 'tags' | 'classifications';
 export interface MasterRow {
   id: string;
   seriesId?: string;
-  group?: string;
+  group?: string | null;
   kind?: string;
   name: string;
   value?: string;
@@ -22,7 +22,7 @@ export interface MasterRow {
 type StorageRow = {
   id: string;
   series_id?: string;
-  group_name?: string;
+  group_name?: string | null;
   kind?: string;
   name: string;
   value?: string;
@@ -71,8 +71,9 @@ function body(raw: unknown): Record<string, unknown> {
 }
 function parse(type: MasterType, raw: unknown) {
   const data = body(raw);
-  const scope = validString(type === 'tags' ? data.group : data.kind, 100,
-    type === 'tags' ? 'タググループ' : '区分種別');
+  const scope = type === 'classifications' ? validString(data.kind, 100, '区分種別')
+    : data.group == null || (typeof data.group === 'string' && !data.group.trim())
+      ? null : validString(data.group, 100, 'タググループ');
   const name = validString(data.name, 100, '名称');
   const order = validOrder(data.order);
   const value = type === 'classifications'
@@ -85,7 +86,7 @@ function present(type: MasterType, row: StorageRow): MasterRow {
   return {
     id: row.id,
     ...(row.series_id ? {seriesId: row.series_id} : {}),
-    ...(type === 'tags' ? { group: row.group_name } : { kind: row.kind, value: row.value }),
+    ...(type === 'tags' ? { group: row.group_name ?? null } : { kind: row.kind, value: row.value }),
     name: row.name, order: Number(row.sort_order), revision: Number(row.revision),
   };
 }
@@ -186,7 +187,7 @@ export class CommonMastersService implements OnModuleDestroy {
         `UPDATE ${cfg.table} SET ${cfg.scope}=$2,name=$3,sort_order=$4,
           ${type === 'tags' ? '' : 'value=$5,'} revision=revision+1,updated_at=NOW()
          WHERE id=$1 RETURNING *`,
-        type === 'tags' ? [id,entry.scope,entry.name,entry.order]
+        type === 'tags' ? [id,Object.hasOwn(data,'group') ? entry.scope : prior.group_name,entry.name,entry.order]
           : [id,entry.scope,entry.name,entry.order,entry.value],
       );
       return present(type, result.rows[0]!);

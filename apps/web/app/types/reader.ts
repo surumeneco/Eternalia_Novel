@@ -9,7 +9,7 @@ export interface ReaderNode {
   order: number;
   content: {
     title: string;
-    body: string;
+    body?: string;
     pages?: string[];
     details: Record<string, string>;
   };

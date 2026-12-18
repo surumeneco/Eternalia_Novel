@@ -32,15 +32,15 @@ test('UX-02 one search result has a single link across its heading, summary, dat
   const { base, f, browser, anon, ready } = await openFixture();
   try {
     const page = await anon.newPage();
-    const target = '/series/' + f.seriesA + '/dictionaries/' + f.language + '/words/' + f.word;
+    const target = '/series/' + f.seriesA + '/stories/' + f.volume + '/parts/' + f.part + '/chapters/' + f.chapter;
     const row = page.locator('main .search-result').filter({ has: page.locator('a[href="' + target + '"]') });
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 840 });
-      await page.goto(base + '/search?series=' + f.seriesA + '&q=' + f.prefix + '-visible-word');
+      await page.goto(base + '/search?series=' + f.seriesA + '&q=' + f.prefix + '-chapter-A');
       await ready(page);
       await row.waitFor();
       await row.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      const link = row.getByRole('link', { name: f.prefix + '-visible-word', exact: true });
+      const link = row.getByRole('link', { name: f.prefix + '-chapter-A', exact: true });
       assert.equal(await row.getByRole('link').count(), 1);
       assert.equal(await link.count(), 1);
       const hits = await row.evaluate(el => {
@@ -106,5 +106,77 @@ test('DS-04 management lists show a reduced-motion skeleton only during loading'
     await page.unroute('**/api' + root + '/publication');
     await page.getByRole('button', { name: '再読込', exact: true }).click();
     await page.locator('main .publication-row').first().waitFor();
+  } finally { await browser.close(); }
+});
+
+test('W09 D01: a tag without a group can be registered, searched and selected by ID', async () => {
+  const { base, f, browser, author, request } = await openFixture();
+  try {
+    const root = '/admin/series/' + f.seriesA;
+    const page = await author.newPage();
+    const name = '無所属-' + crypto.randomUUID();
+    await page.goto(base + root + '/masters/tags');
+    await page.getByLabel('新規名称', { exact: true }).fill(name);
+    const add = page.getByRole('button', { name: '追加', exact: true });
+    assert.equal(await add.isEnabled(), true);
+    await add.click();
+    await page.getByText('項目を追加しました。', { exact: true }).waitFor();
+    const tag = (await request('GET', '/api' + root + '/masters/tags')).find(t => t.name === name);
+    assert.equal(tag.group, null);
+    await page.goto(base + root + '/memos');
+    await page.getByRole('button', { name: '新規メモ', exact: true }).click();
+    const editor = page.locator('.memo-editor');
+    await editor.getByLabel('タグを検索').fill(name);
+    const select = editor.locator('select');
+    assert.equal(await select.locator('option[value="' + tag.id + '"]').innerText(), name);
+    await select.selectOption(tag.id);
+    await editor.getByRole('button', { name: 'タグを追加', exact: true }).click();
+    await editor.getByText(name, {exact:true}).waitFor({ timeout: 4000 });
+  } finally { await browser.close(); }
+});
+
+test('W09 D03/D04: category templates and word senses survive without an independent body', async () => {
+  const { base, browser, author, anon, create, get, request, publish } = await openFixture();
+  try {
+    const series = await create('series', null, '書庫-' + crypto.randomUUID());
+    const noun = crypto.randomUUID();
+    const language = await create('language', series, '言語', '概要', {
+      wordClasses: JSON.stringify([{ id: noun, name: '名詞', description: '' }]),
+    });
+    const presets = JSON.stringify([{ title: '節', body: '節の雛形' }]);
+    const meanings = JSON.stringify([{ id: crypto.randomUUID(), partOfSpeechId: noun, definition: '語の意味', etymologies: [{ id: crypto.randomUUID(), note: '由来' }] }]);
+    await publish(series);
+    await publish(language);
+    const page = await author.newPage();
+    for (const [kind, parent, path, details] of [
+      ['category', series, 'settings/categories', { presets }],
+      ['word', language, 'dictionaries/words', { meanings }],
+    ]) {
+      const id = await create(kind, parent, kind, '保存対象外の本文', details);
+      const initial = await get(id);
+      assert.equal(Object.hasOwn(initial.draft, 'body'), false, kind);
+      await request('PATCH', '/api/admin/nodes/' + id, {
+        expectedRevision: initial.revision, content: { title: kind + '2', details, body: '変更対象外の本文' },
+      });
+      await publish(id);
+      const saved = await get(id);
+      for (const content of [saved.draft, saved.published.value]) {
+        assert.equal(Object.hasOwn(content, 'body'), false);
+        const key = kind === 'word' ? 'meanings' : 'presets';
+        assert.deepEqual(JSON.parse(content.details[key]), JSON.parse(details[key]));
+      }
+      const response = await anon.request.get(base + '/api/public/items/' + id);
+      assert.equal(response.status(), 200);
+      const { content } = await response.json();
+      assert.equal(Object.hasOwn(content, 'body'), false);
+      if (kind === 'word') assert.equal(JSON.parse(content.details.meanings)[0].definition, '語の意味');
+      else assert.equal(Object.hasOwn(content.details, 'presets'), false);
+      await page.goto(base + '/admin/series/' + series + '/' + path + '/' + id + '/edit');
+      const form = page.locator('.studio-editor form');
+      await form.locator('input[maxlength="150"]').first().waitFor({ timeout: 6000 });
+      assert.equal(await form.locator('textarea[rows="14"]').count(), 0);
+      assert.ok((await form.locator('textarea').evaluateAll(nodes => nodes.map(n=>n.value))).includes(
+        kind === 'word' ? '語の意味' : '節の雛形'));
+    }
   } finally { await browser.close(); }
 });

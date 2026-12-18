@@ -299,16 +299,16 @@ test('invalid word meanings reject atomically without changing the published sna
   }
   const series = await create('series', null, fixture.prefix + '-invalid-word-series');
   const language = await create('language', series, fixture.prefix + '-invalid-word-language');
-  const word = await create('word', language, fixture.prefix + '-invalid-word', '公開語', { meanings: '[]' });
+  const word = await create('word', language, fixture.prefix + '-invalid-word', '', { meanings: '[]' });
   for (const id of [series, language, word]) {
     const result = await request('POST', '/api/admin/nodes/' + id + '/publish', { expectedRevision: 1 });
     assert.equal(result.status, 200, result.value);
   }
-  assert.equal((await json('/api/public/items/' + word)).value.content.body, '公開語');
+  assert.equal((await json('/api/public/items/' + word)).value.content.title, fixture.prefix + '-invalid-word');
 
   const rejected = await request('PATCH', '/api/admin/nodes/' + word, {
     expectedRevision: 2,
-    content: { title: fixture.prefix + '-invalid-word', body: '漏洩する失敗稿',
+    content: { title: '漏洩する失敗稿',
       details: { meanings: '[malformed-json' } },
   });
   assert.equal(rejected.status, 400, 'malformed word meanings must be rejected, not persisted');
@@ -316,23 +316,23 @@ test('invalid word meanings reject atomically without changing the published sna
   assert.equal(authorNodes.status, 200);
   const stored = JSON.parse(authorNodes.value).find(node => node.id === word);
   assert.equal(stored?.revision, 2, 'failed validation must not increment revision');
-  assert.equal(stored?.draft.body, '公開語', 'failed validation must not change the saved draft');
-  assert.equal((await json('/api/public/items/' + word)).value.content.body, '公開語',
+  assert.equal(stored?.draft.title, fixture.prefix + '-invalid-word', 'failed validation must not change the saved draft');
+  assert.equal((await json('/api/public/items/' + word)).value.content.title, fixture.prefix + '-invalid-word',
     'failed validation must not leak a rejected draft');
 
   const saved = await request('PATCH', '/api/admin/nodes/' + word, {
     expectedRevision: 2,
-    content: { title: fixture.prefix + '-invalid-word', body: '承認された新稿',
+    content: { title: '承認された新稿',
       details: { meanings: '[]' } },
   });
   assert.equal(saved.status, 200, saved.value);
-  assert.equal((await json('/api/public/items/' + word)).value.content.body, '公開語',
+  assert.equal((await json('/api/public/items/' + word)).value.content.title, fixture.prefix + '-invalid-word',
     'valid draft save must still require explicit publication');
   const published = await request('POST', '/api/admin/nodes/' + word + '/publish', {
     expectedRevision: 3,
   });
   assert.equal(published.status, 200, published.value);
-  assert.equal((await json('/api/public/items/' + word)).value.content.body, '承認された新稿');
+  assert.equal((await json('/api/public/items/' + word)).value.content.title, '承認された新稿');
 });
 
 test('chapter re-publication captures the saved draft and preserves public sibling', async () => {
@@ -430,10 +430,11 @@ test('two published series isolate settings dictionary and timeline descendants'
     const series = await create('series', null, fixture.prefix + '-ac25-' + label);
     const category = await create('category', series, '同名カテゴリ', '', { presets: '[]' });
     const tip = await create('tip', category, '同名設定', label + '-setting');
+    const pos = crypto.randomUUID();
     const language = await create('language', series, '同名言語', '',
-      { characters: '[]', wordClasses: '[]' });
-    const word = await create('word', language, '同名単語', label + '-word',
-      { meanings: '[]' });
+      { characters: '[]', wordClasses: JSON.stringify([{id:pos,name:'名詞',description:''}]) });
+    const word = await create('word', language, '同名単語', '',
+      { meanings: JSON.stringify([{id:crypto.randomUUID(),partOfSpeechId:pos,definition:label + '-word',etymologies:[]}]) });
     const period = await create('periodization', series, '同名年代区分');
     const event = await create('event', period, '同名出来事', label + '-event',
       { year: '1' });
@@ -457,7 +458,8 @@ test('two published series isolate settings dictionary and timeline descendants'
   ]) {
     const detail = await json('/api/public/items/' + item);
     assert.equal(detail.status, 200);
-    assert.equal(detail.value.content.body, expected);
+    const {kind, content} = detail.value;
+    assert.equal(kind === 'word' ? JSON.parse(content.details.meanings)[0].definition : content.body, expected);
   }
 
   const hideBCategory = await write('POST', '/api/admin/nodes/' + b.category + '/visibility',
@@ -495,13 +497,13 @@ test('nested settings category creation is rejected without altering its parent'
   const series = JSON.parse(seriesResponse.body).id;
   const categoryResponse = await request('POST', '/api/admin/nodes', {
     kind: 'category', parentId: series,
-    content: { title: '元のカテゴリ', body: '旧説明', details: { presets: '[]' } },
+    content: { title: '元のカテゴリ', details: { presets: '[]' } },
   });
   assert.equal(categoryResponse.status, 201, categoryResponse.body);
   const category = JSON.parse(categoryResponse.body).id;
   const edited = await request('PATCH', '/api/admin/nodes/' + category, {
     expectedRevision: 1,
-    content: { title: '更新済みカテゴリ', body: '保存された説明',
+    content: { title: '更新済みカテゴリ',
       details: { presets: '[]' } },
   });
   assert.equal(edited.status, 200, edited.body);
@@ -509,7 +511,7 @@ test('nested settings category creation is rejected without altering its parent'
   assert.equal(before.status, 200);
   const stored = JSON.parse(before.body).find(node => node.id === category);
   assert.equal(stored?.revision, 2);
-  assert.equal(stored?.draft.body, '保存された説明');
+  assert.deepEqual(stored?.draft, { title: '更新済みカテゴリ', details: { presets: '[]' } });
 
   const rejected = await request('POST', '/api/admin/nodes', {
     kind: 'category', parentId: category,
@@ -616,7 +618,7 @@ test('recent publications retain cross-domain privacy after hiding an ancestor',
   const tip = await create('tip', category, '新着設定', '公開設定本文');
   const language = await create('language', series, '公開言語', '',
     { characters: '[]', wordClasses: '[]' });
-  const word = await create('word', language, '新着単語', '公開単語本文',
+  const word = await create('word', language, '新着単語', '',
     { meanings: '[]' });
   const period = await create('periodization', series, '公開年代区分');
   const event = await create('event', period, '新着出来事', '公開出来事本文',
@@ -629,12 +631,12 @@ test('recent publications retain cross-domain privacy after hiding an ancestor',
 
   const draft = await write('PATCH', '/api/admin/nodes/' + word, {
     expectedRevision: 2,
-    content: { title: '非公開の単語改訂', body: '未公開の本文',
+    content: { title: '非公開の単語改訂',
       details: { meanings: '[]' } },
   });
   assert.equal(draft.status, 200, draft.body);
   const afterDraft = await recent();
-  assert.equal(afterDraft.find(node => node.id === word)?.content.body, '公開単語本文',
+  assert.equal(afterDraft.find(node => node.id === word)?.content.title, '新着単語',
     'recent must show published snapshot rather than the latest draft');
 
   // PB-05/AC-54 partial: scheduling a future word must hide it from recent
@@ -653,7 +655,7 @@ test('recent publications retain cross-domain privacy after hiding an ancestor',
   });
   assert.equal(unscheduled.status, 200, unscheduled.body);
   const restoredRecent = await recent();
-  assert.equal(restoredRecent.find(node => node.id === word)?.content.body, '公開単語本文',
+  assert.equal(restoredRecent.find(node => node.id === word)?.content.title, '新着単語',
     'clearing a future schedule must restore the old published version');
 
   const hiddenCategory = await write('POST', '/api/admin/nodes/' + category + '/visibility',

@@ -34,7 +34,7 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
       </div>
       <ul v-else-if="series?.length" class="reader-list card-grid row row-cols-1 row-cols-md-2">
         <li v-for="item in series" :key="item.id" class="col">
-          <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="richContentExcerpt(item.content.body)" />
+          <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="richContentExcerpt(item.content.body??'')" />
         </li>
       </ul>
       <p v-else>{{ t('seriesEmpty') }}</p>

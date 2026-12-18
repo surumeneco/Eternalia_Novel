@@ -314,7 +314,7 @@ test('UX-02/A-RD03: native CardLink keeps one operation surface and stable dimen
       const href = await card.getAttribute('href');
       assert.ok(href.endsWith('/'+fixture.word), href);
       const destination = new URL(href, base).href;
-      assert.equal(await card.locator('.card-link-summary').innerText(), fixture.prefix+'-visible-word-body');
+      assert.equal(await card.locator('.card-link-summary').innerText(), '意味未登録');
       assert.equal(await card.locator('a,button,input,select,textarea,[tabindex]').count(), 0);
       assert.equal(await card.evaluate(el => el.parentElement.querySelectorAll('a[href]').length), 1);
       for (const width of [320,390,768,1280]) {

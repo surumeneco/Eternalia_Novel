@@ -22,7 +22,7 @@ const keys=(kind,target)=>kind==='word'?['meanings']:kind==='tip'&&target==='tip
 function expected(node,target){
   const details=Object.fromEntries(keys(node.kind,target).filter(k=>node.draft.details[k]!==undefined).map(k=>[k,node.draft.details[k]]));
   return {id:node.id,kind:node.kind,parentId:node.parentId,order:node.order,
-    draft:{title:node.draft.title,details,...(node.kind==='word'?{body:node.draft.body}:{})},
+    draft:{title:node.draft.title,details},
     published:node.published?{value:{title:node.published.value.title},publishedAt:node.published.publishedAt,
       parentId:node.published.parentId}:null,isPublic:node.isPublic,publicSince:node.publicSince,draftUpdatedAt:node.draftUpdatedAt,createdAt:node.createdAt??null};
 }
@@ -44,7 +44,10 @@ export async function observeAdminGridProjection(requestKind){
     const v=await add('volume',a,'volume',heavy),p=await add('part',v,'part',heavy),ch=await add('chapter',p,'chapter',heavy);
     const c=await add('category',a,'old-category','',{presets:'[]'}),c2=await add('category',a,'new-category','',{presets:'[]'});
     const t=await add('tip',c,'tip',heavy),s=await add('tipSection',t,'section',heavy);
-    const l=await add('language',a,'language',heavy,{usagePeriod:'test-usage'}),w=await add('word',l,'word','legacy-search-'+prefix),g=await add('grammar',l,'grammar',heavy);
+    const pos=randomUUID();
+    const l=await add('language',a,'language',heavy,{usagePeriod:'test-usage',wordClasses:JSON.stringify([{id:pos,name:'名詞',description:''}])});
+    const w=await add('word',l,'word','',{meanings:JSON.stringify([{id:randomUUID(),partOfSpeechId:pos,definition:'sense-search-'+prefix,etymologies:[]}])});
+    const g=await add('grammar',l,'grammar',heavy);
     const per=await add('periodization',a,'period',heavy,{relativeYears:'0'}),ev=await add('event',per,'event',heavy,{year:'3'});
     await add('volume',b,'foreign-volume',heavy);
     const deleted=await add('volume',a,'deleted',heavy);
@@ -119,7 +122,7 @@ export async function observeAdminGridProjection(requestKind){
         }
       }
       if(kind==='word'){
-        await page.locator('main input[type=search]').fill('legacy-search-'+prefix);
+        await page.locator('main input[type=search]').fill('sense-search-'+prefix);
         await row.waitFor();assert.equal(await page.locator('main .admin-node-grid tbody tr').count(),1);
       }
     }

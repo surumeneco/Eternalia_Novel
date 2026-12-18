@@ -14,6 +14,8 @@ test('recovery is restricted to the current chapter and copies the ordered page 
   assert.notEqual(recovered.pages, original.pages);
   assert.equal(parseChapterRecovery(JSON.stringify(original), 'chapter-B'), null);
   assert.equal(chapterRecoveryMatches(recovered, original), true);
+  assert.equal(chapterRecoveryMatches({ ...recovered, title: '　章-一 ' }, original), true);
+  assert.equal(chapterRecoveryMatches({ ...recovered, title: '章 -一' }, original), false);
   assert.equal(chapterRecoveryMatches(recovered, { ...original, pages: ['次の頁\n🌱','｜王《おう》の話'] }), false);
 });
 

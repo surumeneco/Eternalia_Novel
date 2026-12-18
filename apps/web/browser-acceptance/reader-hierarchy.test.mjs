@@ -114,8 +114,8 @@ test('AC-82/95: wrong ancestor or series cannot open a canonical item and legacy
       await page.locator('main [role="alert"]').waitFor();
       assert.equal(await page.locator('main article').count(), 0, path);
       const body = await page.locator('main').innerText();
-      for (const secret of ['published-body', 'unpublished-draft-body', 'private-content', 'visible-word-body', 'visible-event-body']) {
-        assert.ok(!body.includes(title(secret)), path + ' rendered a body outside its canonical scope');
+      for (const secret of ['published-body', 'unpublished-draft-body', 'private-content', 'visible-word', 'visible-event-body']) {
+        assert.ok(!body.includes(title(secret)), path + ' rendered content outside its canonical scope');
       }
     }
     for (const legacy of ['/stories/','/tips/','/dictionaries/','/timeline/']) {

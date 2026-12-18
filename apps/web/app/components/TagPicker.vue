@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AdminMasterCatalog from '~/components/AdminMasterCatalog.vue';
 import { unresolvedTagLabel } from '~/utils/unresolved-tag-label';
-interface TagEntry { id: string; group: string; name: string; order: number; seriesId?: string; }
+interface TagEntry { id: string; group: string | null; name: string; order: number; seriesId?: string; }
 const props = defineProps<{
   modelValue: string[]; catalog: TagEntry[]; seriesId?: string;
   resetKey: string | number; loadError?: boolean; loading?: boolean;
@@ -16,9 +16,24 @@ const availableTags = computed(() => {
   const query = search.value.trim().toLocaleLowerCase();
   const selected = new Set(props.modelValue);
   return props.catalog.filter(tag => !selected.has(tag.id) &&
-    (!query || [tag.name, tag.group].some(value => value.toLocaleLowerCase().includes(query))));
+    (!query || [tag.name, tag.group ?? ''].some(value => value.toLocaleLowerCase().includes(query))));
 });
 const catalogById = computed(() => new Map(props.catalog.map(tag => [tag.id, tag])));
+function tagLabel(tag: TagEntry) {
+  return tag.group ? tag.group + ' / ' + tag.name : tag.name;
+}
+const duplicateNames = computed(() => {
+  const seen = new Set<string>(), duplicates = new Set<string>();
+  for (const tag of props.catalog) {
+    if (seen.has(tag.name)) duplicates.add(tag.name);
+    seen.add(tag.name);
+  }
+  return duplicates;
+});
+function removeLabel(id: string, index: number) {
+  const tag = catalogById.value.get(id);
+  return (tag && duplicateNames.value.has(tag.name) ? tagLabel(tag) : selectedName(id, index)) + t('tipRemoveSuffix');
+}
 function selectedName(id: string, index: number) {
   return catalogById.value.get(id)?.name ??
     unresolvedTagLabel(index, language.value, !!props.loading, !!props.loadError);
@@ -76,7 +91,7 @@ async function requestClose() {
       <label>{{ text('タグを選択','Choose a tag') }}
         <select v-model="selectedTagId" :aria-label="text('タグを選択','Choose a tag')">
           <option value="">{{ t('tipSelect') }}</option>
-          <option v-for="tag in availableTags" :key="tag.id" :value="tag.id">{{ tag.group }} / {{ tag.name }}</option>
+          <option v-for="tag in availableTags" :key="tag.id" :value="tag.id">{{ tagLabel(tag) }}</option>
         </select>
       </label>
       <button type="button" class="inline-action" :disabled="!canAdd" @click="addTag">{{ text('タグを追加','Add tag') }}</button>
@@ -92,7 +107,7 @@ async function requestClose() {
       <li v-for="(id, index) in modelValue" :key="id">
         <small v-if="catalogById.get(id)?.group">{{ catalogById.get(id)?.group }} / </small>
         <span>{{ selectedName(id, index) }}</span>
-        <button type="button" class="inline-action" :aria-label="selectedName(id, index) + t('tipRemoveSuffix')" @click="removeTag(id)">{{ t('tipRemove') }}</button>
+        <button type="button" class="inline-action" :aria-label="removeLabel(id, index)" @click="removeTag(id)">{{ t('tipRemove') }}</button>
       </li>
     </ul>
     <Teleport v-if="managerOpen" to="body">

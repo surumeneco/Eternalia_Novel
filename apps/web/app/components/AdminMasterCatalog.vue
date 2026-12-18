@@ -3,7 +3,7 @@ import { localizeApiError, localizeMutationError } from '~/utils/api-error-local
 
 type MasterType = 'tags' | 'classifications';
 interface MasterRow {
-  id: string; group?: string; kind?: string; name: string;
+  id: string; group?: string | null; kind?: string; name: string;
   value?: string; order: number; revision: number;
 }
 const props = defineProps<{ type: MasterType; seriesId?: string }>();
@@ -17,7 +17,7 @@ const latest = reactive<Record<string, MasterRow>>({});
 const removingId = ref<string | null>(null);
 function dirty(row: MasterRow): boolean {
   const saved = baseline[row.id];
-  return !!saved && (row.group !== saved.group || row.kind !== saved.kind ||
+  return !!saved && ((row.group ?? '') !== (saved.group ?? '') || row.kind !== saved.kind ||
     row.name !== saved.name || row.value !== saved.value || row.order !== saved.order);
 }
 function conflicted(row: MasterRow): boolean {
@@ -151,7 +151,7 @@ async function remove(row: MasterRow) {
   const saved = latest[row.id];
   if (!saved) return;
   const details = [isTag.value
-    ? wording('グループ：','Group: ') + (saved.group ?? '')
+    ? wording('グループ：','Group: ') + (saved.group ?? wording('なし','None'))
     : wording('種別：','Kind: ') + (saved.kind ?? '')];
   if (!isTag.value) details.push(wording('値：','Value: ') + (saved.value ?? ''));
   if (dirty(row)) details.push(wording('この行の未保存入力も失われます。','Unsaved changes to this row will also be discarded.'));
@@ -192,7 +192,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
       <div class="master-table-wrap management-table-scroll" tabindex="0" role="region" :aria-label="title">
         <table class="master-table management-table">
           <thead><tr>
-            <th scope="col">{{ isTag ? wording('グループ','Group') : wording('種別','Kind') }}</th>
+            <th scope="col">{{ isTag ? wording('グループ（任意）','Group (optional)') : wording('種別','Kind') }}</th>
             <th scope="col">{{ wording('名称','Name') }}</th>
             <th v-if="!isTag" scope="col">{{ wording('値','Value') }}</th>
             <th scope="col">{{ wording('表示順','Order') }}</th>
@@ -200,12 +200,12 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated) awai
           </tr></thead>
           <tbody>
             <tr>
-              <td><input v-if="isTag" v-model="newRow.group" maxlength="100" :aria-label="wording('新規タググループ','New tag group')" required />
+              <td><input v-if="isTag" v-model="newRow.group" maxlength="100" :aria-label="wording('新規タググループ','New tag group')" />
                   <input v-else v-model="newRow.kind" maxlength="100" :aria-label="wording('新規区分種別','New division kind')" required /></td>
               <td><input v-model="newRow.name" maxlength="100" :aria-label="wording('新規名称','New name')" required /></td>
               <td v-if="!isTag"><input v-model="newRow.value" maxlength="500" :aria-label="wording('新規区分値','New division value')" /></td>
               <td><input v-model.number="newRow.order" type="number" min="0" max="1000000" step="1" :aria-label="wording('新規表示順','New order')" /></td>
-              <td><button class="inline-action action-primary" type="button" :disabled="pending || !newRow.name.trim() || !(isTag ? newRow.group.trim() : newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
+              <td><button class="inline-action action-primary" type="button" :disabled="pending || !newRow.name.trim() || (!isTag && !newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
             </tr>
             <tr v-for="row in rows" :key="row.id">
               <td><input v-if="isTag" v-model="row.group" :disabled="removingId === row.id" maxlength="100" :aria-label="wording('タググループ','Tag group')" />

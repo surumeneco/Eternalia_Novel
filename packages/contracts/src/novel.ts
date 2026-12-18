@@ -20,7 +20,10 @@ export const kinds = [
 ] as const;
 export type Kind = (typeof kinds)[number];
 export type Details = Record<string, string>;
-export interface Content { title: string; body: string; details: Details; pages?: string[]; /** Server-owned spelling labels keyed by meaning/origin IDs. */ etymologySpellings?: Record<string, string>; }
+export function hasIndependentBody(kind:Kind): boolean {
+  return kind !== 'category' && kind !== 'word';
+}
+export interface Content { title: string; body?: string; details: Details; pages?: string[]; /** Server-owned spelling labels keyed by meaning/origin IDs. */ etymologySpellings?: Record<string, string>; }
 export interface Snapshot { value: Content; sourceRevision: number; publishedAt: number; parentId?: string | null; order?: number; }
 export interface NovelNode {
   id: string;
@@ -84,7 +87,7 @@ export function matchesAdminEditorEntry(nodes: readonly Pick<NovelNode,'id'|'kin
 /** Author grid read model: deliberately not an editable Content/Snapshot. */
 export interface AdminGridNode extends Pick<NovelNode, 'id'|'kind'|'parentId'|'order'|'isPublic'|'publicSince'|'draftUpdatedAt'> {
   createdAt: number | null;
-  draft: Pick<Content, 'title'|'details'> & { body?: string };
+  draft: Pick<Content, 'title'|'details'>;
   published: { value: Pick<Content,'title'>; parentId?: string | null; publishedAt: number } | null;
 }
 
@@ -124,8 +127,7 @@ export function projectAdminGrid(library: Library, target: Kind, seriesId: strin
     draft:{title:n.draft.title,details:Object.fromEntries(adminGridDetailKeys(n.kind,target).flatMap(key => {
       const value = n.draft.details[key];
       return value === undefined ? [] : [[key, value] as const];
-    })),
-      ...(n.kind === 'word' ? {body:n.draft.body} : {})},
+    }))},
     published:n.published ? {value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt} : null,
     isPublic:n.isPublic,publicSince:n.publicSince,draftUpdatedAt:n.draftUpdatedAt ?? null,createdAt:n.createdAt ?? null,
   }));
@@ -140,9 +142,11 @@ export interface AdminManagementNode extends Pick<NovelNode,
 /** Scoped author-editor read: the target alone is editable, context rows are metadata. */
 export interface AdminEditorRead { mode: 'edit'|'create'; seriesId: string; kind: Kind; id: string; }
 export interface AdminEditorNode extends AdminManagementNode {
+  /** A context row can have the same shape as a word or category draft. */
+  editable?: true;
   draft: Pick<Content,'title'|'details'> & Partial<Pick<Content,'body'|'pages'|'etymologySpellings'>>;
 }
-export interface AdminEditorTarget extends AdminEditorNode { draft: Content; }
+export interface AdminEditorTarget extends AdminEditorNode { editable:true; draft: Content; }
 export function adminEditorAnchorKinds(read: AdminEditorRead): Kind[] {
   const result: Kind[] = [];
   for (let kind: Kind|null = read.mode==='edit' ? read.kind : parentKinds[read.kind]; kind!==null; kind=parentKinds[kind]) result.push(kind);
@@ -190,6 +194,7 @@ export function projectAdminEditorContext(library: Library, read: AdminEditorRea
   const detailId = read.mode==='create'?read.id:anchor.parentId;
   return active.filter(n=>scope.has(n.id)).map(n=>({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,isPublic:n.isPublic,publicSince:n.publicSince,
+    ...(read.mode==='edit'&&n.id===read.id?{editable:true as const}:{}),
     draft:read.mode==='edit'&&n.id===read.id?n.draft:{title:n.draft.title,details:Object.fromEntries(
       (n.id===detailId||(timelineContext&&n.kind==='periodization'&&n.parentId===read.seriesId)?adminEditorContextDetailKeys(read):[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]] as const]))},
     published:n.published?{value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt}:null,
@@ -271,7 +276,7 @@ export type AuthorReferenceKind = MaterialReferenceKind | 'memo';
 export type AuthorReferenceFilter = MaterialReferenceFilter | 'memo';
 export interface AuthorReferenceSummary { id: string; kind: AuthorReferenceKind; title: string; parentLabel: string }
 export interface AuthorReferenceDetail extends AuthorReferenceSummary {
-  body: string;
+  body?: string;
   hasSnapshot: boolean;
   sections?: {title:string;body:string}[];
   meanings?: WordMeaning[];
@@ -303,7 +308,7 @@ export function authorReferenceProjection(read:AuthorReferenceRead): {scopeKinds
   if(targets.includes('word')||targets.includes('grammar'))scope.add('language');
   if(targets.includes('event'))scope.add('periodization');
   const withText=read.mode==='detail'||(read.mode==='search'&&!!referenceNeedle(read.query));
-  const bodyKinds=withText?[...targets,...(targets.includes('tip')?['tipSection' as const]:[])]:[];
+  const bodyKinds=withText?[...targets.filter(hasIndependentBody),...(targets.includes('tip')?['tipSection' as const]:[])]:[];
   const detailKeys:Partial<Record<Kind,string[]>>={};
   if(withText){
     if(targets.includes('word')){detailKeys.word=['meanings'];detailKeys.language=['wordClasses']}
@@ -325,7 +330,7 @@ export function projectAuthorReferenceRows(library:Library,seriesId:string,read:
       (target.kind==='tip'&&n.kind==='tipSection'&&n.parentId===target.id)||
       ((target.kind==='periodization'||target.kind==='event')&&n.kind==='periodization'&&n.draft.details.timelineBase==='true'))))).map(n=>({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,title:n.draft.title,
-    body:plan.bodyKinds.includes(n.kind)?n.draft.body:'',
+    body:plan.bodyKinds.includes(n.kind)?n.draft.body??'':'',
     details:Object.fromEntries((plan.detailKeys[n.kind]??[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]]])),
     hasSnapshot:read.mode==='detail'&&n.id===target?.id&&!!n.published,
   }));
@@ -381,7 +386,7 @@ export function compareAuthorReferences(a:AuthorReferenceSummary,b:AuthorReferen
 export function authorReferenceDetail(rows:AuthorReferenceRow[],kind:MaterialReferenceKind,id:string,labels:AuthorReferenceRow[]=[]):AuthorReferenceDetail|null {
   const row=rows.find(n=>n.id===id&&n.kind===kind);if(!row)return null;
   const byId=new Map([...labels,...rows].map(n=>[n.id,n]));
-  const base={...referenceSummary(row,byId),body:row.body,hasSnapshot:row.hasSnapshot};
+  const base={...referenceSummary(row,byId),...(hasIndependentBody(kind)?{body:row.body}:{}),hasSnapshot:row.hasSnapshot};
   if(kind==='tip')return {...base,sections:rows.filter(n=>n.kind==='tipSection'&&n.parentId===id)
     .sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,'ja')).map(n=>({title:n.title,body:n.body}))};
   if(kind==='word')return {...base,meanings:referenceMeanings(row,byId)};
@@ -405,7 +410,6 @@ function normalizeContent(raw: unknown, kind: Kind, previous?: Details): Content
   const value = raw as Record<string, unknown>;
   const title = bounded(value.title, 150).trim();
   if (!title) domainError('bad-request', 'タイトルを入力してください。');
-  const body = bounded(value.body ?? '', kind === 'chapter' ? MAX_CHAPTER_LENGTH : 100_000);
   const details: Details = {};
   if (value.details !== undefined) {
     if (!value.details || typeof value.details !== 'object' || Array.isArray(value.details)) domainError('bad-request', '詳細データが不正です。');
@@ -434,12 +438,14 @@ function normalizeContent(raw: unknown, kind: Kind, previous?: Details): Content
   if (kind === 'category' && details.presets !== undefined && details.presets !== previous?.presets) {
     details.presets = JSON.stringify(parsePresets(details.presets));
   }
+  if (kind !== 'chapter' && value.pages !== undefined) domainError('bad-request', 'ページ配列は章にのみ指定できます。');
+  if (!hasIndependentBody(kind)) return { title, details };
+  const body = bounded(value.body ?? '', kind === 'chapter' ? MAX_CHAPTER_LENGTH : 100_000);
   if (kind === 'chapter') {
     const pages = value.pages === undefined ? validateChapterPages(body.split(PAGE_MARKER))
       : validateChapterPages(value.pages);
     return { title, body: joinChapterPages(pages), details, pages };
   }
-  if (value.pages !== undefined) domainError('bad-request', 'ページ配列は章にのみ指定できます。');
   return { title, body, details };
 }
 /** Referential integrity for a source language and word within one Series. */
@@ -973,7 +979,7 @@ function projectReader(library: PublicReadLibrary, id: string, now: number,
   if (!node?.published || node.publicSince === null) return null;
   const published = node.published.value;
   // Metadata-only ancestors/references must never be promoted to documents.
-  if (typeof published.body !== 'string' || published.details === undefined) return null;
+  if ((hasIndependentBody(node.kind) && typeof published.body !== 'string') || published.details === undefined) return null;
   // Only fields explicitly designed for readers may cross the API boundary.
   // In particular, category presets are AUTHOR metadata, even if category is public.
   const details: Details = {};
@@ -1011,7 +1017,7 @@ function projectReader(library: PublicReadLibrary, id: string, now: number,
   // the draft/other series' reference years must never be exposed.
   Object.assign(details, publicTimelineDetails(library, path, now, indexed, timelines));
   return { id: node.id, kind: node.kind, parentId: node.published.parentId !== undefined ? node.published.parentId : node.parentId,
-    order: node.published.order ?? node.order, content: { title: published.title, body: published.body, details,
+    order: node.published.order ?? node.order, content: { title: published.title, ...(hasIndependentBody(node.kind)?{body:published.body}:{}), details,
       ...(node.kind === 'chapter' ? { pages: pagesForChapter({body:published.body,pages:published.pages}) } : {}) },
     publicSince: node.publicSince, publishedAt: node.published.publishedAt };
 }
@@ -1130,7 +1136,7 @@ export function publicScreen(library: PublicReadLibrary, read: PublicScreenRead,
         if(source.usagePeriod!==undefined)details.usagePeriod=source.usagePeriod;
         if(id===read.targetId&&source.characters!==undefined)details.characters=source.characters;
       }
-      metadata.content.body=document.content.body;
+      if (document.content.body!==undefined) metadata.content.body=document.content.body;
     } else if (timelineNode) {
       Object.assign(details, publicTimelineDetails(library, ancestry(library, id, true, indexed), now, indexed, timelines));
     }
