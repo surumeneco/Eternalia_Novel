@@ -29,13 +29,13 @@ test('AC-55: recent ordering ignores unpublished draft edits and excludes hidden
   assert.deepEqual(publicFeed.map(node => node.seriesId), [ids.series, ids.series],
     'every recent update must identify its publicly readable owning series');
 
-  db = editNode(db, ids.older, 1, contentOf('Unpublished draft title', 'secret draft text'), 300);
+  db = editNode(db, ids.older, 2, contentOf('Unpublished draft title', 'secret draft text'), 300);
   const recentAfterDraft = publicRecent(db, 400);
   assert.deepEqual(recentAfterDraft.map(node => node.id), [ids.newer, ids.older]);
   assert.equal(recentAfterDraft[1].content.title, 'Published older');
   assert.equal(recentAfterDraft[1].content.body, 'old public text');
 
-  db = setVisibility(db, ids.newer, 1, false, null, 400);
+  db = setVisibility(db, ids.newer, 2, false, null, 400);
   assert.deepEqual(publicRecent(db, 500).map(node => node.id), [ids.older]);
 });
 
@@ -61,11 +61,11 @@ test('A-X02 / PB-06: all recent kinds use public series title, own start and pub
     ['event', add('event', period, 'Event', 200)],
   ];
   for (const [, id] of kinds) {
-    db = setVisibility(db, id, 1, true, 500, 300);
-    db = publishNode(db, id, 2, 700);
+    db = setVisibility(db, id, 2, true, 500, 300);
+    db = publishNode(db, id, 3, 700);
   }
-  db = editNode(db, series, 1, contentOf('SECRET DRAFT WORLD'), 900);
-  for (const [, id] of kinds) db = editNode(db, id, 2, contentOf('SECRET DRAFT ITEM'), 900);
+  db = editNode(db, series, 2, contentOf('SECRET DRAFT WORLD'), 900);
+  for (const [, id] of kinds) db = editNode(db, id, 4, contentOf('SECRET DRAFT ITEM'), 900);
   // Public start is inclusive; all six are absent before it, despite snapshot existence.
   assert.equal(publicRecent(db, 499, 50).length, 0);
   const feed = publicRecent(db, 1000, 50);
@@ -82,8 +82,8 @@ test('A-X02 / PB-06: all recent kinds use public series title, own start and pub
   assert.ok(!JSON.stringify(feed).includes('SECRET DRAFT'));
   assert.deepEqual(publicRecent(db, 1000, 1).map(n=>n.id), feed.slice(0,1).map(n=>n.id));
   // Only a new public root snapshot changes the visible series title.
-  db = publishNode(db, series, 2, 1100);
+  db = publishNode(db, series, 3, 1100);
   assert.ok(publicRecent(db, 1100, 50).every(item=>item.seriesTitle==='SECRET DRAFT WORLD'));
-  db = setVisibility(db, series, 2, false, null, 1200);
+  db = setVisibility(db, series, 4, false, null, 1200);
   assert.deepEqual(publicRecent(db, 1200, 50), []);
 });

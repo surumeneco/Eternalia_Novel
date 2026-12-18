@@ -35,7 +35,7 @@ export class AuthorOrderController {
     }
     const input = raw as Record<string, unknown>;
     if (!(input.parentId === null || typeof input.parentId === 'string') ||
-      typeof input.kind !== 'string' || !Array.isArray(input.orderedIds) ||
+      !isAdminOrderKind(input.kind) || !Array.isArray(input.orderedIds) ||
       !input.orderedIds.every(id => typeof id === 'string') ||
       !input.expectedRevisions || typeof input.expectedRevisions !== 'object' ||
       Array.isArray(input.expectedRevisions)) {

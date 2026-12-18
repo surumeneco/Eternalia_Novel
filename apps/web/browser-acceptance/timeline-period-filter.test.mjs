@@ -172,7 +172,7 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         // An unpublished period draft edit must not affect the anonymous chronology.
         const revise = await author.request.patch(base + '/api/admin/nodes/' + referencePeriod, {
           headers: { Origin: base }, data: {
-            expectedRevision: 1,
+            expectedRevision: 2,
             content: { title: prefix + '-reference-period', body: '', details: { relativeYears: '-1000' } },
           },
         });
@@ -183,7 +183,7 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
 
         const hide = await author.request.post(base + '/api/admin/nodes/' + secondPeriod + '/visibility', {
           headers: { Origin: base },
-          data: { expectedRevision: 1, isPublic: false, publicSince: null },
+          data: { expectedRevision: 2, isPublic: false, publicSince: null },
         });
         assert.equal(hide.status(), 200, await hide.text());
         await page.reload();

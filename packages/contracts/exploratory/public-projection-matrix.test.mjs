@@ -44,11 +44,11 @@ for (const route of routes) {
     assert.equal(toReader(original.db, original.leaf, now + 1)?.kind, route.at(-1));
     assert.equal(publicPath(original.db, original.leaf, now + 1).length, original.ids.length);
     for (const protectedId of original.ids) {
-      const hidden = setVisibility(original.db, protectedId, 1, false, null, now);
+      const hidden = setVisibility(original.db, protectedId, 2, false, null, now);
       verifyAbsent(hidden, original.ids, original.leaf, original.series, now + 1);
       assert.ok(hidden.nodes.find(node => node.id === original.leaf)?.published,
         'hiding must not erase published child snapshot');
-      const restored = setVisibility(hidden, protectedId, 2, true, now, now + 2);
+      const restored = setVisibility(hidden, protectedId, 3, true, now, now + 2);
       assert.equal(toReader(restored, original.leaf, now + 3)?.content.title,
         'published-' + route.at(-1), 'restoring ancestor cannot overwrite child snapshot');
     }
@@ -57,7 +57,7 @@ for (const route of routes) {
     const { db, ids, leaf, series } = fixture(route);
     const future = now + 60_000;
     for (const protectedId of ids) {
-      const scheduled = setVisibility(db, protectedId, 1, true, future, now);
+      const scheduled = setVisibility(db, protectedId, 2, true, future, now);
       verifyAbsent(scheduled, ids, leaf, series, future - 1);
       assert.equal(toReader(scheduled, leaf, future)?.content.title,
         'published-' + route.at(-1));
@@ -66,7 +66,7 @@ for (const route of routes) {
   });
   test(label + ': saving a new author draft never alters the published projection', () => {
     let { db, ids, leaf, series } = fixture(route);
-    db = editNode(db, leaf, 1, {
+    db = editNode(db, leaf, 2, {
       title: 'secret-draft-' + route.at(-1),
       body: 'private-updated-body',
       details: {},
@@ -94,7 +94,7 @@ test('public tree stays within one series even if other worlds contain public it
     new Set(publicTree(library, right.series, now + 1).map(node => node.id)),
     new Set(right.ids),
   );
-  const hiddenLeft = setVisibility(library, left.series, 1, false, null, now);
+  const hiddenLeft = setVisibility(library, left.series, 2, false, null, now);
   assert.deepEqual(publicTree(hiddenLeft, left.series, now + 1), []);
   assert.deepEqual(
     new Set(publicTree(hiddenLeft, right.series, now + 1).map(node => node.id)),

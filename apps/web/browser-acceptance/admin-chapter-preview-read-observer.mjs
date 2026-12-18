@@ -1,3 +1,4 @@
+import { seedLegacyNotes } from './legacy-draft-fixture.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -38,8 +39,9 @@ export async function observeAdminChapterPreviewRead(){
     assert.equal(current.isPublic,false);assert.ok(current.published);
     const recent=await anon.request.get(base+'/api/public/recent');assert.equal(recent.status(),200);
     assert.ok(!(await recent.text()).includes(prefix+'-PUBLIC-ONLY'));
-    const patch=await ctx.request.patch(base+'/api/admin/nodes/'+id,{headers:{Origin:base},data:{expectedRevision:current.revision,content:{title:draftTitle,body:pages.join('[[page]]'),pages,details:{note:prefix+'-DETAIL-ONLY'}}}});
+    const patch=await ctx.request.patch(base+'/api/admin/nodes/'+id,{headers:{Origin:base},data:{expectedRevision:current.revision,content:{title:draftTitle,body:pages.join('[[page]]'),pages,details:{}}}});
     assert.equal(patch.status(),200,await patch.text());
+    await seedLegacyNotes({[id]:prefix+'-DETAIL-ONLY'});
     const before=await snapshot(),target=before.nodes.find(n=>n.id===id);
     const seriesTitle=before.nodes.find(n=>n.id===f.seriesA).draft.title;
     const expected={seriesId:f.seriesA,seriesTitle,chapterId:id,draft:{title:target.draft.title,body:target.draft.body,pages:target.draft.pages}};

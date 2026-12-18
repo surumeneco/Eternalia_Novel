@@ -49,7 +49,7 @@ export async function observeVisibilityActions() {
     const show=row(a).getByRole('button',{name:'公開する',exact:true});
     await show.click();await dialog.waitFor();const showInfo=await dialog.innerText();
     out['出力.個別確認']&&=showInfo.includes(before.get(a).draft.title)&&showInfo.includes(before.get(p).draft.title)&&showInfo.includes('2099')&&showInfo.includes('保存済みの下書き')&&showInfo.includes('祖先の公開条件')&&(await dialog.locator('button.dialog-confirm').innerText())==='公開する';
-    await dialog.locator('button.dialog-confirm').click();await page.getByText('公開しました。',{exact:true}).waitFor();
+    await dialog.locator('button.dialog-confirm').click();await page.getByText('公開を予約しました。',{exact:true}).waitFor();
     const republished=await get(a);
     out['出力.再公開下書き反映']=republished.isPublic&&republished.publicSince===future&&eq(republished.published.value,republished.draft);
     for(const id of [b,c,u])await check(id).check();
@@ -61,7 +61,7 @@ export async function observeVisibilityActions() {
     out['出力.取消保持']&&=sent.length===2&&(await Promise.all([b,c,u].map(id=>check(id).isChecked()))).every(Boolean)&&await date.inputValue()===dirty&&eq(await get(b),before.get(b));
     await batch.click();await dialog.locator('button.dialog-confirm').click();
     for(const id of [b,c])await row(id).locator('[data-batch-result="success"]').waitFor();await row(u).locator('[data-batch-result="failed"]').waitFor();
-    out['出力.一括対象別結果']=(await row(b).locator('[data-batch-result="success"]').innerText())==='公開しました。'&&(await row(c).locator('[data-batch-result="success"]').innerText())==='公開設定を維持しました。'&&(await row(u).locator('[data-batch-result="failed"]').innerText()).includes('変更失敗')&&await check(u).isChecked()&&!(await check(b).isChecked())&&!(await check(c).isChecked());
+    out['出力.一括対象別結果']=(await row(b).locator('[data-batch-result="success"]').innerText())==='公開を予約しました。'&&(await row(c).locator('[data-batch-result="success"]').innerText())==='公開設定を維持しました。'&&(await row(u).locator('[data-batch-result="failed"]').innerText()).includes('変更失敗')&&await check(u).isChecked()&&!(await check(b).isChecked())&&!(await check(c).isChecked());
     const afterB=await get(b),afterC=await get(c);
     out['出力.一括永続状態']=sent.length===4&&afterB.isPublic&&afterB.publicSince===future&&eq(afterB.published.value,afterB.draft)&&eq(afterC.published,before.get(c).published)&&eq(await get(u),before.get(u))&&eq(await get(a),republished)&&await date.inputValue()===dirty;
     console.log('visibility action observed',JSON.stringify(out));return out;

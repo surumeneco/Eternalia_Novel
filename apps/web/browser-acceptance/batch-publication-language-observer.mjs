@@ -33,7 +33,7 @@ export async function observeBatchPublicationLanguage() {
     const check=id=>row(id).locator('input[type=checkbox]');
     const batch=page.locator('.batch-toolbar button').first();
     const dialog=page.locator('dialog.eternalia-dialog[open]');
-    const targets=[[first,'公開する','公開しました。'],[apply,'公開に反映する','公開に反映しました。'],[word,'非公開のまま反映する','非公開のまま反映しました。']];
+    const targets=[[first,'公開する','公開しました。'],[apply,'公開に反映する','公開予定の原稿を更新しました。'],[word,'非公開のまま反映する','非公開のまま反映しました。']];
     await row(first).waitFor();
     const single=[];
     for(const [id,label] of targets){await check(id).check();single.push((await batch.innerText()).includes(label));await check(id).uncheck();}

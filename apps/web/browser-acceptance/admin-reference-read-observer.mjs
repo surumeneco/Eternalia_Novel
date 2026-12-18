@@ -66,6 +66,7 @@ export async function observeAdminReferenceRead(){
         const panel=page.locator('.author-reference');await panel.waitFor();
         const title=page.locator('.studio-editor form input[maxlength="150"]').first();const original=await title.inputValue(),draft=route==='stories/chapters'?original:original+' pending';
         if(draft!==original)await title.fill(draft);
+        await panel.locator('summary').click();
         await panel.locator('select').selectOption('tip');
         await panel.locator('input[type="search"]').fill('section-only-'+marker);
         const button=panel.getByRole('button',{name:'設定：'+marker+'-tip',exact:true});await button.waitFor();await button.click();

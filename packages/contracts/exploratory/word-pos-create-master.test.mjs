@@ -72,13 +72,13 @@ test('LG-05/11: saving invalid meanings is atomic and preserves the existing pub
   for(const id of [series,language,word.id]) db=publishNode(db,id,1,now);
   const before=structuredClone(db);
   for(const absent of [undefined,null,'',verb,randomUUID()]) {
-    assert.throws(()=>editNode(db,word.id,1,{title:'編集語',body:'',details:details([[noun,'正規'],[absent,'不正']])},now+1),
+    assert.throws(()=>editNode(db,word.id,2,{title:'編集語',body:'',details:details([[noun,'正規'],[absent,'不正']])},now+1),
       err=>err?.code==='bad-request' && /品詞/.test(err?.message??''));
     assert.deepEqual(db,before);
   }
-  const changed=editNode(db,word.id,1,{title:'編集語',body:'',details:details([[noun,'新しい意味']])},now+1);
+  const changed=editNode(db,word.id,2,{title:'編集語',body:'',details:details([[noun,'新しい意味']])},now+1);
   assert.equal(toReader(changed,word.id,now+2).content.title,'公開語');
-  const published=publishNode(changed,word.id,2,now+3);
+  const published=publishNode(changed,word.id,3,now+3);
   assert.equal(toReader(published,word.id,now+4).content.title,'編集語');
 });
 
@@ -93,11 +93,11 @@ test('LG-05/11: legacy invalid meanings remain readable but cannot become a new 
   const before=structuredClone(db);
   assert.equal(parseWordMeanings(legacy)[0].partOfSpeechId,'');
   assert.equal(JSON.parse(toReader(db,word.id,now+1).content.details.meanings)[0].definition,'旧未分類意味');
-  assert.throws(()=>publishNode(db,word.id,1,now+2),err=>err?.code==='bad-request' && /品詞/.test(err?.message??''));
+  assert.throws(()=>publishNode(db,word.id,2,now+2),err=>err?.code==='bad-request' && /品詞/.test(err?.message??''));
   assert.deepEqual(db,before);
-  const repaired=editNode(db,word.id,1,{title:'修復語',body:'',details:details([[noun,'修復']])},now+3);
+  const repaired=editNode(db,word.id,2,{title:'修復語',body:'',details:details([[noun,'修復']])},now+3);
   assert.equal(toReader(repaired,word.id,now+4).content.title,'旧公開語');
-  assert.equal(toReader(publishNode(repaired,word.id,2,now+5),word.id,now+6).content.title,'修復語');
+  assert.equal(toReader(publishNode(repaired,word.id,3,now+5),word.id,now+6).content.title,'修復語');
 });
 
 test('LG-05: rejected duplicate POS input cannot touch existing reader publication',()=>{

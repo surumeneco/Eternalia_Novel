@@ -207,6 +207,7 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
             <AuthorEditLink v-if="current" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" :area="parentId?undefined:area" />
             <AuthorCreateLink v-if="parentId && childCreateLabel" :kind="childKind" :parent-id="parentId" :series-id="seriesId" :label="childCreateLabel" />
             <AuthorCreateLink v-if="!parentId" :kind="childKind" :parent-id="seriesId" :series-id="seriesId" :label="rootCreateLabel" />
+            <AuthorCreateLink v-else-if="area==='settings'" kind="tip" :parent-id="parentId" :series-id="seriesId" :label="t('tipAddInCategory')" />
           </template>
         </PageTitle>
         <RichContent v-if="parentId&&current?.content.body" :source="current.content.body" />

@@ -55,3 +55,28 @@ test('publication target ancestry uses the saved draft parent; fixed series cont
   assert.deepEqual(publicationTargetParents(section,byId,true).map(n=>n.id),['s','b','t']);
   assert.deepEqual(publicationTargetParents(series,byId,false),[]);
 });
+
+test('W09: publication and date-only edits are distinct and check the committed version', async () => {
+  const { planPublication, matchesPublication } = await import('../app/utils/publication-update.ts');
+  const node = {id:'t',kind:'tip',parentId:'c',draft:{title:'設定'},revision:4,isPublic:false,published:null,publicSince:null};
+  const date = '2099-01-01T09:15';
+  const time = Date.parse('2099-01-01T00:15:00Z');
+  assert.equal(planPublication(node,'schedule',date,false),null);
+  const first = planPublication(node,'publish',date,false);
+  assert.deepEqual(first.body,{expectedRevision:4,publicSince:time});
+  const saved = {...node,revision:5,isPublic:true,publicSince:time,published:{publishedAt:30,parentId:'c',value:node.draft}};
+  const result = {ok:true,id:'t',revision:5,isPublic:true,publicSince:time,publishedAt:30};
+  assert.equal(matchesPublication(first,result,saved),true);
+  for (const changed of [undefined,{...saved,id:'other'},{...saved,revision:6},{...saved,isPublic:false},
+    {...saved,publicSince:time-1},{...saved,published:{publishedAt:31}}]) {
+    assert.equal(matchesPublication(first,result,changed),false);
+  }
+  for (const op of ['schedule','publish','show']) {
+    assert.equal(planPublication(saved,op,'',true),null);
+    assert.equal(planPublication(saved,op,'2030-01',false),null);
+  }
+  assert.equal(planPublication(saved,'schedule','',false).body.publicSince,null);
+  assert.equal(planPublication(saved,'hide','',true).body.publicSince,time);
+  assert.equal(planPublication({...saved,publicSince:time+654},'publish',date,false).body.publicSince,time+654);
+  assert.equal(planPublication({...saved,isPublic:false,publicSince:null},'show',date,false).body.publicSince,time);
+});

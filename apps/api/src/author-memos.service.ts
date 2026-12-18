@@ -3,7 +3,7 @@ import {
   OnModuleDestroy, ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { referenceNeedle, referenceMatches, type AuthorReferenceSummary, type AuthorReferenceDetail } from '@eternalia/contracts';
+import { compareAuthorReferences, referenceNeedle, referenceMatches, type AuthorReferenceSummary, type AuthorReferenceDetail } from '@eternalia/contracts';
 import { Pool, type PoolClient } from 'pg';
 import { requireLiveSeries } from './series-catalog-scope';
 
@@ -97,7 +97,7 @@ export class AuthorMemosService implements OnModuleDestroy {
     `,[seriesId,!!needle]);
     return result.rows.filter(m=>referenceMatches([m.title,m.body],needle))
       .map(m=>({id:m.id,kind:'memo' as const,title:m.title,parentLabel:''}))
-      .sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100);
+      .sort(compareAuthorReferences);
   }
   async readReference(seriesId:string,id:string):Promise<AuthorReferenceDetail|null> {
     const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

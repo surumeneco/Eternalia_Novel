@@ -27,7 +27,7 @@ function invalid(message: string): never {
 }
 function boundedText(value: unknown, maximum: number, label: string): string {
   if (typeof value !== 'string' || value.length > maximum) invalid(label + 'の形式が不正です。');
-  return value.trim();
+  return value;
 }
 function reference(value: unknown, label: string): string | undefined {
   if (value === undefined || value === null || value === '') return undefined;
@@ -48,7 +48,7 @@ export function parseWordMeanings(raw: string): WordMeaning[] {
     if (value.partOfSpeech !== undefined) invalid('品詞名ではなく品詞マスタIDを指定してください。');
     const partOfSpeechId = reference(value.partOfSpeechId, '品詞マスタID') ?? '';
     const definition = boundedText(value.definition ?? '', 2000, '意味');
-    if (!partOfSpeechId && !definition) invalid('意味または品詞を入力してください。');
+    if (!partOfSpeechId && !definition.trim()) invalid('意味または品詞を入力してください。');
     if (!Array.isArray(value.etymologies) || value.etymologies.length > 12) {
       invalid('語源は意味ごとに最大12件です。');
     }
@@ -63,7 +63,7 @@ export function parseWordMeanings(raw: string): WordMeaning[] {
       const wordId = reference(etymology.wordId, '語源の単語ID');
       if (wordId && !languageId) invalid('語源の参照語には参照言語が必要です。');
       const note = boundedText(etymology.note ?? '', 1000, '語源の説明');
-      if (!languageId && !note) invalid('語源には参照先または説明が必要です。');
+      if (!languageId && !note.trim()) invalid('語源には参照先または説明が必要です。');
       return { id: etymologyId, ...(languageId ? { languageId } : {}),
         ...(wordId ? { wordId } : {}), note };
     });

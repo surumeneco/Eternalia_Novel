@@ -69,3 +69,16 @@ test('malformed pages are rejected without mutating prior state', () => {
   assert.equal(db.nodes.find(n=>n.id===ids.chapter).revision,1);
   assert.throws(() => editNode(db,ids.part,1,content('部','', {pages:['不正']}),now+1));
 });
+
+test('A-BE05: the chapter limit includes actual page boundaries and preserves literal markers', () => {
+  const db = setup();
+  const pages = ['a'.repeat(99983), '[[page]]文'];
+  assert.equal(pages.join('[[page]]').length,100000);
+  const next = editNode(db,ids.chapter,1,content('章',pages.join('[[page]]'),{pages}),now+1);
+  assert.deepEqual(next.nodes.find(n=>n.id===ids.chapter).draft.pages,pages);
+  const overflow=[pages[0],pages[1]+'字'];
+  for (const body of ['', overflow.join('[[page]]')]) {
+    assert.throws(() => editNode(db,ids.chapter,1,content('章',body,{pages:overflow}),now+1),e=>e.code==='bad-request');
+  }
+  assert.equal(db.nodes.find(n=>n.id===ids.chapter).revision,1);
+});

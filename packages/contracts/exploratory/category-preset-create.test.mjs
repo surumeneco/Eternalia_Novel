@@ -38,3 +38,18 @@ test('category creation accepts valid presets including empty lists', () => {
   assert.equal(populated.nodes.find(node => node.kind === 'category')
     .draft.details.presets, '[{"title":"外見","body":"未定"},{"title":"性格","body":""}]');
 });
+
+test('W09: named sections require a nonblank title even when copied from old presets', () => {
+  const presets = JSON.stringify([{ title: '　 ' }]);
+  assert.throws(() => addCategory({presets}), e => e.code === 'bad-request');
+  const db = addCategory({});
+  const category = db.nodes[1];
+  category.draft.details.presets = presets;
+  assert.throws(() => createNode(db,{id:randomUUID(),kind:'tip',parentId:category.id,
+    content:{title:'設定',body:'',details:{}},now}),e => e.code === 'bad-request');
+  assert.equal(db.nodes.length,2);
+});
+test('W09: a preset without a template stores a usable empty body', () => {
+  const db = addCategory({presets:'[{"title":"特徴"}]'});
+  assert.deepEqual(JSON.parse(db.nodes[1].draft.details.presets),[{title:'特徴',body:''}]);
+});

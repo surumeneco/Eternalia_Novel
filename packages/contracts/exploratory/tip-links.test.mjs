@@ -76,7 +76,7 @@ test('published tip only exposes published related tips that pass ancestor visib
   db = publishNode(db, second.id, 1, now + 4);
   reader = toReader(db, first.id, now + 5);
   assert.deepEqual(JSON.parse(reader.content.details.relatedTips), [{ id: second.id, title: 'second' }]);
-  db = setVisibility(db, extraCategory.id, 1, false, null, now + 6);
+  db = setVisibility(db, extraCategory.id, 2, false, null, now + 6);
   assert.deepEqual(JSON.parse(toReader(db, first.id, now + 7).content.details.relatedTips), [],
     'nonpublic ancestor hides related target');
 });
@@ -84,12 +84,12 @@ test('tip tags and references obey draft vs explicit published snapshot', () => 
   let { db, series, category, extraCategory, first, second } = fixture();
   for (const id of [series.id, category.id, extraCategory.id, second.id]) db = publishNode(db,id,1,now);
   db = publishNode(db,first.id,1,now);
-  db = editNode(db,first.id,1,content('first',{
+  db = editNode(db,first.id,2,content('first',{
     tagIds: JSON.stringify([randomUUID()]), relatedTipIds: JSON.stringify([second.id]),
   }),now + 1);
   assert.equal(toReader(db,first.id,now + 2).content.details.tags, undefined,
     'draft details must stay private');
-  db = publishNode(db,first.id,2,now + 3);
+  db = publishNode(db,first.id,3,now + 3);
   const reader = toReader(db,first.id,now + 4);
   assert.equal(reader.content.details.tagIds,undefined);
   assert.equal(reader.content.details.tags,undefined,'label projection is persisted by PostgreSQL publication adapter');

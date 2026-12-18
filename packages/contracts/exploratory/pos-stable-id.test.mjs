@@ -24,9 +24,9 @@ test('LG-05 stable class ID survives rename without changing the word or its mea
   const initial=JSON.parse(toReader(db,word,t+1).content.details.meanings)[0];
   assert.equal(initial.partOfSpeechId,classId);
   assert.equal(initial.partOfSpeech,'名詞');
-  const renamed=editNode(db,language,1,content('言語',{wordClasses:noun('名詞（新名称）')}),t+2);
+  const renamed=editNode(db,language,2,content('言語',{wordClasses:noun('名詞（新名称）')}),t+2);
   assert.equal(JSON.parse(toReader(renamed,word,t+3).content.details.meanings)[0].partOfSpeech,'名詞','draft cannot change public label');
-  const published=publishNode(renamed,language,2,t+4);
+  const published=publishNode(renamed,language,3,t+4);
   const reader=JSON.parse(toReader(published,word,t+5).content.details.meanings)[0];
   assert.equal(reader.partOfSpeechId,classId);
   assert.equal(reader.partOfSpeech,'名詞（新名称）');

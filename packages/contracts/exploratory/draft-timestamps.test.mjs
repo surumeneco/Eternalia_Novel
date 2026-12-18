@@ -17,20 +17,20 @@ test('A07: creation, save, visibility, reorder and republish have independent ti
   let db=fixture();
   assert.equal(chapter(db).draftUpdatedAt,time);
   assert.equal(chapter(db).published.publishedAt,time+1000);
-  db=editNode(db,id(4),1,content('第二稿'),time+2000);
+  db=editNode(db,id(4),2,content('第二稿'),time+2000);
   assert.equal(chapter(db).draftUpdatedAt,time+2000);
   assert.equal(chapter(db).published.publishedAt,time+1000);
   assert.equal(toReader(db,id(4),time+3000).content.title,'chapter');
   assert.equal(Object.hasOwn(toReader(db,id(4),time+3000),'draftUpdatedAt'),false);
-  db=setVisibility(db,id(4),2,false,null,time+3000);
+  db=setVisibility(db,id(4),3,false,null,time+3000);
   assert.equal(chapter(db).updatedAt,time+3000);
   assert.equal(chapter(db).draftUpdatedAt,time+2000);
   assert.equal(chapter(db).published.publishedAt,time+1000);
-  db=reorderSiblings(db,{kind:'chapter',parentId:id(3),orderedIds:[id(5),id(4)],expectedRevisions:{[id(4)]:3,[id(5)]:1}},time+4000);
+  db=reorderSiblings(db,{kind:'chapter',parentId:id(3),orderedIds:[id(5),id(4)],expectedRevisions:{[id(4)]:4,[id(5)]:1}},time+4000);
   assert.equal(chapter(db).updatedAt,time+4000);
   assert.equal(chapter(db).draftUpdatedAt,time+2000);
   assert.equal(chapter(db).published.publishedAt,time+1000);
-  db=publishNode(db,id(4),4,time+5000);
+  db=publishNode(db,id(4),5,time+5000);
   assert.equal(chapter(db).draftUpdatedAt,time+2000);
   assert.equal(chapter(db).published.publishedAt,time+5000);
   assert.equal(toReader(db,id(4),time+6000).content.title,'第二稿');
@@ -41,9 +41,9 @@ test('A07: legacy draft time is unknown until next successful save',()=>{
   let db=fixture();
   delete db.nodes.find(n=>n.id===id(4)).draftUpdatedAt;
   assert.equal(chapter(db).draftUpdatedAt,null);
-  db=publishNode(db,id(4),1,time+2000);
+  db=publishNode(db,id(4),2,time+2000);
   assert.equal(chapter(db).draftUpdatedAt,null);
-  db=editNode(db,id(4),1,content('保存'),time+3000);
+  db=editNode(db,id(4),3,content('保存'),time+3000);
   assert.equal(chapter(db).draftUpdatedAt,time+3000);
   assert.equal(chapter(db).published.publishedAt,time+2000);
 });
@@ -51,10 +51,10 @@ test('A07: legacy draft time is unknown until next successful save',()=>{
 test('CM-14: creation time is independent of all subsequent writes and public projection',()=>{
   let db=fixture();
   assert.equal(chapter(db).createdAt,time);
-  db=editNode(db,id(4),1,content('修正'),time+2000);
-  db=setVisibility(db,id(4),2,false,null,time+3000);
-  db=reorderSiblings(db,{kind:'chapter',parentId:id(3),orderedIds:[id(5),id(4)],expectedRevisions:{[id(4)]:3,[id(5)]:1}},time+4000);
-  db=publishNode(db,id(4),4,time+5000);
+  db=editNode(db,id(4),2,content('修正'),time+2000);
+  db=setVisibility(db,id(4),3,false,null,time+3000);
+  db=reorderSiblings(db,{kind:'chapter',parentId:id(3),orderedIds:[id(5),id(4)],expectedRevisions:{[id(4)]:4,[id(5)]:1}},time+4000);
+  db=publishNode(db,id(4),5,time+5000);
   assert.equal(chapter(db).createdAt,time);
   assert.equal(Object.hasOwn(toReader(db,id(4),time+6000),'createdAt'),false);
 });
@@ -62,8 +62,8 @@ test('CM-14: legacy unknown creation time remains unknown after save and publish
   let db=fixture();
   delete db.nodes.find(n=>n.id===id(4)).createdAt;
   assert.equal(chapter(db).createdAt,null);
-  db=editNode(db,id(4),1,content('保存'),time+3000);
-  db=publishNode(db,id(4),2,time+4000);
+  db=editNode(db,id(4),2,content('保存'),time+3000);
+  db=publishNode(db,id(4),3,time+4000);
   assert.equal(chapter(db).createdAt,null);
 });
 test('CM-14: preset-generated sections record the same creation time as their tip',()=>{

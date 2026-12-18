@@ -17,7 +17,7 @@ for(const key of ['characters','wordClasses','meanings','presets']){
     for(const raw of [JSON.stringify(count),JSON.stringify(long),'[invalid JSON']){
       const content={...f.content,details:{[key]:raw}};
       assert.throws(()=>create(f,content),badRequest);
-      assert.throws(()=>editNode(before,f.id,1,content,now+1),badRequest);
+      assert.throws(()=>editNode(before,f.id,2,content,now+1),badRequest);
       assert.deepEqual(before,snapshot);
     }
     if(key==='meanings'){
@@ -31,11 +31,31 @@ for(const key of ['characters','wordClasses','meanings','presets']){
     }
   });
 }
-test('A-BE04 ordinary and wrong-kind detail limits remain unchanged',()=>{
+test('A-BE04 ordinary details keep their limit and wrong-kind fields are refused at any size',()=>{
   const content={title:'series',body:'',details:{description:'文'.repeat(10000)}};
   const id='30000000-0000-4000-8000-000000000001';
-  assert.equal(createNode(newLibrary(),{id,kind:'series',content,now}).nodes[0].draft.details.description.length,10000);
+  const db=createNode(newLibrary(),{id,kind:'series',content:{...content,details:{}},now});
+  const language=usagePeriod=>createNode(db,{id:'30000000-0000-4000-8000-000000000002',parentId:id,kind:'language',
+    content:{...content,details:{usagePeriod}},now});
+  assert.equal(language(content.details.description).nodes[1].draft.details.usagePeriod.length,10000);
+  assert.throws(()=>language('文'.repeat(10001)),badRequest);
+  assert.throws(()=>createNode(newLibrary(),{id,kind:'series',content,now}),badRequest);
   for(const key of ['description','characters','wordClasses','meanings','presets']){
     assert.throws(()=>createNode(newLibrary(),{id,kind:'series',content:{...content,details:{[key]:'文'.repeat(10001)}},now}),badRequest);
   }
+});
+
+test('D05: editing another field keeps unrecognised legacy data, including nested preset metadata',()=>{
+  const f=capacityFixture('presets');
+  const db=create(f);
+  const node=db.nodes.find(n=>n.id===f.id);
+  node.draft.details.untouched='legacy';
+  node.draft.details.presets=JSON.stringify([{title:'name',extra:'keep'}]);
+  const change=details=>editNode(db,f.id,node.revision,{title:'new',body:'',details},now+1);
+  const updated=change({presets:node.draft.details.presets}).nodes.find(n=>n.id===f.id);
+  assert.deepEqual(updated.draft.details,node.draft.details);
+  assert.equal(updated.draft.title,'new');
+  assert.throws(()=>change({...node.draft.details,untouched:'changed'}),badRequest);
+  assert.throws(()=>change({presets:'[]'}),badRequest);
+  assert.throws(()=>change({}),badRequest);
 });

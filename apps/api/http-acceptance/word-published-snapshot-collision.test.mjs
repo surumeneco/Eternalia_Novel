@@ -90,9 +90,9 @@ test('AC-09: an old published spelling remains reserved through draft rename and
     for (const id of [series, language, word]) await publish(api, id, 1);
     const alternate = await create(api, 'word', language, prefix + '-Z');
 
-    await edit(api, word, 1, y);
+    await edit(api, word, 2, y);
     const before = await authorWord(word);
-    assert.equal(before.revision, 2);
+    assert.equal(before.revision, 3);
     assert.equal(before.draft.title, y);
     assert.equal(before.published.value.title, x);
     assert.equal((await publicWord(word)).content.title, x);
@@ -106,20 +106,20 @@ test('AC-09: an old published spelling remains reserved through draft rename and
     assert.equal((await authorWord(alternate)).draft.title, prefix + '-Z', '409 rename must be atomic');
     assert.equal((await publicWord(word)).content.title, x, 'draft edit must not republish');
 
-    await visibility(api, word, 2, false);
+    await visibility(api, word, 3, false);
     assert.equal((await authorWord(word)).published.value.title, x, 'private toggle must retain snapshot');
     await publicWord(word, 404);
     for (const root of roots) await rejectCollision(root, 'POST', language, x, word);
 
     // Explicit republication (not merely private toggle) releases old X.
-    await publish(api, word, 3);
+    await publish(api, word, 4);
     assert.equal((await authorWord(word)).published.value.title, y);
     const nowAvailable = await create(api, 'word', language, x);
     await publish(api, nowAvailable, 1);
     assert.equal((await publicWord(nowAvailable)).content.title, x);
     // The old word's private status persists through the snapshot update.
     await publicWord(word, 404);
-    await visibility(api, word, 3, true);
+    await visibility(api, word, 5, true);
     assert.equal((await publicWord(word)).content.title, y);
   });
 
@@ -132,15 +132,15 @@ test('AC-09: valid soft deletion releases both draft and retained published spel
     const y = prefix + '-delete-Y';
     const word = await create(api, 'word', language, x);
     for (const id of [series, language, other, word]) await publish(api, id, 1);
-    await edit(api, word, 1, y);
+    await edit(api, word, 2, y);
     const otherWord = await create(web, 'word', other, x);
     await publish(api, otherWord, 1);
     assert.equal((await publicWord(otherWord)).content.title, x);
 
-    await visibility(api, word, 2, false);
+    await visibility(api, word, 3, false);
     for (const root of roots) await rejectCollision(root, 'POST', language, x, word);
     const deleted = await request(api, 'POST', '/api/admin/nodes/' + word + '/soft-delete', {
-      expectedRevision: 3,
+      expectedRevision: 4,
     });
     assert.equal(deleted.status, 200, deleted.text);
     await publicWord(word, 404);

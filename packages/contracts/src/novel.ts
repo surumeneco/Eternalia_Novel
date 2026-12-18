@@ -3,8 +3,9 @@
  * normative implementation or proof. Pure functions are shared by the alpha
  * preview and the future Nuxt/Nest/PostgreSQL implementation.
  */
+import { checkDraftDetails } from './draft-details.js';
 import { canReadPublished } from './publication.js';
-import { joinChapterPages, pagesForChapter, validateChapterPages } from './manuscript-pages.js';
+import { joinChapterPages, pagesForChapter, validateChapterPages, MAX_CHAPTER_LENGTH, PAGE_MARKER } from './manuscript-pages.js';
 import { parseWordMeanings, type WordMeaning } from './word-meanings.js';
 import { parseTipTags, parseTipTagIds, parseTipRelationIds } from './tip-links.js';
 import { parseLanguageCharacters, parseLanguageWordClasses } from './language-structure.js';
@@ -356,6 +357,10 @@ export function authorReferenceLabelIds(rows:AuthorReferenceRow[],id:string):str
 }
 export function authorReferenceSummaries(rows:AuthorReferenceRow[],kind:MaterialReferenceFilter,query:string,excludeId?:string):AuthorReferenceSummary[]{
   const byId=new Map(rows.map(n=>[n.id,n])),needle=referenceNeedle(query);
+  const sectionMatches=new Set<string>();
+  if(needle) for(const row of rows){
+    if(row.kind==='tipSection' && row.parentId && referenceMatches([row.title,row.body],needle))sectionMatches.add(row.parentId);
+  }
   return rows.filter(n=>{
     if(n.id===excludeId||!isMaterialReferenceKind(n.kind)||(kind!=='materials'&&n.kind!==kind))return false;
     if(!needle)return true;
@@ -365,9 +370,13 @@ export function authorReferenceSummaries(rows:AuthorReferenceRow[],kind:Material
       const years=referenceYears(n,byId);
       for(const y of [years.offset,years.local,years.common])if(y!==null)fields.push(String(y));
     }
-    if(n.kind==='tip')for(const section of rows)if(section.kind==='tipSection'&&section.parentId===n.id)fields.push(section.title,section.body);
+    if(n.kind==='tip' && sectionMatches.has(n.id))return true;
     return referenceMatches(fields,needle);
-  }).map(n=>referenceSummary(n,byId)).sort((a,b)=>a.title.localeCompare(b.title,'ja')).slice(0,100);
+  }).map(n=>referenceSummary(n,byId)).sort(compareAuthorReferences);
+}
+// Equal titles need a stable tie-breaker across requests, including private memos.
+export function compareAuthorReferences(a:AuthorReferenceSummary,b:AuthorReferenceSummary):number {
+  return a.title.localeCompare(b.title,'ja') || a.id.localeCompare(b.id,'en');
 }
 export function authorReferenceDetail(rows:AuthorReferenceRow[],kind:MaterialReferenceKind,id:string,labels:AuthorReferenceRow[]=[]):AuthorReferenceDetail|null {
   const row=rows.find(n=>n.id===id&&n.kind===kind);if(!row)return null;
@@ -391,12 +400,12 @@ function bounded(value: unknown, maximum: number): string {
   if (typeof value !== 'string' || value.length > maximum) domainError('bad-request', '文字数または型が不正です。');
   return value;
 }
-function normalizeContent(raw: unknown, kind: Kind): Content {
+function normalizeContent(raw: unknown, kind: Kind, previous?: Details): Content {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) domainError('bad-request', '入力データが不正です。');
   const value = raw as Record<string, unknown>;
   const title = bounded(value.title, 150).trim();
   if (!title) domainError('bad-request', 'タイトルを入力してください。');
-  const body = bounded(value.body ?? '', 100_000);
+  const body = bounded(value.body ?? '', kind === 'chapter' ? MAX_CHAPTER_LENGTH : 100_000);
   const details: Details = {};
   if (value.details !== undefined) {
     if (!value.details || typeof value.details !== 'object' || Array.isArray(value.details)) domainError('bad-request', '詳細データが不正です。');
@@ -413,6 +422,7 @@ function normalizeContent(raw: unknown, kind: Kind): Content {
       details[key] = bounded(val, structured ? 4_000_000 : 10000);
     }
   }
+  checkDraftDetails(kind, details, previous);
   // TL-03: preserve unset year values, but reject non-integer values when
   // provided. RelativeYears and Event.Year remain separate until the approved
   // cross-period conversion contract is decided.
@@ -421,8 +431,11 @@ function normalizeContent(raw: unknown, kind: Kind): Content {
       parseRelativeYear(details[yearKey]) === null) {
     domainError('bad-request', '年数は0と負数を含む整数で入力してください。');
   }
+  if (kind === 'category' && details.presets !== undefined && details.presets !== previous?.presets) {
+    details.presets = JSON.stringify(parsePresets(details.presets));
+  }
   if (kind === 'chapter') {
-    const pages = value.pages === undefined ? validateChapterPages(body.split('[[page]]'))
+    const pages = value.pages === undefined ? validateChapterPages(body.split(PAGE_MARKER))
       : validateChapterPages(value.pages);
     return { title, body: joinChapterPages(pages), details, pages };
   }
@@ -577,7 +590,6 @@ export function createNode(library: Library, input: { id: string; kind: Kind; pa
   }
   if (input.kind === 'tip' && parent) validateTipReferences(library, input.id, parent.id, content);
   if (input.kind === 'language') validateLanguageStructure(content);
-  if (input.kind === 'category' && content.details.presets !== undefined) parsePresets(content.details.presets);
   // Preset sections use a deterministic ID derived from the Tip's first 30
   // characters. Two distinct Tip IDs can share that prefix: reject the second
   // creation before mutating the library rather than creating ambiguous IDs.
@@ -618,7 +630,9 @@ export function parsePresets(raw: string): { title: string; body: string }[] {
   return obj.map((p: unknown) => {
     if (!p || typeof p !== 'object') domainError('bad-request', 'プリセット要素が不正です。');
     const v = p as Record<string,unknown>;
-    return { title: bounded(v.title, 150), body: bounded(v.body ?? '', 10000) };
+    const title = bounded(v.title, 150).trim();
+    if (!title) domainError('bad-request', 'プリセットの項目名を入力してください。');
+    return { title, body: bounded(v.body ?? '', 10000) };
   });
 }
 export function editNode(library: Library, id: string, expectedRevision: number, content: Content, now: number): Library {
@@ -627,7 +641,7 @@ export function editNode(library: Library, id: string, expectedRevision: number,
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== item.revision) domainError('conflict', '他の編集により更新されています。');
   const previousTimelineBase = item.draft.details.timelineBase;
   const wasTimelineBase = previousTimelineBase === 'true';
-  item.draft = normalizeContent(content, item.kind);
+  item.draft = normalizeContent(content, item.kind, item.draft.details);
   if (item.kind === 'periodization') {
     if (item.draft.details.timelineBase !== undefined && item.draft.details.timelineBase !== previousTimelineBase) {
       domainError('bad-request', '基準年代区分の識別は変更できません。');
@@ -663,7 +677,6 @@ export function editNode(library: Library, id: string, expectedRevision: number,
     validateMeaningReferences(next, item.parentId, item.draft);
     captureEtymologySpellings(next, item.draft);
   }
-  if (item.kind === 'category' && item.draft.details.presets !== undefined) parsePresets(item.draft.details.presets);
   if (item.kind === 'tip' && item.parentId) {
     validateTipReferences(next, id, item.parentId, item.draft);
   }
@@ -798,16 +811,28 @@ function validateTimelinePublication(library: Library, seriesId: string | null):
     }
   }
 }
-export function publishNode(library: Library, id: string, expectedRevision: number, now: number): Library {
+function validatePublicSince(value: number | null): void {
+  if (value !== null && (!Number.isSafeInteger(value) || value < 0 || !Number.isFinite(new Date(value).getTime()))) {
+    domainError('bad-request', '公開日時が不正です。');
+  }
+}
+/** Omission keeps the existing start. Explicit null clears it to server time.
+ * Capture and start are one mutation, including for a first publication. */
+export function publishNode(library: Library, id: string, expectedRevision: number, now: number,
+  publicSince?: number | null): Library {
   const next = clone(library);
   const item = find(next, id);
   if (expectedRevision !== item.revision) domainError('conflict', '変更が競合しています。');
+  const start = publicSince === undefined ? item.publicSince : publicSince;
+  validatePublicSince(start);
   capturePublishedSnapshot(next, item, now);
   // Publishing a word snapshot must not override an explicitly private word.
   // Other kinds retain their established publish-to-visible behavior.
   if (item.kind !== 'word') item.isPublic = true;
-  if (item.publicSince === null) item.publicSince = now;
+  item.publicSince = start ?? now;
   if (item.kind === 'periodization') validateTimelinePublication(next, item.parentId);
+  // The snapshot references the revision we just captured, before the write.
+  item.revision += 1;
   item.updatedAt = now;
   return next;
 }
@@ -816,7 +841,7 @@ export function setVisibility(library: Library, id: string, expectedRevision: nu
   const item = find(next, id);
   if (expectedRevision !== item.revision) domainError('conflict', '変更が競合しています。');
   if (typeof isPublic !== 'boolean') domainError('bad-request', '公開設定が不正です。');
-  if (publicSince !== null && (!Number.isSafeInteger(publicSince) || publicSince < 0)) domainError('bad-request', '公開日時が不正です。');
+  validatePublicSince(publicSince);
   if (isPublic && item.published === null) domainError('bad-request', '公開版がありません。先に公開版を作成してください。');
   // PB-18: re-publication is explicit publication of the current saved draft.
   // Changing only the date of an already-public item must not refresh its snapshot.

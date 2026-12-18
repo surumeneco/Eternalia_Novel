@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TagPicker from '~/components/TagPicker.vue';
 import type { AdminEditorNode } from '@eternalia/contracts';
-import { parseTipTagIds, parseTipRelationIds } from '@eternalia/contracts';
+import { parseTipTagIds, parseTipRelationIds, referenceMatches, referenceNeedle } from '@eternalia/contracts';
 const { t, language } = useUiLocale();
 
 const props = defineProps<{
@@ -41,6 +41,8 @@ async function refreshTagCatalog() {
   }
 }
 const selectedRelatedId = ref('');
+const relatedQuery = ref('');
+const relatedNeedle = computed(() => referenceNeedle(relatedQuery.value));
 const byId = computed(() => new Map(props.nodes.map(node => [node.id, node])));
 // Creation has a category context before a Tip ID exists.
 const contextId = computed(() => props.selectedId ?? props.parentId ?? '');
@@ -80,9 +82,16 @@ function belongsToSeries(node: AdminEditorNode): boolean {
 }
 const choices = computed(() => props.nodes
   .filter(node => node.kind === 'tip' && node.id !== props.selectedId &&
-    !relationIds.value.includes(node.id) && belongsToSeries(node))
+    !relationIds.value.includes(node.id) && belongsToSeries(node) &&
+    referenceMatches([node.draft.title, categoryTitle(node)], relatedNeedle.value))
   .sort((a, b) => a.draft.title.localeCompare(b.draft.title, 'ja')));
-watch(contextId, () => { selectedRelatedId.value = ''; });
+watch(contextId, () => { selectedRelatedId.value = ''; relatedQuery.value = ''; });
+watch(choices, rows => {
+  if (!rows.some(node => node.id === selectedRelatedId.value)) selectedRelatedId.value = '';
+});
+function preventSearchSubmit(event: KeyboardEvent) {
+  if (!event.isComposing) event.preventDefault();
+}
 function categoryTitle(node: AdminEditorNode): string {
   return node.parentId ? byId.value.get(node.parentId)?.draft.title ?? '' : '';
 }
@@ -114,6 +123,10 @@ function removeRelated(id: string) {
       :reset-key="contextId" :load-error="tagLoadError" :loading="tagLoading" @update:model-value="changeTags" :refresh-catalog="refreshTagCatalog" />
     <slot name="sections" />
     <h3>{{ t('tipRelated') }}</h3>
+    <label class="related-search">{{ t('tipRelatedSearch') }}
+      <input type="search" v-model="relatedQuery" @keydown.enter="preventSearchSubmit" />
+    </label>
+    <p v-if="relatedNeedle && !choices.length" class="note" role="status">{{ t('tipRelatedNoMatches') }}</p>
     <div class="related-add">
       <label>{{ t('tipSameSeries') }}
         <select v-model="selectedRelatedId">
@@ -142,6 +155,7 @@ function removeRelated(id: string) {
 <style scoped>
 .tip-links-editor { border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem;margin:1rem 0; }
 .tip-links-editor label { display:block;flex:1;min-width:0; }
+.related-search { margin-block-end:.5rem; }
 .related-add { display:flex;align-items:end;gap:.5rem;flex-wrap:wrap; }
 .related-list { padding-inline-start:1.5rem; }
 .related-label { min-width:0;overflow-wrap:anywhere; }

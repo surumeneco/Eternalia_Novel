@@ -55,7 +55,7 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
 
     const relatedTipIds = JSON.stringify([ids.targetB, ids.targetA]);
     await storage.mutate(db => editNode(
-      db, ids.source, 1, content('source', {
+      db, ids.source, 2, content('source', {
         tagIds: JSON.stringify([tagPerson.id,tagTravel.id]),
         relatedTipIds,
       }), now + 2,
@@ -73,7 +73,7 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
       error => error?.getStatus?.() === 409,
       'referenced catalog label cannot be renamed outside explicit publication');
     await assert.rejects(
-      storage.mutate(previous => editNode(previous, ids.source, 2, content('source', {
+      storage.mutate(previous => editNode(previous, ids.source, 3, content('source', {
         tagIds: JSON.stringify([randomUUID()]),relatedTipIds,
       }), now + 4)),
       error => error?.getStatus?.() === 400,
@@ -82,7 +82,7 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
       JSON.stringify([tagPerson.id,tagTravel.id]), 'invalid Tag ID write must rollback');
 
     await assert.rejects(
-      storage.mutate(previous => editNode(previous, ids.source, 2, content('source', {
+      storage.mutate(previous => editNode(previous, ids.source, 3, content('source', {
         tagIds: JSON.stringify([tagPerson.id]), relatedTipIds: JSON.stringify([ids.foreignTip]),
       }), now + 4)),
       err => err?.code === 'bad-request',
@@ -91,7 +91,7 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
     assert.equal((await storage.read()).nodes.find(node => node.id === ids.source)
       .draft.details.relatedTipIds, relatedTipIds, 'rejected transaction must not alter stored draft');
 
-    await storage.mutate(previous => publishNode(previous, ids.source, 2, now + 5));
+    await storage.mutate(previous => publishNode(previous, ids.source, 3, now + 5));
     db = await storage.read();
     let exposed = toReader(db, ids.source, now + 6);
     assert.equal(exposed.content.details.tags, '["人物","旅"]');
@@ -112,7 +112,7 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
     ], 'author relation order must survive persistence and publication');
 
     await storage.mutate(previous => setVisibility(
-      previous, ids.otherCategory, 1, false, null, now + 9,
+      previous, ids.otherCategory, 2, false, null, now + 9,
     ));
     exposed = toReader(await storage.read(), ids.source, now + 10);
     assert.deepEqual(JSON.parse(exposed.content.details.relatedTips), [

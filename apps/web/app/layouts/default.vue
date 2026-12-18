@@ -11,6 +11,12 @@ const clientReady = ref(false);
 const navOpen = ref(false);
 const asideOpen = ref(false);
 const languageOpen = ref(false);
+const header = ref<HTMLElement|null>(null);
+const panelTop = ref('4.25rem');
+let headerObserver:ResizeObserver|undefined;
+function measureHeader() {
+  if (header.value) panelTop.value=Math.max(0,header.value.getBoundingClientRect().bottom)+'px';
+}
 const navToggle = ref<HTMLButtonElement | null>(null);
 const asideToggle = ref<HTMLButtonElement | null>(null);
 const localeToggle = ref<HTMLButtonElement | null>(null);
@@ -39,6 +45,7 @@ async function toggleMobileMenu(menu: 'nav' | 'aside') {
     return;
   }
   languageOpen.value = false;
+  measureHeader();
   navOpen.value = menu === 'nav';
   asideOpen.value = menu === 'aside';
   await nextTick();
@@ -128,6 +135,10 @@ function dismissMenus(event: KeyboardEvent) {
 }
 onMounted(() => {
   clientReady.value = true;
+  if (header.value) {
+    headerObserver=new ResizeObserver(measureHeader);
+    headerObserver.observe(header.value);
+  }
   void recheckMenuAuth();
   window.addEventListener('focus', onAuthFocus);
   mobileViewport = window.matchMedia('(max-width: 1100px)');
@@ -137,6 +148,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   if (import.meta.client) {
+    headerObserver?.disconnect();
     mobileViewport?.removeEventListener('change', onViewportChange);
     window.removeEventListener('keydown', dismissMenus);
     document.removeEventListener('click', dismissLanguageOutside, true);
@@ -190,13 +202,13 @@ function selectLanguage(value: 'ja' | 'en') {
 useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja') } });
 </script>
 <template>
-  <div id="top" class="site-shell">
+  <div id="top" class="site-shell" :style="{ '--mobile-panel-top': panelTop }">
     <a class="skip-to-content" href="#main-content" :inert="overlayOpen">{{ t('skipToContent') }}</a>
-    <header class="site-header">
+    <header ref="header" class="site-header">
       <div class="header-inner">
         <button ref="asideToggle" type="button" class="aside-toggle icon-button" :disabled="!clientReady" :aria-expanded="asideOpen"
           :aria-label="t('sidebarToggle')" aria-controls="updates-aside" @click="toggleMobileMenu('aside')">
-          <i class="bi bi-list" aria-hidden="true" />
+          <i class="bi" :class="asideOpen ? 'bi-x-lg' : 'bi-list'" aria-hidden="true" />
         </button>
         <NuxtLink class="brand" to="/" :inert="overlayOpen">Eternalia</NuxtLink>
         <nav ref="navPanel" id="global-navigation" tabindex="-1" :inert="asideOpen" :aria-label="t('shellGlobalNav')" class="header-nav" :class="{ 'is-open': navOpen }">
@@ -219,7 +231,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
           <button ref="navToggle" type="button" class="nav-toggle icon-button" :disabled="!clientReady"
             :aria-label="t('navigationToggle')" :aria-expanded="navOpen" aria-controls="global-navigation"
             @click="toggleMobileMenu('nav')">
-            <i class="bi bi-list" aria-hidden="true" />
+            <i class="bi" :class="navOpen ? 'bi-x-lg' : 'bi-list'" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -281,15 +293,27 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .recent-aside-meta { display:grid;gap:.2rem;font-size:var(--font-size-s); }
 .mobile-menu-backdrop { position:fixed;inset:0;z-index:60;background:#0006;touch-action:none; }
 :global(body:has(.mobile-menu-backdrop)) { overflow:hidden; }
-.header-nav.is-open, .site-aside.is-open { overscroll-behavior:contain; }
 @media(max-width:1100px) {
-  .nav-toggle.icon-button,.aside-toggle.icon-button {display:grid;}
+  .nav-toggle.icon-button,.aside-toggle.icon-button {
+    display:grid;min-width:44px;min-height:44px;padding:0;margin:0;line-height:1;
+    touch-action:manipulation;
+  }
+  .icon-button[aria-expanded=true],.icon-button:active { background:#00658a; }
   .site-header { position:relative; z-index:80; }
-  .header-inner { flex-wrap:nowrap; }
+  .header-inner { flex-wrap:nowrap;gap:clamp(.3rem,2vw,1.2rem);padding-inline:.75rem; }
   .header-actions { margin-left:auto; }
-  .header-nav { position:absolute;top:100%;right:.5rem;width:min(18rem,calc(100vw - 1rem));max-height:calc(100dvh - 4.5rem);overflow-y:auto;
-    padding:.6rem;background:var(--color-background-base);box-shadow:0 12px 26px #0008;border:1px solid var(--color-border-base); }
-  .header-nav.is-open { display:flex; }
+  .header-nav,.site-aside {
+    position:fixed;z-index:70;top:var(--mobile-panel-top);bottom:0;
+    width:min(19rem,85vw);max-height:calc(100dvh - var(--mobile-panel-top));
+    overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
+    padding:1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom));
+    background:var(--color-background-base);box-shadow:0 8px 24px #000b;
+    border:1px solid var(--color-border-base);
+  }
+  .site-aside { left:0; padding-left:calc(1rem + env(safe-area-inset-left)); }
+  .site-aside > .stone-panel { padding:0;border:0;box-shadow:none; }
+  .header-nav { right:0; padding-right:calc(1rem + env(safe-area-inset-right)); }
+  .header-nav a,.header-nav button[data-author-logout] { min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere; }
   .header-nav a, .header-nav button[data-author-logout] { color:var(--color-text-base); }
   .header-nav a:visited { color:var(--color-text-base); }
 }

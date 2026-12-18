@@ -18,7 +18,7 @@ const meanings = computed<WordMeaning[]>(() => {
     <ol class="meaning-list">
       <li v-for="meaning in meanings" :key="meaning.id">
         <p v-if="meaning.partOfSpeech" class="note meaning-class">{{ meaning.partOfSpeech }}</p>
-        <p class="meaning-definition">{{ meaning.definition }}</p>
+        <p class="meaning-definition"><RubyText :source="meaning.definition" /></p>
         <p v-if="meaning.etymologies.length" class="meaning-origins">
           <span>{{ t('readerEtymology') }}: </span><template v-for="(origin, index) in meaning.etymologies" :key="origin.id"><span v-if="index"> + </span><template v-if="origin.wordId"><NuxtLink v-if="props.linkWords" :to="'/jump/' + origin.wordId">{{ origin.wordTitle || t('readerEtymologyReference') }}</NuxtLink><span v-else>{{ origin.wordTitle || t('readerEtymologyReference') }}</span><span v-if="origin.note">({{ origin.note }})</span></template><template v-else>{{ origin.note || origin.languageTitle || t('readerEtymologyReference') }}</template></template>
         </p>

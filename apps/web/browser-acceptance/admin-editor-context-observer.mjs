@@ -1,3 +1,4 @@
+import { seedLegacyNotes } from './legacy-draft-fixture.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -16,7 +17,7 @@ export async function observeEditorContext() {
     return {status:response.status,json,text,cache:response.headers.get('cache-control'),time:Number(response.headers.get('x-eternalia-server-time'))};
   };
   async function create(kind,parentId,label,details={}){
-    const content={title:stamp+'-'+label,body:stamp+'-'+label+'-body-'+ 'x'.repeat(5000),details:{note:stamp+'-'+label+'-detail',...details}};
+    const content={title:stamp+'-'+label,body:stamp+'-'+label+'-body-'+ 'x'.repeat(5000),details};
     const r=await req('/api/admin/nodes',fixture.authorToken,'POST',{kind,parentId,content});assert.equal(r.status,201,r.text);
     rows.set(r.json.id,{id:r.json.id,kind,parentId,content});return r.json.id;
   }
@@ -38,6 +39,7 @@ export async function observeEditorContext() {
   const publishedRead=await req('/api/admin/nodes');assert.equal(publishedRead.status,200,publishedRead.text);
   const publishedChapter=publishedRead.json.find(n=>n.id===chapter);assert.ok(publishedChapter?.published);
   const changed=await req('/api/admin/nodes/'+chapter,fixture.authorToken,'PATCH',{expectedRevision:publishedChapter.revision,content:{...rows.get(chapter).content,title:stamp+'-draft-chapter',body:'current chapter first[[page]]second page',pages:['current chapter first','second page']}});assert.equal(changed.status,200,changed.text);
+  await seedLegacyNotes(Object.fromEntries([...rows].map(([id,row])=>[id,row.content.title+'-detail'])));
   const before=await req('/api/admin/nodes');assert.equal(before.status,200,before.text);const all=new Map(before.json.map(n=>[n.id,n]));
   const edits=[['series',s,[s]],['volume',volume,[s,volume]],['part',part,[s,volume,part]],['chapter',chapter,[s,volume,part,chapter]],['category',category,[s,category]],['tip',tip,[s,category,category2,tip,tip2,section]],['tipSection',section,[s,category,tip,section]],['language',language,[s,language,grammar]],['word',word,[s,language,language2,word,word2]],['grammar',grammar,[s,language,grammar]],['periodization',period,[s,period,period2]],['event',event,[s,period,period2,event]]];
   const creates=[['volume',s,[s]],['part',volume,[s,volume]],['chapter',part,[s,volume,part]],['category',s,[s]],['tip',category,[s,category,category2,tip,tip2]],['tipSection',tip,[s,category,tip]],['language',s,[s]],['word',language,[s,language]],['grammar',language,[s,language]],['periodization',s,[s,period,period2]],['event',period,[s,period,period2]]];
