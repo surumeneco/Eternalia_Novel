@@ -490,11 +490,10 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility')
           {{ wording('削除された行の未保存日時：','Unsaved date for deleted row: ') }}{{ saved.title }} — {{ scheduled[id] }}
           <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
         </div>
-        <p v-if="loading" role="status">{{ t('pubLoading') }}</p>
+        <ReadingSkeleton v-if="loading || (!loadedOnce && !errorText)" :label="t('pubLoading')" />
         <p v-else-if="loadedOnce && !selectedSeriesId" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
-        <p v-else-if="!selectedSeriesId" role="status">{{ t('pubLoading') }}</p>
-        <p v-else-if="!filtered.length">{{ t('pubEmpty') }}</p>
-        <div v-else class="publication-table-scroller management-table-scroll" tabindex="0" role="region" :aria-label="t('studioPublicationManagement')">
+        <p v-else-if="selectedSeriesId && !filtered.length">{{ t('pubEmpty') }}</p>
+        <div v-else-if="selectedSeriesId" class="publication-table-scroller management-table-scroll" tabindex="0" role="region" :aria-label="t('studioPublicationManagement')">
           <table class="publication-list management-table">
             <thead><tr>
               <th scope="col">{{ wording('選択','Select') }}</th>

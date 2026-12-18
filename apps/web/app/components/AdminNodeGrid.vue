@@ -388,7 +388,7 @@ function editorPath(node:AdminGridNode):string{
           <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
         </template>
       </div>
-      <p v-else-if="pending" role="status">{{ t('loading') }}</p>
+      <ReadingSkeleton v-else-if="pending" :label="t('loading')" />
       <div v-else-if="!records.length && !missingParent" class="note">
         <p v-if="!tagSearchIncomplete" role="status">{{ t(hasFilters?'gridNoMatches':'gridInitialEmpty').replace('{target}',parentHeading(kind)) }}</p>
         <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>

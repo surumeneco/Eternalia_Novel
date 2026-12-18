@@ -99,6 +99,7 @@ try {
   if (process.env.HTTP_BROWSER_ACCEPTANCE === '1') {
     // Observe the seed fixture before later suites publish additional recent items.
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-route', 'apps/web/browser-acceptance/reader-route.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-route', error: String(error) }); console.error(String(error)); }
+    try { await command(['scripts/run-test-junit.mjs', 'browser-list-actions', 'apps/web/browser-acceptance/w09-list-actions.test.mjs']); } catch (error) { failures.push({ suite: 'browser-list-actions', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-hierarchy', 'apps/web/browser-acceptance/reader-hierarchy.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-hierarchy', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-screen-context', 'apps/web/browser-acceptance/reader-screen-context.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-screen-context', error: String(error) }); console.error(String(error)); }
     try { await command(['scripts/run-test-junit.mjs', 'browser-reader-language-following', 'apps/web/browser-acceptance/reader-language-following.test.mjs']); } catch (error) { failures.push({ suite: 'browser-reader-language-following', error: String(error) }); console.error(String(error)); }
