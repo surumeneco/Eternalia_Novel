@@ -152,9 +152,9 @@ async function observeLifecycle(condition:string) {
       const foreignSeries=(await must(create('series',null,'foreign-series'),201)).id;scope.push(foreignSeries);
       await must(write(foreignSeries,'publish',1),200);
       foreign=(await must(create('periodization',foreignSeries,'foreign-period',{relativeYears:'0'}),201)).id;
-      await must(write(foreign,'publish',1),200);
+      const publishedForeign=await must(write(foreign,'publish',1),200);
       before=await read(scope);
-      const rejection=await order(sid,[root,foreign],{[root]:1,[foreign]:1});
+      const rejection=await order(sid,[root,foreign],{[root]:1,[foreign]:publishedForeign.revision});
       wrongPublic=await request('/api/public/series/'+sid+'/screen/detail/'+foreign);
       const entry=await request('/api/admin/series/'+sid+'/editor-entry/periodization/'+foreign,'GET',undefined,true);
       statuses=[rejection.status,wrongPublic.status,entry.status];
@@ -205,37 +205,28 @@ async function observeLifecycle(condition:string) {
       if(!secondary)throw new Error('Secondary fixture required');
       const isEarly=condition==='基準より早い公開',isEqual=condition==='基準と同時公開';
       const noBase=condition==='基準公開版なし';
+      // Schedule both snapshots on first publication so preparation never exposes
+      // either period. Only the observed activation or delay changes the start.
+      const scheduled=isEarly||isEqual||condition==='基準公開後ろ倒し';
+      if(scheduled)start=Date.now()+3600000;
       if(!noBase){
-        await must(write(root,'publish',1),200);
-        // Scheduled base uses a future instant, not wall clock races.
-        start=Date.now()+3600000;
-        if(isEarly||isEqual||condition==='基準公開後ろ倒し'){
-          await must(write(root,'visibility',1,{isPublic:true,publicSince:start}),200);
+        await must(write(root,'publish',1,scheduled?{publicSince:start}:{}),200);
+      }
+      if(scheduled){
+        const published=await must(write(secondary,'publish',1,{publicSince:start}),200);
+        if(isEarly||isEqual){
+          await must(write(secondary,'visibility',published.revision,{isPublic:false,publicSince:null}),200);
         }
-      }
-      if(['基準非公開化','基準公開後ろ倒し','非基準非公開化','下書き公開分離'].includes(condition)){
-        if(condition==='基準公開後ろ倒し'){
-          // The two scheduled starts must be equal. Existing snapshot API
-          // requires a publish before changing visibility; fixture temporarily
-          // uses an effective base, then schedules the secondary then base.
-          await must(write(root,'visibility',2,{isPublic:true,publicSince:0}),200);
-          await must(write(secondary,'publish',1),200);
-          await must(write(secondary,'visibility',1,{isPublic:true,publicSince:start}),200);
-          await must(write(root,'visibility',3,{isPublic:true,publicSince:start}),200);
-        }else await must(write(secondary,'publish',1),200);
-      }
-      // The API has separate publish and schedule operations. For the
-      // scheduled secondary cases prepare an inactive retained snapshot by
-      // publishing while the base is effective, hiding the secondary, then
-      // moving the base into the future.
-      if(isEarly||isEqual){
-        await must(write(root,'visibility',2,{isPublic:true,publicSince:0}),200);
+      }else if(['基準非公開化','非基準非公開化','下書き公開分離'].includes(condition)){
         await must(write(secondary,'publish',1),200);
-        await must(write(secondary,'visibility',1,{isPublic:false,publicSince:null}),200);
-        await must(write(root,'visibility',3,{isPublic:true,publicSince:start}),200);
       }
       before=await read(scope);
       const b=row(before,root),s=row(before,secondary);
+      if(scheduled&&(!b.published||!b.node.is_public||new Date(b.node.public_since).getTime()!==start||
+          !s.published||((isEarly||isEqual)?s.node.is_public||s.node.public_since!==null:
+            !s.node.is_public||new Date(s.node.public_since).getTime()!==start))){
+        throw new Error('Scheduled period preconditions were not persisted');
+      }
       if(noBase)statuses=[(await write(secondary,'publish',rev(s))).status];
       else if(isEarly||isEqual)statuses=[(await write(secondary,'visibility',rev(s),{isPublic:true,publicSince:start+(isEarly?-1:0)})).status];
       else if(condition==='基準非公開化')statuses=[(await write(root,'visibility',rev(b),{isPublic:false,publicSince:null})).status];
@@ -288,7 +279,7 @@ async function observeRemaining(condition:string) {
   const must=async(p:ReturnType<typeof req>,status:number)=>{const r=await p;if(r.status!==status)throw Error('Fixture '+r.status+' '+r.raw);return r.value;};
   const make=async(kind:string,parent:string|null,name:string,details:Record<string,string>={})=>(await must(create(kind,parent,name,details),201)).id as string;
   const pub=(id:string,revision=1)=>must(req('/api/admin/nodes/'+id+'/publish','POST',{expectedRevision:revision},true),200);
-  const edit=(id:string,name:string,details:Record<string,string>)=>must(req('/api/admin/nodes/'+id,'PATCH',{expectedRevision:1,content:content(name,details)},true),200);
+  const edit=(id:string,expectedRevision:number,name:string,details:Record<string,string>)=>must(req('/api/admin/nodes/'+id,'PATCH',{expectedRevision,content:content(name,details)},true),200);
   const item=(id:string)=>req('/api/public/items/'+id);
   const screen=(sid:string)=>req('/api/public/series/'+sid+'/screen/timeline/'+sid);
   const detail=(sid:string,id:string)=>req('/api/public/series/'+sid+'/screen/detail/'+id);
@@ -368,7 +359,8 @@ async function observeRemaining(condition:string) {
       }else if(condition==='作者資料参照'){
         const period=await make('periodization',sid,'period',{relativeYears:'12'}),e=await make('event',period,'event',{year:'-3'});
         const otherYear=await make('event',period,'another-event',{year:'-4'});
-        await pub(base);await edit(base,'draft-base',{relativeYears:'0'});
+        const published=await pub(base);
+        await edit(base,published.revision,'draft-base',{relativeYears:'0'});
         const foreignSeries=await make('series',null,'foreign-series'),foreign=await make('periodization',foreignSeries,'foreign-base',{relativeYears:'0'});
         const before=await snapshot(sid),foreignBefore=await snapshot(foreignSeries);
         const r=await reference(sid,'event',e),p=await reference(sid,'periodization',period),other=await reference(sid,'periodization',foreign);
