@@ -1,0 +1,392 @@
+{
+  "coverage_checks": {
+    "正規編集読取": {
+      "excluded_by_pi_constraints": false,
+      "guard_refs": [
+        "入力.断面"
+      ],
+      "overlap_count": 0,
+      "overlaps": [],
+      "result": "proved",
+      "uncovered": [],
+      "uncovered_count": 0,
+      "unreachable_rules": []
+    }
+  },
+  "coverage_claim": "closed",
+  "coverage_requirement": "closed",
+  "definitions": [],
+  "effect_checks": {
+    "eternalia.author.admin-editor-context.tce#editor.context:1:10:出力.画面入力一致": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-editor-context.tce#editor.context:1:1:出力.正規編集数": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-editor-context.tce#editor.context:1:2:出力.正規作成数": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-editor-context.tce#editor.context:1:3:出力.必要な下書きのみ": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-editor-context.tce#editor.context:1:4:出力.必要な文脈のみ": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-editor-context.tce#editor.context:1:5:出力.公開情報と改訂": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-editor-context.tce#editor.context:1:6:出力.境界拒否": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-editor-context.tce#editor.context:1:7:出力.非作者拒否": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-editor-context.tce#editor.context:1:8:出力.キャッシュ時刻": {
+      "result": "proved"
+    },
+    "eternalia.author.admin-editor-context.tce#editor.context:1:9:出力.画面全件取得数": {
+      "result": "proved"
+    }
+  },
+  "fields": [
+    {
+      "direction": "receive",
+      "domain": {
+        "type": "enum",
+        "values": [
+          "全種正規文脈"
+        ]
+      },
+      "id": "入力.断面",
+      "presence": "required",
+      "role": "input",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.正規編集数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.正規作成数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.必要な下書きのみ",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.必要な文脈のみ",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.公開情報と改訂",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.境界拒否",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.非作者拒否",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.キャッシュ時刻",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "integer"
+      },
+      "id": "出力.画面全件取得数",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    },
+    {
+      "direction": "send",
+      "domain": {
+        "type": "boolean"
+      },
+      "id": "出力.画面入力一致",
+      "presence": "required",
+      "role": "output",
+      "source_pi": "eternalia.author.admin-editor-context.pi"
+    }
+  ],
+  "intrinsic_rule_proofs": [],
+  "language": "ja",
+  "limits": [
+    "finite-guard-closure-only",
+    "no-general-reachability-proof",
+    "no-process-composition"
+  ],
+  "local_coverage_requirements": {
+    "eternalia.author.admin-editor-context.tce": "closed"
+  },
+  "model_type": "symbolic-relation",
+  "named_type_definitions": [],
+  "normalized_ir": "cat-machine/v2",
+  "normative_rule_inputs": [],
+  "operation_presence": [],
+  "pi_artifacts": [
+    "eternalia.author.admin-editor-context.pi"
+  ],
+  "pi_boundaries": [
+    {
+      "artifact": "eternalia.author.admin-editor-context.pi",
+      "direction": "bidirectional",
+      "peer": "eternalia.author"
+    }
+  ],
+  "pi_boundary": {
+    "direction": "bidirectional",
+    "peer": "eternalia.author"
+  },
+  "pi_constraint_scopes": [],
+  "pi_constraints": [],
+  "pi_operations": [
+    {
+      "direction": "accept",
+      "id": "observe",
+      "source_pi": "eternalia.author.admin-editor-context.pi",
+      "trigger": "正規編集読取"
+    }
+  ],
+  "presence_unproven": [],
+  "process": "eternalia.author.admin-editor-context",
+  "process_interfaces": [
+    "eternalia.author.admin-editor-context.pi"
+  ],
+  "rule_obligations": [],
+  "rules": [
+    {
+      "allowed": [
+        {
+          "absent_outputs": [],
+          "unchanged": [],
+          "write": [
+            {
+              "expr": {
+                "literal": 12
+              },
+              "target": "出力.正規編集数"
+            },
+            {
+              "expr": {
+                "literal": 11
+              },
+              "target": "出力.正規作成数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.必要な下書きのみ"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.必要な文脈のみ"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.公開情報と改訂"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.境界拒否"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.非作者拒否"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.キャッシュ時刻"
+            },
+            {
+              "expr": {
+                "literal": 0
+              },
+              "target": "出力.画面全件取得数"
+            },
+            {
+              "expr": {
+                "literal": true
+              },
+              "target": "出力.画面入力一致"
+            }
+          ]
+        }
+      ],
+      "id": "editor.context",
+      "source_artifact": "eternalia.author.admin-editor-context.tce",
+      "trigger": "正規編集読取",
+      "when": {
+        "args": [
+          {
+            "ref": "入力.断面"
+          },
+          {
+            "literal": "全種正規文脈"
+          }
+        ],
+        "op": "eq"
+      }
+    }
+  ],
+  "schema": "cat-test-model/v2",
+  "semantic_authority": "cat-markdown/v2",
+  "source_artifacts": [
+    "eternalia.author.admin-editor-context",
+    "eternalia.author.admin-editor-context.pi",
+    "eternalia.author.admin-editor-context.tce"
+  ],
+  "source_records": [
+    {
+      "id": "eternalia.author.admin-editor-context",
+      "kind": "process",
+      "sha256": "2918474301c672dbdadee3ac524bfa2560df3a874744adb3ad0c3f7359e46f66"
+    },
+    {
+      "id": "eternalia.author.admin-editor-context.pi",
+      "kind": "pi",
+      "sha256": "abfb10b90e8fc61bc7940ec540e44138e12c22a1e1e7a36391128f71edefdf02"
+    },
+    {
+      "id": "eternalia.author.admin-editor-context.tce",
+      "kind": "tce",
+      "sha256": "3428b88c83a7e71422f91c7b4c7765b91de131761eb2c4d7e4edbcd03492f31f"
+    }
+  ],
+  "source_semantic_map": {
+    "common_rules": [],
+    "domain_rule": {
+      "artifact": null,
+      "definitions": []
+    },
+    "domain_specs": [],
+    "pi": {
+      "artifact": "eternalia.author.admin-editor-context.pi",
+      "artifacts": [
+        "eternalia.author.admin-editor-context.pi"
+      ],
+      "constraint_count": 0,
+      "fields": [
+        "入力.断面",
+        "出力.正規編集数",
+        "出力.正規作成数",
+        "出力.必要な下書きのみ",
+        "出力.必要な文脈のみ",
+        "出力.公開情報と改訂",
+        "出力.境界拒否",
+        "出力.非作者拒否",
+        "出力.キャッシュ時刻",
+        "出力.画面全件取得数",
+        "出力.画面入力一致"
+      ],
+      "operations": [
+        "observe"
+      ]
+    },
+    "process": {
+      "actions": [],
+      "artifact": "eternalia.author.admin-editor-context",
+      "interfaces": [
+        "eternalia.author.admin-editor-context.pi"
+      ],
+      "observations": [],
+      "state": [],
+      "triggers": [
+        "正規編集読取"
+      ]
+    },
+    "tce": [
+      {
+        "artifact": "eternalia.author.admin-editor-context.tce",
+        "local_coverage": "closed",
+        "outcome_count": 1,
+        "rules": [
+          "editor.context"
+        ]
+      }
+    ],
+    "type_definitions": []
+  },
+  "source_sha256": {
+    "pi": "abfb10b90e8fc61bc7940ec540e44138e12c22a1e1e7a36391128f71edefdf02",
+    "process": "2918474301c672dbdadee3ac524bfa2560df3a874744adb3ad0c3f7359e46f66",
+    "tce": "3428b88c83a7e71422f91c7b4c7765b91de131761eb2c4d7e4edbcd03492f31f"
+  },
+  "status": "confirmed",
+  "triggers": [
+    {
+      "id": "正規編集読取",
+      "origin": "eternalia.author.admin-editor-context.pi/observe"
+    }
+  ],
+  "unbound_pi_constraints": [],
+  "unresolved_domains": [],
+  "unresolved_interfaces": [],
+  "unverified_effect_ids": [],
+  "unverified_rule_ids": []
+}

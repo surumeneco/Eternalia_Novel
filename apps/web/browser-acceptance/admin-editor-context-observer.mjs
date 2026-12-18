@@ -55,7 +55,6 @@ export async function observeEditorContext() {
     if((c.kind==='periodization'||c.kind==='event')&&n.kind==='periodization'&&n.parentId===s)return ['relativeYears','timelineBase'];
     if(n.id!==parent)return [];
     if(c.kind==='word')return c.mode==='edit'?['characters','wordClasses']:['wordClasses'];
-    if(c.kind==='tip'&&c.mode==='create')return ['presets'];
     return [];
   };
   const idsOK=c=>isArray(c.r)&&sameSet(c.r.json.map(n=>n.id),c.ids);

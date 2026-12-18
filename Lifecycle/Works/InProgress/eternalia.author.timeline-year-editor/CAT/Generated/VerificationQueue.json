@@ -89,7 +89,7 @@
       "vector_ref": "case.edit-root"
     }
   ],
-  "model_sha256": "5c1f527bdb0f57683c53cf7a19aac3b76e0263ced091a2be7cd9624e9e691cc3",
+  "model_sha256": "916326d490b44379beebc2e7de607842091b145d11cd89c28b1a4ad14a7b6801",
   "process": "eternalia.author.timeline-year-editor",
   "schema": "cat-tdd-queue/v1",
   "vectors_sha256": "702a0c7271524d466d0c1600956e533430755498f6808e764004c2bfb575a749"

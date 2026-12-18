@@ -252,12 +252,12 @@
     {
       "id": "eternalia.author.setting-section-editor",
       "kind": "process",
-      "sha256": "64abbc58bf4a88a6274d5a30beeabd22a52ce3c020471c2a947a17fa171160b9"
+      "sha256": "74df02c0c2e343627719dd592862e69fd01cc12dcdd07278a3b7df9ad08896d8"
     },
     {
       "id": "eternalia.author.setting-section-editor.pi",
       "kind": "pi",
-      "sha256": "01732db8c9b5192b870157af129c5fdc2d7c04f14fca669fe8806c3809babf00"
+      "sha256": "a6be92931c4c91c30bfd76c502d264552d823ba0e2cb9e9a5a962be8bd703253"
     },
     {
       "id": "eternalia.author.setting-section-editor.tce",
@@ -315,8 +315,8 @@
     "type_definitions": []
   },
   "source_sha256": {
-    "pi": "01732db8c9b5192b870157af129c5fdc2d7c04f14fca669fe8806c3809babf00",
-    "process": "64abbc58bf4a88a6274d5a30beeabd22a52ce3c020471c2a947a17fa171160b9",
+    "pi": "a6be92931c4c91c30bfd76c502d264552d823ba0e2cb9e9a5a962be8bd703253",
+    "process": "74df02c0c2e343627719dd592862e69fd01cc12dcdd07278a3b7df9ad08896d8",
     "tce": "14c6f00c5b6d65e524cd3e3f367a3f60ea683228635c8b9535ade0eb7d1c145f"
   },
   "status": "confirmed",

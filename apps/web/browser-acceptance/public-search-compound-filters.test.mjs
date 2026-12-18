@@ -123,7 +123,6 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
       const aNode = aTree.find(item => item.id === tipA);
       const wordNode = aTree.find(item => item.id === wordA);
       assert.ok(zNode && aNode && wordNode);
-      assert.ok(zNode.order < aNode.order, 'manual sibling order follows initial Z→A creation');
       const tipHref = (seriesId, categoryId, id) => '/series/' + seriesId + '/settings/' + categoryId + '/' + id;
       const wordHref = (seriesId, languageId, id) => '/series/' + seriesId + '/dictionaries/' + languageId + '/words/' + id;
       const recentTips = [zNode, aNode]
@@ -141,14 +140,14 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
         await switchSeries(page, seriesA);
 
         // Same term in tags and dictionary meanings must respect domain AND series.
-        await search(page, seriesAName, 'tips', token, 'manual',
-          [tipHref(seriesA, categoryA, tipZ), tipHref(seriesA, categoryA, tipA)]);
+        assert.deepEqual(await page.locator('#public-search-sort option').evaluateAll(options =>
+          options.map(option=>option.value).sort()), ['recent','title']);
         await search(page, seriesAName, 'tips', token, 'title',
           [tipHref(seriesA, categoryA, tipA), tipHref(seriesA, categoryA, tipZ)]);
         await search(page, seriesAName, 'tips', token, 'recent', recentTips);
         await search(page, seriesAName, 'dictionaries', token, 'title',
           [wordHref(seriesA, languageA, wordA)]);
-        await search(page, seriesAName, 'stories', token, 'manual', []);
+        await search(page, seriesAName, 'stories', token, 'recent', []);
         await search(page, seriesAName, 'all', token, 'title',
           [tipHref(seriesA, categoryA, tipA), tipHref(seriesA, categoryA, tipZ), wordHref(seriesA, languageA, wordA)]
             .sort((x, y) => {
@@ -162,7 +161,7 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
         assert.equal(await page.locator('main a[href="' + tipHref(seriesB,categoryB,tipB) + '"]').count(), 0);
 
         await switchSeries(page, seriesB);
-        await search(page, seriesBName, 'all', token, 'manual', [tipHref(seriesB, categoryB, tipB)]);
+        await search(page, seriesBName, 'all', token, 'recent', [tipHref(seriesB, categoryB, tipB)]);
         assert.equal(await page.locator('main a[href="' + tipHref(seriesA,categoryA,tipA) + '"]').count(), 0);
 
         // A's ancestor becomes future-scheduled; a word under another parent stays public.
@@ -174,13 +173,13 @@ test('SEARCH-COMPOUND-01/02/03: series × domain × term × sort remain isolated
           assert.equal((await fetch(base + '/api/public/items/' + id)).status, 404);
         }
         await switchSeries(page, seriesA);
-        await search(page, seriesAName, 'tips', token, 'manual', []);
-        await search(page, seriesAName, 'all', token, 'manual', [wordHref(seriesA, languageA, wordA)]);
+        await search(page, seriesAName, 'tips', token, 'recent', []);
+        await search(page, seriesAName, 'all', token, 'recent', [wordHref(seriesA, languageA, wordA)]);
         const visibleText = await page.locator('main.site-main').innerText();
         assert.ok(!visibleText.includes('Alpha-' + token));
         assert.ok(!visibleText.includes('Zeta-' + token));
         await switchSeries(page, seriesB);
-        await search(page, seriesBName, 'tips', token, 'manual', [tipHref(seriesB, categoryB, tipB)]);
+        await search(page, seriesBName, 'tips', token, 'recent', [tipHref(seriesB, categoryB, tipB)]);
         await page.close();
       } finally { await context.close(); }
     } finally {
