@@ -67,6 +67,21 @@ test('C05: author scope changes readers and search without exposing private cont
     await page.goto(base+'/search?series='+s);
     await toggle.check();
     await page.locator('main').getByText(prefix+'series',{exact:true}).first().waitFor();
+    // Search uses a composite key. Check the cache during the switch itself,
+    // before Nuxt's next render or a public response can discard the old rows.
+    await page.locator('main .search-result').getByText(prefix+'tip',{exact:true}).first().waitFor();
+    const cached=await toggle.evaluate((input,tipId)=>{
+      const data=document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$nuxt.payload.data;
+      const hasTip=()=>Object.values(data).some(rows=>Array.isArray(rows)&&rows.some(item=>item?.id===tipId));
+      const before=hasTip();
+      input.click();
+      return [before,hasTip()];
+    },tip);
+    assert.deepEqual(cached,[true,false],'turning off private results clears the search cache immediately');
+    await page.locator('main [role=alert]').first().waitFor();
+    assert.ok(!(await page.locator('main').innerText()).includes(prefix));
+    await toggle.check();
+    await page.locator('main').getByText(prefix+'series',{exact:true}).first().waitFor();
     // Losing the session during navigation must also clear a previously loaded private
     // page, without relying on the next tab-focus event.
     const revoked=await ctx.newPage();

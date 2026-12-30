@@ -105,7 +105,8 @@ watch(denied,lost=>{
   clearAuth();
 });
 watch(includePrivate,enabled=>{
-  if(!enabled)clearNuxtData(key=>key.includes('/api/admin/reader/')&&!isChapterPreview(key));
+  // Search appends a colon to the reader root, while ordinary requests append a path.
+  if(!enabled)clearNuxtData(key=>key.includes('/api/admin/reader')&&!isChapterPreview(key));
   if(overlayOpen.value)void closeMobileMenu();
 },{flush:'sync'});
 async function recheckMenuAuth() {
