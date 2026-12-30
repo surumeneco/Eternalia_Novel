@@ -99,7 +99,10 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   await page.locator('form.create-form input[data-field="title"]').fill(newEventTitle);
   assert.ok((await page.locator('.timeline-year-editor').innerText()).includes(newPeriodTitle));
   const uiYear=page.locator('.timeline-year-editor input');
+  await uiYear.fill('');
+  assert.equal(await page.locator('.timeline-year-editor output').innerText(),'未配置');
   await uiYear.fill('1.5');
+  assert.equal(await page.locator('.timeline-year-editor output').innerText(),'入力エラー');
   assert.equal(await uiYear.getAttribute('aria-invalid'),'true');
   await page.getByRole('button',{name:'作成',exact:true}).click();
   assert.equal((await list()).some(n=>n.draft.title===newEventTitle),false);

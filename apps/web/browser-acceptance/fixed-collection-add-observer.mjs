@@ -25,13 +25,17 @@ export async function observeFixedCollectionAdd() {
     const structure=page.locator('.language-structure'); await structure.waitFor();
     let empty=true, preserved=true;
     async function verify(group, selector, label, inputSelector, value) {
-      const rows=group.locator(selector), buttons=group.getByRole('button',{name:label,exact:true});
+      const rows=group.locator(selector), buttons=group.getByRole('button',{name:label==='語源を追加'?/意味 1 - 語源を追加$/ : label,exact:true});
       if(await rows.count()===0){empty&&=await buttons.count()===1;await buttons.first().click();}
       const first=rows.first().locator(inputSelector); await first.fill(value);
       const initial=await rows.count();
       if(await buttons.count()!==2){await buttons.last().click();return false;}
       const relation=await buttons.evaluateAll((bs,sel)=>{const rows=Array.from(bs[0].closest('fieldset,section').querySelectorAll(sel));return !!rows.length&&!!(bs[0].compareDocumentPosition(rows[0])&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(rows.at(-1).compareDocumentPosition(bs[1])&Node.DOCUMENT_POSITION_FOLLOWING)},selector);
       if(!relation)return false;
+      const sizes=await buttons.evaluateAll(bs=>bs.map(b=>({width:b.clientWidth,height:b.getBoundingClientRect().height,
+        parent:b.parentElement.clientWidth,header:!!b.closest('.heading-actions'),icon:!!b.querySelector('i.bi-plus-square')})));
+      assert.ok(sizes.every(b=>b.icon && b.height>=44),JSON.stringify(sizes));
+      assert.ok(sizes[0].header && Math.abs(sizes[1].width-sizes[1].parent)<5,JSON.stringify(sizes));
       await buttons.first().click(); assert.equal(await rows.count(),initial+1);
       await buttons.last().click(); assert.equal(await rows.count(),initial+2);
       preserved&&=await first.inputValue()===value;

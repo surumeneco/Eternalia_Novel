@@ -149,13 +149,13 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         const periodUrl=base+'/series/'+fixture.seriesA+'/timeline/periods/';
         await detail.goto(periodUrl+secondPeriod);
         await detail.getByRole('heading',{name:secondPeriodTitle,exact:true}).waitFor();
-        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),[baseTitle+' — 基準年 (区分内年0)']);
+        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),[baseTitle+' - 基準年 (区分内年0)']);
         assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['100']);
         assert.deepEqual(await detail.locator('.timeline-detail-events li a').allTextContents(),[earlierTitle,laterTitle]);
         assert.deepEqual(await detail.locator('.timeline-detail-events .event-year-value').allTextContents(),['-4','96','18','118']);
         await detail.getByRole('link',{name:earlierTitle,exact:true}).click();
         await detail.getByRole('heading',{name:earlierTitle,exact:true}).waitFor();
-        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),['区分内年',baseTitle+' — 基準年']);
+        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),['区分内年',baseTitle+' - 基準年']);
         assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['-4','96']);
         assert.equal(await detail.locator('.timeline-detail-period a').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline/periods/'+secondPeriod);
         assert.equal(await detail.locator('.timeline-detail-back').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline');

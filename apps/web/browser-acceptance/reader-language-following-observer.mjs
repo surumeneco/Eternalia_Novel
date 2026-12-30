@@ -54,7 +54,7 @@ export async function observeReaderLanguageFollowing(){
         const table=page.locator('.language-table'),rows=table.locator('tbody > tr:not(.language-following-row)');
         await rows.nth(119).waitFor();assert.equal(await rows.count(),120);
         const values=await rows.evaluateAll(es=>es.map(e=>Array.from(e.cells,c=>c.textContent.trim())));
-        const compare=values.every((r,i)=>r[0].endsWith(chars[i].glyph)&&r[1]===chars[i].pronunciation&&r[2]===(chars[i].canStart?'可':'不可')&&r[3]===(chars[i].canEnd?'可':'不可'));
+        const compare=values.every((r,i)=>r[0].endsWith(chars[i].glyph)&&r[2]===chars[i].pronunciation&&r[3]===(chars[i].canStart?'可':'不可')&&r[4]===(chars[i].canEnd?'可':'不可'));
         const classValues=await page.locator('.language-classes > div').evaluateAll(es=>es.map(e=>[e.querySelector('dt').textContent.trim(),e.querySelector('dd').textContent.trim()]));
         const classesKept=equal(classValues,classes.map(c=>[c.name,c.description]));
         const content=await page.locator('main').innerText();
@@ -62,12 +62,17 @@ export async function observeReaderLanguageFollowing(){
         const controls=table.locator('button[aria-expanded]'),panel=table.locator('.reader-following-panel');
         const controlsCount=await controls.count();
         const initialPanels=await panel.count();
-        let repeated=controlsCount===120&&initialPanels===0&&values.every((r,i)=>r[4].length<35);
+        let repeated=controlsCount===120&&initialPanels===0&&values.every((r,i)=>r[1].length<35);
         let selection=false,layout=false,selectedCounts=[];
         if(controlsCount===120){
           const positions=new Map(chars.map((c,i)=>[c.id,i+1]));
           async function select(i){
-            await controls.nth(i).click();await panel.waitFor();
+            const control=controls.nth(i);
+            assert.ok(await control.evaluate(el=>{
+              const rect=el.getBoundingClientRect(),view=el.closest('.language-table-wrap').getBoundingClientRect();
+              return rect.left>=view.left-1 && rect.right<=view.right+1 && rect.height>=44;
+            }));
+            await control.click();await panel.waitFor();
             const targets=await panel.locator('.reader-following-target').allTextContents();
             const expected=chars[i].nextIds.map(id=>positions.get(id)+' '+chars[positions.get(id)-1].glyph);
             selectedCounts.push(targets.length);

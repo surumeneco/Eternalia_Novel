@@ -514,12 +514,28 @@ test('W09 N08: initial word creation and a collision keep multiple senses, langu
       await first.locator('select').first().selectOption(noun);
       const firstText=collision?'additional A':'meaning A';
       await first.locator('textarea').first().fill(firstText);
-      await first.getByRole('button',{name:'語源を追加',exact:true}).first().click();
+      await first.getByRole('button',{name:/意味 1 - 語源を追加$/}).first().click();
       const origin=first.locator('.word-origin').first();
       await origin.locator('select').first().selectOption(other);
-      await origin.locator('select').last().selectOption(ref);
+      const word=origin.getByRole('combobox',{name:'参照する単語'});
+      await word.fill('our');
+      const match=origin.getByRole('option',{name:'source',exact:true});
+      await match.waitFor();
+      await word.dispatchEvent('compositionstart');
+      await word.dispatchEvent('keydown',{key:'Enter',isComposing:true});
+      await word.dispatchEvent('compositionend');
+      assert.equal(await word.getAttribute('data-selected-id'),null);
+      await word.press('Escape');
+      assert.equal(await word.inputValue(),'');
+      await word.fill('our');
+      await word.press('ArrowDown');
+      await word.press('Enter');
+      assert.equal(await word.getAttribute('data-selected-id'),ref);
+      await word.fill('other');
+      await word.press('Escape');
+      assert.equal(await word.inputValue(),'source');
       await origin.locator('textarea').fill('source sense');
-      await first.getByRole('button',{name:'語源を追加',exact:true}).last().click();
+      await first.getByRole('button',{name:/意味 1 - 語源を追加$/}).last().click();
       await first.locator('.word-origin').last().locator('textarea').fill('free origin');
       await form.getByRole('button',{name:'意味を追加',exact:true}).last().click();
       const second=rows.nth(1);
@@ -538,7 +554,7 @@ test('W09 N08: initial word creation and a collision keep multiple senses, langu
       assert.equal(await edit.count(),collision?4:2);
       assert.deepEqual(await edit.evaluateAll(nodes=>nodes.map(row=>row.querySelector('textarea').value)),
         collision?['meaning A','additional A','meaning B','additional B']:['meaning A','meaning B']);
-      assert.equal(await edit.nth(collision?1:0).locator('.word-origin').first().locator('select').last().inputValue(),ref);
+      assert.equal(await edit.nth(collision?1:0).locator('.word-origin').first().getByRole('combobox',{name:'参照する単語'}).getAttribute('data-selected-id'),ref);
       assert.equal(await edit.nth(collision?1:0).locator('.word-origin').last().locator('textarea').inputValue(),'free origin');
       const saved=JSON.parse(created.draft.details.meanings);
       assert.deepEqual(saved.map(m=>[m.partOfSpeechId,m.definition]),[[noun,'meaning A'],[verb,'meaning B']]);
@@ -611,7 +627,7 @@ test('W09 N08: successful creation carries edits entered in flight into the unsa
     try{
       await title.fill('still typing');
       await first.locator('textarea').first().fill('unsaved');
-      await first.getByRole('button',{name:'語源を追加',exact:true}).first().click();
+      await first.getByRole('button',{name:/意味 1 - 語源を追加$/}).first().click();
       await first.locator('.word-origin textarea').fill('late origin');
     }finally{release.resolve();}
     const path=root+'/dictionaries/words/'+id+'/edit';

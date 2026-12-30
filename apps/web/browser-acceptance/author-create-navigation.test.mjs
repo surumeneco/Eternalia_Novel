@@ -1,3 +1,4 @@
+import { openCandidates, chooseCandidate, candidateIds } from './candidate-search.mjs';
 import { selectUiLanguage } from './ui-language.mjs';
 /** CM-09 / AC-66: author-only new item paths from home/section listings. */
 import test from 'node:test';
@@ -198,12 +199,12 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         const foreignResponse=await context.request.post(tagApi(fixture.seriesB),{headers,data:{group:'Creation',name:fixture.prefix+'-create-foreign',order:10}});
         assert.equal(ownResponse.status(),201,await ownResponse.text());assert.equal(foreignResponse.status(),201,await foreignResponse.text());
         const own=await ownResponse.json(),foreign=await foreignResponse.json();
-        const picker=form.locator('.tag-picker');const select=picker.locator('select');
+        const picker=form.locator('.tag-picker');const select=picker.locator('.tag-add');
         await form.locator('textarea[data-field="body"]').fill('creation summary');
         await picker.getByRole('button',{name:'再読込',exact:true}).click();
-        await select.locator('option[value="'+own.id+'"]').waitFor({state:'attached'});
-        assert.equal(await select.locator('option[value="'+foreign.id+'"]').count(),0);
-        await select.selectOption(own.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        assert.ok((await candidateIds(select)).includes(own.id));
+        assert.ok(!(await candidateIds(select)).includes(foreign.id));
+        await chooseCandidate(select,own.id);
         const managerLink=picker.getByRole('link',{name:'タグ管理',exact:true});await managerLink.scrollIntoViewIfNeeded();
         const scrollBefore=await page.evaluate(()=>window.scrollY);await managerLink.click();
         const manager=page.locator('dialog.tag-management-dialog[open]');
@@ -213,26 +214,27 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
         await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();await manager.waitFor({state:'hidden'});
         const added=(await (await context.request.get(tagApi(fixture.seriesA))).json()).find(tag=>tag.name===fixture.prefix+'-create-from-modal');assert.ok(added);
-        await select.locator('option[value="'+added.id+'"]').waitFor({state:'attached'});
         assert.equal(await form.locator('input[data-field="title"]').inputValue(),title);
         assert.equal(await form.locator('textarea[data-field="body"]').inputValue(),'creation summary');
         assert.ok((await picker.locator('.tag-list').innerText()).includes(own.name));
         assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2);
         assert.ok(!(await list()).some(n=>n.draft.title===title),'tag management must not create a setting');
-        await select.selectOption(added.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        assert.ok((await candidateIds(select)).includes(added.id));
+        await chooseCandidate(select,added.id);
         expectedTagIds=[own.id,added.id];
         const {categoryA,categoryB,sharedTitle,a,b,foreign:foreignTip}=relationFixture;
-        const relationSelect=form.locator('.related-add select');
-        await relationSelect.locator('option[value="'+a+'"]').waitFor({state:'attached'});
-        assert.equal(await relationSelect.locator('option[value="'+foreignTip+'"]').count(),0);
-        assert.equal((await relationSelect.locator('option[value="'+a+'"]').textContent()).trim(),categoryA+' / '+sharedTitle);
-        assert.equal((await relationSelect.locator('option[value="'+b+'"]').textContent()).trim(),categoryB+' / '+sharedTitle);
+        const relationSelect=form.locator('.related-add');
+        const options=await openCandidates(relationSelect);
+        const values=await options.evaluateAll(els=>Object.fromEntries(els.map(el=>[el.dataset.candidateId,el.textContent.trim()])));
+        assert.equal(values[foreignTip],undefined);
+        assert.equal(values[a],categoryA+' - '+sharedTitle);
+        assert.equal(values[b],categoryB+' - '+sharedTitle);
         for(const id of [a,b]){
-          await relationSelect.selectOption(id);await form.getByRole('button',{name:'関連に追加',exact:true}).click();
-          assert.equal(await relationSelect.locator('option[value="'+id+'"]').count(),0);
+          await chooseCandidate(relationSelect,id);
+          assert.ok(!(await candidateIds(relationSelect)).includes(id));
         }
         const selectedRelations=form.locator('.related-list li');
-        await selectedRelations.nth(1).getByRole('button',{name:sharedTitle+'を上へ',exact:true}).click();
+        await selectedRelations.nth(1).getByRole('button',{name:categoryB+' - '+sharedTitle+'を上へ',exact:true}).click();
         assert.ok((await selectedRelations.nth(0).innerText()).includes(categoryB));
         assert.ok((await selectedRelations.nth(1).innerText()).includes(categoryA));
         assert.equal(await form.locator('input[data-field="title"]').inputValue(),title);

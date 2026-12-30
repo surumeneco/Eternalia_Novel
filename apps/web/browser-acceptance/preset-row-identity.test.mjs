@@ -47,17 +47,18 @@ test('A-LC05: 31 preset rows survive deletion, save and future-only copying', {t
         await page.goto(base+'/admin/series/'+series+'/settings/categories/'+category+'/edit');
         await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
         const editor=page.locator('.presets-editor'),rows=editor.locator('.preset-item');
-        const add=editor.getByRole('button',{name:'末尾に追加',exact:true});
+        const add=editor.getByRole('button',{name:'設定項目のプリセット - 末尾に追加',exact:true});
         await rows.nth(29).waitFor();assert.equal(await rows.count(),30);
         const fields=()=>rows.evaluateAll(es=>es.map(e=>({title:e.querySelector('input').value,body:e.querySelector('textarea').value})));
         assert.deepEqual(await fields(),original);
         assert.ok(await add.isEnabled());
         await rows.nth(14).locator('.preset-actions button').last().click();
+        await page.locator('dialog[open] .dialog-confirm').click();
         await rows.nth(29).waitFor({state:'detached'});
         assert.equal(await rows.count(),29);assert.equal(await add.isEnabled(),true);
         const retained=original.filter((_,i)=>i!==14);
         assert.deepEqual(await fields(),retained);
-        await editor.getByRole('button',{name:'末尾に追加',exact:true}).click();
+        await editor.getByRole('button',{name:'設定項目のプリセット - 末尾に追加',exact:true}).click();
         await rows.nth(29).waitFor();
         assert.ok(await rows.last().locator('input').evaluate(input=>{
           const rect=input.getBoundingClientRect();

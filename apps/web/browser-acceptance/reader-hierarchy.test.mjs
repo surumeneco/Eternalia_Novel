@@ -86,6 +86,8 @@ test('AC-80/95: actual links traverse settings, dictionary and timeline', {timeo
     await clickPath(page, language + '/words/' + fixture.word, title('visible-word'));
     await page.goBack();
     await page.waitForURL(url => url.pathname === language);
+    await page.locator('.dictionary-views').getByRole('link',{name:'文法',exact:true}).click();
+    await page.waitForURL(url=>url.searchParams.get('view')==='grammar');
     await clickPath(page, language + '/grammar/' + fixture.grammar, title('visible-grammar'));
 
     await page.goto(base + root);

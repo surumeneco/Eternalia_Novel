@@ -222,7 +222,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
         <div class="memo-grid">
           <aside class="memo-sidebar">
             <div class="memo-actions heading-actions">
-              <h2>{{ localized('メモ一覧','Notes') }}</h2>
+              <h2>{{ localized('メモ一覧','Note list') }}</h2>
               <button type="button" class="inline-action action-primary action-icon" :disabled="busy || loading" @click="startNew"
                 :aria-label="t('memoNew')" :title="t('memoNew')"><i class="bi bi-plus-square" aria-hidden="true" /></button>
             </div>
@@ -234,7 +234,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
               <li v-for="memo in visibleMemos" :key="memo.id">
                 <button class="inline-action" type="button" :disabled="busy || loading" :aria-pressed="selectedId === memo.id && !newMemo" @click="selectMemo(memo.id)">
                   {{ memo.title }}
-                  <time class="note" :datetime="memo.updatedAt"><i class="bi bi-clock" aria-hidden="true" /> {{ new Date(memo.updatedAt).toLocaleDateString(language==='en'?'en-US':'ja-JP') }}</time>
+                  <time class="note" :datetime="memo.updatedAt"><i class="bi bi-clock" aria-hidden="true" />{{ new Date(memo.updatedAt).toLocaleDateString(language==='en'?'en-US':'ja-JP') }}</time>
                   <span v-if="memo.tags.length" class="note"><i class="bi bi-tag" aria-hidden="true" /> {{ memo.tags.map(memoTagName).join(' ') }}</span>
                 </button>
               </li>
@@ -273,6 +273,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
 .memo-actions { display:flex;flex-wrap:wrap;gap:var(--space-action-gap); }
 .memo-list { list-style:none;padding:0;max-height:70vh;overflow:auto; }
 .memo-list button { width:100%;text-align:left;display:grid;justify-content:stretch;padding:.5rem;overflow-wrap:anywhere; }
+.memo-list time i { margin-inline-end:.3em; }
 .memo-list button[aria-pressed="true"] { background:var(--color-background-selected); }
 .memo-list .note { display:block;font-size:var(--font-size-xs); }
 label { display:block;margin-block:var(--space-field-group-gap); }

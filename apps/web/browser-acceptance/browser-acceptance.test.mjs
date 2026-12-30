@@ -1,3 +1,4 @@
+import { openCandidates, chooseCandidate, candidateIds } from './candidate-search.mjs';
 import { adminEditorUrl } from './admin-editor-url.mjs';
 /**
  * Browser acceptance against the real built Nuxt/Nest/PostgreSQL application.
@@ -594,8 +595,7 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     const editor = page.locator('.memo-editor textarea');
     await editor.fill('メモ本文の初稿');
     for (const tag of memoTags) {
-      await page.locator('.memo-tag-selector select').selectOption(tag.id);
-      await page.locator('.memo-tag-selector').getByRole('button',{name:'タグを追加'}).click();
+      await chooseCandidate(page.locator('.memo-tag-selector'),tag.id);
     }
     await page.getByRole('button', { name: '保存', exact: true }).click();
     await page.getByText('メモを保存しました。').waitFor();
@@ -606,7 +606,7 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     assert.ok(created?.id, 'memo must persist to PostgreSQL');
     assert.deepEqual(created.tags, memoTags.map(item => item.id));
     await page.locator('.memo-sidebar input[type="search"]').fill('調査');
-    await page.getByRole('button', { name: new RegExp(title) }).waitFor();
+    await page.locator('.memo-list').getByRole('button', { name: new RegExp(title) }).waitFor();
 
     await editor.fill('未保存のメモ変更');
     await page.getByLabel('パンくずリスト').getByRole('link', { name: '管理ホーム' }).click();
@@ -625,19 +625,19 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     // The mutation response itself contains the committed memo and revision.
     await page.getByText('メモを保存しました。',{exact:true}).waitFor();
     assert.equal(await editor.inputValue(),'未保存のメモ変更');
-    assert.equal(await page.getByRole('button',{name:new RegExp(title)}).count(),1);
+    assert.equal(await page.locator('.memo-list').getByRole('button',{name:new RegExp(title)}).count(),1);
     const confirmedResponse=await author.request.get(base+('/api/admin/series/'+fixture.seriesA+'/memos'));
     assert.equal(confirmedResponse.status(),200);
     const confirmed=(await confirmedResponse.json()).find(memo=>memo.id===created.id);
     assert.equal(confirmed.body,'未保存のメモ変更');
     assert.equal(confirmed.revision,created.revision+1);
-    await page.locator('.memo-sidebar').getByRole('button',{name:'再読込',exact:true}).click();
+    await page.locator('.memo-editor > .heading-actions').getByRole('button',{name:'再読込',exact:true}).click();
     await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor();
     assert.equal(await editor.inputValue(),'未保存のメモ変更','failed explicit readback must not discard the acknowledged edit');
     assert.equal(await page.locator('dialog[open]').count(),0,'acknowledged edits are not dirty');
 
     await page.unroute(('**/api/admin/series/'+fixture.seriesA+'/memos'));
-    await page.locator('.memo-sidebar').getByRole('button', { name: '再読込', exact: true }).click();
+    await page.locator('.memo-editor > .heading-actions').getByRole('button', { name: '再読込', exact: true }).click();
     await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor({state:'hidden'});
     await page.waitForFunction(()=>document.querySelector('.memo-editor button[type=submit]')?.disabled===false);
     assert.equal(await editor.inputValue(), '未保存のメモ変更',
@@ -1074,18 +1074,17 @@ test('related setting links exclude hidden targets from public projection', { ti
     const page = await author.newPage();
     await page.goto(await adminEditorUrl(page, base, source));
     const links = page.locator('.tip-links-editor');
-    const options = links.locator('.tag-add select option');
+    const options = await openCandidates(links.locator('.tag-add'));
     await options.filter({hasText:'人物'}).waitFor({state:'attached'});
-    const candidateIds = await options.evaluateAll(items => items.map(item => item.value).filter(Boolean));
-    assert.deepEqual(candidateIds, catalogTags.map(tag => tag.id));
-    assert.ok(!candidateIds.includes(foreignTag.id));
+    const tagIdsInPicker = await options.evaluateAll(items => items.map(item => item.dataset.candidateId).filter(Boolean));
+    assert.deepEqual(tagIdsInPicker, catalogTags.map(tag => tag.id));
+    assert.ok(!tagIdsInPicker.includes(foreignTag.id));
     assert.equal(await links.getByRole('link',{name:'タグ管理',exact:true}).getAttribute('href'), '/admin/series/' + series + '/masters/tags');
-    await links.locator('.tag-add select').selectOption(catalogTags[0].id);
-    await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
+    await chooseCandidate(links.locator('.tag-add'),catalogTags[0].id);
     const form=page.locator('.studio-editor form');
     await form.locator('input[data-field="title"]').fill(prefix+'-edited-source');
     await form.locator('textarea').fill('タグ管理からの復帰で保持する未保存の設定本文');
-    await links.locator('.related-add select').selectOption(target);
+    await chooseCandidate(links.locator('.related-add'),target);
     const manage=links.getByRole('link',{name:'タグ管理',exact:true});
     // The page uses smooth scrolling. Observe the actual activation boundary,
     // after Playwright's actionability scrolling, not a preceding transient frame.
@@ -1103,11 +1102,10 @@ test('related setting links exclude hidden targets from public projection', { ti
     await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
     await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
     await manager.waitFor({state:'hidden'});
-    await options.filter({hasText:'復帰検証用'}).waitFor({state:'attached'});
     assert.equal(page.url(),await adminEditorUrl(page, base, source));
     assert.equal(await form.locator('input[data-field="title"]').inputValue(),prefix+'-edited-source');
     assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
-    assert.equal(await links.locator('.related-add select').inputValue(),target);
+    assert.equal(await links.locator('.related-list li').getAttribute('data-related-id'),target);
     assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));
     // Observe the restored viewport after the parent has rendered the new
     // catalog and the dialog has been removed; do not change the tolerance.
@@ -1117,13 +1115,13 @@ test('related setting links exclude hidden targets from public projection', { ti
       viewportWidth:window.innerWidth,viewportHeight:window.innerHeight}));
     assert.ok(Math.abs(scrollAfter.x-scrollBefore.x)<=2&&Math.abs(scrollAfter.y-scrollBefore.y)<=2,
       'parent scroll is retained: '+JSON.stringify({before:scrollBefore,after:scrollAfter}));
+    await openCandidates(links.locator('.tag-add'));
+    await options.filter({hasText:'復帰検証用'}).waitFor();
     const unchanged=(await (await author.request.get(base+'/api/admin/nodes')).json()).find(node=>node.id===source);
     assert.equal(unchanged.draft.title,prefix+'-source');
     assert.equal(unchanged.draft.body,'');
-    await links.locator('.tag-add select').selectOption(catalogTags[1].id);
-    await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
-    await links.locator('.related-add select').selectOption(target);
-    await links.getByRole('button', { name: '関連に追加' }).click();
+    await chooseCandidate(links.locator('.tag-add'),catalogTags[1].id);
+    assert.ok(!(await candidateIds(links.locator('.related-add'))).includes(target));
     await page.getByRole('button', { name: '下書きを保存' }).click();
     await page.getByText('下書きを保存しました。').waitFor();
     assert.equal((await anonymous.request.get(base + '/api/public/items/' + source)).status(), 404);
@@ -1183,10 +1181,13 @@ test('language editor persists character adjacency and word classes before publi
     await structure.getByRole('button', { name: '文字を追加' }).first().click();
     await structure.getByRole('button', { name: '文字を追加' }).first().click();
     const entries = structure.locator(':scope > fieldset').first().locator('.symbol-entry');
+    await entries.nth(0).locator('button[aria-expanded="false"]').click();
     await entries.nth(0).locator('input').nth(0).fill('a');
     await entries.nth(0).locator('input').nth(1).fill('a');
     await entries.nth(1).locator('input').nth(0).fill('b');
+    await entries.nth(1).locator('button[aria-expanded="false"]').click();
     await entries.nth(1).locator('input').nth(1).fill('b');
+    await entries.nth(0).locator('button[aria-expanded="false"]').click();
     await structure.locator('.following-grid').first().locator('input').nth(1).check();
     await structure.getByRole('button', { name: '品詞を追加' }).first().click();
     const wordClass = structure.locator(':scope > fieldset').nth(1).locator('.symbol-entry');
@@ -2757,8 +2758,7 @@ test('related Tip projection respects a hidden category ancestor and restores on
     const page = await author.newPage();
     await page.goto(await adminEditorUrl(page, base, source));
     const links = page.locator('.tip-links-editor');
-    await links.locator('.related-add select').selectOption(target);
-    await links.getByRole('button', { name: '関連に追加' }).click();
+    await chooseCandidate(links.locator('.related-add'),target);
     await page.getByRole('button', { name: '下書きを保存' }).click();
     await page.getByText('下書きを保存しました。').waitFor();
     await publishFromEditor(page);
@@ -2919,8 +2919,7 @@ test('AC-06: related Tip reorder and removal affect readers only after explicit 
     await page.goto(await adminEditorUrl(page, base, source));
     const links = page.locator('.tip-links-editor');
     for (const target of [targetA, targetB]) {
-      await links.locator('.related-add select').selectOption(target);
-      await links.getByRole('button', { name: '関連に追加' }).click();
+      await chooseCandidate(links.locator('.related-add'),target);
     }
     const titles = links.locator('.related-list li .related-label > span');
     assert.deepEqual(await titles.allInnerTexts(), [prefix + '-target-A', prefix + '-target-B']);

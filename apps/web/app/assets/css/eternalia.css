@@ -660,3 +660,7 @@ button:disabled { cursor: not-allowed; }
 .heading-actions { display:flex; align-items:center; gap:var(--space-action-gap); min-width:0; }
 .heading-actions > :is(h1,h2,h3,h4,strong) { flex:1; min-width:0; margin:0; overflow-wrap:anywhere; }
 .inline-action.action-append { display:flex; width:100%; margin-block-start:.5rem; }
+
+.collection-editor { margin:1rem 0; padding:.5rem 0; min-width:0; border:0; border-top:1px solid var(--color-border-base); }
+.collection-editor > legend { width:100%; max-width:100%; padding:0; }
+.collection-content { min-width:0; margin-top:.5rem; padding:.5rem clamp(.35rem,1.5vw,.85rem); border:1px solid var(--color-border-base); border-radius:var(--radius-panel); }

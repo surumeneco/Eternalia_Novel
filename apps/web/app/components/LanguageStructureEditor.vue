@@ -50,8 +50,9 @@ watch(() => props.characters, raw => {
   try {
     const decoded: unknown = JSON.parse(raw || '[]');
     if (!Array.isArray(decoded)) throw new Error('not array');
+    const wasEmpty = symbols.value.length === 0;
     symbols.value = decoded as LanguageCharacter[];
-    if (!symbols.value.some(symbol => symbol.id === selectedSymbolId.value)) {
+    if (wasEmpty || (selectedSymbolId.value !== null && !symbols.value.some(symbol => symbol.id === selectedSymbolId.value))) {
       selectedSymbolId.value = symbols.value[0]?.id ?? null;
     }
     symbolsError.value = false;
@@ -83,7 +84,8 @@ function addSymbol() {
     id: crypto.randomUUID(), glyph: '', pronunciation: '', canStart: true, canEnd: true, nextIds: [],
   };
   symbols.value.push(symbol);
-  if (!selectedSymbolId.value) selectedSymbolId.value = symbol.id;
+  selectedSymbolId.value = symbol.id;
+  nextTick(() => document.getElementById(glyphId(symbol.id))?.focus());
 }
 function moveSymbol(index: number, direction: -1 | 1) {
   if (symbolsError.value) return;
@@ -103,7 +105,9 @@ function toggleFollowing(source: LanguageCharacter, nextId: string) {
 }
 function addClass() {
   if (classesError.value) return;
-  classes.value.push({ id: crypto.randomUUID(), name: '', description: '' });
+  const id = crypto.randomUUID();
+  classes.value.push({ id, name: '', description: '' });
+  nextTick(() => document.getElementById(classId(id))?.focus());
 }
 function moveClass(index: number, direction: -1 | 1) {
   if (classesError.value) return;
@@ -113,91 +117,74 @@ function moveClass(index: number, direction: -1 | 1) {
 
 <template>
   <div class="language-structure">
-    <fieldset>
-      <legend>{{ t('langCharactersLegend') }}</legend>
+    <fieldset class="collection-editor">
+      <legend><span class="heading-actions"><strong>{{ t('langCharactersLegend') }}</strong>
+        <CollectionAddButton v-if="!symbolsError" :label="t('langAddCharacter')" @click="addSymbol" />
+      </span></legend>
       <p class="note">{{ t('langCharactersNote') }}</p>
       <p v-if="symbolsError" role="alert" class="error-text">{{ t('langCharacterParseError') }}</p>
       <template v-else>
-        <button type="button" class="inline-action" @click="addSymbol">
-          {{ t('langAddCharacter') }}
-        </button>
-        <div v-if="symbols.length" class="management-table-scroll character-table-scroll" tabindex="0" role="region" :aria-label="t('langCharactersLegend')">
-          <table class="management-table character-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('langCharacterTitle') }}</th>
-                <th scope="col">{{ t('langGlyph') }}</th>
-                <th scope="col">{{ t('langPronunciation') }}</th>
-                <th scope="col">{{ t('langCanStart') }}</th>
-                <th scope="col">{{ t('langCanEnd') }}</th>
-                <th scope="col">{{ t('langFollowingShort') }}</th>
-                <th scope="col">{{ t('langCharacterActions') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <template v-for="(symbol, index) in symbols" :key="symbol.id">
-                <tr class="symbol-entry">
-                  <th scope="row">{{ index + 1 }}</th>
-                  <td><input :id="glyphId(symbol.id)" :aria-invalid="glyphError(symbol) ? 'true' : undefined" :aria-describedby="glyphError(symbol) ? glyphId(symbol.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="symbol.glyph" data-field="glyph" :aria-label="t('langGlyph') + ' ' + (index + 1)" required /><p v-if="glyphError(symbol)" :id="glyphId(symbol.id) + '-error'" role="alert" class="error-text">{{ symbol.glyph.trim() ? (language==='en' ? 'This character already exists in this language.' : 'この言語には同じ字形の文字があります。') : t('studioRequiredField').replace('{field}', t('langGlyph')) }}</p></td>
-                  <td><input v-model="symbol.pronunciation" data-field="pronunciation" :aria-label="t('langPronunciation') + ' ' + (index + 1)" /></td>
-                  <td><input v-model="symbol.canStart" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanStart')" /></td>
-                  <td><input v-model="symbol.canEnd" type="checkbox" :aria-label="characterLabel(symbol,index) + ': ' + t('langCanEnd')" /></td>
-                  <td>
-                    <button type="button" class="inline-action" :aria-expanded="selectedSymbolId === symbol.id"
-                      :aria-controls="selectedSymbolId === symbol.id ? 'following-' + symbol.id : undefined"
-                      :aria-label="characterLabel(symbol,index) + ': ' + t('langFollowing') + ' (' + symbol.nextIds.length + ')'"
-                      @click="selectedSymbolId = symbol.id">{{ t('langFollowingShort') }} ({{ symbol.nextIds.length }})</button>
-                  </td>
-                  <td>
-                    <div class="class-order-actions">
-                      <AdjacentOrderButtons :index="index" :count="symbols.length"
-                        :target-label="characterLabel(symbol,index)" @move="moveSymbol(index, $event)" />
-                      <button type="button" class="inline-action" @click="removeSymbol(symbol.id)">{{ t('langCharacterDelete') }}</button>
-                    </div>
-                  </td>
-                </tr>
-                <tr v-if="selectedSymbolId === symbol.id" class="character-following-row">
-                  <td colspan="7">
-                    <fieldset :id="'following-' + symbol.id" class="following">
-                      <legend>{{ characterLabel(symbol,index) }}: {{ t('langFollowing') }}</legend>
-                      <div class="following-grid">
-                        <label v-for="(target, targetIndex) in symbols" :key="target.id">
-                          <input type="checkbox" :checked="symbol.nextIds.includes(target.id)" @change="toggleFollowing(symbol, target.id)" />
-                          {{ targetIndex + 1 }} {{ target.glyph || t('langEmptyGlyph') }}
-                        </label>
-                      </div>
-                    </fieldset>
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-          </table>
-        </div>
-        <button v-if="symbols.length" type="button" class="inline-action" @click="addSymbol">
-          {{ t('langAddCharacter') }}
-        </button>
+        <section v-for="(symbol, index) in symbols" :key="symbol.id" class="symbol-entry">
+          <div class="symbol-heading">
+            <label>{{ t('langGlyph') }}
+              <input :id="glyphId(symbol.id)" :aria-invalid="glyphError(symbol) ? 'true' : undefined" :aria-describedby="glyphError(symbol) ? glyphId(symbol.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="symbol.glyph" data-field="glyph" :aria-label="t('langGlyph') + ' ' + (index + 1)" required /><p v-if="glyphError(symbol)" :id="glyphId(symbol.id) + '-error'" role="alert" class="error-text">{{ symbol.glyph.trim() ? (language==='en' ? 'This character already exists in this language.' : 'この言語には同じ字形の文字があります。') : t('studioRequiredField').replace('{field}', t('langGlyph')) }}</p>
+            </label>
+            <button type="button" class="inline-action" :aria-expanded="selectedSymbolId === symbol.id"
+              :aria-controls="selectedSymbolId === symbol.id ? fieldPrefix + '-following-' + symbol.id : undefined"
+              :aria-label="characterLabel(symbol,index) + ' - ' + t('langFollowing') + ' (' + symbol.nextIds.length + ')'"
+              @click="selectedSymbolId = selectedSymbolId === symbol.id ? null : symbol.id">
+              <i class="bi" :class="selectedSymbolId === symbol.id ? 'bi-chevron-down' : 'bi-chevron-right'" aria-hidden="true" />
+              {{ t('langFollowingShort') }} ({{ symbol.nextIds.length }})
+            </button>
+            <div class="class-order-actions">
+              <AdjacentOrderButtons :index="index" :count="symbols.length"
+                :target-label="characterLabel(symbol,index)" @move="moveSymbol(index, $event)" />
+              <CollectionDeleteButton :label="t('langCharacterDelete')" :target="characterLabel(symbol,index)" @remove="removeSymbol(symbol.id)" />
+            </div>
+          </div>
+          <div v-if="selectedSymbolId === symbol.id" :id="fieldPrefix + '-following-' + symbol.id" class="collection-content">
+            <div class="symbol-detail">
+              <label>{{ t('langPronunciation') }}
+                <input v-model="symbol.pronunciation" data-field="pronunciation" :aria-label="t('langPronunciation') + ' ' + (index + 1)" />
+              </label>
+              <label><input v-model="symbol.canStart" type="checkbox" /> {{ t('langCanStart') }}</label>
+              <label><input v-model="symbol.canEnd" type="checkbox" /> {{ t('langCanEnd') }}</label>
+            </div>
+            <fieldset class="following">
+              <legend>{{ characterLabel(symbol,index) }} - {{ t('langFollowing') }}</legend>
+              <div class="following-grid">
+                <label v-for="(target, targetIndex) in symbols" :key="target.id">
+                  <input type="checkbox" :checked="symbol.nextIds.includes(target.id)" @change="toggleFollowing(symbol, target.id)" />
+                  {{ targetIndex + 1 }} {{ target.glyph || t('langEmptyGlyph') }}
+                </label>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+        <CollectionAddButton v-if="symbols.length" append :label="t('langAddCharacter')" @click="addSymbol" />
       </template>
     </fieldset>
-    <fieldset>
-      <legend>{{ t('langWordClassMaster') }}</legend>
+    <fieldset class="collection-editor">
+      <legend><span class="heading-actions"><strong>{{ t('langWordClassMaster') }}</strong>
+        <CollectionAddButton v-if="!classesError" :label="t('langAddClass')" @click="addClass" />
+      </span></legend>
       <p v-if="classesError" role="alert" class="error-text">{{ t('langWordClassParseError') }}</p>
       <template v-else>
-        <button type="button" class="inline-action" @click="addClass">{{ t('langAddClass') }}</button>
         <section v-for="(entry, index) in classes" :key="entry.id" class="symbol-entry">
           <div class="entry-heading">
-            <h3>{{ t('langWordClassTitle') }} {{ index + 1 }}</h3>
+            <h3>{{ entry.name || t('langWordClassTitle') + ' ' + (index + 1) }}</h3>
             <div class="class-order-actions">
               <AdjacentOrderButtons :index="index" :count="classes.length"
                 :target-label="entry.name || (t('langWordClassTitle') + ' ' + (index + 1))"
                 @move="moveClass(index, $event)" />
-              <button type="button" class="inline-action" @click="classes.splice(index, 1)">{{ t('langWordClassDelete') }}</button>
+              <CollectionDeleteButton :label="t('langWordClassDelete')" :target="t('langWordClassTitle') + ' ' + (index + 1) + ' ' + entry.name" @remove="classes.splice(index, 1)" />
             </div>
           </div>
           <label>{{ t('langWordClassName') }}<input :id="classId(entry.id)" :aria-invalid="classError(entry) ? 'true' : undefined" :aria-describedby="classError(entry) ? classId(entry.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="entry.name" data-field="class-name" required /></label>
           <p v-if="classError(entry)" :id="classId(entry.id) + '-error'" role="alert" class="error-text">{{ entry.name.trim() ? (language==='en' ? 'This part of speech already exists in this language.' : 'この言語には同名の品詞があります。') : t('studioRequiredField').replace('{field}', t('langWordClassName')) }}</p>
           <label>{{ t('langDescription') }}<textarea v-model="entry.description" data-field="description" rows="2" /></label>
         </section>
-        <button v-if="classes.length" type="button" class="inline-action" @click="addClass">{{ t('langAddClass') }}</button>
+        <CollectionAddButton v-if="classes.length" append :label="t('langAddClass')" @click="addClass" />
       </template>
     </fieldset>
   </div>
@@ -205,20 +192,21 @@ function moveClass(index: number, direction: -1 | 1) {
 
 <style scoped>
 .language-structure { min-width:0; }
-.language-structure > fieldset { min-width:0;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem;margin:1rem 0; }
-.symbol-entry { padding:1rem 0;border-bottom:1px solid var(--color-border-base); }
-.entry-heading { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem; }
-.class-order-actions { display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-action-gap); }
-.entry-heading h3 { margin:0; }
-.language-structure label:has(> input:not([type])),.language-structure label:has(> textarea) { margin-block:var(--space-field-group-gap); }
+.symbol-entry { padding:.5rem 0;border-top:1px solid var(--color-border-base); }
+.symbol-heading,.symbol-detail,.entry-heading { display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-action-gap); }
+.symbol-heading { align-items:flex-end; }
+.symbol-heading > label,.symbol-detail > label:first-child { flex:1 1 6rem;min-width:0;margin:0; }
+.symbol-heading button { max-width:100%; }
+.class-order-actions { display:flex;align-items:center;margin-inline-start:auto;gap:var(--space-action-gap); }
+.entry-heading h3 { flex:1;min-width:0;margin:0;overflow-wrap:anywhere; }
+.entry-heading ~ label { margin-block:var(--space-field-group-gap); }
 .following-grid { display:flex;flex-wrap:wrap;gap:.5rem 1rem; }
-.following-grid label { display:flex;gap:.35rem;align-items:center;margin:.4rem 0;font-weight:normal;max-width:100%;overflow-wrap:anywhere; }
-.character-table input[type=checkbox],.following-grid input { width:auto;margin:0; }
-.following { min-width:0;margin:.6rem 0;padding:.65rem;border:1px solid var(--color-border-base); }
-.character-table-scroll { container-type:inline-size; }
-.character-table { min-width:40rem; }
-.character-table input:not([type]) { min-width:6rem; }
-.character-table .class-order-actions { flex-wrap:nowrap; }
-.character-table .following { position:sticky;inset-inline-start:0;max-inline-size:calc(100cqi - 2 * var(--space-table-cell-padding));overflow-wrap:anywhere; }
-.character-table .following legend { max-width:100%;overflow-wrap:anywhere; }
+.following-grid label,.symbol-detail label:has(input[type=checkbox]) { display:flex;gap:.35rem;align-items:center;margin:0;min-height:44px;font-weight:normal;max-width:100%;overflow-wrap:anywhere; }
+.symbol-detail input[type=checkbox],.following-grid input { width:auto;margin:0; }
+.following { min-width:0;margin:.6rem 0 0;padding:.5rem 0;border:0;border-top:1px solid var(--color-border-base); }
+.following legend { max-width:100%;overflow-wrap:anywhere; }
+@media(max-width:540px) {
+  .symbol-detail > label:first-child { flex-basis:100%; }
+  .symbol-heading > label { flex-basis:4rem; }
+}
 </style>

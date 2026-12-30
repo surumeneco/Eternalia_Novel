@@ -129,11 +129,15 @@ test('W09 D01: a tag without a group can be registered, searched and selected by
     await page.goto(base + root + '/memos');
     await page.getByRole('button', { name: '新規メモ', exact: true }).click();
     const editor = page.locator('.memo-editor');
-    await editor.getByLabel('タグを検索').fill(name);
-    const select = editor.locator('select');
-    assert.equal(await select.locator('option[value="' + tag.id + '"]').innerText(), name);
-    await select.selectOption(tag.id);
-    await editor.getByRole('button', { name: 'タグを追加', exact: true }).click();
+    const input=editor.getByRole('combobox',{name:'タグを検索',exact:true});
+    await input.fill(name);
+    const candidate=editor.getByRole('option',{name,exact:true});
+    assert.equal(await candidate.getAttribute('data-candidate-id'),tag.id);
+    await input.press('ArrowDown');
+    await input.dispatchEvent('keydown',{key:'Enter',isComposing:true});
+    assert.equal(await editor.locator('.tag-list li').count(),0);
+    await input.press('Enter');
+    assert.equal(await input.inputValue(),'');
     await editor.getByText(name, {exact:true}).waitFor({ timeout: 4000 });
   } finally { await browser.close(); }
 });

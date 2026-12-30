@@ -1,3 +1,4 @@
+import { chooseCandidate,candidateIds } from './candidate-search.mjs';
 /** Series-scoped private references on all four actual author editors (G12). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -245,17 +246,21 @@ test('W09: filter related settings by category or title without losing link orde
     const source=await create('tip',region,'村'),town=await create('tip',region,'Harbor'),person=await create('tip',people,'旅人');
     const page=await author.newPage();page.setDefaultTimeout(5000);
     await page.goto(base+'/admin/series/'+series+'/settings/tips/'+source+'/edit');await ready(page);
-    const form=page.locator('.studio-editor > form'),select=form.locator('.related-add select');
-    const search=form.locator('.related-search input'),add=form.locator('.related-add button');
-    const options=()=>select.locator('option').evaluateAll(rows=>rows.map(row=>row.value));
-    await select.selectOption(town);
+    const form=page.locator('.studio-editor > form'),field=form.locator('.related-add');
+    const search=field.getByRole('combobox');
     await search.fill('　人物　');await search.press('Enter');
-    assert.deepEqual(await options(),['',person]);assert.ok(await add.isDisabled());
+    assert.deepEqual(await candidateIds(field),[person]);
     assert.equal((await get(source)).revision,1);
-    await select.selectOption(person);await add.click();
-    await search.fill('HARB');assert.deepEqual(await options(),['',town]);
-    await select.selectOption(town);await add.click();
-    await search.clear();assert.deepEqual(await options(),['']);
+    assert.equal(await form.locator('.related-list li').count(),0);
+    await chooseCandidate(field,person);
+    await search.fill('HARB');assert.deepEqual(await candidateIds(field),[town]);
+    await chooseCandidate(field,town);
+    assert.deepEqual(await candidateIds(field),[]);
+    await form.locator('.related-list li').first().getByRole('button',{name:/を削除$/}).click();
+    assert.deepEqual(await candidateIds(field),[person]);
+    await chooseCandidate(field,person);
+    assert.deepEqual(await form.locator('.related-label span').allTextContents(),['Harbor','旅人']);
+    await form.locator('.related-list li').last().getByRole('button',{name:/を上へ$/}).click();
     await form.getByRole('button',{name:'下書きを保存',exact:true}).click();
     await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
     assert.deepEqual(JSON.parse((await get(source)).draft.details.relatedTipIds),[person,town]);

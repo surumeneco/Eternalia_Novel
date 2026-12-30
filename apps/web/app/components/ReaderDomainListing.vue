@@ -275,24 +275,22 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
         </div>
         <ul v-if="filtered.length" class="reader-list domain-list card-grid row row-cols-1"
           :class="{ 'row-cols-md-2': !parentId }">
-          <li v-for="item in filtered" :key="item.id" class="col"
+          <li v-for="item in filtered" :key="item.id" class="col reader-record"
             :class="{ 'with-publication-summary': summaries.has(item.id) }">
-            <div class="reader-record">
-              <CardLink :to="publicNodeRoute(tree??[],item.id)??'#'" :title="item.content.title"
-                :description="itemSummary(item)">
-                <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt"
-                  :tags="item.kind==='tip'?tipTags(item):undefined" />
-              </CardLink>
-              <div v-if="summaries.has(item.id) && (item.kind==='category'||latestRows(item.id).length)"
-                class="public-child-summary" :data-reader-summary="item.id">
-                <p v-if="item.kind==='category'" data-public-setting-count>{{ t('readerPublishedSettingCount') }}：{{ summaries.get(item.id)?.count }}</p>
-                <ul v-if="latestRows(item.id).length">
-                  <li v-for="row in latestRows(item.id)" :key="row.node.id">
-                    <span>{{ row.label }}: <NuxtLink :to="publicNodeRoute(tree??[],row.node.id)??'#'">{{ row.node.content.title }}</NuxtLink></span>
-                    <RecentUpdateDates :public-since="row.node.publicSince" :published-at="row.node.publishedAt" :highlight="row.highlight" />
-                  </li>
-                </ul>
-              </div>
+            <CardLink :to="publicNodeRoute(tree??[],item.id)??'#'" :title="item.content.title"
+              :description="itemSummary(item)">
+              <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt"
+                :tags="item.kind==='tip'?tipTags(item):undefined" />
+            </CardLink>
+            <div v-if="summaries.has(item.id) && (item.kind==='category'||latestRows(item.id).length)"
+              class="public-child-summary" :data-reader-summary="item.id">
+              <p v-if="item.kind==='category'" data-public-setting-count>{{ t('readerPublishedSettingCount') }}：{{ summaries.get(item.id)?.count }}</p>
+              <ul v-if="latestRows(item.id).length">
+                <li v-for="row in latestRows(item.id)" :key="row.node.id">
+                  <span>{{ row.label }}: <NuxtLink :to="publicNodeRoute(tree??[],row.node.id)??'#'">{{ row.node.content.title }}</NuxtLink></span>
+                  <RecentUpdateDates :public-since="row.node.publicSince" :published-at="row.node.publishedAt" :highlight="row.highlight" />
+                </li>
+              </ul>
             </div>
           </li>
         </ul>
@@ -314,10 +312,9 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
 .domain-list { margin-top:1rem; }
 .dictionary-views { display:flex; flex-wrap:wrap; gap:var(--space-action-gap); margin-block:1rem; }
 .dictionary-views [aria-current] { box-shadow:inset 0 -4px var(--color-concept-main); }
-.reader-record { display:flex; flex-direction:column; height:100%; min-width:0; }
-.with-publication-summary .reader-record { border-radius:var(--radius-input); border:1px solid var(--color-border-base); background:var(--color-background-soft); }
-.with-publication-summary .card-link { border:none; height:auto; flex:1; }
-.public-child-summary { border-top:1px solid var(--color-border-base); }
+.reader-record { display:flex; flex-direction:column; min-width:0; }
+.with-publication-summary:has(.public-child-summary) .card-link { height:auto; flex:1; border-bottom-left-radius:0; border-bottom-right-radius:0; }
+.public-child-summary { background:var(--color-background-soft); border:1px solid var(--color-border-base); border-top:0; border-radius:0 0 var(--radius-input) var(--radius-input); }
 .public-child-summary a { display:inline; padding:0; border:0; text-decoration:underline; }
 .public-child-summary { padding:.5rem var(--space-card-padding);color:var(--color-text-note);font-size:var(--font-size-s);overflow-wrap:anywhere; }
 .public-child-summary p { margin:0; }

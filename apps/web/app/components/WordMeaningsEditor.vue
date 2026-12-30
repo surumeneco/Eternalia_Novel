@@ -80,14 +80,22 @@ async function validateOrigins(): Promise<boolean> {
 defineExpose({ validatePartOfSpeech, validateOrigins });
 function addMeaning() {
   if (parseError.value) return;
-  meanings.value.push({ id: crypto.randomUUID(), partOfSpeechId: '', definition: '', etymologies: [] });
+  const id = crypto.randomUUID();
+  meanings.value.push({ id, partOfSpeechId: '', definition: '', etymologies: [] });
+  nextTick(() => {
+    const select = document.getElementById(posId + '-pos-' + id) as HTMLSelectElement | null;
+    if (select?.disabled) select.closest('section')?.querySelector('textarea')?.focus();
+    else select?.focus();
+  });
 }
 function moveMeaning(index: number, direction: -1 | 1) {
   if (parseError.value) return;
   meanings.value = moveAdjacent(meanings.value, index, direction);
 }
 function addOrigin(meaning: WordMeaning) {
-  meaning.etymologies.push({ id: crypto.randomUUID(), note: '' });
+  const id = crypto.randomUUID();
+  meaning.etymologies.push({ id, note: '' });
+  nextTick(() => document.getElementById(originFieldId(meaning,{id}))?.closest('.word-origin')?.querySelector('select')?.focus());
 }
 function moveOrigin(meaning: WordMeaning, index: number, direction: -1 | 1) {
   if (parseError.value) return;
@@ -102,8 +110,10 @@ function wordsOf(origin: WordEtymology) {
 </script>
 
 <template>
-  <fieldset class="word-meanings">
-    <legend>{{ t('wordMeaningsLegend') }}</legend>
+  <fieldset class="word-meanings collection-editor">
+    <legend><span class="heading-actions"><strong>{{ t('wordMeaningsLegend') }}</strong>
+      <CollectionAddButton v-if="!parseError" :label="t('wordMeaningAdd')" @click="addMeaning" />
+    </span></legend>
     <p class="note">{{ t('wordMeaningsNote') }}</p>
     <p v-if="parseError" class="error-text" role="alert">{{ parseError }}</p>
     <template v-else>
@@ -111,16 +121,14 @@ function wordsOf(origin: WordEtymology) {
         <span>{{ t('wordClassMasterEmpty') }}</span>
         <slot name="empty-class-action" />
       </p>
-      <button type="button" class="inline-action" @click="addMeaning">
-        {{ t('wordMeaningAdd') }}
-      </button>
       <section v-for="(meaning, index) in meanings" :key="meaning.id" class="word-meaning">
         <div class="word-meaning-header">
           <h3>{{ t('wordMeaningTitle') }} {{ index + 1 }}</h3>
           <div class="word-order-actions">
             <AdjacentOrderButtons :index="index" :count="meanings.length"
               :target-label="t('wordMeaningTitle') + ' ' + (index + 1)" @move="moveMeaning(index, $event)" />
-            <button type="button" class="inline-action" @click="meanings.splice(index, 1)">{{ t('wordMeaningDelete') }}</button>
+            <CollectionDeleteButton :label="t('wordMeaningDelete')" :target="t('wordMeaningTitle') + ' ' + (index + 1) + ' ' + meaning.definition"
+              @remove="meanings.splice(index, 1)" />
           </div>
         </div>
         <label>{{ partOfSpeechLabel(index) }}
@@ -139,10 +147,10 @@ function wordsOf(origin: WordEtymology) {
         <label>{{ t(creating && index === 0 ? 'studioWordCreateDefinition' : 'wordDefinition') }}
           <textarea v-model="meaning.definition" data-field="description" rows="3" />
         </label>
-        <h4>{{ t('wordEtymologies') }}</h4>
-        <button type="button" class="inline-action" @click="addOrigin(meaning)">
-          {{ t('wordOriginAdd') }}
-        </button>
+        <div class="heading-actions">
+          <h4>{{ t('wordEtymologies') }}</h4>
+          <CollectionAddButton :label="t('wordOriginAdd')" :context="t('wordMeaningTitle') + ' ' + (index + 1)" @click="addOrigin(meaning)" />
+        </div>
         <div v-for="(origin, originIndex) in meaning.etymologies" :key="origin.id" class="word-origin">
           <div class="word-origin-header">
             <h5>{{ t('wordOriginTitle') }} {{ originIndex + 1 }}</h5>
@@ -150,43 +158,43 @@ function wordsOf(origin: WordEtymology) {
               <AdjacentOrderButtons :index="originIndex" :count="meaning.etymologies.length"
                 :target-label="t('wordMeaningTitle') + ' ' + (index + 1) + ' ' + t('wordOriginTitle') + ' ' + (originIndex + 1)"
                 @move="moveOrigin(meaning, originIndex, $event)" />
-              <button type="button" class="inline-action" @click="removeOrigin(meaning, origin)">{{ t('wordOriginDelete') }}</button>
+              <CollectionDeleteButton :label="t('wordOriginDelete')" :target="t('wordMeaningTitle') + ' ' + (index + 1) + ' - ' + t('wordOriginTitle') + ' ' + (originIndex + 1)"
+                @remove="removeOrigin(meaning, origin)" />
             </div>
           </div>
-          <label>{{ t('wordReferenceLanguage') }}
+          <div class="origin-fields">
+            <label>{{ t('wordReferenceLanguage') }}
             <select v-model="origin.languageId" :aria-invalid="originError(origin) ? 'true' : undefined" :aria-describedby="originError(origin) ? originFieldId(meaning, origin) + '-error' : undefined" @change="origin.wordId = undefined">
               <option value="">{{ t('wordNoReference') }}</option>
               <option v-for="language in languages" :key="language.id" :value="language.id">{{ language.title }}</option>
             </select>
           </label>
-          <label>{{ t('wordReferenceWord') }}
-            <select v-model="origin.wordId" :disabled="!origin.languageId">
-              <option value="">{{ t('wordNoReference') }}</option>
-              <option v-for="word in wordsOf(origin)" :key="word.id" :value="word.id">{{ word.title }}</option>
-            </select>
-          </label>
+            <CandidateSearch :key="origin.languageId || ''" :disabled="!origin.languageId" :choices="wordsOf(origin)"
+              :label="t('wordReferenceWord')" :selected-id="origin.wordId"
+              @choose="origin.wordId = $event" @clear="origin.wordId = undefined" />
           <label>{{ t('wordOriginNote') }}
             <textarea :id="originFieldId(meaning, origin)" v-model="origin.note" data-field="origin-note" rows="2" :aria-invalid="originError(origin) ? 'true' : undefined" :aria-describedby="originError(origin) ? originFieldId(meaning, origin) + '-error' : undefined" />
             <p v-if="originError(origin)" :id="originFieldId(meaning, origin) + '-error'" role="alert" class="error-text">{{ t('wordOriginRequired') }}</p>
           </label>
+          </div>
         </div>
-        <button v-if="meaning.etymologies.length" type="button" class="inline-action" @click="addOrigin(meaning)">
-          {{ t('wordOriginAdd') }}
-        </button>
+        <CollectionAddButton v-if="meaning.etymologies.length" append :label="t('wordOriginAdd')" :context="t('wordMeaningTitle') + ' ' + (index + 1)" @click="addOrigin(meaning)" />
       </section>
-      <button v-if="meanings.length" type="button" class="inline-action" @click="addMeaning">
-        {{ t('wordMeaningAdd') }}
-      </button>
+      <CollectionAddButton v-if="meanings.length" append :label="t('wordMeaningAdd')" @click="addMeaning" />
     </template>
   </fieldset>
 </template>
 
 <style scoped>
-.word-meanings { min-width:0;margin:1rem 0;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem; }
-.word-meaning { padding:1rem 0;border-bottom:1px solid var(--color-border-base); }
-.word-meaning-header,.word-origin-header { display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap; }
-.word-order-actions { display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-action-gap); }
-.word-meaning-header h3,.word-origin-header h5 { margin:0; }
-.word-origin { border-left:3px solid var(--color-concept-main);padding:.25rem .75rem;margin:.75rem 0; }
-.word-meanings label { font-weight:normal;margin-block:var(--space-field-group-gap); }
+.word-meaning { padding:.5rem 0;border-top:1px solid var(--color-border-base); }
+.word-meaning-header,.word-origin-header { display:flex;gap:var(--space-action-gap);align-items:center;justify-content:space-between; }
+.word-order-actions { display:flex;align-items:center;gap:var(--space-action-gap); }
+.word-meaning-header h3,.word-origin-header h5 { margin:0;min-width:0;overflow-wrap:anywhere; }
+.word-origin { border-top:1px solid var(--color-border-base);padding:.5rem 0; }
+.word-meanings label { display:block;font-weight:normal;margin-block:var(--space-field-group-gap); }
+.origin-fields { display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:clamp(.2rem,1vw,.7rem);align-items:start; }
+.origin-fields > label,.origin-fields :deep(.candidate-search label) { margin:0;min-width:0;line-height:1.4;overflow-wrap:anywhere; }
+.origin-fields :is(label,select,textarea) { width:100%;min-width:0; }
+.origin-fields :deep(.candidate-field) { flex-wrap:wrap; }
+.origin-fields :deep(.candidate-field input) { flex-basis:4rem; }
 </style>

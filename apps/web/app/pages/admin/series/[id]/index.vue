@@ -32,7 +32,8 @@ const areas=computed(()=>[
   <PageFrame :items="breadcrumbs">
     <PageTitle :title="title">
       <template #actions>
-        <NuxtLink v-if="series" :to="adminEditPath(id,'series',series.id)" class="inline-action">{{ t('pubEdit') }}</NuxtLink>
+        <NuxtLink v-if="series" :to="adminEditPath(id,'series',series.id)" class="inline-action action-icon action-accent"
+          :aria-label="series.name + ' - ' + t('pubEdit')" :title="t('pubEdit')"><i class="bi bi-pencil-square" aria-hidden="true" /></NuxtLink>
       </template>
     </PageTitle>
     <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>

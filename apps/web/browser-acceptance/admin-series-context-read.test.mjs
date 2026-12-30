@@ -35,7 +35,7 @@ test('A-IA03: series management home hides unavailable context and actions, then
     };
     assert.deepEqual(await getContext(), { id, name: title });
     const page = await ctx.newPage();
-    const actions = page.locator('main .page-title a.action-primary, main .admin-areas a');
+    const actions = page.locator('main .page-title a, main .admin-areas a');
     const hidden = async () => {
       assert.equal(await actions.count(), 0);
       assert.ok(!(await page.locator('main').innerText()).includes(title));
@@ -44,7 +44,9 @@ test('A-IA03: series management home hides unavailable context and actions, then
       await page.locator('main h1').filter({ hasText: title }).waitFor();
       await page.waitForFunction(() => document.querySelectorAll('main .admin-areas a').length === 7);
       assert.equal(await page.locator('main h1').innerText(), title);
-      assert.equal(await page.locator('main .page-title a.action-primary').count(), 1);
+      assert.equal(await page.locator('main .page-title a').count(), 1);
+      assert.equal(await page.locator('main .page-title a').getAttribute('href'), root+'/edit');
+      assert.ok((await page.locator('main .page-title a').getAttribute('aria-label')).includes(title));
       const actual = await page.locator('main .admin-areas a').evaluateAll(links => links.map(link => new URL(link.href).pathname).sort());
       assert.deepEqual(actual, ['stories','settings','dictionaries','timeline','publication','memos','masters/tags'].map(suffix => root + '/' + suffix).sort());
     };
