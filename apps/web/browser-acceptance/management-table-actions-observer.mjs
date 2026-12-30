@@ -56,7 +56,13 @@ export async function observeManagementTableActions(){
           const stacked=getComputedStyle(row).display==='grid' &&
             labels.length===widths.length-1 && labels.every((label,i)=>label && label===widths[i+1].text)
             && cell.getBoundingClientRect().top>=row.querySelector('th').getBoundingClientRect().bottom-1;
-          return {stacked,header:[h.paddingTop,h.paddingRight,h.paddingBottom,h.paddingLeft,h.borderBottomWidth,h.borderBottomColor,h.backgroundColor,h.textAlign,h.fontWeight],
+          const publication=table.matches('.publication-list') && getComputedStyle(row).display==='grid';
+          const publicationFit=publication && ['.publication-summary','.publication-actions','.publication-date',
+            '.publication-own[data-label]','.publication-effective-status[data-label]'].every(selector=>{
+              const part=row.querySelector(selector)?.getBoundingClientRect(),box=el.getBoundingClientRect();
+              return part && part.width>0 && part.height>0 && part.left>=box.left-1 && part.right<=box.right+1;
+            });
+          return {stacked,publication,publicationFit,header:[h.paddingTop,h.paddingRight,h.paddingBottom,h.paddingLeft,h.borderBottomWidth,h.borderBottomColor,h.backgroundColor,h.textAlign,h.fontWeight],
             cell:[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft,c.verticalAlign,c.textAlign,c.borderBottomWidth,c.borderBottomColor],
             headerBorder:h.borderBottomColor,headerBackground:h.backgroundColor,headerText:h.color,headers:widths,
             region:el.getAttribute('role')==='region'&&!!el.getAttribute('aria-label')&&el.tabIndex===0,
@@ -133,14 +139,16 @@ export async function observeManagementTableActions(){
     const partial=await all.evaluate(e=>e.indeterminate&&!e.checked);
     await boxes.first().uncheck();
     const cleared=await all.evaluate(e=>!e.indeterminate&&!e.checked);
-    const shapes=new Set(records.filter(r=>!r.compact&&!r.flow).map(r=>JSON.stringify([r.header,r.cell])));
+    const shapes=new Set(records.filter(r=>!r.compact&&!r.flow&&!r.publication).map(r=>JSON.stringify([r.header,r.cell])));
+    const publication=records.filter(r=>r.publication);
+    const publicationShapes=new Set(publication.map(r=>JSON.stringify([r.header,r.cell])));
     const compact=records.filter(r=>r.compact);
     const compactShapes=new Set(compact.map(r=>JSON.stringify([r.header,r.cell])));
     const buttonShape=x=>JSON.stringify([x.radius,x.line]);
     const adds=[gridAdd,readerAdd,memoNew,masterAdd];
     const result={
-      '出力.表の外観統一':shapes.size===1&&compactShapes.size===1&&compact.length===grid.length&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
-      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.compact?r.stacked&&!r.canScroll:r.flow?!r.canScroll:r.canScroll),
+      '出力.表の外観統一':shapes.size===1&&publicationShapes.size===1&&compactShapes.size===1&&compact.length===grid.length&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
+      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&publication.every(r=>r.publicationFit&&!r.canScroll)&&records.filter(r=>r.width===320).every(r=>r.compact?r.stacked&&!r.canScroll:(r.flow||r.publication)&&!r.canScroll),
       '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary&&(!a.icon||a.width===a.height))&&new Set(adds.map(buttonShape)).size===1,
       '出力.操作階層と状態':gridAdd.bg!==readerEdit.bg&&gridAdd.weight!==readerEdit.weight&&!readerEdit.primary&&readerEdit.height>=44&&emptyDisabled&&adds.every(a=>a.name.length>0),
       '出力.対象と入力維持':gridAdd.href==='/admin/series/create'&&readerAdd.href===gridAdd.href&&readerEdit.href===root+'/settings/tips/'+f.tip+'/edit'&&held&&partial&&cleared

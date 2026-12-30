@@ -53,7 +53,11 @@ test('MOVE-07: published ancestor, not moved draft ancestor, governs author visi
       await page.getByLabel('領域').selectOption('tips');
       await page.getByRole('heading',{name:prefix+'-tip'}).waitFor();
       assert.equal((await read()).status(),visible?200:404);
-      await row.getByText(statusText,{exact:false}).first().waitFor();
+      const status=row.locator('.publication-effective-status');
+      await status.waitFor();
+      assert.equal(await status.locator('span').innerText(),visible?'可':'不可');
+      assert.ok((await status.getAttribute('aria-label')).includes(statusText));
+      if(!visible)assert.ok((await status.innerText()).includes(statusText));
       // Path title is deliberately draft-based: the author is editing in B.
       assert.match(await row.locator('.publication-path').textContent(),new RegExp(prefix+'-B'));
       await visibility.selectOption(visible?'visible':'hidden');

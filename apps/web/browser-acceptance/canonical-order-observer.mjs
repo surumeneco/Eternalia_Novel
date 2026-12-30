@@ -32,7 +32,7 @@ export async function observeCanonicalOrder(){
     await page.goto(base+grid);
     // SSR initially has no authoritative server clock. Wait for the actual
     // refreshed grid before choosing a parent, not just the server-rendered select.
-    await page.getByRole('row').filter({has:page.getByRole('rowheader',{name:prefix+'-A',exact:true})}).getByRole('cell',{name:'閲覧可能',exact:true}).waitFor();
+    await page.getByRole('row').filter({has:page.getByRole('rowheader',{name:prefix+'-A',exact:true})}).getByRole('cell',{name:'閲覧 可 閲覧可能',exact:true}).waitFor();
     const parent=page.locator('select[data-parent-filter="part"]');await parent.waitFor();
     const unselected=await page.locator('main a[href^="'+root+'/order/"]').count();
     await parent.selectOption(p);

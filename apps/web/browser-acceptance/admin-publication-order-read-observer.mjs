@@ -75,7 +75,8 @@ export async function observeAdminManagementRead(){
     await visit('publication','/admin/series/'+f.seriesA+'/publication',pubApi(f.seriesA),row,async()=>{
       const ids=await page.locator('.publication-row input[type=checkbox]').evaluateAll(els=>els.map(e=>e.value).sort());
       return eq(ids,seriesRows.filter(n=>n.kind!=='series').map(n=>n.id).sort())&&
-        (await row.locator('.publication-effective-status').innerText()).includes('閲覧可能');
+        (await row.locator('.publication-effective-status').innerText())==='可'&&
+        (await row.locator('.publication-effective-status').getAttribute('aria-label')).includes('閲覧可能');
     });
     for(const [kind,sid,parent] of scopes){
       const path=parent===null?'/admin/series/order':'/admin/series/'+sid+'/order/'+kind+'/'+parent;
