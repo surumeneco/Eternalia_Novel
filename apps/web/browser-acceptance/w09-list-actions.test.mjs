@@ -116,8 +116,11 @@ test('W09 D01: a tag without a group can be registered, searched and selected by
     const page = await author.newPage();
     const name = '無所属-' + crypto.randomUUID();
     await page.goto(base + root + '/masters/tags');
+    await page.locator('.master-table-wrap').waitFor();
+    await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
     await page.getByLabel('新規名称', { exact: true }).fill(name);
     const add = page.getByRole('button', { name: '追加', exact: true });
+    await page.locator('.master-table tbody tr:first-child button:enabled').waitFor();
     assert.equal(await add.isEnabled(), true);
     await add.click();
     await page.getByText('項目を追加しました。', { exact: true }).waitFor();

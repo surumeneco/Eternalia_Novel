@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { groupOrder } from '~/utils/grid-order';
 import type { AdminGridNode } from '@eternalia/contracts';
 import type { ReaderKind } from '~/types/reader';
 import { adminCreatePath, adminEditPath, adminGridPath, adminOrderPath, isManualOrderKind } from '~/utils/admin-node-route';
@@ -137,8 +138,8 @@ const parentKind:Record<ReaderKind,ReaderKind|null>={series:null,volume:'series'
   periodization:'series',event:'periodization'};
 const inSeries=(n:AdminGridNode)=>!props.seriesId||ancestry(n)[0]?.id===props.seriesId;
 const directKind=computed(()=>parentKind[props.kind]);
-const upperParents=computed(()=>(nodes.value??[]).filter(n=>n.kind==='volume'&&inSeries(n)));
-const availableParents=computed(()=>(nodes.value??[]).filter(n=>n.kind===directKind.value&&inSeries(n)));
+const upperParents=computed(()=>groupOrder((nodes.value??[]).filter(n=>n.kind==='volume'&&inSeries(n)),byId.value));
+const availableParents=computed(()=>groupOrder((nodes.value??[]).filter(n=>n.kind===directKind.value&&inSeries(n)),byId.value));
 const scopedSections=computed(()=>props.kind==='tipSection'&&props.tipId!==undefined);
 const eligibleParents=computed(()=>availableParents.value.filter(n=>
   scopedSections.value?n.id===props.tipId:props.kind!=='chapter'||!upperFilter.value||n.parentId===upperFilter.value));
@@ -200,15 +201,15 @@ function tagSummary(node:AdminGridNode):string{
   if(tagStatus.value==='error')return t('gridCountUnavailable');
   return ids.map(id=>{
     const tag=tagsById.value.get(id);
-    return tag?[tag.group,tag.name].filter(Boolean).join(' / '):t('gridUnavailableTag');
-  }).join('、');
+    return tag?tag.name:t('gridUnavailableTag');
+  }).join(' ');
 }
 const classesByLanguage=computed(()=>new Map<string,readonly LanguageWordClass[]>(eligibleParents.value.filter(n=>n.kind==='language').map(n=>{
   try{return [n.id,parseLanguageWordClasses(n.draft.details.wordClasses??'[]')] as const;}
   catch{return [n.id,[]] as const;}
 })));
 const speechOptions=computed(()=>eligibleParents.value.filter(n=>n.kind==='language'&&(!selectedParent.value||n.id===selectedParent.value.id)).flatMap(n=>
-  (classesByLanguage.value.get(n.id)??[]).map(cls=>({value:n.id+'/'+cls.id,label:selectedParent.value?cls.name:n.draft.title+' / '+cls.name}))));
+  (classesByLanguage.value.get(n.id)??[]).map(cls=>({value:n.id+'/'+cls.id,label:selectedParent.value?cls.name:n.draft.title+' - '+cls.name}))));
 watch(speechOptions,options=>{if(!options.some(option=>option.value===speech.value))speech.value='';});
 function wordMeanings(node:AdminGridNode){
   try{return parseWordMeanings(node.draft.details.meanings??'[]');}catch{return [];}
@@ -229,7 +230,7 @@ function wordSummary(node:AdminGridNode):string{
   const classes=classesByLanguage.value.get(node.parentId??'')??[];
   const rows=meanings.slice(0,3).map(meaning=>{
     const name=classes.find(cls=>cls.id===meaning.partOfSpeechId)?.name??t('gridUnavailableWordClass');
-    return name+'：'+excerpt(meaning.definition,65);
+    return '['+name+'] '+excerpt(meaning.definition,65);
   });
   if(meanings.length>3)rows.push(t('readerMoreMeanings')+' '+(meanings.length-3));
   return rows.join('\n');
@@ -243,12 +244,12 @@ function matchesSearch(node:AdminGridNode):boolean{
   }
   return !needle||includesText(node.draft.title,needle);
 }
-const records=computed(()=>{
+const filtered=computed(()=>{
   if(scopedSections.value&&!selectedParent.value)return [];
   const rows=(nodes.value??[]).filter(node=>node.kind===props.kind&&inSeries(node)&&
     (props.kind!=='chapter'||!upperFilter.value||ancestry(node).some(n=>n.kind==='volume'&&n.id===upperFilter.value))&&
     (!selectedParent.value||node.parentId===selectedParent.value.id)&&matchesSearch(node)&&matchesDate(node));
-  if(props.kind!=='word')return rows.sort((a,b)=>a.order-b.order||a.draft.title.localeCompare(b.draft.title,'ja'));
+  if(props.kind!=='word')return groupOrder(rows,byId.value);
   // When showing all languages, group by their own manual order, then compare
   // only words belonging to the same language using that language's draft alphabet.
   const comparators=new Map(eligibleParents.value.map(parent=>[
@@ -264,6 +265,35 @@ const records=computed(()=>{
     const compare=(a.parentId?comparators.get(a.parentId):undefined)??fallback;
     return compare({id:a.id,content:a.draft},{id:b.id,content:b.draft});
   });
+});
+const {
+  records, supported:sortable, groups, draft:orderDraft, busy:ordering, failure:orderFailure, success:orderSuccess,
+  partial, locked, move, reset:undoOrder, apply:applyOrder,
+}=useGridOrder(props,nodes,filtered,refresh);
+function rowLabel(node:AdminGridNode) {
+  return ancestry(node).filter(n=>n.kind!=='series'||n.id===node.id).map(n=>n.draft.title).join(' - ');
+}
+function optionTitle(node:AdminGridNode) {
+  return node.kind==='part' && !upperFilter.value ? rowLabel(node) : node.draft.title;
+}
+const orderContext=computed(()=>{
+  const first=orderDraft.value?.baseline[0];
+  const parent=first?.parentId ? byId.value.get(first.parentId) : undefined;
+  return parent?rowLabel(parent)+' - '+props.title:t('orderAllSeries');
+});
+const createTo=computed(()=>props.kind==='series'?adminCreatePath(null,'series',null):
+  selectedParent.value&&props.seriesId ? adminCreatePath(props.seriesId,props.kind,selectedParent.value.id) : null);
+const createLabel=computed(()=>props.kind==='series'?t('studioNewSeries'):
+  [selectedParent.value?optionTitle(selectedParent.value):'',parentHeading(props.kind),t('studioCreate')].filter(Boolean).join(' - '));
+const areaTabs=computed(()=>{
+  if(!props.seriesId)return null;
+  const lists: Array<{label:string; kinds:ReaderKind[]}>=[
+    {label:t('stories'),kinds:['volume','part','chapter']},
+    {label:t('tips'),kinds:['category','tip']},
+    {label:t('dictionaries'),kinds:['language','word','grammar']},
+    {label:t('timeline'),kinds:['periodization','event']},
+  ];
+  return lists.find(area=>area.kinds.includes(props.kind));
 });
 const parentColumns=computed<ReaderKind[]>(()=>{
   const columns:ReaderKind[]=props.kind==='chapter'?['volume','part']:hasParentFilter.value?[directKind.value!]:[];
@@ -308,13 +338,67 @@ function effectiveStatus(node:AdminGridNode):string{
 function editorPath(node:AdminGridNode):string{
   return adminEditPath(props.seriesId??node.id,node.kind,node.id);
 }
+const {remember}=useEditorReturn();
+const route=useRoute();
+const gridState=useState<Record<string,{
+  upper:string; parent:string; term:string; pos:string; date:DateField|''; start:string; end:string;
+  scroll:number; left:number; focus:string; row:number; expanded:boolean;
+}>>('author-grid-state',()=>({}));
+const scroller=ref<HTMLElement|null>(null), dates=ref<HTMLDetailsElement|null>(null);
+const key=route.fullPath;
+onBeforeRouteLeave((_to,from)=>{
+  if (!auth.value?.authenticated || pending.value || error.value || from.fullPath!==key)return;
+  const focused=document.activeElement?.closest<HTMLElement>('[data-editor]');
+  const focus=focused?.dataset.editor??'';
+  gridState.value??={};
+  gridState.value[key]={upper:upperFilter.value,parent:parentFilter.value,term:query.value,pos:speech.value,
+    date:dateField.value,start:rangeStart.value,end:rangeEnd.value,scroll:window.scrollY,left:scroller.value?.scrollLeft??0,
+    focus,row:records.value.findIndex(n=>n.id===focus),expanded:!!dates.value?.open};
+});
+watch(snapshotStatus,async status=>{
+  const previous=gridState.value?.[key];
+  if(status!=='ready'||!previous||!auth.value?.authenticated)return;
+  delete gridState.value[key];
+  upperFilter.value=upperParents.value.some(n=>n.id===previous.upper)?previous.upper:'';
+  if(eligibleParents.value.some(n=>n.id===previous.parent))parentFilter.value=previous.parent;
+  query.value=previous.term;
+  speech.value=previous.pos;
+  dateField.value=previous.date;
+  rangeStart.value=previous.start;
+  rangeEnd.value=previous.end;
+  await nextTick();
+  if(dates.value)dates.value.open=previous.expanded;
+  if(scroller.value)scroller.value.scrollLeft=previous.left;
+  if (route.fullPath!==key) return;
+  window.scrollTo({top:previous.scroll,behavior:'instant'});
+  const links=scroller.value?.querySelectorAll<HTMLElement>('[data-editor]');
+  if (!links || previous.row<0) return;
+  const target=Array.from(links).find(el=>el.dataset.editor===previous.focus)??links[Math.min(previous.row,links.length-1)];
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+});
 </script>
 <template>
-  <PageFrame :items="breadcrumbs"><PageTitle :title="title" />
+  <PageFrame :items="breadcrumbs"><PageTitle :title="title">
+      <template #actions>
+        <div v-if="auth?.authenticated&&!pending&&!error&&(!scopedSections||selectedParent)" class="grid-create">
+          <NuxtLink v-if="createTo" :to="createTo" class="inline-action action-icon action-primary"
+            :aria-label="createLabel" :title="createLabel" @click="remember(createTo)">
+            <i class="bi bi-plus-square" aria-hidden="true" />
+          </NuxtLink>
+          <button v-else type="button" disabled class="inline-action action-icon action-primary" :aria-label="createLabel">
+            <i class="bi bi-plus-square" aria-hidden="true" />
+          </button>
+        </div>
+      </template>
+    </PageTitle>
     <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
     <div v-else-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</div>
     <template v-else>
-      <slot name="navigation" />
+      <nav v-if="areaTabs && seriesId" class="kind-navigation" :aria-label="areaTabs.label">
+        <NuxtLink v-for="tab in areaTabs.kinds" :key="tab" class="inline-action" :to="adminGridPath(seriesId,tab)"
+          :aria-current="tab===kind?'page':undefined">{{ parentHeading(tab) }}</NuxtLink>
+      </nav>
       <p v-if="scopedSections&&seriesId&&!pending&&!error" class="section-scope">
         <NuxtLink v-if="selectedParent" :to="adminEditPath(seriesId,'tip',selectedParent.id)">
           {{ t('tipSectionBack') }}：{{ selectedParent.draft.title }}
@@ -322,21 +406,21 @@ function editorPath(node:AdminGridNode):string{
         <NuxtLink :to="adminGridPath(seriesId,'tipSection')">{{ t('tipSections') }} ({{ t('studioFilterAll') }})</NuxtLink>
       </p>
       <div v-if="!pending&&!error&&(!scopedSections||selectedParent)" class="grid-controls">
-        <div class="grid-filters">
+        <fieldset class="grid-filters" :disabled="ordering || !!orderDraft">
           <label v-if="kind==='chapter'">{{ parentHeading('volume') }}
             <select v-model="upperFilter" data-parent-filter="volume">
               <option value="">{{ t('studioFilterAll') }}</option>
-              <option v-for="parent in upperParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
+              <option v-for="parent in upperParents" :key="parent.id" :value="parent.id">{{ optionTitle(parent) }}</option>
             </select>
           </label>
           <label v-if="hasParentFilter&&directKind&&!scopedSections">{{ parentHeading(directKind) }}
             <select v-model="parentFilter" :data-parent-filter="directKind">
               <option value="" :disabled="eligibleParents.length===1">{{ t('studioFilterAll') }}</option>
-              <option v-for="parent in eligibleParents" :key="parent.id" :value="parent.id">{{ parent.draft.title }}</option>
+              <option v-for="parent in eligibleParents" :key="parent.id" :value="parent.id">{{ optionTitle(parent) }}</option>
             </select>
           </label>
           <label v-if="kind!=='tip'&&kind!=='word'">{{ t('gridNameSearch') }}
-            <input v-model="query" type="search" :placeholder="t('gridNameSearch')" />
+            <input v-model="query" type="search" />
           </label>
           <label v-if="kind==='tip'">{{ t('readerTipSearch') }}
             <input v-model="query" type="search" :aria-label="t('readerTipSearch')" :placeholder="t('gridTipSearchPlaceholder')" />
@@ -352,6 +436,9 @@ function editorPath(node:AdminGridNode):string{
               </select>
             </label>
           </template>
+          <details ref="dates" class="advanced-filters">
+            <summary>{{ wording('詳細条件','More filters') }}<span v-if="dateField"> - {{ t(dateLabels[dateField]) }} {{ rangeStart.replace('T',' ') }} – {{ rangeEnd.replace('T',' ') }} JST</span></summary>
+            <div class="date-fields">
           <label>{{ t('gridDateField') }}
             <select v-model="dateField" data-grid-date-field>
               <option value="">{{ t('gridDateNone') }}</option>
@@ -362,25 +449,33 @@ function editorPath(node:AdminGridNode):string{
             <label>{{ t('gridDateFrom') }}<input v-model="rangeStart" type="datetime-local" step="1" data-grid-range-start :aria-invalid="!!dateRange.error" /></label>
             <label>{{ t('gridDateThrough') }}<input v-model="rangeEnd" type="datetime-local" step="1" data-grid-range-end :aria-invalid="!!dateRange.error" /></label>
           </template>
-        </div>
+            </div>
+          </details>
+        </fieldset>
         <p v-if="dateField&&dateRange.error" role="alert" data-grid-range-error class="error-text">{{ t(dateRange.error) }}</p>
         <div class="grid-filter-summary">
           <p v-if="!tagSearchIncomplete">{{ t('pubResultsLabel') }} {{ records.length }} {{ t('pubResultsUnit') }}</p>
-          <button v-if="records.length&&hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
+          <button v-if="records.length&&hasFilters" :disabled="ordering||!!orderDraft" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
         </div>
         <div v-if="kind==='tip'&&tagStatus==='error'" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><button type="button" class="inline-action action-primary" @click="tagRetry++">{{ t('retry') }}</button></div>
         <p v-if="tagSearchIncomplete" role="status">{{ t('gridTagSearchIncomplete') }}</p>
-        <div class="grid-create">
-          <NuxtLink v-if="kind==='series'" :to="adminCreatePath(null,'series',null)" class="inline-action action-primary">{{ t('studioNewSeries') }}</NuxtLink>
-          <NuxtLink v-else-if="selectedParent&&seriesId" :to="adminCreatePath(seriesId,kind,selectedParent.id)" class="inline-action action-primary">
-            {{ t('studioCreate') }} ({{ selectedParent.draft.title }})
-          </NuxtLink>
-          <template v-else-if="missingParent&&directKind&&seriesId">
+        <div class="grid-create grid-tools">
+          <template v-if="missingParent&&directKind&&seriesId">
             <p class="note">{{ t('gridParentMissing').replace('{target}',parentHeading(directKind)) }}</p>
             <NuxtLink :to="adminGridPath(seriesId,directKind)" class="inline-action">{{ t('gridManageParent').replace('{target}',parentHeading(directKind)) }}</NuxtLink>
           </template>
-          <p v-else-if="hasParentFilter&&directKind&&eligibleParents.length">{{ wording(parentHeading(directKind)+'を選択してください。','Select '+parentHeading(directKind)+' to add an item.') }}</p>
-          <NuxtLink v-if="orderPath" :to="orderPath" class="inline-action">{{ t('studioReorder') }}</NuxtLink>
+          <p v-else-if="!selectedParent&&hasParentFilter&&directKind&&eligibleParents.length">{{ wording(parentHeading(directKind)+'を選択してください。','Select '+parentHeading(directKind)+' to add an item.') }}</p>
+          <NuxtLink v-if="orderPath && !orderDraft" :to="orderPath" class="inline-action">{{ t('studioReorder') }}</NuxtLink>
+          <p v-if="partial" class="note">{{ wording('一部の行が非表示のグループは条件を解除すると並べ替えられます。','Clear filters to reorder groups with hidden rows.') }}</p>
+          <template v-if="orderDraft">
+            <button type="button" class="inline-action" :disabled="ordering" @click="undoOrder">{{ t('orderUndo') }}</button>
+            <button type="button" class="inline-action action-primary" :disabled="ordering" @click="applyOrder(orderContext)">{{ t('orderApply') }}</button>
+          </template>
+          <p v-if="orderSuccess" role="status" class="status-success">{{ orderSuccess }}</p>
+          <template v-if="orderFailure">
+            <p role="alert" class="error-text">{{ orderFailure }}</p>
+            <button v-if="!orderDraft" class="inline-action" type="button" @click="undoOrder();refresh()">{{ t('orderReload') }}</button>
+          </template>
         </div>
       </div>
       <div v-if="error" role="alert" class="error-text">
@@ -401,7 +496,7 @@ function editorPath(node:AdminGridNode):string{
         <p v-if="!tagSearchIncomplete" role="status">{{ t(hasFilters?'gridNoMatches':'gridInitialEmpty').replace('{target}',parentHeading(kind)) }}</p>
         <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
       </div>
-      <div v-else-if="records.length" class="admin-grid-scroller management-table-scroll" tabindex="0" role="region" :aria-label="title">
+      <div v-else-if="records.length" ref="scroller" class="admin-grid-scroller management-table-scroll" tabindex="0" role="region" :aria-label="title">
         <table class="admin-node-grid management-table"><thead><tr><th scope="col">{{ t('studioNameHeading') }}</th>
           <th v-for="parent in parentColumns" :key="parent" scope="col">{{ parentHeading(parent) }}</th>
           <template v-if="kind==='category'">
@@ -420,9 +515,17 @@ function editorPath(node:AdminGridNode):string{
           </template>
           <th v-if="extraDateColumn" scope="col">{{ t(dateLabels[extraDateColumn]) }} (JST)</th>
           <th scope="col">{{ t('pubSelfLabel') }}</th>
-          <th scope="col">{{ t('pubSnapshotLabel') }}</th><th scope="col">{{ t('gridEffectiveStatus') }}</th><th scope="col">{{ t('pubEdit') }}</th></tr></thead>
+          <th scope="col">{{ t('pubSnapshotLabel') }}</th><th scope="col">{{ t('gridEffectiveStatus') }}</th><th v-if="sortable" scope="col">{{ t('studioReorder') }}</th></tr></thead>
           <tbody><tr v-for="node in records" :key="node.id">
-            <th scope="row"><NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ node.draft.title }}</NuxtLink><template v-else>{{ node.draft.title }}</template></th>
+            <th scope="row" :aria-label="node.draft.title">
+              <div class="record-name">
+                <NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ node.draft.title }}</NuxtLink>
+                <span v-else>{{ node.draft.title }}</span>
+                <NuxtLink :to="editorPath(node)" class="inline-action action-icon action-accent"
+                  :data-editor="node.id" :aria-label="rowLabel(node)+' - '+t('pubEdit')" :title="t('pubEdit')"
+                  @click="remember(editorPath(node))"><i class="bi bi-pencil-square" aria-hidden="true" /></NuxtLink>
+              </div>
+            </th>
             <td v-for="parent in parentColumns" :key="parent">{{ parentTitle(node,parent) }}</td>
             <template v-if="kind==='category'">
               <td>{{ managedTipCounts.get(node.id)??0 }}</td>
@@ -436,7 +539,7 @@ function editorPath(node:AdminGridNode):string{
               <td>{{ parseRelativeYear(node.draft.details.year) ?? t('readerRefYearUnavailable') }}</td>
               <td>{{ draftCommonYear(node) ?? t('readerRefYearUnavailable') }}</td>
             </template>
-            <td v-if="kind!=='word'">{{ node.order }}</td>
+            <td v-if="kind!=='word'">{{ orderDraft && orderDraft.parentId===node.parentId ? (groups.get(node.id)?.index ?? 0) + (orderDraft.baseline[0]?.order ?? 0) : node.order }}</td>
             <template v-if="kind==='chapter'">
               <td>{{ dateField==='draft' ? dateDisplay(node,'draft') : node.draftUpdatedAt == null ? t('gridDraftTimeUnknown') : (formatJstDisplay(node.draftUpdatedAt, language) ?? t('gridDraftTimeUnknown')) }}</td>
               <td>{{ dateField==='published' ? dateDisplay(node,'published') : node.published ? (formatJstDisplay(node.published.publishedAt, language) ?? t('gridDraftTimeUnknown')) : t('pubNoSnapshot') }}</td>
@@ -445,7 +548,10 @@ function editorPath(node:AdminGridNode):string{
             <td>{{ node.isPublic?t('pubPublic'):t('pubPrivate') }}</td>
             <td>{{ node.published?t('pubYes'):t('pubNo') }}</td>
             <td>{{ effectiveStatus(node) }}</td>
-            <td><NuxtLink :to="editorPath(node)">{{ t('pubEdit') }}</NuxtLink></td>
+            <td v-if="sortable">
+              <AdjacentOrderButtons :index="groups.get(node.id)?.index ?? 0" :count="groups.get(node.id)?.count ?? 0"
+                :disabled="locked(node)" :target-label="rowLabel(node)" @move="move(node,$event)" />
+            </td>
           </tr></tbody>
         </table>
       </div>
@@ -454,10 +560,25 @@ function editorPath(node:AdminGridNode):string{
 </template>
 <style scoped>
 .section-scope { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); overflow-wrap:anywhere; }
-.grid-filters { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }
+.grid-filters { margin:0; padding:0; min-width:0; border:0; display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }
 .grid-filters label { flex:1 1 12rem; min-width:0; }
 .grid-filter-summary { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-action-gap); margin-top:var(--space-field-group-gap); }
 .grid-filter-summary p { margin:0; }
-.grid-create { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);margin:1rem 0; }
+.grid-create { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);margin:0; }
 .grid-senses { white-space:pre-line; overflow-wrap:anywhere; min-width:10rem; }
+.grid-tools { margin-top:.75rem; align-items:center; }
+.grid-tools p { margin:0; }
+.kind-navigation,.date-fields { display:flex; flex-wrap:wrap; gap:var(--space-action-gap); margin-block:1rem; }
+.kind-navigation [aria-current="page"] { box-shadow:inset 0 -4px var(--color-concept-main); }
+.advanced-filters { flex-basis:100%; min-width:0; }
+.advanced-filters summary { width:fit-content; min-height:44px; cursor:pointer; overflow-wrap:anywhere; }
+.record-name { display:flex; align-items:center; gap:var(--space-action-gap); min-width:9rem; }
+.record-name > :first-child { min-width:0; overflow-wrap:anywhere; }
+.admin-node-grid th:first-child { position:sticky; left:0; z-index:1; max-width:15rem; background:var(--color-background-base); }
+.admin-node-grid thead th:first-child { background:var(--color-background-soft); }
+.admin-grid-scroller { scroll-padding-inline-start:min(16rem,48vw); }
+@media(max-width:520px) {
+  .admin-node-grid th:first-child { max-width:48vw; }
+  .record-name { min-width:7rem; }
+}
 </style>

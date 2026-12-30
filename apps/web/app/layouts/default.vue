@@ -83,6 +83,9 @@ function followMobileLink() {
 // stale controls must not clear the editor's authentication/data refs.
 const { data: auth, error: authError, clear: clearAuth, refresh: refreshAuth } =
   await useFetch<{ authenticated: boolean }>('/api/auth/me', { key: 'eternalia-author-menu-auth' });
+watch(()=>auth.value?.authenticated,authenticated=>{
+  if(authenticated===false || authError.value)clearNuxtState(['author-grid-state','editor-return']);
+});
 async function recheckMenuAuth() {
   await refreshAuth();
   if (authError.value) clearAuth();

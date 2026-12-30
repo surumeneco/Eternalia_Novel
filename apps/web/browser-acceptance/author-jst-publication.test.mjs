@@ -96,6 +96,7 @@ test('W09 N19: JST end of range includes the entire selected second in both auth
         assert.equal(response.status(),200);
         await response.finished();
         await waitForRows(4);
+        await page.locator('details.advanced-filters summary').click();
         await page.locator('[data-grid-date-field]').selectOption('start');
       }
       else await page.getByLabel('領域',{exact:true}).selectOption('stories');

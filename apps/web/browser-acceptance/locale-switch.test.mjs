@@ -40,7 +40,7 @@ test('CM-08: header switches ja/en and preserves published author text on reload
       await page.locator('html[lang=\"en\"]').waitFor();
       await page.locator('html[lang="en"]').waitFor();
       assert.equal(await page.locator('html').getAttribute('lang'),'en');
-      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').innerText(),'Stories');
+      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').textContent(),'Stories');
       assert.equal(await page.locator('main a[href="/series/'+fixture.seriesA+'/settings"]').innerText(),'Worldbuilding',
         'the series page must update without a reload as well as the shared shell');
       assert.ok((await page.locator('main').innerText()).includes(authoredTitle),
@@ -51,13 +51,13 @@ test('CM-08: header switches ja/en and preserves published author text on reload
       await page.locator('html[lang=\"en\"]').waitFor();
       await page.locator('html[lang="en"]').waitFor();
       assert.equal(await page.locator('html').getAttribute('lang'),'en');
-      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').innerText(),'Stories');
+      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').textContent(),'Stories');
       assert.ok((await page.locator('main').innerText()).includes(authoredTitle));
       await selectUiLanguage(page, 'ja');
       await page.locator('button.locale-switch:not(:disabled)').waitFor();
       await page.locator('html[lang="ja"]').waitFor();
       assert.equal(await page.locator('html').getAttribute('lang'),'ja');
-      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').innerText(),'ストーリー');
+      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').textContent(),'ストーリー');
       assert.equal(await page.locator('main a[href="/series/'+fixture.seriesA+'/settings"]').innerText(),'設定集');
       assert.ok((await page.locator('main').innerText()).includes(authoredTitle));
       await context.close();

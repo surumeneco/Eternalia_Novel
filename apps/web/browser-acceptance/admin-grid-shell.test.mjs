@@ -1,5 +1,5 @@
 /** W04/W05 / AC-81,83,88,90,93,96: exploratory UI verification.
- * Fresh disposable database, synthetic author, no writes or manual acceptance.
+ * Fresh disposable database, synthetic author, no manual acceptance.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -66,8 +66,8 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
       if(group==='settings/categories'){
         const table=page.locator('main .admin-node-grid');
         const headers=await table.locator('thead th').allTextContents();
-        const managedIndex=headers.indexOf('管理設定数');
-        const publicIndex=headers.indexOf('公開設定数（取得時点）');
+        const managedIndex=headers.indexOf('設定数');
+        const publicIndex=headers.indexOf('公開数');
         assert.ok(managedIndex>0&&publicIndex>managedIndex);
         const response=await context.request.get(base+'/api/admin/nodes');
         assert.match(response.headers()['x-eternalia-server-time']??'',/^\d+$/);
@@ -430,8 +430,14 @@ test('A-GR07: narrow management tables permit visible keyboard scrolling and edi
           assert.ok(focus.inside,JSON.stringify({width,group,focus}));
           if(initial.scroll>initial.width+1){
             assert.ok(focus.self&&focus.focusVisible&&focus.outline!=='none',JSON.stringify({width,group,focus}));
+            // Native scrolling can still be accelerating when scrollLeft first
+            // becomes positive. Wait for the complete first key gesture.
+            await scroller.evaluate(el=>el.addEventListener('scrollend',()=>el.dataset.rightDone='1',{once:true}));
             await page.keyboard.press('ArrowRight');
-            await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft>0);
+            await page.waitForFunction(()=>{
+              const el=document.querySelector('main .admin-grid-scroller');
+              return el?.dataset.rightDone==='1' && el.scrollLeft>0;
+            });
             await page.keyboard.press('ArrowLeft');
             await page.waitForFunction(()=>document.querySelector('main .admin-grid-scroller')?.scrollLeft<=1);
           }
@@ -503,4 +509,70 @@ test('A-GR07: emulated touch scroll stays inside the table and reaches editing',
       }finally{await context.close();}
     }
   }finally{await browser.close();}
+});
+
+test('C14–18: inline sibling changes stay in one parent and restore the calling grid',{timeout:100000},async()=>{
+  const browser=await chromium.launch();
+  try {
+    const context=await authorContext(browser,{viewport:{width:390,height:840},reducedMotion:'reduce'});
+    const make=async(kind,parentId,title)=>{
+      const r=await context.request.post(base+'/api/admin/nodes',{headers:{Origin:base},
+        data:{kind,parentId,content:{title,body:'',details:{}}}});
+      assert.equal(r.status(),201,await r.text());
+      return (await r.json()).id;
+    };
+    const series=await make('series',null,'grid-'+crypto.randomUUID());
+    const v1=await make('volume',series,'一編'), v2=await make('volume',series,'二編');
+    const p1=await make('part',v1,'同名'),p2=await make('part',v2,'同名');
+    const a=await make('chapter',p1,'前編'), b=await make('chapter',p1,'後編');
+    await make('chapter',p2,'別の章');
+    const page=await context.newPage();
+    page.setDefaultTimeout(8000);
+    const path='/admin/series/'+series+'/stories/chapters';
+    await page.goto(base+path);
+    await ready(page);
+    await page.waitForFunction(()=>document.querySelectorAll('tr [data-editor]').length===3 &&
+      !document.querySelector('.admin-node-grid').textContent.includes('実効公開状態未取得'));
+    const names=()=>page.locator('.record-name > span').allTextContents();
+    const order=page.locator('.grid-tools .action-primary');
+    const group=page.locator('[data-parent-filter="part"]');
+    const search=page.locator('.grid-filters input[type=search]');
+    const aRow=page.locator('tr').filter({has:page.locator('[data-editor="'+a+'"]')});
+    const down=aRow.locator('.adjacent-order-actions button').last();
+    assert.deepEqual(await names(),['前編','後編','別の章']);
+    assert.ok(await page.locator('.page-title button:disabled').count());
+    assert.deepEqual((await group.locator('option').allTextContents()).slice(1),['一編 - 同名','二編 - 同名']);
+    await search.fill('前編');
+    assert.ok(await down.isDisabled());
+    await search.fill('');
+    await down.click();
+    await order.waitFor();
+    assert.deepEqual(await names(),['後編','前編','別の章']);
+    assert.ok(await down.isDisabled());
+    assert.ok(await aRow.locator('.adjacent-order-actions button').first().evaluate(el=>el===document.activeElement));
+    await order.click();
+    const dialog=page.locator('dialog[open]');
+    await dialog.locator('button').first().click();
+    assert.deepEqual(await names(),['後編','前編','別の章']);
+    await order.click();
+    const request=page.waitForRequest(r=>r.method()==='POST' && r.url().endsWith('/api/admin/order'));
+    await dialog.locator('.dialog-confirm').click();
+    const body=(await request).postDataJSON();
+    assert.equal(body.parentId,p1);
+    assert.deepEqual(body.orderedIds,[b,a]);
+    assert.deepEqual(Object.keys(body.expectedRevisions).sort(),[a,b].sort());
+    await page.locator('.grid-tools .status-success').waitFor();
+    await group.selectOption(p1);
+    await search.fill('後編');
+    await page.locator('[data-editor="'+b+'"]').click();
+    await page.locator('main .studio-editor .publication-editor').waitFor();
+    await page.goBack();
+    await page.waitForFunction(()=>document.querySelector('.grid-filters input[type=search]')?.value==='後編');
+    assert.equal(await group.inputValue(),p1);
+    assert.deepEqual(await names(),['後編']);
+    await page.locator('.page-title .grid-create a').click();
+    await page.locator('form.create-form').getByRole('button',{name:'キャンセル'}).click();
+    await page.waitForURL(url=>url.pathname===path);
+    await page.waitForFunction(()=>document.querySelector('.grid-filters input[type=search]')?.value==='後編');
+  } finally { await browser.close(); }
 });

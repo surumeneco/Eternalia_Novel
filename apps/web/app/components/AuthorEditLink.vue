@@ -10,10 +10,11 @@ const {data:session}=useNuxtData<{authenticated:boolean}>('eternalia-author-menu
 const clientReady=ref(false);
 onMounted(()=>{clientReady.value=true;});
 const isAuthor=computed(()=>clientReady.value&&session.value?.authenticated===true);
+const { remember }=useEditorReturn();
 </script>
 
 <template>
-  <NuxtLink v-if="isAuthor && destination" :to="destination" class="author-edit-link inline-action action-icon action-accent" :title="label" :aria-label="label">
+  <NuxtLink v-if="isAuthor && destination" :to="destination" @click="remember(destination)" class="author-edit-link inline-action action-icon action-accent" :title="label" :aria-label="label">
     <i class="bi bi-pencil-square" aria-hidden="true" />
   </NuxtLink>
 </template>

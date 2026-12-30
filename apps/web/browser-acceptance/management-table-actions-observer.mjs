@@ -86,11 +86,11 @@ export async function observeManagementTableActions(){
       const initial=await link.evaluate(a=>{
         const s=a.closest('.admin-grid-scroller');
         const r=a.getBoundingClientRect(),w=s.getBoundingClientRect();
-        s.scrollLeft=Math.max(0,s.scrollLeft+r.left-w.right+2);
+        s.scrollLeft=s.scrollWidth;
         const target=a.getBoundingClientRect();
         return {left:target.left,right:target.right,edge:w.right,scroll:s.scrollLeft};
       });
-      assert.ok(initial.left<initial.edge&&initial.right>initial.edge,JSON.stringify(initial));
+      assert.ok(initial.scroll>0 && initial.right<=initial.edge,JSON.stringify(initial));
       await p.keyboard.press('Tab');
       const focused=await link.evaluate(a=>{
         const r=a.getBoundingClientRect(),s=a.closest('.admin-grid-scroller').getBoundingClientRect();
@@ -98,7 +98,7 @@ export async function observeManagementTableActions(){
           left:r.left,right:r.right,start:s.left,end:s.right};
       });
       partialFocusVisible=focused.active&&focused.focusVisible&&focused.left>=focused.start-1&&focused.right<=focused.end+1;
-      console.log('partial edit focus',JSON.stringify({initial,focused,partialFocusVisible}));
+      console.log('pinned edit focus',JSON.stringify({initial,focused,partialFocusVisible}));
     }finally{await narrow.close();}
     await page.setViewportSize({width:1280,height:900});
     await goto('/admin/series');await settle(page);

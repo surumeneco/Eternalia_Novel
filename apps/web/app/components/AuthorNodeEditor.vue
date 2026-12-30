@@ -12,6 +12,7 @@ import { localizeSpellingWarning } from '~/utils/spelling-warning-localization';
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const studioRoute = useRoute();
+const { current:editorOrigin,advance:advanceEditor }=useEditorReturn();
 // Nuxt keeps the outgoing page mounted until the incoming Suspense resolves.
 // Once the actual router commits a different path, that outgoing editor must
 // no longer expose inputs or actions for the previous canonical target.
@@ -474,6 +475,7 @@ async function cancelCreate() {
   createTipRelatedIds.value = '[]';
   if (props.canonicalCreate) {
     const { seriesId, parentId } = props.canonicalCreate;
+    if(editorOrigin.value) { await navigateTo(editorOrigin.value.source); return; }
     await navigateTo(createKind.value === 'tipSection' && seriesId && parentId
       ? adminEditPath(seriesId, 'tip', parentId) : adminGridPath(seriesId, createKind.value));
   }
@@ -888,6 +890,7 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
     // Do not close, reset, or mark the source form clean before navigation.
     // Its complete buffer survives until the target has accepted it.
     try {
+      advanceEditor(editorRoutePath,targetPath);
       const result=await navigateTo(targetPath,{replace:true});
       if(result===false || (result && typeof result==='object' && 'type' in result)) {
         duplicateHandoff.value=null;showHandoffFailure('studioWordDuplicateNavigationFailed');
@@ -1086,7 +1089,7 @@ async function createItem() {
     if(seriesId && selected.value?.id===createdId){
       restoreEditor();
       const path=adminEditPath(seriesId,createKind.value,createdId);
-      try { await navigateTo(path, {replace:true}); }
+      try { advanceEditor(editorRoutePath,path); await navigateTo(path, {replace:true}); }
       catch { errorText.value=t('studioPostUpdateRefreshError'); }
       finally {
         if (editorRouteActive.value && !isDisposed()) createdDraftPath.value=path;
@@ -1183,6 +1186,10 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
     }
     if (plan.submitted !== undefined && publicStartInput.value === plan.submitted) resetDate();
   },()=>t(publicationSuccess(plan,authorityNow.value,operation?.success ?? 'pubDateSaved')), false);
+  if (op==='publish' && editorOrigin.value?.fromGrid && statusText.value && !errorText.value &&
+      !hasUnsavedChanges.value && !sectionDrafts.value?.working && !plan.submitted) {
+    await navigateTo(editorOrigin.value.source);
+  }
 }
 async function softDeleteSelected() {
   const node = selected.value;
@@ -1209,6 +1216,7 @@ async function softDeleteSelected() {
             @click="softDeleteSelected"><i class="bi bi-trash3" aria-hidden="true" /></button>
         </template>
         <template #tools>
+          <NuxtLink v-if="editorOrigin && !createOpen" class="inline-action" :to="editorOrigin.source">{{ language==='en'?'Back':'戻る' }}</NuxtLink>
           <button v-if="auth?.authenticated && selected && !createOpen" class="inline-action" type="button" :disabled="busy || autosavingChapter" @click="reloadNodes">{{ t('studioReload') }}</button>
           <NuxtLink v-if="chapterPreviewPath" class="inline-action" :to="chapterPreviewPath"
             :aria-disabled="busy || autosavingChapter || composingBody ? 'true' : undefined">{{ t('studioDraftPreview') }}</NuxtLink>
