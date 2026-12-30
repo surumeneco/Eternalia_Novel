@@ -21,11 +21,18 @@ test('C05: author scope changes readers and search without exposing private cont
     }
     const s=await create('series',null),cat=await create('category',s,{presets:'[]'}),tip=await create('tip',cat);
     const vol=await create('volume',s),part=await create('part',vol),ch=await create('chapter',part);
-    const lang=await create('language',s),grammar=await create('grammar',lang);
+    const section=await create('tipSection',tip);
+    const noun={id:randomUUID(),name:'noun',description:''};
+    const lang=await create('language',s,{characters:'[]',wordClasses:JSON.stringify([noun])});
+    const grammar=await create('grammar',lang);
+    const word=await create('word',lang,{meanings:JSON.stringify([
+      {id:randomUUID(),partOfSpeechId:noun.id,definition:'unpublished word',etymologies:[]}
+    ])});
     const period=await create('periodization',s,{relativeYears:'0'}),event=await create('event',period,{year:'20'});
     const memo=await ctx.request.post(base+'/api/admin/series/'+s+'/memos',{headers:{Origin:base},data:{title:prefix+'memo',body:'memo-secret',tags:[]}});
     assert.ok(memo.ok(),await memo.text());
-    for(const path of ['/series','/recent','/series/'+s+'/tree','/items/'+ch,'/items/'+event+'/path','/series/'+s+'/screen/detail/'+tip]){
+    for(const path of ['/series','/recent','/series/'+s+'/tree','/items/'+ch,'/items/'+event+'/path','/series/'+s+'/screen/detail/'+tip,
+      '/series/'+s+'/chapters/'+ch+'/navigation']){
       const url=base+'/api/admin/reader'+path;
       assert.equal((await anon.request.get(url)).status(),401);
       const response=await ctx.request.get(url);
@@ -34,7 +41,12 @@ test('C05: author scope changes readers and search without exposing private cont
       const body=await response.text();
       assert.ok(body.includes(prefix),path);
       assert.doesNotMatch(body,/memo-secret|"presets"|"draft"|"revision"/);
-      if(path.endsWith('/tree'))for(const id of [s,cat,tip,vol,part,ch,lang,grammar,period,event])assert.ok(body.includes(id),id);
+      if(path.endsWith('/tree')){
+        const items=JSON.parse(body);
+        for(const id of [s,cat,tip,section,vol,part,ch,lang,word,grammar,period,event])
+          assert.equal(items.find(item=>item.id===id)?.authorStatus,'unpublished',id);
+      }
+      if(path.endsWith('/navigation'))assert.doesNotMatch(body,/text-chapter|unpublished word|text-tipSection/);
       const normal=await ctx.request.get(base+'/api/public'+path);
       assert.ok(!(await normal.text()).includes(prefix));
     }
