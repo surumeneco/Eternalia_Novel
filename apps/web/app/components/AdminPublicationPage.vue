@@ -177,26 +177,12 @@ const kindOrder: Record<ReaderKind, number> = {
 function ancestry(node: AdminManagementNode): AdminManagementNode[] {
   return publicationDraftAncestry(node, byId.value);
 }
+function status(node: AdminManagementNode) {
+  return authorPublicationStatus(node, byId.value, authorityNow.value).label;
+}
 function published(node: AdminManagementNode): boolean {
-  return authorPublicationStatus(node, byId.value, authorityNow.value).label === 'pubVisible';
+  return status(node) === 'pubVisible';
 }
-const {publication,ownColumn,readerColumn}=usePublicationLabels(byId,authorityNow);
-const {remember}=useEditorReturn();
-const dateRows=reactive(new Set<string>());
-function toggleDate(id:string,event:Event){
-  if((event.currentTarget as HTMLDetailsElement).open)dateRows.add(id);else dateRows.delete(id);
-}
-const filterState=useState<Record<string,{section:string;kind:typeof kindFilter.value;status:string;start:string;end:string;
-  search:string;sort:typeof sortMode.value;open:string[];focus:string;index:number;y:number}>>('author-publication-state',()=>({}));
-const pageKey=route.fullPath;
-onBeforeRouteLeave((_to,from)=>{
-  if(!auth.value?.authenticated||!lastLoadSucceeded.value||from.fullPath!==pageKey)return;
-  const focus=document.activeElement?.closest<HTMLElement>('[data-publication]')?.dataset.publication??'';
-  filterState.value??={};
-  filterState.value[pageKey]={section:section.value,kind:kindFilter.value,status:statusFilter.value,start:rangeStart.value,
-    end:rangeEnd.value,search:search.value,sort:sortMode.value,open:[...dateRows],focus,
-    index:filtered.value.findIndex(n=>n.id===focus),y:window.scrollY};
-});
 const filtered = computed(() => nodes.value.filter(node => {
   // Public management is per-series. Never interleave unrelated worlds.
   if (!selectedSeriesId.value || ancestry(node)[0]?.id !== selectedSeriesId.value) return false;
@@ -222,7 +208,7 @@ const filtered = computed(() => nodes.value.filter(node => {
   }
   if (sortMode.value === 'status') {
     const order = ['pubVisible','pubPending','pubAncestorPrivate','pubSelfPrivate','pubDateUnset','pubNoSnapshot','gridStatusUnavailable'];
-    const rank = (node:AdminManagementNode) => order.indexOf(authorPublicationStatus(node,byId.value,authorityNow.value).label);
+    const rank = (node:AdminManagementNode) => order.indexOf(status(node));
     const difference = rank(a)-rank(b);
     if (difference) return difference;
   }
@@ -240,6 +226,24 @@ const filtered = computed(() => nodes.value.filter(node => {
   }
   return left.length - right.length || a.id.localeCompare(b.id);
 }));
+const {publication,ownColumn,readerColumn}=usePublicationLabels(byId,authorityNow);
+const {remember}=useEditorReturn();
+const advancedOpen = ref(false);
+const dateRows=reactive(new Set<string>());
+function toggleDate(id:string,event:Event){
+  if((event.currentTarget as HTMLDetailsElement).open)dateRows.add(id);else dateRows.delete(id);
+}
+const filterState=useState<Record<string,{section:string;kind:typeof kindFilter.value;status:string;start:string;end:string;
+  search:string;sort:typeof sortMode.value;advanced:boolean;open:string[];focus:string;index:number;y:number}>>('author-publication-state',()=>({}));
+const pageKey=route.fullPath;
+onBeforeRouteLeave((_to,from)=>{
+  if(!auth.value?.authenticated||!lastLoadSucceeded.value||from.fullPath!==pageKey)return;
+  const focus=document.activeElement?.closest<HTMLElement>('[data-publication]')?.dataset.publication??'';
+  filterState.value??={};
+  filterState.value[pageKey]={section:section.value,kind:kindFilter.value,status:statusFilter.value,start:rangeStart.value,
+    end:rangeEnd.value,search:search.value,sort:sortMode.value,advanced:advancedOpen.value,open:[...dateRows],focus,
+    index:filtered.value.findIndex(n=>n.id===focus),y:window.scrollY};
+});
 function editorPath(node: AdminManagementNode): string {
   return adminEditPath(selectedSeriesId.value,node.kind,node.id);
 }
@@ -280,6 +284,7 @@ onMounted(async () => {
     section.value=stored.section;await nextTick();
     kindFilter.value=stored.kind;statusFilter.value=stored.status;
     rangeStart.value=stored.start;rangeEnd.value=stored.end;search.value=stored.search;sortMode.value=stored.sort;
+    advancedOpen.value=stored.advanced;
     for(const id of stored.open)dateRows.add(id);
     await nextTick();
     window.scrollTo({top:stored.y,behavior:'instant'});
@@ -516,12 +521,6 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
           <label>{{ t('pubSearchLabel') }}
             <input v-model="search" :disabled="!!busyId" type="search" :placeholder="t('pubSearchPlaceholder')" />
           </label>
-          <div class="date-filter">{{ wording('公開日時（開始・JST）','Publication date from (JST)') }}
-            <JstDateTimeField v-model="rangeStart" :label="wording('公開日時（開始・JST）','Publication date from (JST)')" :disabled="!!busyId" />
-          </div>
-          <div class="date-filter">{{ wording('公開日時（終了・JST）','Publication date through (JST)') }}
-            <JstDateTimeField v-model="rangeEnd" :label="wording('公開日時（終了・JST）','Publication date through (JST)')" :disabled="!!busyId" />
-          </div>
           <label>{{ wording('並び順','Sort order') }}
             <select v-model="sortMode" :aria-label="wording('並び順','Sort order')" :disabled="!!busyId">
               <option value="hierarchy">{{ wording('所属順','Hierarchy') }}</option>
@@ -531,6 +530,23 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
               <option value="date-asc">{{ wording('公開日時の古い順','Oldest publication date first') }}</option>
             </select>
           </label>
+          <div class="publication-range">
+            <details class="advanced-filters" :open="advancedOpen" @toggle="advancedOpen=($event.target as HTMLDetailsElement).open">
+              <summary>{{ wording('詳細条件','More filters') }}</summary>
+              <div class="range-fields">
+                <div class="date-filter">{{ wording('公開日時（開始・JST）','Publication date from (JST)') }}
+                  <JstDateTimeField v-model="rangeStart" :label="wording('公開日時（開始・JST）','Publication date from (JST)')" :disabled="!!busyId" />
+                </div>
+                <div class="date-filter">{{ wording('公開日時（終了・JST）','Publication date through (JST)') }}
+                  <JstDateTimeField v-model="rangeEnd" :label="wording('公開日時（終了・JST）','Publication date through (JST)')" :disabled="!!busyId" />
+                </div>
+              </div>
+            </details>
+            <div v-if="rangeStart || rangeEnd" class="active-range">
+              <span>{{ wording('公開日時','Publication date') }} (JST) {{ rangeStart.replace('T',' ') || '…' }} – {{ rangeEnd.replace('T',' ') || '…' }}</span>
+              <button type="button" class="inline-action" :disabled="!!busyId" @click="rangeStart='';rangeEnd=''">{{ wording('日時条件を解除','Clear date range') }}</button>
+            </div>
+          </div>
         </div>
         <p v-if="dateRange.error" role="alert" class="error-text">{{ dateRange.error==='reverse' ? wording('終了日時は開始日時以降にしてください。','The end date must not precede the start date.') : wording('公開日時の範囲を確認してください。','Check the publication date range.') }}</p>
         <p class="note">{{ t('pubStartHelp') }}</p>
@@ -591,7 +607,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
               </th>
               <td class="publication-kind">{{ types[node.kind] }}</td>
               <td class="publication-path">{{ pathTitle(node) || '—' }}</td>
-              <td class="publication-own" :aria-label="ownColumn+' '+publication(node).own">
+              <td class="publication-own" :data-label="ownColumn" :aria-label="ownColumn+' '+publication(node).own">
                 <span :class="publication(node).live?'status-success':'error-text'">{{ publication(node).own }}</span>
                 <small v-if="publication(node).timing">{{ publication(node).timing }}</small>
               </td>
@@ -611,7 +627,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
                 <button v-if="scheduleDirty(node.id)" type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(node.id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
                 </details>
               </td>
-              <td class="publication-effective-status" :aria-label="publication(node).name">
+              <td class="publication-effective-status" :data-label="readerColumn" :aria-label="publication(node).name">
                 <span :class="publication(node).visible?'status-success':'error-text'">{{ publication(node).value }}</span>
                 <small v-if="publication(node).reason">{{ publication(node).reason }}</small>
               </td>
@@ -637,6 +653,9 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
 .batch-check { margin:.4rem 0; }
 .batch-toolbar { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);min-width:0; }
 .publication-filters { display:flex;flex-wrap:wrap;gap:var(--space-field-group-gap);margin:1.25rem 0; }
+.publication-range {flex:1 1 100%;min-width:0;}
+.advanced-filters summary {cursor:pointer;min-height:44px;padding-block:.6rem;width:fit-content;}
+.range-fields,.active-range {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-field-group-gap);overflow-wrap:anywhere;}
 .date-filter,.publication-filters label { flex:1 1 11rem;min-width:0; }
 .publication-summary { min-width:10rem;max-width:14rem;font-weight:normal;overflow-wrap:anywhere; }
 .publication-summary h2 { font-size:1.15rem;margin:.3rem 0;overflow-wrap:anywhere; }
@@ -661,6 +680,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
   .publication-row>.publication-kind {grid-column:2;grid-row:2;}
   .publication-row>.publication-path {grid-column:2/-1;grid-row:3;}
   .publication-row>.publication-effective-status {grid-column:3;grid-row:4;}
+  .publication-row>[data-label]::before {content:attr(data-label) ' ';font-size:.875rem;}
   .publication-row>.publication-own {grid-column:2;grid-row:4;}
   .publication-row>.publication-date {grid-row:5;}
 }

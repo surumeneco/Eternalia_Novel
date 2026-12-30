@@ -21,7 +21,13 @@ const calendar=ref(''),invalid=ref(false),notice=ref('');
 const at=computed(()=>parseJstLocalDateTime(calendar.value));
 const reservable=computed(()=>!invalid.value&&at.value!==null&&props.now!==null&&at.value>props.now);
 const newItem=computed(()=>opened.value&&!source.value);
-const rows=computed<Array<AdminEditorNode|null>>(()=>newItem.value?[...props.sections,null]:props.sections);
+const rows=computed<Array<AdminEditorNode|null>>(()=>{
+  if(newItem.value)return [...props.sections,null];
+  // Keep a conflicting draft reachable even if another editor removed its saved row.
+  const active=source.value;
+  if(active && !props.sections.some(item=>item.id===active.id))return [...props.sections,active];
+  return props.sections;
+});
 const fieldRef=(el:unknown)=>{field.value=el instanceof HTMLInputElement?el:null;};
 const opener=ref<HTMLButtonElement>();
 const opened=ref(false);
@@ -32,7 +38,7 @@ const error=ref('');
 const titleErrorId=useId();
 const validateTitle=ref(false);
 const titleError=computed(()=>validateTitle.value && !title.value.trim()
-  ? t('studioRequiredField').replace('{field}',t('presetName')) : '');
+  ? t('studioRequiredField').replace('{field}',t(grammar.value?'readerKindGrammar':'presetName')) : '');
 const contentDirty=computed(()=>opened.value && (title.value!==(source.value?.draft.title??'') ||
   body.value!==(source.value?.draft.body??'') || unconfirmed.value));
 const timeDirty=computed(()=>!!source.value&&(calendar.value!==savedSchedule(source.value)||invalid.value));

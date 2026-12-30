@@ -35,7 +35,7 @@ defineExpose({focus:()=>input.value?.focus()});
 <template>
   <span class="jst-field">
     <input ref="input" type="text" v-bind="$attrs" :value="raw" :disabled="disabled" :aria-label="label"
-      :aria-invalid="invalid||$attrs['aria-invalid']===true||$attrs['aria-invalid']==='true'||undefined" :aria-describedby="id" autocomplete="off"
+      :aria-invalid="invalid||$attrs['aria-invalid']===true||$attrs['aria-invalid']==='true'||undefined" :aria-describedby="($attrs['aria-describedby'] as string) || id" autocomplete="off"
       placeholder="YYYY-MM-DD HH:mm:ss" @input="update(($event.target as HTMLInputElement).value)"
       @blur="!invalid && (raw=format(normalize(raw)))" />
     <span class="jst-calendar">

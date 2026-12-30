@@ -42,6 +42,8 @@ export async function observePublicationGrid(action) {
     await row(a).waitFor();
     const table=page.getByRole('table');
     const kinds=page.getByLabel('資料種別',{exact:true});
+    const more = page.locator('.publication-filters details.advanced-filters summary');
+    await more.click();
     const start=page.getByLabel('公開日時（開始・JST）',{exact:true});
     const end=page.getByLabel('公開日時（終了・JST）',{exact:true});
     const sort=page.getByLabel('並び順',{exact:true});
@@ -61,7 +63,12 @@ export async function observePublicationGrid(action) {
     await start.fill('2020-02-03T09:15');await end.fill('2020-02-03T09:15');
     await page.waitForFunction(id=>document.querySelectorAll('.publication-row').length===1&&document.querySelector('.publication-row input[type=checkbox]')?.value===id,a);
     out['出力.資料種別と日時絞込']=eq(await ids(),[a])&&await row(p).count()===0&&await row(c).count()===0&&await row(u).count()===0;
-    await start.fill('');await end.fill('');
+    await more.click();
+    assert.equal(await start.isVisible(),false);
+    assert.match(await page.locator('.active-range').innerText(),/2020-02-03 09:15/);
+    await page.getByRole('button',{name:'日時条件を解除'}).click();
+    assert.equal(await page.locator('.active-range').count(),0);
+    await more.click();
     await sort.selectOption('date-desc');
     out['出力.日時順']=eq(await ids(),[b,c,a,u]);
     await sort.selectOption('date-asc');

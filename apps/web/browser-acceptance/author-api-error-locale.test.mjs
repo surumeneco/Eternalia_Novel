@@ -83,10 +83,14 @@ test('A-ED07: rejected individual input is associated with its field, retained a
         assert.equal(await year.inputValue(),'1.5');assert.equal(await title.inputValue(),'Corrected local title');
         await year.fill('-2');assert.equal(await year.getAttribute('aria-invalid'),null);
         if(!create){
-          const date=page.locator('.publication-editor input[type="datetime-local"]');await date.fill('1960-01-01T00:00');
-          await page.locator('.publication-editor button').last().click();await assertError(date,locale==='ja'?'公開開始日時':'publication start date');
-          assert.equal(await date.inputValue(),'1960-01-01T00:00');assert.equal(await body.inputValue(),'Retained local input');
-          await date.fill('2027-01-01T00:00');assert.equal(await date.getAttribute('aria-invalid'),null);
+          const date=page.locator('.publication-editor .jst-field input[type="text"]');
+          await date.fill('1960-01-01 00:00:00');
+          const actions=page.locator('.publication-editor .publication-actions .action-primary');
+          assert.equal(await actions.count(),2);
+          assert.ok(await actions.evaluateAll(items=>items.every(el=>el.disabled)));
+          await assertError(date,locale==='ja'?'公開開始日時':'publication start date');
+          assert.equal(await date.inputValue(),'1960-01-01 00:00:00');assert.equal(await body.inputValue(),'Retained local input');
+          await date.fill('2027-01-01 00:00:00');assert.equal(await date.getAttribute('aria-invalid'),null);
         }
         assert.deepEqual(writes,[],locale+' '+create);
       }finally{await page.close();}

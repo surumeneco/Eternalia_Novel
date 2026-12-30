@@ -40,7 +40,8 @@ test('READER-01/02/03: public series and reader areas localize immediately witho
    assert.ok((await page.locator('main').innerText()).includes(fixture.prefix+'-visible-setting'));
 
    await page.goto(base+'/series/'+fixture.seriesA+'/timeline');
-   await page.getByRole('heading',{name:title+' — Timeline'}).waitFor();
+   await page.getByRole('heading',{name:'Timeline',exact:true}).waitFor();
+   await page.locator('.topic-path').getByText(title,{exact:true}).waitFor();
    assert.ok((await page.locator('.period-filter').innerText()).includes('Period'));
    await page.locator('.period-filter').getByRole('checkbox',{name:'All periods'}).uncheck();
    await page.locator('.period-filter input[value="'+fixture.period+'"]').check();

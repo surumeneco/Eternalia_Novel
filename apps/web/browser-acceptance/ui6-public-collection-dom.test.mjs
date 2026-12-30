@@ -12,7 +12,7 @@ const areas = [
   ['stories', 'ストーリー', 'book-A'],
   ['settings', '設定集', 'visible-category'],
   ['dictionaries', '辞書', 'visible-language'],
-  ['timeline', fixture.prefix+'-world-A — 年表', 'visible-event'],
+  ['timeline', '年表', 'visible-event'],
 ];
 
 test('UI6-DOM-OBS-01/03/04: four anonymous public collections preserve semantic composition and mobile width',

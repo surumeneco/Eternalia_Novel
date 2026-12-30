@@ -1213,7 +1213,7 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date',reserve=
     }
     if (plan.submitted !== undefined && publicStartInput.value === original) resetDate();
   },()=>t(publicationSuccess(plan,authorityNow.value,operation?.success ?? 'pubDateSaved')), false);
-  if (publishing && editorOrigin.value?.fromGrid && statusText.value && !errorText.value &&
+  if (publishing && plan.isPublic && editorOrigin.value?.fromGrid && statusText.value && !errorText.value &&
       !hasUnsavedChanges.value && !sectionDrafts.value?.working) {
     await navigateTo(editorOrigin.value.source);
   }
@@ -1402,7 +1402,8 @@ async function softDeleteSelected() {
                 </p>
                 <p class="publication-effective-status" role="status" :class="{ 'visually-hidden':publicationStatus===t('pubVisible')||!selected.published }">{{ publicationStatus }}</p>
                 <JstDateTimeField :key="publicStartKey" ref="publicStartField" v-model="publicStartInput"
-                  :disabled="busy" :label="t('studioPublicStartDate')+' JST'" :aria-invalid="publicStartError?'true':undefined" @invalid="changeDateError" />
+                  :disabled="busy" :label="t('studioPublicStartDate')+' JST'"
+                  :aria-invalid="publicStartError?'true':undefined" :aria-describedby="publicStartError?publicStartErrorId:undefined" @invalid="changeDateError" />
                 <p v-if="publicStartError" :id="publicStartErrorId" class="error-text" role="alert">{{ t('studioPublicationDateFormat') }}</p>
                 <p v-else-if="dateDirty && publicStartInput && !canReserve" role="status" class="note">{{ publicationWords('予約には未来の日時を指定してください。','Choose a future date to schedule publication.') }}</p>
                 <p v-if="editorDirty" class="note">{{ publicationWords('公開対象は保存済みの原稿です。','Publication uses the saved draft.') }}</p>

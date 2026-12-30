@@ -11,13 +11,19 @@ let viewport:MediaQueryList|undefined;
 let origin:HTMLElement|null=null;
 let scroll=0, resultOffset=0, lastChosen:string|null=null;
 let start:{x:number;y:number}|null=null;
-async function openPanel() {
+let editing:HTMLInputElement | HTMLTextAreaElement | null=null;
+function captureEditor(){
+  const el=document.activeElement;
+  editing=(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.closest('.studio-editor') ? el : null;
+}
+async function openPanel(event?:MouseEvent) {
   if(!narrow.value||expanded.value)return;
-  origin=document.activeElement as HTMLElement;
+  origin=event?.detail && editing?.isConnected ? editing : document.activeElement as HTMLElement;
+  editing=null;
   scroll=window.scrollY;
   expanded.value=true;
   await nextTick();
-  if(!mounted||!narrow.value)return;
+  if(!mounted||!narrow.value||!expanded.value)return;
   panel.value?.showModal();
   if(!entries.value.length)scheduleSearch();
 }
@@ -29,6 +35,7 @@ function closePanel(){
 }
 function layout(){
   const compact=viewport?.matches??true;
+  editing=null;start=null;
   if(panel.value?.open)panel.value.close();
   narrow.value=compact;expanded.value=!compact;
   if(!compact){if(!entries.value.length)scheduleSearch();}
@@ -157,7 +164,7 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
 <template>
   <section class="author-reference" :aria-label="t('readerRefAria')">
     <button v-if="narrow" class="reference-trigger inline-action action-primary action-icon" type="button"
-      :aria-label="t('readerRefTitle')" aria-haspopup="dialog" @click="openPanel"><i class="bi bi-search" aria-hidden="true" /></button>
+      :aria-label="t('readerRefTitle')" aria-haspopup="dialog" @pointerdown="captureEditor" @click="openPanel"><i class="bi bi-search" aria-hidden="true" /></button>
     <component :is="narrow?'dialog':'aside'" ref="panel" class="reference-pane"  :aria-label="t('readerRefTitle')" @cancel.prevent="closePanel" @click="backdrop">
       <header><h3>{{ t('readerRefTitle') }}</h3>
         <button v-if="narrow" class="inline-action action-icon reference-close" type="button" @click="closePanel" :aria-label="language==='en'?'Close':'閉じる'"><i class="bi bi-x-lg" aria-hidden="true" /></button>

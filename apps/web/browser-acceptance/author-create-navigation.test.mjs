@@ -90,7 +90,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     for(const [area,expected] of Object.entries(types)){
       await page.goto(base+'/series/'+fixture.seriesA+'/'+area);
       await page.getByRole('heading',{name:area==='stories'?'ストーリー':
-        area==='settings'?'設定集':area==='dictionaries'?'辞書':fixture.prefix+'-world-A — 年表'}).waitFor();
+        area==='settings'?'設定集':area==='dictionaries'?'辞書':'年表'}).waitFor();
       const link=page.getByRole('link',{name:expected.label,exact:true});
       await link.waitFor();
       const href=await link.getAttribute('href');

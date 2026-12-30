@@ -102,7 +102,10 @@ test('W09 N19: JST end of range includes the entire selected second in both auth
         await page.locator('details.advanced-filters summary').click();
         await page.locator('[data-grid-date-field]').selectOption('start');
       }
-      else await page.getByLabel('領域',{exact:true}).selectOption('stories');
+      else {
+        await page.getByLabel('領域',{exact:true}).selectOption('stories');
+        await page.locator('.publication-filters details.advanced-filters summary').click();
+      }
       const matches=()=>page.locator('main tbody tr').filter({hasText:prefix});
       await waitForRows(4);
       assert.equal(await matches().count(),4);

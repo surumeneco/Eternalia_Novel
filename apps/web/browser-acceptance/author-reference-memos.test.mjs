@@ -323,3 +323,55 @@ test('C29/34: nested settings and grammar save, order, schedule, hide and delete
     }
   }finally{await browser.close();}
 });
+
+test('C25/27: mobile chapter reference restores selection, scroll and query after all dismissal paths', { timeout:90000 }, async()=>{
+  const browser=await chromium.launch();
+  try{
+    const ctx=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+fixture.chapter+'/edit');
+    const text=page.locator('textarea.manuscript-body');
+    const trigger=page.locator('.reference-trigger'), dialog=page.locator('dialog.reference-pane');
+    const query=dialog.locator('input[type=search]');
+    await text.waitFor();
+    const swipe=async(a,b)=>page.evaluate(([a,b])=>{
+      const send=(type,x)=>{
+        const target=document.querySelector('dialog[open]')??document.body;
+        const contact=new Touch({identifier:1,target,clientX:x,clientY:160});
+        target.dispatchEvent(new TouchEvent(type,{bubbles:true,touches:type==='touchstart'?[contact]:[],changedTouches:[contact]}));
+      };
+      send('touchstart',a);send('touchend',b);
+    },[a,b]);
+    for(const width of [390,320]){
+      await page.setViewportSize({width,height:844});
+      await trigger.waitFor();
+      const title=page.locator('.studio-editor form input[data-field=title]');
+      const gap=(await text.boundingBox()).y-(await title.boundingBox()).y-(await title.boundingBox()).height;
+      assert.ok(gap>=0&&gap<260,'only the chapter controls separate title and body: '+gap);
+      assert.equal(await trigger.evaluate(el=>getComputedStyle(el).position),'fixed');
+      await text.evaluate(el=>{el.focus();el.setSelectionRange(1,4);el.scrollIntoView({block:'center',behavior:'instant'});});
+      const state=()=>text.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd,window.scrollY,document.activeElement===el]);
+      const prior=await state();
+      assert.ok(prior[4]);
+      for(const method of ['escape','button','backdrop','swipe']){
+        if(method==='swipe')await swipe(width-8,40);else await trigger.tap();
+        await dialog.waitFor();
+        if(method==='escape')await query.fill('visible-setting');
+        assert.equal(await query.inputValue(),'visible-setting');
+        if(method==='escape'){
+          const result=dialog.locator('.reference-list button').first();
+          await result.click();
+          await dialog.locator('.reference-detail').waitFor();
+          await dialog.locator('.reference-back').click();
+          assert.ok(await result.evaluate(el=>document.activeElement===el));
+          await page.keyboard.press('Escape');
+        }else if(method==='button')await dialog.locator('.reference-close').tap();
+        else if(method==='backdrop')await page.touchscreen.tap(3,200);
+        else await swipe(55,width-12);
+        await dialog.waitFor({state:'hidden'});
+        assert.deepEqual(await state(),prior,width+'px '+method);
+      }
+    }
+  }finally{await browser.close();}
+});
