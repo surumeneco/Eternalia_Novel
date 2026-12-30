@@ -51,6 +51,9 @@ language: ja
 | AuthorCreateLink | equipment | 作者セッション確認に基づく作成リンク操作 |
 | AuthorEditLink | equipment | 作者セッション確認に基づく編集リンク操作 |
 | CardLink | equipment | 一つの遷移先を持つネイティブリンクの操作面・名称・補足情報を一体提供 |
+| CollectionAddButton | equipment | 見出しと末尾の追加要求を親へ渡す。配列の更新は各編集欄が担当する |
+| CollectionDeleteButton | equipment | 対象の確認後に削除要求を親へ渡す。確認画面は共通ダイアログに委ねる |
+| CandidateSearch | equipment | 入力と候補の移動を扱い、確定したIDまたは解除要求を編集欄へ渡す |
 | AdjacentOrderButtons | equipment | 行内の隣接移動要求・境界での無効化・移動後の同一行フォーカスを担当し、配列の状態は所有しない |
 | TopicPath | furniture | 複数リンクと現在位置のパンくず複合表示 |
 | AuthorReferencePanel | furniture | 同一シリーズ内の資料検索・フィルタ・詳細プレビューの複合部品 |

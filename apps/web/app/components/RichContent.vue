@@ -1,15 +1,16 @@
 <script setup lang="ts">
 const { t } = useUiLocale();
-const props = withDefaults(defineProps<{ source: string; pages?: string[]; paged?: boolean }>(), { paged: false });
+const props = withDefaults(defineProps<{ source: string; pages?: string[]; paged?: boolean; initialPage?: number }>(), { paged: false, initialPage: 0 });
 const pages = computed(() => props.pages ?? (props.paged ? props.source.split('[[page]]') : [props.source]));
-const currentPage = ref(0);
+const firstPage = () => Math.max(0, Math.min(props.initialPage, pages.value.length - 1));
+const currentPage = ref(firstPage());
 const upperControls = ref<{ reveal: (delta: -1 | 1) => void } | null>(null);
 // Until Vue mounts, SSR must expose every page of a published chapter.
 // Without JavaScript there is no working pager, so rendering just page one
 // would make the remaining published content permanently unreachable.
 const clientReady = ref(false);
 onMounted(() => { clientReady.value = true; });
-watch(() => [props.source, props.pages], () => { currentPage.value = 0; });
+watch(() => [props.source, props.pages, props.initialPage], () => { currentPage.value = firstPage(); });
 const displayed = computed(() => props.paged && clientReady.value
   ? [pages.value[currentPage.value] ?? ''] : pages.value);
 async function move(delta: -1 | 1) {

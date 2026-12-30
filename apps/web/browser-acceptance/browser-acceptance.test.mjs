@@ -23,7 +23,7 @@ async function respondToAppDialog(page, accepted) {
   assert.ok((await button.innerText()).trim());
   await button.click();
 }
-async function publishFromEditor(editor) {
+async function publishFromEditor(editor, returnToGrid) {
   const section = editor.locator('.publication-editor');
   const privateApply = section.getByRole('button', { name: '非公開のまま反映する', exact: true });
   const action = await privateApply.count() ? privateApply : section.getByRole('button', { name: /^(公開する|公開に反映する)$/ });
@@ -31,6 +31,11 @@ async function publishFromEditor(editor) {
   await action.click();
   const dialog = editor.locator('dialog.eternalia-dialog[open]');
   await dialog.getByRole('button', { name: label, exact: true }).click();
+  if (returnToGrid) {
+    await editor.waitForURL(url => url.pathname === returnToGrid);
+    await editor.locator('.admin-node-grid').waitFor();
+    return;
+  }
   const result = { '公開する': '公開しました。', '公開に反映する': '公開に反映しました。', '非公開のまま反映する': '非公開のまま反映しました。' };
   await editor.getByText(result[label], { exact: true }).waitFor();
 }
@@ -150,7 +155,9 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     assert.equal((await reader.request.get(base + '/api/public/items/' + created.id)).status(), 404,
       'draft must not become public without explicit publication');
 
-    await publishFromEditor(studio);
+    await publishFromEditor(studio, '/admin/series');
+    await studio.locator('.admin-node-grid a[href="/admin/series/' + created.id + '/edit"]').click();
+    await studio.getByRole('heading', { name: 'シリーズ：' + title }).waitFor();
     await readerPage.goto(base + '/series/' + created.id);
     await readerPage.getByRole('heading', { name: title }).waitFor();
     assert.ok((await readerPage.locator('body').innerText()).includes('ブラウザから保存した公開用の説明'));
@@ -307,6 +314,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     // AC-03/33/57: pages are real ordered data rather than markers edited
     // inside a single textarea. Insertion and reordering preserve contents.
     await chapterBody.fill('甲乙');
+    await manuscript.getByRole('button', { name: 'ページを追加',exact:true }).click();
     await manuscript.getByRole('button', { name: 'このページの後に追加' }).click();
     assert.equal(await chapterBody.inputValue(), '', 'new page is initially empty');
     await chapterBody.fill('第二頁');

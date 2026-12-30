@@ -67,7 +67,7 @@ onBeforeRouteUpdate((to,from) => guardLeave(to.path,from.path));
     <div v-else-if="valid && chapter">
       <p class="note">{{ t(input ? 'studioPreviewUnsaved' : 'studioPreviewSaved') }}</p>
       <h2>{{ input?.title ?? chapter.draft.title }}</h2>
-      <RichContent :source="source" :pages="pages" paged />
+      <RichContent :source="source" :pages="pages" :initial-page="matched?.page" paged />
       <NuxtLink :to="editPath" class="inline-action">{{ t('studioPreviewReturn') }}</NuxtLink>
     </div>
     <p v-else>{{ t('apiErrorNotFound') }}</p>

@@ -52,10 +52,12 @@ export async function observeChapterPreview() {
     if(outcome){
       await page.locator('.rich-content .rich-body').first().waitFor();
       output['出力.未保存元明示']=await page.getByText('未保存の入力',{exact:true}).isVisible()&&await page.getByRole('heading',{name:localTitle,exact:true}).isVisible();
+      // Enter on the edited page. Reading an earlier page must not move the editor.
+      const second=await page.locator('.rich-body').innerText();
+      await page.locator('.reading-pages[data-position="top"]').getByRole('button',{name:'前のページ'}).click();
       const first=await page.locator('.rich-body').innerText();
       const ruby=await page.locator('.rich-body ruby rt').allTextContents();
-      await page.locator('.reading-pages[data-position="top"]').getByRole('button',{name:'次のページ'}).click();
-      output['出力.未保存本文']=first.includes('Local first')&&ruby.includes('よみ')&&(await page.locator('.rich-body').innerText()).includes(localPages[1]);
+      output['出力.未保存本文']=first.includes('Local first')&&ruby.includes('よみ')&&second.includes(localPages[1]);
     }else await dialog.getByRole('button').first().click();
     // Another tab has no editor handoff and must only show the saved draft.
     const direct=await context.newPage();

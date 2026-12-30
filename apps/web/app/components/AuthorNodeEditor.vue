@@ -264,6 +264,14 @@ function retryChapterAutosave() {
 }
 const chapterPages = ref<string[]>(['']);
 const selectedPage = ref(0);
+const manuscript = ref<InstanceType<typeof ChapterManuscriptEditor> | null>(null);
+const returningSelection = shallowRef<ChapterPreviewHandoff['selection']>(null);
+watch([manuscript, returningSelection], ([editor, selection]) => {
+  if (editor && selection) {
+    editor.restoreSelection(selection);
+    returningSelection.value = null;
+  }
+}, { flush: 'post' });
 const chapterBodyLength = computed(() => joinChapterPages(chapterPages.value).length);
 const categoryPresets = computed<string>({
   get: () => form.details.presets ?? '[]',
@@ -493,7 +501,7 @@ function handoffToChapterPreview(): boolean {
   cancelAutosaveTimer();
   if (editorDirty.value) persistChapterRecovery();
   chapterPreviewHandoff.value = {
-    seriesId: target.seriesId, nodeId: node.id, page: selectedPage.value,
+    seriesId: target.seriesId, nodeId: node.id, page: selectedPage.value, selection: manuscript.value?.selection(),
     input: editorDirty.value ? {
       title: form.title, pages: [...chapterPages.value], details: { ...form.details },
       baseRevision: autosaveConflict ? recoveryFromTab(node.id)?.baseRevision ?? node.revision : node.revision,
@@ -516,6 +524,7 @@ function restoreChapterPreview(target: AdminEditorTarget, seriesId: string) {
     autosaveStatus.value = autosaveConflict ? 'conflict' : 'idle';
   }
   selectedPage.value = Math.min(pending.page, chapterPages.value.length - 1);
+  if (selectedPage.value === pending.page) returningSelection.value = pending.selection;
 }
 async function confirmEditorDeparture(path:string) {
   if (path===bufferedWordPath.value) return true;
@@ -1325,7 +1334,7 @@ async function softDeleteSelected() {
                 <ul v-if="selected.kind === 'word' && spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
                 </ul>
-                <ChapterManuscriptEditor v-if="selected.kind === 'chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
+                <ChapterManuscriptEditor ref="manuscript" v-if="selected.kind === 'chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
                   :busy="busy" @error="errorText = $event" @composition-end="scheduleChapterAutosave()" />
                 <label v-else-if="initialBodyLabel(selected.kind)">{{ t(initialBodyLabel(selected.kind)!) }}
                   <textarea v-model="form.body" data-field="body" rows="14"></textarea>
