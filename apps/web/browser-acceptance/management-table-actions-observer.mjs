@@ -71,7 +71,7 @@ export async function observeManagementTableActions(){
           keyboard=await wrap.evaluate(e=>e.scrollLeft>0);
           if(!keyboard){try{await page.waitForFunction(sel=>document.querySelector(sel)?.scrollLeft>0,scrollSel,{timeout:1500});keyboard=true}catch{}}
         }
-        records.push({path,width,compact:tableSel==='.admin-node-grid'&&width===320,...v,keyboard,focus});
+        records.push({path,width,flow:tableSel==='.master-table'&&width===320,compact:tableSel==='.admin-node-grid'&&width===320,...v,keyboard,focus});
       }
     }
     // Exercise pinned focus above the stacked breakpoint on a wide table.
@@ -133,14 +133,14 @@ export async function observeManagementTableActions(){
     const partial=await all.evaluate(e=>e.indeterminate&&!e.checked);
     await boxes.first().uncheck();
     const cleared=await all.evaluate(e=>!e.indeterminate&&!e.checked);
-    const shapes=new Set(records.filter(r=>!r.compact).map(r=>JSON.stringify([r.header,r.cell])));
+    const shapes=new Set(records.filter(r=>!r.compact&&!r.flow).map(r=>JSON.stringify([r.header,r.cell])));
     const compact=records.filter(r=>r.compact);
     const compactShapes=new Set(compact.map(r=>JSON.stringify([r.header,r.cell])));
     const buttonShape=x=>JSON.stringify([x.radius,x.line]);
     const adds=[gridAdd,readerAdd,memoNew,masterAdd];
     const result={
       '出力.表の外観統一':shapes.size===1&&compactShapes.size===1&&compact.length===grid.length&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
-      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.compact?r.stacked&&!r.canScroll:r.canScroll),
+      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.compact?r.stacked&&!r.canScroll:r.flow?!r.canScroll:r.canScroll),
       '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary&&(!a.icon||a.width===a.height))&&new Set(adds.map(buttonShape)).size===1,
       '出力.操作階層と状態':gridAdd.bg!==readerEdit.bg&&gridAdd.weight!==readerEdit.weight&&!readerEdit.primary&&readerEdit.height>=44&&emptyDisabled&&adds.every(a=>a.name.length>0),
       '出力.対象と入力維持':gridAdd.href==='/admin/series/create'&&readerAdd.href===gridAdd.href&&readerEdit.href===root+'/settings/tips/'+f.tip+'/edit'&&held&&partial&&cleared

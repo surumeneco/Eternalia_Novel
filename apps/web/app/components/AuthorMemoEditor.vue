@@ -255,7 +255,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
             <form v-if="newMemo || selected" @submit.prevent="save">
               <label>{{ t('studioTitleLabel') }} <input v-model="title" data-field="title" required /></label>
               <label>{{ t('memoBody') }} <textarea v-model="body" data-field="body" rows="14" /></label>
-              <TagPicker v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
+              <TagPicker purpose="memo" v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
                 :reset-key="tagPickerGeneration" :load-error="tagLoadError" :loading="tagLoading" :refresh-catalog="refreshTagCatalog" />
               <button type="submit" class="inline-action action-primary" :disabled="busy || loading">{{ t('memoSave') }}</button>
             </form>

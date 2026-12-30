@@ -27,7 +27,7 @@ test('AUTHOR-MEMO-01/02: stale author memo save localizes 409 in en and ja, pres
       const title = fixture.prefix + '-memo-conflict-' + randomUUID().slice(0, 8);
       const tagResponse = await context.request.post(base + ('/api/admin/series/'+fixture.seriesA+'/masters/tags'), {
         headers: { Origin: base },
-        data: { group:'memo-' + randomUUID(), name:'資料', order:0 },
+        data: { group:'memo', name:'資料', order:0 },
       });
       assert.equal(tagResponse.status(),201,await tagResponse.text());
       const tag = await tagResponse.json();

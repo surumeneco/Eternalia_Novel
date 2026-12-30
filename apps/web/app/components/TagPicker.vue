@@ -3,7 +3,7 @@ import AdminMasterCatalog from '~/components/AdminMasterCatalog.vue';
 import { unresolvedTagLabel } from '~/utils/unresolved-tag-label';
 interface TagEntry { id: string; group: string | null; name: string; order: number; seriesId?: string; }
 const props = defineProps<{
-  modelValue: string[]; catalog: TagEntry[]; seriesId?: string;
+  purpose: 'tip'|'memo'; modelValue: string[]; catalog: TagEntry[]; seriesId?: string;
   resetKey: string | number; loadError?: boolean; loading?: boolean;
   refreshCatalog: () => Promise<void>;
 }>();
@@ -12,10 +12,10 @@ const { t, language } = useUiLocale();
 const text = (ja: string, en: string) => language.value === 'en' ? en : ja;
 const availableTags = computed(() => {
   const selected = new Set(props.modelValue);
-  return props.catalog.filter(tag => !selected.has(tag.id) && (!tag.seriesId || tag.seriesId === props.seriesId))
+  return props.catalog.filter(tag => tag.group===props.purpose && !selected.has(tag.id) && (!tag.seriesId || tag.seriesId === props.seriesId))
     .map(tag => ({ id: tag.id, title: tag.name }));
 });
-const catalogById = computed(() => new Map(props.catalog.map(tag => [tag.id, tag])));
+const catalogById = computed(() => new Map(props.catalog.filter(tag=>!tag.seriesId||tag.seriesId===props.seriesId).map(tag => [tag.id, tag])));
 function selectedName(id: string, index: number) {
   return catalogById.value.get(id)?.name ??
     unresolvedTagLabel(index, language.value, !!props.loading, !!props.loadError);
@@ -65,7 +65,7 @@ async function requestClose() {
     </div>
     <p v-if="loading" role="status" class="note">{{ t('loading') }}</p>
     <p v-else-if="loadError" role="alert" class="error-text">{{ text('タグマスタを取得できません。','Could not load tag catalog.') }}</p>
-    <p v-else-if="!catalog.length" class="note">{{ text('選択できるタグがありません。','No tags are available.') }}</p>
+    <p v-else-if="!availableTags.length" class="note">{{ text('選択できるタグがありません。','No tags are available.') }}</p>
     <p v-if="seriesId" class="note">
       <a :href="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`" aria-haspopup="dialog" class="inline-action action-icon" :title="t('tagMaster')" :aria-label="t('tagMaster')" @click.prevent="openManager"><i class="bi bi-gear" aria-hidden="true" /></a>
     </p>
@@ -82,7 +82,7 @@ async function requestClose() {
         </div>
         <div class="tag-management-content" role="region" :aria-label="t('tagMaster')" tabindex="0">
           <Suspense>
-            <AdminMasterCatalog ref="manager" type="tags" :series-id="seriesId" :inert="closing" />
+            <AdminMasterCatalog ref="manager" type="tags" :purpose="purpose" :series-id="seriesId" :inert="closing" />
             <template #fallback><p role="status">{{ t('loading') }}</p></template>
           </Suspense>
         </div>

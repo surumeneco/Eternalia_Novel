@@ -70,10 +70,11 @@ export class AuthorMemosService implements OnModuleDestroy {
       throw error;
     } finally { client.release(); }
   }
-  private async ensureRegisteredTags(client: PoolClient, ids: string[], scope: string): Promise<void> {
+  private async ensureRegisteredTags(client: PoolClient, ids: string[], scope: string, previous:string[]=[]): Promise<void> {
     if (!ids.length) return;
     const result = await client.query<{ id: string }>(
-      'SELECT id FROM common_master_tags WHERE id=ANY($1::uuid[]) AND series_id = $2::uuid', [ids,scope]);
+      `SELECT id FROM common_master_tags WHERE id=ANY($1::uuid[]) AND series_id = $2::uuid
+       AND (group_name='memo' OR (legacy_unassigned AND id=ANY($3::uuid[])))`, [ids,scope,previous]);
     if (result.rows.length !== ids.length) {
       throw invalidInput('tag-unavailable','未登録のタグIDをメモへ指定できません。');
     }
@@ -150,7 +151,7 @@ export class AuthorMemosService implements OnModuleDestroy {
       const scope = await requireLiveSeries(client,seriesId);
       const prior = await this.requireMemo(client,id,scope);
       if (prior.revision !== expectedRevision) throw new ConflictException('メモが他の編集により更新されました。');
-      await this.ensureRegisteredTags(client,memo.tags,scope);
+      await this.ensureRegisteredTags(client,memo.tags,scope,prior.tags);
       const result = await client.query<MemoRow>(
         `UPDATE author_memos SET
            title=$3,body=$4,tags=$5::jsonb,revision=revision+1,updated_at=NOW()

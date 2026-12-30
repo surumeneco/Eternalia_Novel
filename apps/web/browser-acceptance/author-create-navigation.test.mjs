@@ -195,8 +195,8 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       let expectedTagIds=[],expectedRelatedIds=[];
       if(kind==='tip'){
         const headers={Origin:base},tagApi=id=>base+'/api/admin/series/'+id+'/masters/tags';
-        const ownResponse=await context.request.post(tagApi(fixture.seriesA),{headers,data:{group:'Creation',name:fixture.prefix+'-create-own',order:10}});
-        const foreignResponse=await context.request.post(tagApi(fixture.seriesB),{headers,data:{group:'Creation',name:fixture.prefix+'-create-foreign',order:10}});
+        const ownResponse=await context.request.post(tagApi(fixture.seriesA),{headers,data:{group:'tip',name:fixture.prefix+'-create-own',order:10}});
+        const foreignResponse=await context.request.post(tagApi(fixture.seriesB),{headers,data:{group:'tip',name:fixture.prefix+'-create-foreign',order:10}});
         assert.equal(ownResponse.status(),201,await ownResponse.text());assert.equal(foreignResponse.status(),201,await foreignResponse.text());
         const own=await ownResponse.json(),foreign=await foreignResponse.json();
         const picker=form.locator('.tag-picker');const select=picker.locator('.tag-add');
@@ -208,7 +208,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         const managerLink=picker.getByRole('link',{name:'タグ管理',exact:true});await managerLink.scrollIntoViewIfNeeded();
         const scrollBefore=await page.evaluate(()=>window.scrollY);await managerLink.click();
         const manager=page.locator('dialog.tag-management-dialog[open]');
-        await manager.getByRole('textbox',{name:'新規タググループ'}).fill('Creation');
+        assert.equal(await manager.getByLabel('新規タグ用途').inputValue(),'tip');
         await manager.getByRole('textbox',{name:'新規名称'}).fill(fixture.prefix+'-create-from-modal');
         await manager.getByRole('button',{name:'追加',exact:true}).click();
         await manager.getByText('項目を追加しました。',{exact:true}).waitFor();

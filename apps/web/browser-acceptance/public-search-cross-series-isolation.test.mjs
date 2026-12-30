@@ -95,7 +95,7 @@ test('SEARCH-ISOLATION-01/02/03: identical public tags and dictionary meanings n
 
       const items = [];
       for (const [seriesId, letter] of [[seriesA, 'A'], [seriesB, 'B'], [seriesC, 'C']]) {
-        const tagMaster=await author('POST','/api/admin/series/'+seriesId+'/masters/tags',{group:stamp,name:tag,order:0});
+        const tagMaster=await author('POST','/api/admin/series/'+seriesId+'/masters/tags',{group:'tip',name:tag,order:0});
         const category = await create('category', seriesId, stamp + '-category-' + letter);
         const nounId = randomUUID();
       const language = await create('language', seriesId, stamp + '-language-' + letter, {wordClasses:JSON.stringify([{id:nounId,name:'名詞',description:''}])});

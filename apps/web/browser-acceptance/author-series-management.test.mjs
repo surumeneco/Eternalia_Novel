@@ -19,14 +19,14 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
   const token=randomUUID(),ownTag='own-'+token,otherTag='other-'+token,title='memo-'+token;
   const a=fixture.seriesA,b=fixture.seriesB;
   try{
-    const other=await context.request.post(api(b)+'/masters/tags',{headers,data:{group:'Scope',name:otherTag,order:0}});
+    const other=await context.request.post(api(b)+'/masters/tags',{headers,data:{group:'memo',name:otherTag,order:0}});
     assert.equal(other.status(),201,await other.text());
     const otherMemo=await context.request.post(api(b)+'/memos',{headers,data:{title:'other-'+title,body:'other-series',tags:[]}});
     assert.equal(otherMemo.status(),201,await otherMemo.text());
     const page=await context.newPage();await page.goto(base+root(a));
     await page.locator('main a[href="'+root(a)+'/masters/tags"]').click();
     await page.waitForURL(url=>url.pathname===root(a)+'/masters/tags');
-    await page.getByRole('textbox',{name:'新規タググループ'}).fill('Scope');
+    await page.getByLabel('新規タグ用途').selectOption('memo');
     await page.getByRole('textbox',{name:'新規名称'}).fill(ownTag);
     await page.getByRole('button',{name:'追加',exact:true}).click();
     await page.getByText('項目を追加しました。',{exact:true}).waitFor();
@@ -51,7 +51,7 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
     const scrollBefore=await page.evaluate(()=>window.scrollY);
     await manage.click();
     const manager=page.locator('dialog.tag-management-dialog[open]');
-    await manager.getByRole('textbox',{name:'新規タググループ'}).fill('Scope');
+    assert.ok(await manager.getByLabel('新規タグ用途').isDisabled());
     await manager.getByRole('textbox',{name:'新規名称'}).fill('from-memo-'+token);
     await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
     await page.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:'編集を続ける',exact:true}).click();
@@ -104,7 +104,7 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     const root='/admin/series/'+series+'/memos',memoApi='/api'+root,tagApi='/api/admin/series/'+series+'/masters/tags';
     const tags=[];
     for(const name of ['甲','乙','丙','丁']){
-      tags.push(await request('POST',tagApi,{group:mark,name,order:tags.length}));
+      tags.push(await request('POST',tagApi,{group:'memo',name,order:tags.length}));
     }
     const memo=await request('POST',memoApi,{title:mark,body:'保存済み本文',tags:tags.slice(0,3).map(t=>t.id)});
     const before=await request('GET',memoApi+'/'+memo.id);
@@ -128,7 +128,7 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     const scrollBefore=await page.evaluate(()=>window.scrollY);
     await manage.click();
     const dialog=page.locator('dialog.tag-management-dialog[open]');
-    await dialog.getByRole('textbox',{name:'新規タググループ'}).fill(mark);
+    assert.ok(await dialog.getByLabel('新規タグ用途').isDisabled());
     await dialog.getByRole('textbox',{name:'新規名称'}).fill('戊');
     await dialog.getByRole('button',{name:'追加',exact:true}).click();
     await dialog.getByText('項目を追加しました。',{exact:true}).waitFor();
@@ -181,8 +181,8 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
     const other=await create('series',null,mark+'-foreign');
     const tagApi='/api/admin/series/'+series+'/masters/tags';
     const tags=[];
-    for(const name of ['甲','乙','丙','丁'])tags.push(await request('POST',tagApi,{group:mark,name,order:tags.length}));
-    const foreign=await request('POST','/api/admin/series/'+other+'/masters/tags',{group:mark,name:'別シリーズ',order:0});
+    for(const name of ['甲','乙','丙','丁'])tags.push(await request('POST',tagApi,{group:'tip',name,order:tags.length}));
+    const foreign=await request('POST','/api/admin/series/'+other+'/masters/tags',{group:'tip',name:'別シリーズ',order:0});
     const related=await create('tip',category,mark+'-related');
     const tip=await create('tip',category,mark+'-saved','保存済み本文',{tagIds:JSON.stringify(tags.slice(0,3).map(t=>t.id)),relatedTipIds:'[]'});
     for(const id of [series,category,tip])await publish(id);
@@ -234,7 +234,7 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
         await manage.click();
         const dialog=page.locator('dialog.tag-management-dialog[open]');
         const newName='追加-'+mode;
-        await dialog.getByRole('textbox',{name:'新規タググループ'}).fill(mark);
+        assert.ok(await dialog.getByLabel('新規タグ用途').isDisabled());
         await dialog.getByRole('textbox',{name:'新規名称'}).fill(newName);
         await dialog.getByRole('button',{name:'追加',exact:true}).click();
         await dialog.getByText('項目を追加しました。',{exact:true}).waitFor();
@@ -286,12 +286,13 @@ test('W09 MT06: tag catalog failure never exposes internal identifiers or loses 
   try {
     const series=await create('series',null,'tags-'+randomUUID()),category=await create('category',series,'人物');
     const root='/admin/series/'+series,tagApi='/api'+root+'/masters/tags';
-    const tags=[];
-    for(const name of ['先頭','末尾'])tags.push(await request('POST',tagApi,{group:'分類',name,order:tags.length}));
-    const ids=tags.map(t=>t.id);
-    const memo=await request('POST','/api'+root+'/memos',{title:'手元のメモ',body:'記録',tags:ids});
-    const tip=await create('tip',category,'設定','概要',{tagIds:JSON.stringify(ids)});
+    const memoTags=[];
+    for(const name of ['先頭','末尾'])memoTags.push(await request('POST',tagApi,{group:'memo',name,order:memoTags.length}));
+    const tipTags=await Promise.all(memoTags.map(({name,order})=>request('POST',tagApi,{group:'tip',name,order})));
+    const memo=await request('POST','/api'+root+'/memos',{title:'手元のメモ',body:'記録',tags:memoTags.map(t=>t.id)});
+    const tip=await create('tip',category,'設定','概要',{tagIds:JSON.stringify(tipTags.map(t=>t.id))});
     for(const isMemo of [true,false]){
+      const tags=isMemo?memoTags:tipTags, ids=tags.map(t=>t.id);
       const page=await author.newPage();
       page.setDefaultTimeout(6000);
       let state='offline';
@@ -349,7 +350,7 @@ test('W09 MT06: the return action stays reachable above a scrolling tag table', 
   const {browser,author,create,request,ready}=await openFixture();
   try {
     const series=await create('series',null,'long-'+randomUUID()),root='/admin/series/'+series;
-    for(let i=0;i<32;i++)await request('POST','/api'+root+'/masters/tags',{group:'分類',name:'タグ'+i,order:i});
+    for(let i=0;i<32;i++)await request('POST','/api'+root+'/masters/tags',{group:'memo',name:'タグ'+i,order:i});
     for(const width of [320,1280]){
       const page=await author.newPage();page.setDefaultTimeout(6000);
       await page.setViewportSize({width,height:620});

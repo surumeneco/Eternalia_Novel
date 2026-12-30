@@ -109,7 +109,7 @@ test('DS-04 management lists show a reduced-motion skeleton only during loading'
   } finally { await browser.close(); }
 });
 
-test('W09 D01: a tag without a group can be registered, searched and selected by ID', async () => {
+test('W09 D01: a purpose is required and a memo tag is selectable by ID', async () => {
   const { base, f, browser, author, request } = await openFixture();
   try {
     const root = '/admin/series/' + f.seriesA;
@@ -120,12 +120,13 @@ test('W09 D01: a tag without a group can be registered, searched and selected by
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
     await page.getByLabel('新規名称', { exact: true }).fill(name);
     const add = page.getByRole('button', { name: '追加', exact: true });
-    await page.locator('.master-table tbody tr:first-child button:enabled').waitFor();
+    assert.equal(await add.isDisabled(),true);
+    await page.getByLabel('新規タグ用途').selectOption('memo');
     assert.equal(await add.isEnabled(), true);
     await add.click();
     await page.getByText('項目を追加しました。', { exact: true }).waitFor();
     const tag = (await request('GET', '/api' + root + '/masters/tags')).find(t => t.name === name);
-    assert.equal(tag.group, null);
+    assert.equal(tag.group, 'memo');
     await page.goto(base + root + '/memos');
     await page.getByRole('button', { name: '新規メモ', exact: true }).click();
     const editor = page.locator('.memo-editor');

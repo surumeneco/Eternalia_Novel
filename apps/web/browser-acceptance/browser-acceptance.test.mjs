@@ -590,7 +590,7 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     const memoTags = [];
     for (const name of ['人物', '調査']) {
       const response = await author.request.post(base + '/api/admin/series/'+fixture.seriesA+'/masters/tags', {
-        headers:{ Origin:base }, data:{group:fixture.prefix + '-memo-catalog',name,order:memoTags.length},
+        headers:{ Origin:base }, data:{group:'memo',name,order:memoTags.length},
       });
       assert.equal(response.status(),201,await response.text());
       memoTags.push(await response.json());
@@ -1063,18 +1063,18 @@ test('related setting links exclude hidden targets from public projection', { ti
     for (const id of [series, category, target]) await publish(id);
     const foreignSeries = await create('series', null, 'foreign-series');
     const foreignTagResponse = await author.request.post(base + '/api/admin/series/' + foreignSeries + '/masters/tags', {
-      headers:{ Origin:base },data:{group:prefix,name:'別シリーズ',order:0},
+      headers:{ Origin:base },data:{group:'tip',name:'別シリーズ',order:0},
     });
     assert.equal(foreignTagResponse.status(),201,await foreignTagResponse.text());
     const foreignTag = await foreignTagResponse.json();
     const legacyTagResponse = await author.request.post(base + '/api/admin/masters/tags', {
-      headers:{ Origin:base },data:{group:prefix,name:'旧未所属',order:0},
+      headers:{ Origin:base },data:{group:'tip',name:'旧未所属',order:0},
     });
     assert.equal(legacyTagResponse.status(),404,'legacy creation must be unavailable');
     const catalogTags = [];
     for (const name of ['人物','地名']) {
       const response = await author.request.post(base + '/api/admin/series/' + series + '/masters/tags', {
-        headers:{ Origin:base },data:{group:prefix,name,order:catalogTags.length},
+        headers:{ Origin:base },data:{group:'tip',name,order:catalogTags.length},
       });
       assert.equal(response.status(),201,await response.text());
       catalogTags.push(await response.json());
@@ -1104,7 +1104,7 @@ test('related setting links exclude hidden targets from public projection', { ti
     const scrollBefore=await page.evaluate(()=>window.__tagReturnActivationScroll);
     assert.ok(scrollBefore && Number.isFinite(scrollBefore.x) && Number.isFinite(scrollBefore.y),'actual tag management activation observed');
     const manager=page.locator('dialog.tag-management-dialog[open]');
-    await manager.getByRole('textbox',{name:'新規タググループ'}).fill(prefix);
+    assert.equal(await manager.getByLabel('新規タグ用途').inputValue(),'tip');
     await manager.getByRole('textbox',{name:'新規名称'}).fill('復帰検証用');
     await manager.getByRole('button',{name:'追加',exact:true}).click();
     await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
@@ -1993,7 +1993,7 @@ test('published tags search across categories without changing ownership or priv
     const categoryA = await create('category', series, 'category-A');
     const categoryB = await create('category', series, 'category-B');
     const tagResponse = await author.request.post(base + '/api/admin/series/'+series+'/masters/tags', {
-      headers: { Origin: base }, data:{group:prefix,name:tag,order:0},
+      headers: { Origin: base }, data:{group:'tip',name:tag,order:0},
     });
     assert.equal(tagResponse.status(),201,await tagResponse.text());
     const catalogTag = await tagResponse.json();
@@ -2991,7 +2991,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       const masterPath=(isTag?'/admin/series/'+fixture.seriesA+'/masters/':'/admin/masters/')+type;
       const api = base + '/api'+masterPath;
       const field = isTag ? 'group' : 'kind';
-      const initial = { [field]: scope, name: '初期名称', order: 2, ...(!isTag ? { value: 'initial' } : {}) };
+      const initial = { [field]: isTag?'memo':scope, name: '初期名称', order: 2, ...(!isTag ? { value: 'initial' } : {}) };
       // The author-only endpoint deliberately returns 401 for both missing and
       // authenticated non-author sessions; assert denial without exposing roles.
       for (const [context, status] of [[anonymous, 401], [outsider, 401]]) {
@@ -3010,7 +3010,8 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       const table = page.locator('.master-table');
       await table.waitFor();
       const newRow = table.locator('tbody tr').filter({has:page.getByLabel('新規名称',{exact:true})});
-      await newRow.getByLabel(isTag ? '新規タググループ' : '新規区分種別', { exact: true }).fill(scope);
+      if(isTag)await newRow.getByLabel('新規タグ用途').selectOption('memo');
+      else await newRow.getByLabel('新規区分種別').fill(scope);
       await newRow.getByLabel('新規名称', { exact: true }).fill(initial.name);
       await newRow.getByLabel('新規表示順', { exact: true }).fill('2');
       if (!isTag) await newRow.getByLabel('新規区分値', { exact: true }).fill(initial.value);
@@ -3021,16 +3022,11 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       const created = await createdResponse.json();
       assert.match(created.id, /^[0-9a-f-]{36}$/);
       assert.equal(created.revision, 1);
-      const label = isTag ? 'タググループ' : '区分種別';
       const row = async () => {
-        await page.waitForFunction(({ label, scope }) =>
-          [...document.querySelectorAll('.master-table tbody tr')].some(tr =>
-            [...tr.querySelectorAll('input')].some(input => input.getAttribute('aria-label') === label && input.value === scope)),
-          { label, scope });
-        const index = await table.locator('tbody tr').evaluateAll((rows, { label, scope }) =>
-          rows.findIndex(tr => [...tr.querySelectorAll('input')].some(input =>
-            input.getAttribute('aria-label') === label && input.value === scope)), { label, scope });
-        return table.locator('tbody tr').nth(index);
+        const item=table.locator('tr[data-master="'+created.id+'"]');
+        const button=item.locator('.master-toggle');await button.waitFor();
+        if(await button.getAttribute('aria-expanded')==='false')await button.click();
+        return item;
       };
       const read = async () => {
         const response = await author.request.get(api);
@@ -3080,7 +3076,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         await page.locator('main [role="alert"]').first().waitFor();
         await page.reload();
         currentRow = await row();
-        await currentRow.getByRole('button', { name: '削除', exact: true }).click();
+        await currentRow.getByRole('button', { name: /削除$/ }).click();
         const blocked = page.waitForResponse(r => r.url() === api + '/' + created.id && r.request().method() === 'DELETE');
         await respondToAppDialog(page, true);
         assert.equal((await blocked).status(), 409);
@@ -3091,10 +3087,10 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         });
         assert.equal(detach.status(), 200);
       }
-      await currentRow.getByRole('button', { name: '削除', exact: true }).click();
+      await currentRow.getByRole('button', { name: /削除$/ }).click();
       await respondToAppDialog(page, false);
       assert.deepEqual(await read(), saved);
-      await currentRow.getByRole('button', { name: '削除', exact: true }).click();
+      await currentRow.getByRole('button', { name: /削除$/ }).click();
       const removeResponse = page.waitForResponse(r => r.url() === api + '/' + created.id && r.request().method() === 'DELETE');
       await respondToAppDialog(page, true);
       assert.equal((await removeResponse).status(), 200);

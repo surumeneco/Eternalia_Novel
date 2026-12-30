@@ -146,7 +146,7 @@ test('W09: invalid dates cannot create a snapshot or clear a reservation', async
 test('CM-10: an unused series tag prevents deletion until the tag is removed', async () => {
   const { id } = await createSeries();
   const tags = '/api/admin/series/' + id + '/masters/tags';
-  const created = await request(api, 'POST', tags, { group: '人物', name: '主人公', order: 1 });
+  const created = await request(api, 'POST', tags, { group: 'tip', name: '主人公', order: 1 });
   assert.equal(created.status, 201, created.body);
   const tag = JSON.parse(created.body);
   const remove = () => request(web, 'POST', '/api/admin/nodes/' + id + '/soft-delete', { expectedRevision: 1 });

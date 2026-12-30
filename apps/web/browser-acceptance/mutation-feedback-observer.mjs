@@ -71,7 +71,7 @@ export async function observeMutationFeedback() {
     await p.close();
     const tagUrl=base+'/api/admin/series/'+fixture.seriesA+'/masters/tags';
     const tagName='catalog-'+randomUUID();
-    const tagResponse=await context.request.post(tagUrl,{headers,data:{group:prefix,name:tagName,order:0}});
+    const tagResponse=await context.request.post(tagUrl,{headers,data:{group:'memo',name:tagName,order:0}});
     assert.equal(tagResponse.status(),201,await tagResponse.text());const tag=await tagResponse.json();
     const taggedResponse=await context.request.post(api,{headers,data:{title:prefix+'-tagged',body:'tagged note',tags:[tag.id]}});
     assert.equal(taggedResponse.status(),201,await taggedResponse.text());const tagged=await taggedResponse.json();

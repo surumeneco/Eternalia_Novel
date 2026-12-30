@@ -581,8 +581,10 @@ export class PostgresLibraryService implements OnModuleDestroy {
         const requested = [...new Set([...draftIds, ...publishedIds])];
         const names = new Map<string, string>();
         if (requested.length) {
+          const retained=parseTipTagIds(prior?.draft.details.tagIds ?? '[]');
           const records = await client.query<{ id: string; name: string; series_id: string }>(
-            'SELECT id,name,series_id FROM common_master_tags WHERE id=ANY($1::uuid[])', [requested]);
+            `SELECT id,name,series_id FROM common_master_tags WHERE id=ANY($1::uuid[])
+              AND (group_name='tip' OR (legacy_unassigned AND id=ANY($2::uuid[])))`, [requested,retained]);
           const draftSeries = ancestorsOf(next,node.id)[0]?.id;
           const publishedSeries = publishedIds.length ? publicAncestorsOf(next,node.id)[0]?.id : undefined;
           if (records.rows.some(tag =>

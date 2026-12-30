@@ -105,7 +105,7 @@ test('series-scoped memo and tag CRUD rejects cross-series access and preserves 
   }
   const aTags=path(seriesA,'masters/tags'),bTags=path(seriesB,'masters/tags');
   const aMemos=path(seriesA,'memos'),bMemos=path(seriesB,'memos');
-  const createTag={group:prefix,name:'shared name',order:0};
+  const createTag={group:'memo',name:'shared name',order:0};
   const ta=await request(api,'POST',aTags,createTag),tb=await request(web,'POST',bTags,createTag);
   assert.equal(ta.status,201);assert.equal(tb.status,201);assert.notEqual(ta.value.id,tb.value.id);
   assert.equal(ta.value.seriesId,seriesA);assert.equal(tb.value.seriesId,seriesB);

@@ -30,8 +30,8 @@ test('author notes remain persisted and revision conflicts reject stale writes',
   let first, second, created;
   try {
     await db.query("INSERT INTO content_nodes(id,kind,parent_id,draft_content,draft_revision) VALUES ($1,'series',NULL,$2,1)",[seriesId,JSON.stringify({title:group,body:'',details:{}})]);
-    first = await masters.create('tags',{group,name:'資料',order:0},seriesId);
-    second = await masters.create('tags',{group,name:'語彙',order:1},seriesId);
+    first = await masters.create('tags',{group:'memo',name:'資料',order:0},seriesId);
+    second = await masters.create('tags',{group:'memo',name:'語彙',order:1},seriesId);
     const title = 'memo-' + crypto.randomUUID();
     await assert.rejects(
       memos.create({title,body:'reject-unknown-tag',tags:[crypto.randomUUID()]},seriesId),

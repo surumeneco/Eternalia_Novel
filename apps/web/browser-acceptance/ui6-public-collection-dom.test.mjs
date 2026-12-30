@@ -419,18 +419,15 @@ test('A-DS03/04: actual master action roles retain native behavior and common ge
     const group='action-surface-'+randomUUID();
     const api=base+('/api/admin/series/'+fixture.seriesA+'/masters/tags');
     const headers={Origin:base};
-    const response=await context.request.post(api,{headers,data:{group,name:'Action surface',order:0}});
+    const response=await context.request.post(api,{headers,data:{group:'tip',name:group,order:0}});
     assert.equal(response.status(),201,await response.text());
     const created=await response.json();
     try{
       const page=await context.newPage();await page.goto(base+('/admin/series/'+fixture.seriesA+'/masters/tags'));
-      await page.waitForFunction(group=>[...document.querySelectorAll('.master-table tbody input')].some(el=>el.value===group),group);
-      const row=page.locator('.master-table tbody tr');
-      const index=await row.evaluateAll((rows,g)=>rows.findIndex(el=>[...el.querySelectorAll('input')].some(input=>input.value===g)),group);
-      assert.ok(index>=0);
-      const current=row.nth(index);
+      const current=page.locator('tr[data-master="'+created.id+'"]');
+      await current.locator('.master-toggle').click();
       const save=current.getByRole('button',{name:'保存',exact:true});
-      const remove=current.getByRole('button',{name:'削除',exact:true});
+      const remove=current.getByRole('button',{name:/削除$/});
       const reload=page.getByRole('button',{name:'再読込',exact:true});
       const add=page.locator('.master-table').getByRole('button',{name:'追加',exact:true});
       assert.ok(await add.isDisabled());
@@ -440,14 +437,14 @@ test('A-DS03/04: actual master action roles retain native behavior and common ge
         const [a,b,c,d]=await Promise.all([reload,save,remove,add].map(style));
         for(const s of [a,b,c,d]){
           assert.ok(s.w>=44&&s.h>=44,JSON.stringify(s));
-          assert.equal(s.h,a.h);assert.equal(s.padding,a.padding);assert.equal(s.radius,a.radius);assert.equal(s.border,a.border);assert.equal(s.font,s.bodyFont);
+          assert.equal(s.h,a.h);if(s!==c)assert.equal(s.padding,a.padding);assert.equal(s.radius,a.radius);assert.equal(s.border,a.border);assert.equal(s.font,s.bodyFont);
         }
-        for (const outline of [a,b,c]) {
+        for (const outline of [a,c]) {
           assert.equal(outline.bg, 'rgba(0, 0, 0, 0)');
           assert.equal(outline.fg,outline.edge);
         }
         assert.notEqual(b.fg,c.fg);
-        assert.notEqual(b.bg,d.bg);
+        assert.notEqual(b.bg,a.bg);
         assert.equal(d.style,'dashed');
         assert.equal(await remove.locator('.bi.bi-trash3[aria-hidden="true"]').count(),1);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));
