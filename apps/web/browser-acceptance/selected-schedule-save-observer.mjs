@@ -43,6 +43,14 @@ export async function observeSelectedScheduleSave() {
     assert.equal(await row(a).getByRole('rowheader').innerText(),rowName);
     assert.equal(await row(a).locator('.publication-date details').evaluate(d=>d.open),false);
     await row(a).locator('.publication-date summary').click();
+    const typedDate=row(a).locator('.publication-date input[type=text]');
+    const saveOne=row(a).getByRole('button',{name:'日時を保存',exact:true});
+    assert.equal(await typedDate.inputValue(),'2099-02-03 09:15:00');
+    await typedDate.fill('2099-02-03 09:15:01');
+    assert.ok(await saveOne.isEnabled() && await batch.isEnabled());
+    await typedDate.fill('2099-02-03 09:15:00');
+    await typedDate.blur();
+    assert.ok(await saveOne.isDisabled() && await batch.isDisabled(),'restoring the displayed zero seconds must undo the edit');
     out['出力.一括入口']=await batch.count()===1 && await row(a).getByRole('button',{name:'日時を保存',exact:true}).count()===1;
     if(!await batch.count()){console.log('SCHEDULE_OBSERVATIONS '+JSON.stringify(out));return out;}
     const aInput='2032-04-05T07:30', aTime=Date.parse(aInput+':00+09:00'), otherInput='2034-08-09T10:11';

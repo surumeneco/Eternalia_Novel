@@ -84,7 +84,10 @@ function followMobileLink() {
 // stale controls must not clear the editor's authentication/data refs.
 const { data: auth, error: authError, clear: clearAuth, refresh: refreshAuth } =
   await useFetch<{ authenticated: boolean }>('/api/auth/me', { key: 'eternalia-author-menu-auth' });
+// The preview is an author operation and stays open when only the reader filter changes.
+const isChapterPreview=(key:string)=>key.startsWith('reader:chapter-preview:');
 function leaveAuthorScope(){
+  clearNuxtData(isChapterPreview);
   clearNuxtState(['author-grid-state','author-publication-state','editor-return']);
   if(!includePrivate.value)return;
   includePrivate.value=false;
@@ -102,7 +105,7 @@ watch(denied,lost=>{
   clearAuth();
 });
 watch(includePrivate,enabled=>{
-  if(!enabled)clearNuxtData(key=>key.includes('/api/admin/reader'));
+  if(!enabled)clearNuxtData(key=>key.includes('/api/admin/reader/')&&!isChapterPreview(key));
   if(overlayOpen.value)void closeMobileMenu();
 },{flush:'sync'});
 async function recheckMenuAuth() {

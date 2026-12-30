@@ -7,7 +7,7 @@ import { parseTipTags, compareEventsWithinPeriod, parseRelativeYear } from '@ete
 const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind; languageDetails?:boolean; preview?:{title:string;source:string;pages:string[];initialPage?:number;returnTo:string;unsaved:boolean} }>();
 const {t,language}=useUiLocale();
 const route=useRoute();
-const {data:tree,pending,error,refresh,clear}=await useReaderFetch<ReaderScreenNode[]>('detail',
+const {data:tree,pending,error,refresh,clear}=await useReaderFetch<ReaderScreenNode[]>(props.preview?'chapter-preview':'detail',
   ()=>props.preview?'/api/admin/reader/series/'+encodeURIComponent(props.seriesId)+'/chapters/'+encodeURIComponent(props.nodeId)+'/navigation':
     readerRoot.value+'/series/'+encodeURIComponent(props.seriesId)+'/screen/detail/'+encodeURIComponent(props.nodeId));
 const item=computed(()=>{

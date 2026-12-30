@@ -7,7 +7,12 @@ const {language}=useUiLocale();
 const input=ref<HTMLInputElement|null>(null),picker=ref<HTMLInputElement|null>(null);
 const id=useId();
 const raw=ref('');
-const normalize=(v:string)=>v.trim().replaceAll('/','-').replace(' ','T');
+function normalize(v:string) {
+  const value=v.trim().replaceAll('/','-').replace(' ','T');
+  // The storage form omits zero seconds. Keep partial input untouched while editing.
+  return value.endsWith(':00') && value.length===19 && parseJstLocalDateTime(value)!==null
+    ? value.slice(0,16) : value;
+}
 const format=(value:string)=>value.replace('T',' ')+(value.length===16?':00':'');
 const invalid=computed(()=>!!raw.value&&parseJstLocalDateTime(normalize(raw.value))===null);
 watch(()=>props.modelValue,value=>{

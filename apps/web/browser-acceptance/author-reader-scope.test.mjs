@@ -88,3 +88,34 @@ test('C05: author scope changes readers and search without exposing private cont
     assert.equal(await visitor.locator('.author-reader-switch').count(),0);
   }finally{await browser.close();}
 });
+
+test('C05/26: changing reader scope keeps the chapter preview, losing authorization clears it', {timeout:60000},async()=>{
+  const base=process.env.HTTP_BASE_URL;
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  const fixture=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
+  const browser=await chromium.launch({headless:true});
+  try{
+    const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const title='draft-'+randomUUID(), body='private-'+randomUUID();
+    const res=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{
+      kind:'chapter',parentId:fixture.part,content:{title,body,details:{}}}});
+    assert.equal(res.status(),201,await res.text());
+    const {id}=await res.json();
+    const page=await ctx.newPage();
+    page.setDefaultTimeout(9000);
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+id+'/preview');
+    const text=page.locator('main').getByText(body,{exact:true}).first();
+    await text.waitFor();
+    const toggle=page.locator('.author-reader-switch input');
+    await toggle.check();
+    await toggle.uncheck();
+    assert.ok(await text.isVisible(),'switching back to public reading must preserve preview');
+    await ctx.clearCookies();
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await toggle.waitFor({state:'detached'});
+    await text.waitFor({state:'hidden'});
+    assert.ok(!(await page.locator('body').innerText()).includes(title));
+  }finally{await browser.close();}
+});
