@@ -24,7 +24,11 @@ test('A-RD09: area management targets are scoped and absent from anonymous reade
   for(const area of ['stories','settings','dictionaries','timeline']){
     const path='/series/'+f.seriesA+'/'+area,target='/admin/series/'+f.seriesA+'/'+area;
     await p.goto(base+path);await ready(p);await p.locator('#global-navigation button[data-author-logout]').waitFor();
-    const link=p.locator('main .author-edit-link');await link.waitFor();assert.equal(await link.getAttribute('href'),target);
+    assert.equal(await p.locator('main .author-edit-link').count(),0);
+    await p.locator('#global-navigation a[href="/admin"]').click();
+    await p.locator('main a[href="/admin/series"]').click();
+    await p.locator('main a[href="/admin/series/'+f.seriesA+'"]').first().click();
+    await p.locator('main .admin-areas a[href="'+target+'"]').waitFor();
     await a.goto(base+path);await ready(a);assert.equal(await a.locator('main .author-edit-link').count(),0);
   }
  }finally{await browser.close();}

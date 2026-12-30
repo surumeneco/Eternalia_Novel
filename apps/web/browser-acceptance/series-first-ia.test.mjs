@@ -111,7 +111,7 @@ test('IA-01/02/03: readers select a series before its four content domains', { t
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(base + '/');
-    await page.locator('main').getByRole('heading', { name: '公開シリーズ' }).waitFor();
+    await page.locator('main').getByRole('heading', { name: 'シリーズ一覧' }).waitFor();
     await page.getByRole('link', { name: fixture.prefix + '-world-A', exact: true }).first().waitFor();
     assert.equal(await page.locator('#global-navigation a[href="/stories"], #global-navigation a[href="/tips"], #global-navigation a[href="/dictionaries"], #global-navigation a[href="/timeline"]').count(), 0,
       'unselected domain areas must not be global content categories');
@@ -206,20 +206,20 @@ test('NAV-1/2/3/4: mobile menus are independent overlays and locale selection is
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await page.goto(base + '/');
-    await page.getByRole('heading', { name: '公開シリーズ' }).waitFor();
+    await page.getByRole('heading', { name: 'シリーズ一覧' }).waitFor();
     assert.equal(await page.locator('#global-navigation a[href="/admin"]').count(), 0);
     assert.equal(await page.locator('.site-footer a[href="/admin"]').count(), 0);
     const header = page.locator('.site-header');
     const before = (await header.boundingBox()).height;
     const mainMenu = page.getByRole('button', { name: 'メインメニュー' });
-    const updateMenu = page.getByRole('button', { name: '新着・更新メニュー' });
+    const updateMenu = page.getByRole('button', { name: '更新情報メニュー' });
     await mainMenu.click();
     assert.equal(await page.locator('#global-navigation').isVisible(), true);
     assert.ok(Math.abs((await header.boundingBox()).height - before) <= 1,
       'opening main menu must not resize the header');
     assert.equal(await page.locator('#updates-aside').isVisible(), false);
     await updateMenu.click();
-    assert.equal(await page.locator('#global-navigation').isVisible(), false);
+    await page.locator('#global-navigation').waitFor({state:'hidden'});
     assert.equal(await page.locator('#updates-aside').isVisible(), true);
     assert.ok(Math.abs((await header.boundingBox()).height - before) <= 1,
       'opening the separate update panel must not resize the header');

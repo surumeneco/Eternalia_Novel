@@ -16,7 +16,13 @@ const header = ref<HTMLElement|null>(null);
 const panelTop = ref('4.25rem');
 let headerObserver:ResizeObserver|undefined;
 function measureHeader() {
-  if (header.value) panelTop.value=Math.max(0,header.value.getBoundingClientRect().bottom)+'px';
+  if (!header.value) return;
+  panelTop.value = header.value.getBoundingClientRect().height + 'px';
+  document.documentElement.style.setProperty('--header-height', panelTop.value);
+}
+function backToTop() {
+  document.getElementById('top')?.focus({ preventScroll:true });
+  window.scrollTo({ top:0, left:0, behavior:'instant' });
 }
 const navToggle = ref<HTMLButtonElement | null>(null);
 const asideToggle = ref<HTMLButtonElement | null>(null);
@@ -151,6 +157,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (import.meta.client) {
     headerObserver?.disconnect();
+    document.documentElement.style.removeProperty('--header-height');
     mobileViewport?.removeEventListener('change', onViewportChange);
     window.removeEventListener('keydown', dismissMenus);
     document.removeEventListener('click', dismissLanguageOutside, true);
@@ -168,7 +175,7 @@ const seriesRoot = computed(() => {
   const adminMatch = /^\/admin\/series\/([^/]+)(?:\/|$)/.exec(route.path);
   if (adminMatch) {
     return auth.value?.authenticated === true && typeof route.params.id === 'string'
-      ? '/admin/series/' + encodeURIComponent(route.params.id) : null;
+      ? '/series/' + encodeURIComponent(route.params.id) : null;
   }
   if (route.path.startsWith('/admin')) return null;
   const readerMatch = /^\/series\/([^/]+)(?:\/|$)/.exec(route.path);
@@ -178,18 +185,20 @@ const seriesRoot = computed(() => {
   }
   return null;
 });
-const navigation = computed(() => [
-  { to: '/', label: t('home') },
-  ...(seriesRoot.value ? [
-    { to: seriesRoot.value, label: t('readerKindSeries') },
-    { to: seriesRoot.value + '/stories', label: t('stories') },
-    { to: seriesRoot.value + '/settings', label: t('tips') },
-    { to: seriesRoot.value + '/dictionaries', label: t('dictionaries') },
-    { to: seriesRoot.value + '/timeline', label: t('timeline') },
-  ] : []),
-  { to: seriesRoot.value?.startsWith('/series/') ? '/search?series=' + seriesRoot.value.slice('/series/'.length) : '/search', label: t('shellSearch') },
-  ...(auth.value?.authenticated === true ? [{ to: '/admin', label: t('adminHome') }] : []),
-]);
+const navigation = computed(() => {
+  const root = seriesRoot.value;
+  const areas = [
+    ['/stories', t('stories')], ['/settings', t('tips')],
+    ['/dictionaries', t('dictionaries')], ['/timeline', t('timeline')],
+  ] as const;
+  return [
+    { to: '/', label: t('home') },
+    { to: '/series', label: t('readerKindSeries') },
+    ...areas.map(([path, label]) => ({ to:root ? root + path : null, label })),
+    { to: root ? '/search?series=' + root.slice('/series/'.length) : '/search', label:t('shellSearch') },
+    ...(auth.value?.authenticated === true ? [{ to: '/admin', label:t('adminHome') }] : []),
+  ];
+});
 function recentLink(node: RecentReaderNode) {
   return '/jump/' + encodeURIComponent(node.id);
 }
@@ -204,17 +213,20 @@ function selectLanguage(value: 'ja' | 'en') {
 useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja') } });
 </script>
 <template>
-  <div id="top" class="site-shell" :style="{ '--mobile-panel-top': panelTop }">
+  <div id="top" tabindex="-1" class="site-shell" :style="{ '--mobile-panel-top': panelTop }">
     <a class="skip-to-content" href="#main-content" :inert="overlayOpen">{{ t('skipToContent') }}</a>
     <header ref="header" class="site-header">
       <div class="header-inner">
         <button ref="asideToggle" type="button" class="aside-toggle icon-button" :disabled="!clientReady" :aria-expanded="asideOpen"
           :aria-label="t('sidebarToggle')" aria-controls="updates-aside" @click="toggleMobileMenu('aside')">
-          <i class="bi" :class="asideOpen ? 'bi-x-lg' : 'bi-list'" aria-hidden="true" />
+          <span class="menu-glyph" aria-hidden="true"><span /></span>
         </button>
         <NuxtLink class="brand" to="/" :inert="overlayOpen">Eternalia</NuxtLink>
         <nav ref="navPanel" id="global-navigation" tabindex="-1" :inert="asideOpen" :aria-label="t('shellGlobalNav')" class="header-nav" :class="{ 'is-open': navOpen }">
-          <NuxtLink v-for="link in navigation" :key="link.to" :to="link.to" @click="followMobileLink()">{{ link.label }}</NuxtLink>
+          <template v-for="link in navigation" :key="link.label">
+            <NuxtLink v-if="link.to" :to="link.to" @click="followMobileLink()">{{ link.label }}</NuxtLink>
+            <span v-else role="link" aria-disabled="true" class="nav-disabled">{{ link.label }}</span>
+          </template>
           <NuxtLink v-if="!auth?.authenticated" class="login-link" to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
           <button v-else type="button" data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</button>
         </nav>
@@ -233,7 +245,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
           <button ref="navToggle" type="button" class="nav-toggle icon-button" :disabled="!clientReady"
             :aria-label="t('navigationToggle')" :aria-expanded="navOpen" aria-controls="global-navigation"
             @click="toggleMobileMenu('nav')">
-            <i class="bi" :class="navOpen ? 'bi-x-lg' : 'bi-list'" aria-hidden="true" />
+            <span class="menu-glyph" aria-hidden="true"><span /></span>
           </button>
         </div>
       </div>
@@ -246,7 +258,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
           <ReadingSkeleton v-if="recentRevalidating || recentPending" :label="t('readerLoadingRecent')" :lines="2" />
           <div v-else-if="recentError" role="alert">
             <p class="error-text">{{ t('recentLoadError') }}</p>
-            <button type="button" class="inline-action" @click="refreshRecent()">{{ t('retry') }}</button>
+            <button type="button" class="inline-action action-primary" @click="refreshRecent()">{{ t('retry') }}</button>
           </div>
           <ol v-else-if="recent?.length" class="recent-aside-list">
             <li v-for="node in recent.slice(0, 10)" :key="node.id">
@@ -255,8 +267,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
                 @click="followMobileLink()">
                 <span :id="'recent-aside-title-' + node.id" class="recent-aside-title">{{ node.content.title }}</span>
                 <span :id="'recent-aside-meta-' + node.id" class="recent-aside-meta note">
-                  <span class="recent-series-name">{{ node.seriesTitle }}</span>
-                  <span class="recent-kind">{{ recentKindNames[node.kind] ?? node.kind }}</span>
+                  <span><span class="recent-series-name">{{ node.seriesTitle }}</span> - <span class="recent-kind">{{ recentKindNames[node.kind] ?? node.kind }}</span></span>
                   <RecentUpdateDates :public-since="node.publicSince" :published-at="node.publishedAt" />
                 </span>
               </NuxtLink>
@@ -268,7 +279,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
       <main ref="mainContent" id="main-content" :inert="overlayOpen" class="site-main" tabindex="-1">
         <p v-if="logoutFailed" role="alert" class="error-text">{{ t('shellLogoutFailed') }}</p>
         <slot />
-        <div class="page-top-panel"><a href="#top"><i class="bi bi-arrow-up-circle" aria-hidden="true" /> {{ t('backToTop') }}</a></div>
+        <div class="page-top-panel"><a href="#top" @click="backToTop"><i class="bi bi-arrow-up-circle" aria-hidden="true" /> {{ t('backToTop') }}</a></div>
       </main>
     </div>
     <footer class="site-footer" :inert="overlayOpen">
@@ -279,13 +290,20 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 </template>
 <style scoped>
 .header-actions { margin-left:auto; display:flex; align-items:center; gap:.5rem; }
-.icon-button { display:grid;place-items:center;width:2.7rem;height:2.7rem; border:1px solid #003f58;
-  background:#00394c;color:#fff;flex:none; font-size:1.35rem; }
+.icon-button { display:grid;place-items:center;width:var(--size-action-min);height:var(--size-action-min); border:1px solid currentColor;
+  background:transparent;color:var(--color-action-bright-outline);flex:none; font-size:1.35rem; }
 .nav-toggle.icon-button,.aside-toggle.icon-button { display:none; }
 .locale-container { position:relative; }
-.language-dropdown { position:absolute;z-index:120;right:0;top:calc(100% + .4rem);
-  display:grid;min-width:10rem;padding:.35rem;background:var(--color-background-base);border:1px solid var(--color-border-base); box-shadow:0 10px 25px #0008; }
-.language-dropdown button { color:var(--color-text-base);background:transparent;border:0;padding:.6rem;text-align:left; }
+.icon-button:hover { box-shadow:inset 0 0 0 1px currentColor; }
+.icon-button[aria-expanded=true],.icon-button:active { background:var(--color-background-menu);color:var(--color-text-menu); }
+.menu-glyph { display:grid; gap:5px; }
+.menu-glyph span,.menu-glyph::before,.menu-glyph::after { content:""; width:22px; height:2px; background:currentColor; transition:transform .18s ease; }
+[aria-expanded=true] .menu-glyph span { transform:scaleX(0); }
+[aria-expanded=true] .menu-glyph::before { transform:translateY(7px) rotate(45deg); }
+[aria-expanded=true] .menu-glyph::after { transform:translateY(-7px) rotate(-45deg); }
+.language-dropdown { --color-focus-ring:var(--color-focus-dark); position:absolute;z-index:120;right:0;top:calc(100% + .4rem);
+  display:grid;min-width:10rem;padding:.5rem;gap:.5rem;background:var(--color-background-base);border:1px solid var(--color-border-base); box-shadow:0 10px 25px var(--color-shadow); }
+.language-dropdown button { color:var(--color-text-base);background:transparent;border:1px solid currentColor;padding:.6rem;text-align:left; }
 .language-dropdown button:hover,.language-dropdown button[aria-pressed="true"] { background:var(--color-background-soft); }
 .recent-aside-list { list-style:none;padding:0;margin:0;display:grid;gap:.6rem; }
 .recent-aside-list li { border-bottom:1px solid var(--color-border-base);overflow-wrap:anywhere; }
@@ -293,15 +311,15 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .recent-aside-item:hover,.recent-aside-item:focus-visible { background:var(--color-background-soft); }
 .recent-aside-title { text-decoration:underline; }
 .recent-aside-meta { display:grid;gap:.2rem;font-size:var(--font-size-s); }
-.mobile-menu-backdrop { position:fixed;inset:0;z-index:60;background:#0006;touch-action:none; }
+.mobile-menu-backdrop { position:fixed;inset:0;z-index:60;background:var(--color-backdrop);touch-action:none; }
 :global(body:has(.mobile-menu-backdrop)) { overflow:hidden; }
 @media(max-width:1100px) {
   .nav-toggle.icon-button,.aside-toggle.icon-button {
     display:grid;min-width:44px;min-height:44px;padding:0;margin:0;line-height:1;
     touch-action:manipulation;
   }
-  .icon-button[aria-expanded=true],.icon-button:active { background:#00658a; }
-  .site-header { position:relative; z-index:80; }
+
+
   .header-inner { flex-wrap:nowrap;gap:clamp(.3rem,2vw,1.2rem);padding-inline:.75rem; }
   .header-actions { margin-left:auto; }
   .header-nav,.site-aside {
@@ -309,14 +327,24 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
     width:min(19rem,85vw);max-height:calc(100dvh - var(--mobile-panel-top));
     overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
     padding:1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom));
-    background:var(--color-background-base);box-shadow:0 8px 24px #000b;
+    background:var(--color-background-base);box-shadow:0 8px 24px var(--color-shadow);
     border:1px solid var(--color-border-base);
+  }
+  .header-nav,.site-aside {
+    --color-focus-ring:var(--color-focus-dark);
+    visibility:hidden; pointer-events:none;
+    transition:transform .2s ease,visibility 0s linear .2s;
+  }
+  .header-nav { transform:translateX(100%); }
+  .site-aside { transform:translateX(-100%); }
+  .header-nav.is-open,.site-aside.is-open {
+    visibility:visible; pointer-events:auto; transform:none; transition-delay:0s;
   }
   .site-aside { left:0; padding-left:calc(1rem + env(safe-area-inset-left)); }
   .site-aside > .stone-panel { padding:0;border:0;box-shadow:none; }
   .header-nav { right:0; padding-right:calc(1rem + env(safe-area-inset-right)); }
   .header-nav a,.header-nav button[data-author-logout] { min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere; }
-  .header-nav a, .header-nav button[data-author-logout] { color:var(--color-text-base); }
+  .header-nav a, .header-nav .nav-disabled, .header-nav button[data-author-logout] { color:var(--color-text-base); }
   .header-nav a:visited { color:var(--color-text-base); }
 }
 /* When the initial text size grows, keep all three controls inside the
@@ -333,5 +361,8 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   .header-actions { display: contents; }
   .icon-button { width: clamp(44px, 25vw, 2.7rem); height: max(44px, 2rem); padding: 0; line-height: 1; margin: 0; }
   .language-dropdown { left: 50%; right: auto; transform: translateX(-50%); width: min(10rem, 100vw - 1rem); min-width: 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .header-nav,.site-aside,.menu-glyph span,.menu-glyph::before,.menu-glyph::after { transition:none; }
 }
 </style>

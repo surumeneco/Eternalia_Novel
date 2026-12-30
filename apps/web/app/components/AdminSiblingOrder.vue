@@ -114,7 +114,7 @@ async function save() {
   const changesPublicOrder=siblings.value.some(node=>node.published&&
     (node.published.parentId!==undefined?node.published.parentId:node.parentId)===parentId);
   const message=t(changesPublicOrder?'orderConfirmPublished':'orderConfirmPrivate');
-  if (!await showConfirmation(message,[scopeDescription.value,...ordered.value.map((node,i)=>`${i+1}. ${node.draft.title}`)])) return;
+  if (!await showConfirmation(message,[scopeDescription.value,...ordered.value.map((node,i)=>`${i+1}. ${node.draft.title}`)],{cancel:t('dialogCancel'),accept:t('orderApply')})) return;
   busy.value=true;
   errorText.value='';
   statusText.value='';
@@ -136,7 +136,7 @@ async function save() {
 }
 async function confirmDiscard() {
   if(!changed.value)return true;
-  if(!await showConfirmation(t('orderDiscard')))return false;
+  if(!await showConfirmation(t('orderDiscard'), undefined, 'discard'))return false;
   recovery.clearCurrent();return true;
 }
 async function reload() {

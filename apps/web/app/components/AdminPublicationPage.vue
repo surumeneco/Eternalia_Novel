@@ -65,7 +65,7 @@ const recovery=useAuthorRecovery(()=>hasUnsavedDates.value ? Object.keys(schedul
 });
 async function confirmLeave() {
   if(!hasUnsavedDates.value)return true;
-  if(!await showConfirmation(t('studioUnsavedDiscard')))return false;
+  if(!await showConfirmation(t('studioUnsavedDiscard'), undefined, 'discard'))return false;
   recovery.leave();return true;
 }
 onBeforeRouteLeave(confirmLeave);
@@ -107,7 +107,7 @@ function reconcileSchedule(incoming:AdminManagementNode[]) {
 }
 const missingSchedules = computed(() => Object.entries(scheduleBaseline).filter(([id]) => !nodes.value.some(node => node.id === id) && scheduleDirty(id)));
 async function discardSchedule(id:string) {
-  if (busyId.value || loading.value || !await showConfirmation(wording('この行の未保存日時を破棄しますか？','Discard unsaved date in this row?'))) return;
+  if (busyId.value || loading.value || !await showConfirmation(wording('この行の未保存日時を破棄しますか？','Discard unsaved date in this row?'), [nodes.value.find(node=>node.id===id)?.draft.title ?? ''], 'discard')) return;
   if (busyId.value || loading.value) return;
   const node = nodes.value.find(item => item.id === id);
   pendingWrites.delete(id);
@@ -359,7 +359,7 @@ async function updateBatch(kind:'publish'|'show'|'hide'|'schedule') {
         ' (JST) — '+wording('公開設定維持：','Keep visibility: ')+(node.isPublic?t('pubPublic'):t('pubPrivate'))
       :targetDescription(node,plan)+' — '+t(messages.label)+'：'+t(messages.confirmation));
     if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') — '+impact,details,
-      {accept:verb,cancel:t('dialogCancel')}))return;
+      {accept:verb,cancel:t('dialogCancel'),danger:kind==='hide'}))return;
     errorText.value='';successText.value='';batchSummary.value=null;
     const completed = new Map<string,{plan:PublicationPlan;result:PublicationResult}>();
     for(const {node,messages,plan} of operations){
@@ -412,7 +412,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
     kind === 'publish' ? snapshotActionMessages(node) : visibilityActionMessages(node,!node.isPublic);
   if (operation?.success === null) { errorText.value = t('pubPublishFirst'); return; }
   if (operation && !await showConfirmation(t(operation.confirmation), [targetDescription(node,plan)],
-    {accept:t(operation.label),cancel:t('dialogCancel')})) return;
+    {accept:t(operation.label),cancel:t('dialogCancel'),danger:op==='hide'})) return;
   if (rowMutationDisabled(node.id)) return;
   busyId.value = node.id;
   errorText.value = '';
@@ -557,7 +557,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
                     @input="onDateInput(node.id,$event)" @keyup="checkPartialDate(node.id,$event)"
                     @blur="checkPartialDate(node.id,$event)" />
                 </label>
-                <button type="button" class="inline-action" :disabled="rowMutationDisabled(node.id) || !node.published || !scheduleDirty(node.id) || scheduleConflict(node)" @click="action(node,'schedule')">{{ t('pubSaveDate') }}</button>
+                <button type="button" class="inline-action action-primary" :disabled="rowMutationDisabled(node.id) || !node.published || !scheduleDirty(node.id) || scheduleConflict(node)" @click="action(node,'schedule')">{{ t('pubSaveDate') }}</button>
                 <span v-if="invalidDate[node.id]" role="alert">{{ t('studioPublicationDateFormat') }}</span>
                 <span v-else-if="node.isPublic && scheduleDirty(node.id) && !scheduled[node.id]">{{ t('pubClearHelp') }}</span>
                 <span v-if="scheduleConflict(node)" role="alert">{{ wording('保存版が変更されました。未保存日時を保持しています。','Saved version changed. Unsaved date retained.') }}</span>

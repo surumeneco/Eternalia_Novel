@@ -78,11 +78,11 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
     await editor.locator('textarea').fill('scoped updated');
     await editor.getByRole('button',{name:'保存',exact:true}).click();
     await page.getByText('メモを保存しました。',{exact:true}).waitFor();
-    await editor.getByRole('button',{name:'メモを削除',exact:true}).click();
+    await editor.getByRole('button',{name:/メモを削除$/}).click();
     await page.locator('dialog[open]').getByRole('button',{name:'キャンセル',exact:true}).click();
     assert.equal(await editor.locator('textarea').inputValue(),'scoped updated');
-    await editor.getByRole('button',{name:'メモを削除',exact:true}).click();
-    await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
+    await editor.getByRole('button',{name:/メモを削除$/}).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'削除',exact:true}).click();
     await page.getByText('メモを削除しました。',{exact:true}).waitFor();
     assert.equal((await context.request.get(api(a)+'/memos/'+memo.id)).status(),404);
     assert.equal((await context.request.get(api(b)+'/memos/'+(await otherMemo.json()).id)).status(),200);

@@ -50,8 +50,8 @@ test('A-CW02/CM-13: acknowledged generation, lost response and confirmed deletio
     // A confirmed DELETE removes only the target even if collection retrieval is unavailable.
     const next=await context.newPage();await next.goto(base+path);const selected=next.locator('.memo-list button').filter({hasText:title});await selected.waitFor();await selected.click();
     await next.route(api,async route=>{if(route.request().method()==='GET')await route.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503}'});else await route.continue();});
-    await next.getByRole('button',{name:'メモを削除',exact:true}).click();
-    const dialog=next.getByRole('dialog');await dialog.waitFor();await dialog.getByRole('button',{name:'実行',exact:true}).click();
+    await next.getByRole('button',{name:/メモを削除$/}).click();
+    const dialog=next.getByRole('dialog');await dialog.waitFor();await dialog.getByRole('button',{name:'削除',exact:true}).click();
     await next.getByText('メモを削除しました。',{exact:true}).waitFor();assert.equal(await selected.count(),0);
     assert.equal((await context.request.get(target)).status(),404);
     assert.equal((await context.request.get(api)).status(),200);

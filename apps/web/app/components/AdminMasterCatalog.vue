@@ -42,7 +42,7 @@ function reconcile(incoming: MasterRow[]) {
   rows.value = next;
 }
 async function discard(row: MasterRow) {
-  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'))) return;
+  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'), [row.name], 'discard')) return;
   const saved = latest[row.id];
   if (saved) {
     baseline[row.id] = {...saved};
@@ -90,7 +90,7 @@ async function confirmLeaving(): Promise<boolean> {
   if (newRowDirty.value) details.push(wording('新規項目','New entry') + ': ' + newRow.name);
   const leave=await showConfirmation(
     wording(title.value + 'の未保存の変更を破棄しますか？', 'Discard unsaved changes to ' + title.value + '?'),
-    details, { cancel: wording('編集を続ける','Keep editing'), accept: wording('変更を破棄して移動','Discard and leave') },
+    details, { danger:true, cancel: wording('編集を続ける','Keep editing'), accept: wording('変更を破棄して移動','Discard and leave') },
   );
   if(leave)recovery.leave();
   return leave;
@@ -170,7 +170,7 @@ async function remove(row: MasterRow) {
   const message = isTag.value
     ? wording('タグ「' + saved.name + '」を削除しますか？使用中のタグは削除できません。', 'Delete tag "' + saved.name + '"? Tags in use cannot be deleted.')
     : wording('区分「' + saved.name + '」を削除しますか？', 'Delete division "' + saved.name + '"?');
-  if (!await showConfirmation(message, details)) return;
+  if (!await showConfirmation(message, details, 'delete')) return;
   if (pending.value || !api.value || conflicted(row) || latest[row.id]?.revision !== saved.revision) return;
   pending.value = true;
   removingId.value = row.id;
@@ -227,8 +227,8 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
               <td v-if="!isTag"><input v-model="row.value" :disabled="removingId === row.id" :aria-label="wording('値','Value')" /></td>
               <td><input v-model.number="row.order" :disabled="removingId === row.id" type="number" min="0" step="1" :aria-label="wording('表示順','Order')" /></td>
               <td class="master-actions">
-                <button class="inline-action action-primary" type="button" :disabled="pending || conflicted(row)" @click="save(row)">{{ wording('保存','Save') }}</button>
-                <button class="inline-action action-danger" type="button" :disabled="pending || conflicted(row)" @click="remove(row)"><i class="bi bi-trash" aria-hidden="true" />{{ wording('削除','Delete') }}</button>
+                <button class="inline-action" type="button" :disabled="pending || conflicted(row)" @click="save(row)">{{ wording('保存','Save') }}</button>
+                <button class="inline-action action-danger" type="button" :disabled="pending || conflicted(row)" @click="remove(row)"><i class="bi bi-trash3" aria-hidden="true" />{{ wording('削除','Delete') }}</button>
                 <span v-if="conflicted(row)" role="alert">{{ wording('保存版が変更・削除されました。未保存入力を保持しています。','Saved version changed or was deleted. Unsaved edits retained.') }}</span>
                 <span v-else-if="dirty(row)">{{ wording('未保存','Unsaved') }}</span>
                 <button v-if="dirty(row) || conflicted(row)" class="inline-action" type="button" :disabled="pending" @click="discard(row)">{{ wording('未保存入力を破棄','Discard edits') }}</button>

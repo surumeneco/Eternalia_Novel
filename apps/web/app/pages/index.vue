@@ -21,20 +21,19 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
 <template>
   <div>
     <ReaderPanel>
-      <h1>Eternalia</h1>
-      <p>{{ t('siteDescription') }}</p>
-    </ReaderPanel>
-    <ReaderPanel class="reader-panel-spaced">
-      <h2 class="section-heading">{{ t('publishedSeries') }}</h2>
-      <AuthorCreateLink kind="series" :label="t('studioNewSeries')" />
+      <PageTitle :title="t('publishedSeries')">
+        <template #actions><AuthorCreateLink kind="series" :label="t('studioNewSeries')" /></template>
+      </PageTitle>
       <ReadingSkeleton v-if="revalidating || pending" :label="t('loading')" />
       <div v-else-if="error" role="alert">
         <p class="error-text">{{ t('seriesLoadError') }}</p>
-        <button class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button>
+        <button class="inline-action action-primary" type="button" @click="refresh()">{{ t('retry') }}</button>
       </div>
       <ul v-else-if="series?.length" class="reader-list card-grid row row-cols-1 row-cols-md-2">
         <li v-for="item in series" :key="item.id" class="col">
-          <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="richContentExcerpt(item.content.body??'')" />
+          <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="richContentExcerpt(item.content.body??'')">
+            <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt" />
+          </CardLink>
         </li>
       </ul>
       <p v-else>{{ t('seriesEmpty') }}</p>
@@ -44,14 +43,14 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
       <ReadingSkeleton v-if="revalidating || recentPending" :label="t('readerLoadingRecent')" />
       <div v-else-if="recentError" role="alert">
         <p class="error-text">{{ t('recentLoadError') }}</p>
-        <button class="inline-action" type="button" @click="refreshRecent()">{{ t('retry') }}</button>
+        <button class="inline-action action-primary" type="button" @click="refreshRecent()">{{ t('retry') }}</button>
       </div>
-      <ol v-else-if="recent?.length" class="reader-list">
+      <ol v-else-if="recent?.length" class="reader-list recent-list">
         <li v-for="item in recent" :key="item.id">
           <NuxtLink :to="contentLink(item)">{{ item.content.title }}</NuxtLink>
           <span class="note">
-            · <NuxtLink class="recent-series-link" :to="'/series/' + item.seriesId">{{ item.seriesTitle }}</NuxtLink>
-            · {{ kindNames[item.kind] ?? item.kind }}
+            <NuxtLink class="recent-series-link" :to="'/series/' + item.seriesId">{{ item.seriesTitle }}</NuxtLink>
+            - {{ kindNames[item.kind] ?? item.kind }}
             <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt" />
           </span>
         </li>
@@ -63,6 +62,8 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
 
 <style scoped>
  .reader-panel-spaced { margin-top: 1.2rem; }
+.recent-list li { display:grid; gap:.35rem; padding:var(--space-card-padding); background:var(--color-background-soft); border:1px solid var(--color-border-base); border-radius:var(--radius-input); overflow-wrap:anywhere; }
+.recent-list li > a { padding:0; background:transparent; border:0; text-decoration:underline; font-weight:650; }
 .reader-list .recent-series-link {
   display: inline; padding: 0; border: 0; background: transparent;
   text-decoration: underline; border-radius: 0;

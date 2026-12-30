@@ -19,6 +19,6 @@ const destination = computed(() => props.kind==='series' ? adminCreatePath(null,
 </script>
 
 <template>
-  <NuxtLink v-if="isAuthor && destination" :to="destination" class="author-create-link inline-action action-primary"
-    :aria-label="props.label">{{ props.label }}</NuxtLink>
+  <NuxtLink v-if="isAuthor && destination" :to="destination" class="author-create-link inline-action action-primary action-icon"
+    :aria-label="props.label" :title="props.label"><i class="bi bi-plus-square" aria-hidden="true" /></NuxtLink>
 </template>

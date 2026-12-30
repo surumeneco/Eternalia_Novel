@@ -39,7 +39,7 @@ test('READER-JST-01/02/03: reader detail and chapters keep JST instant across cl
               await page.getByRole('heading', { name: title, exact: true }).waitFor();
               // SSR can display the header before Vue has attached click handlers.
               await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-              const time = page.locator('main time[datetime]').first();
+              const time = page.locator('main .recent-public-update time[datetime]').first();
               await time.waitFor();
               const iso = new Date(instant).toISOString();
               assert.equal(await time.getAttribute('datetime'), iso);

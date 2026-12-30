@@ -316,7 +316,7 @@ test('shared shell accessibility and navigation labels use Japanese fallback', (
 
 test('public search UI fixed text uses typed Japanese fallback keys', () => {
   const labels = {
-    "searchTitle": "公開資料を検索",
+    "searchTitle": "検索",
     "searchSelectSeries": "シリーズを選択",
     "searchQueryLabel": "検索語",
     "searchPlaceholder": "名称・カテゴリ・タグ・語義",

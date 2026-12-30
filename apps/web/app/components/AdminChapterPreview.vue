@@ -46,7 +46,7 @@ async function guardLeave(to: string, from: string) {
   if (to === from || to === editPath.value) return;
   const buffer = matched.value;
   if (!buffer) return;
-  if (buffer.input && !await showConfirmation(t('studioUnsavedDiscard'))) return false;
+  if (buffer.input && !await showConfirmation(t('studioUnsavedDiscard'), undefined, 'discard')) return false;
   if (buffer.input && typeof sessionStorage !== 'undefined') {
     try { sessionStorage.removeItem(chapterRecoveryKey(buffer.nodeId)); } catch { /* storage unavailable */ }
   }
@@ -62,7 +62,7 @@ onBeforeRouteUpdate((to,from) => guardLeave(to.path,from.path));
     <p v-else-if="!auth?.authenticated">{{ t('studioLoginRequired') }}</p>
     <div v-else-if="error" role="alert">
       <p>{{ t('studioPreviewLoadFailed') }}</p>
-      <button type="button" class="inline-action" @click="reload">{{ t('retry') }}</button>
+      <button type="button" class="inline-action action-primary" @click="reload">{{ t('retry') }}</button>
     </div>
     <div v-else-if="valid && chapter">
       <p class="note">{{ t(input ? 'studioPreviewUnsaved' : 'studioPreviewSaved') }}</p>

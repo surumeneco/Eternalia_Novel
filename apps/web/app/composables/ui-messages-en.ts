@@ -2,6 +2,10 @@ import type { UiMessageCatalog } from './useUiLocale';
 /** Reviewed fixed English UI messages; user-authored content is never translated. */
 export const enUiMessages = {
   "home": "Home",
+  "dialogDelete": "Delete",
+  "dialogDiscard": "Discard",
+  "dialogRestore": "Restore",
+  "dialogOverwrite": "Overwrite draft",
   "stories": "Stories",
   "tips": "Worldbuilding",
   "dictionaries": "Dictionary",
@@ -404,7 +408,7 @@ export const enUiMessages = {
   "shellAside": "Supplementary information",
   "shellResourceTypes": "Content areas",
   "shellFooterDescription": "Stories, worldbuilding, dictionary and timeline",
-  "searchTitle": "Search published materials",
+  "searchTitle": "Search",
 
   "searchSelectSeries": "Choose a series",
   "searchQueryLabel": "Search term",
@@ -427,7 +431,7 @@ export const enUiMessages = {
   "skipToContent": "Skip to content",
   "siteDescription": "Read stories, worldbuilding, dictionary entries and timeline events organized by series.",
   "content": "Content",
-  "publishedSeries": "Published series",
+  "publishedSeries": "Series list",
   "recent": "Recent updates",
   "loading": "Loading…",
   "seriesLoadError": "Unable to load published series.",

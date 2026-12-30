@@ -77,7 +77,7 @@ test('AC-11 chapter autosave, offline recovery, conflict and unpublished snapsho
     await page.getByText('他の編集元との改訂競合を検知しました。',{exact:false}).first().waitFor();
     assert.equal((await chapterFrom(context.request)).draft.pages[0],alternative);
     await page.getByRole('button',{name:'下書きを保存'}).click();
-    await page.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:'実行'}).click();
+    await page.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:'上書き保存'}).click();
     await page.getByText('下書きを保存しました。').waitFor({timeout:15_000});
     assert.equal((await chapterFrom(context.request)).draft.pages[0], offline);
 
@@ -100,7 +100,7 @@ test('AC-11 chapter autosave, offline recovery, conflict and unpublished snapsho
     await page.getByRole('button', { name:'下書きを保存' }).click();
     const confirmation = page.locator('dialog.eternalia-dialog[open]');
     await confirmation.waitFor();
-    await confirmation.getByRole('button', { name: '実行' }).click();
+    await confirmation.getByRole('button', { name: '上書き保存' }).click();
     await page.getByText('下書きを保存しました。').waitFor({timeout:15_000});
     assert.equal((await chapterFrom(context.request)).draft.pages[0], local);
     assert.deepEqual((await (await reader.request.get(base + '/api/public/items/' + fixture.chapter)).json()).content, originalPublished);

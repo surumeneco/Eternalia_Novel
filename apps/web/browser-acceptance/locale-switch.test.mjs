@@ -92,7 +92,7 @@ test('A-X05: locale dropdown dismisses outside on desktop and mobile', {timeout:
           await menu.waitFor({state:'visible'});
           // On narrow screens the dropdown overlays the heading's centre.
           // Click the left edge, outside the dropdown, with normal hit testing.
-          await page.getByRole('main').getByRole('heading',{name:'Eternalia',exact:true}).click({position:{x:5,y:5}});
+          await page.getByRole('main').getByRole('heading',{name:locale==='ja'?'シリーズ一覧':'Series list',exact:true}).click({position:{x:5,y:5}});
           await menu.waitFor({state:'hidden'});
           assert.equal(await opener.getAttribute('aria-expanded'),'false');
           assert.equal(await page.locator('html').getAttribute('lang'),locale);

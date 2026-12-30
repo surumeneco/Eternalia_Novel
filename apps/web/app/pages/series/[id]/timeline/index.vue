@@ -204,12 +204,11 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
       <ReadingSkeleton v-if="revalidating || pending" :label="t('readerLoadingTimeline')" />
       <div v-else-if="error || !series" role="alert">
         <PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
-        <button v-if="!unavailable" type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
+        <button v-if="!unavailable" type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button>
       </div>
       <template v-else>
         <PageTitle :title="series.content.title + ' — ' + t('timeline')">
           <template #actions>
-            <AuthorEditLink :item-id="series.id" item-kind="series" :series-id="seriesId" area="timeline" />
             <AuthorCreateLink kind="periodization" :parent-id="seriesId" :series-id="seriesId" :label="t('studioNewPeriodization')" />
           </template>
         </PageTitle>
@@ -309,7 +308,6 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
 .period-options span { overflow-wrap:anywhere; }
 .period-options input { flex:none; }
 .timeline-scroll { container-type:inline-size; max-width:100%; overflow-x:auto; border:1px solid var(--color-border-base); border-radius:var(--radius-panel); }
-.timeline-scroll:focus-visible { outline:2px solid var(--color-border-base); outline-offset:2px; }
 .timeline-comparison { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
 /* Leave room for a focused link even when the sticky column would be
    wider than the reader panel at the user's preferred text size. */
@@ -321,14 +319,13 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
 .timeline-base-select { position:relative; min-width:0; }
 .timeline-base-select label { display:block; font-size:var(--font-size-s); }
 .timeline-base-select input { width:100%; min-width:0; box-sizing:border-box; }
-.timeline-base-options { position:fixed; inset:auto; margin:0; padding:0; box-sizing:border-box; color:inherit; overscroll-behavior:contain; background:var(--color-background-input,#fff); border:1px solid var(--color-border-base); z-index:5; max-height:16rem; overflow-y:auto; }
+.timeline-base-options { position:fixed; inset:auto; margin:0; padding:0; box-sizing:border-box; color:inherit; overscroll-behavior:contain; background:var(--color-background-input); border:1px solid var(--color-border-base); z-index:5; max-height:16rem; overflow-y:auto; }
 .timeline-base-options[role=status] { padding:.5rem; }
 .timeline-base-options [role=option] { padding:.5rem; cursor:pointer; overflow-wrap:anywhere; }
 .timeline-base-options .active-option { outline:2px solid currentColor; outline-offset:-2px; }
 .timeline-empty-row th,.timeline-empty-row td { height:3rem; }
-.timeline-comparison th,.timeline-comparison td { padding:.75rem; text-align:start; vertical-align:top; overflow-wrap:anywhere; border-bottom:1px solid var(--color-border-base); }
-.timeline-comparison td+td,.timeline-comparison th+th { border-inline-start:1px solid var(--color-border-base); }
-.timeline-comparison thead th,.timeline-comparison tbody th { background:var(--color-background-input,#fff); }
+.timeline-comparison th,.timeline-comparison td { padding:.75rem; text-align:start; vertical-align:top; overflow-wrap:anywhere; border:1px solid var(--color-border-base); }
+.timeline-comparison thead th,.timeline-comparison tbody th { background:var(--color-background-input); }
 .timeline-comparison th:first-child { position:sticky; inset-inline-start:0; z-index:1; border-inline-end:1px solid var(--color-border-base); }
 .timeline-comparison thead th { position:sticky; top:0; z-index:2; }
 .timeline-comparison thead th:first-child { z-index:3; }

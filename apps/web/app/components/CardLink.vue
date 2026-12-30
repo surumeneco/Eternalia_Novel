@@ -11,7 +11,9 @@ const descriptionId = useId();
     :aria-describedby="props.description ? descriptionId : undefined">
     <span class="card-link-copy">
       <span :id="titleId" class="card-link-title">{{ props.title }}</span>
+      <slot name="context" />
       <span v-if="props.description" :id="descriptionId" class="card-link-summary">{{ props.description }}</span>
+      <slot />
     </span>
     <i class="bi bi-arrow-right-circle" aria-hidden="true" />
   </NuxtLink>
@@ -38,7 +40,7 @@ a.card-link {
 }
 .card-link-copy { display: block; min-width: 0; }
 .card-link-title { display: block; font-weight: 650; }
-.card-link-summary { display: block; margin-top: .5rem; color: var(--color-text-note); white-space: pre-wrap; }
+.card-link-summary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; margin-top: .5rem; color: var(--color-text-note); white-space: pre-wrap; }
 .bi { flex: none; font-size: var(--font-size-l); }
 a.card-link:visited { color: var(--color-text-link); }
 a.card-link:hover, a.card-link:focus-visible { background: var(--color-background-input); }

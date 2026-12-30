@@ -103,7 +103,7 @@ function resetDate() {
 }
 watch(() => selected.value?.id, resetDate, {immediate:true});
 async function discardDate() {
-  if (await showConfirmation(t('pubDateDiscardConfirm'))) resetDate();
+  if (await showConfirmation(t('pubDateDiscardConfirm'), undefined, 'discard')) resetDate();
 }
 function checkPartialDate(event:Event) {
   // An empty datetime-local can become partially filled without firing input.
@@ -194,7 +194,7 @@ async function restoreChapterRecovery() {
   if (!recovery || !node || node.kind !== 'chapter' || node.id !== recovery.nodeId) return;
   if (busy.value || autosavingChapter.value) return;
   cancelAutosaveTimer();
-  if (editorDirty.value && !await showConfirmation(t('studioUnsavedDiscard'))) {
+  if (editorDirty.value && !await showConfirmation(t('studioUnsavedDiscard'), undefined, 'discard')) {
     scheduleChapterAutosave();
     return;
   }
@@ -447,7 +447,7 @@ const hasUnsavedChanges = computed(() => !!createdWordBuffer.value || editorDirt
   !!sectionDrafts.value?.dirty || !!sectionDrafts.value?.working);
 async function confirmDiscard(): Promise<boolean> {
   if (sectionDrafts.value?.working) return false;
-  return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'));
+  return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'), undefined, 'discard');
 }
 function restoreEditor() {
   titleValidationRequested.value = false;
@@ -462,7 +462,7 @@ function restoreEditor() {
 }
 async function cancelCreate() {
   if (busy.value) return;
-  if (creationDirty.value && !await showConfirmation(t('studioNewItemDiscard'))) return;
+  if (creationDirty.value && !await showConfirmation(t('studioNewItemDiscard'), undefined, 'discard')) return;
   createOpen.value = false;
   createTitle.value = '';
   createTimelineYear.value = '';
@@ -525,10 +525,10 @@ async function confirmEditorDeparture(path:string) {
 }
 onBeforeRouteLeave(async (to, from) => {
   if (chapterPreviewPath.value && to.path === chapterPreviewPath.value) {
-    if (dateDirty.value && !await showConfirmation(t('pubDateDiscardConfirm'))) return false;
+    if (dateDirty.value && !await showConfirmation(t('pubDateDiscardConfirm'), undefined, 'discard')) return false;
     return handoffToChapterPreview();
   }
-  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
+  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'), undefined, 'discard');
   if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
   if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
@@ -536,7 +536,7 @@ onBeforeRouteLeave(async (to, from) => {
 // A reused route record can change the canonical target without a leave
 // event. Query-only changes do not affect the canonical editor identity.
 onBeforeRouteUpdate(async (to, from) => {
-  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
+  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'), undefined, 'discard');
   if (to.path === from.path) return;
   if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
@@ -1113,7 +1113,7 @@ async function saveDraft() {
     errorText.value = ''; statusText.value = ''; return;
   }
   if (node.kind === 'chapter' && autosaveConflict) {
-    if (!await showConfirmation(t('studioAutosaveConflictConfirm'))) return;
+    if (!await showConfirmation(t('studioAutosaveConflictConfirm'), [selected.value?.draft.title ?? ''], 'overwrite')) return;
     if (!await load()) return;
     node = selected.value;
     if (!node) return;
@@ -1172,7 +1172,7 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
     ...publicationTargetParents<AdminEditorNode>(node,byId.value,!props.canonicalTarget).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),
     kinds.value[node.kind]+' '+node.draft.title,
     t('pubDateLabel')+start+' (JST)',
-  ],{accept:t(operation.label),cancel:t('dialogCancel')}))return;
+  ],{accept:t(operation.label),cancel:t('dialogCancel'),danger:op==='hide'}))return;
   if(selected.value?.id!==node.id || busy.value || autosavingChapter.value)return;
   await runChange(async()=>{
     const result = await $fetch<PublicationResult>('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+plan.endpoint,
@@ -1187,7 +1187,7 @@ async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
 async function softDeleteSelected() {
   const node = selected.value;
   if (!node || !canSoftDeleteOwnState(node) || !await confirmDiscard() ||
-      !await showConfirmation(t('studioSoftDeleteConfirm'), [node.draft.title])) return;
+      !await showConfirmation(t('studioSoftDeleteConfirm'), [node.draft.title], 'delete')) return;
   await runChange(async () => {
     await $fetch('/api/admin/nodes/' + node.id + '/soft-delete', {
       method: 'POST', body: { expectedRevision: node.revision },
@@ -1203,7 +1203,15 @@ async function softDeleteSelected() {
     <ReaderPanel>
       <PageTitle :title="canonicalTitle">
         <template #actions>
+          <button v-if="auth?.authenticated && selected && !createOpen && canSoftDeleteOwnState(selected)"
+            class="inline-action action-icon action-danger" type="button" :disabled="busy || autosavingChapter"
+            :aria-label="selected.draft.title+' - '+t('studioSoftDelete')" :title="t('studioSoftDelete')"
+            @click="softDeleteSelected"><i class="bi bi-trash3" aria-hidden="true" /></button>
+        </template>
+        <template #tools>
           <button v-if="auth?.authenticated && selected && !createOpen" class="inline-action" type="button" :disabled="busy || autosavingChapter" @click="reloadNodes">{{ t('studioReload') }}</button>
+          <NuxtLink v-if="chapterPreviewPath" class="inline-action" :to="chapterPreviewPath"
+            :aria-disabled="busy || autosavingChapter || composingBody ? 'true' : undefined">{{ t('studioDraftPreview') }}</NuxtLink>
         </template>
       </PageTitle>
       <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
@@ -1221,8 +1229,8 @@ async function softDeleteSelected() {
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <button v-if="errorText && !selected && props.canonicalTarget && createdWordBuffer?.id===props.canonicalTarget.nodeId"
           class="inline-action" type="button" @click="initializeEditor">{{ t('studioReload') }}</button>
-        <NuxtLink v-if="createdDraftPath" class="inline-action" :to="createdDraftPath" replace>{{ t('studioOpenCreatedDraft') }}</NuxtLink>
-        <button v-if="handoffRecoveryAvailable" type="button" class="inline-action" :disabled="busy" @click="returnToHandoffSource()">{{ t('studioWordDuplicateRecover') }}</button>
+        <NuxtLink v-if="createdDraftPath" class="inline-action action-primary" :to="createdDraftPath" replace>{{ t('studioOpenCreatedDraft') }}</NuxtLink>
+        <button v-if="handoffRecoveryAvailable" type="button" class="inline-action action-primary" :disabled="busy" @click="returnToHandoffSource()">{{ t('studioWordDuplicateRecover') }}</button>
         <div class="studio-grid">
           <section class="studio-editor" :inert="finalizingWordNavigation" :aria-label="t('studioEditorForm')">
             <AuthorReferencePanel v-if="selectedSeriesId && ['chapter','tip','tipSection','word','event'].includes(createOpen ? createKind : selected?.kind ?? '')"
@@ -1272,15 +1280,15 @@ async function softDeleteSelected() {
                   </template>
                 </WordMeaningsEditor>
               </template>
-              <div class="action-row">
-                <button class="inline-action action-primary" type="submit" :disabled="busy || composingBody">{{ t('studioCreate') }}</button>
+              <div class="action-row commit-actions">
                 <button class="inline-action" type="button" :disabled="busy" @click="cancelCreate">{{ t('studioCancel') }}</button>
+                <button class="inline-action action-primary" type="submit" :disabled="busy || composingBody">{{ t('studioCreate') }}</button>
               </div>
             </form>
             <template v-else-if="selected && !createdDraftPath">
               <p v-for="parent in editContextParents" :key="parent.id" class="edit-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <NuxtLink v-if="selectedSeriesId && (selected.kind==='category'||(selected.kind==='tip' && selected.parentId))"
-                class="inline-action add-category-tip"
+                class="inline-action action-primary add-category-tip"
                 :to="adminCreatePath(selectedSeriesId,'tip',selected.kind==='category' ? selected.id : selected.parentId)">
                 {{ t('tipAddInCategory') }}
               </NuxtLink>
@@ -1289,12 +1297,12 @@ async function softDeleteSelected() {
               </p>
               <div v-if="selected.kind === 'chapter'" class="chapter-autosave" role="status">
                 <p v-if="chapterRecovery">{{ t('studioRecoveryAvailable') }}
-                  <button type="button" class="inline-action" @click="restoreChapterRecovery">{{ t('studioRecoverDraft') }}</button>
+                  <button type="button" class="inline-action action-primary" @click="restoreChapterRecovery">{{ t('studioRecoverDraft') }}</button>
                 </p>
                 <p v-if="autosaveStatus === 'pending'">{{ t('studioAutosavePending') }}</p>
                 <p v-else-if="autosaveStatus === 'saved'">{{ t('studioAutosaveSaved') }} <time v-if="autosaveConfirmedAt!==null" :datetime="new Date(autosaveConfirmedAt).toISOString()">{{ formatJstDisplay(autosaveConfirmedAt,language) }} JST</time></p>
                 <p v-else-if="autosaveStatus === 'failed'" class="error-text" role="alert">{{ t('studioAutosaveFailure') }}
-                  <button type="button" class="inline-action" @click="retryChapterAutosave">{{ t('studioAutosaveRetry') }}</button>
+                  <button type="button" class="inline-action action-primary" @click="retryChapterAutosave">{{ t('studioAutosaveRetry') }}</button>
                 </p>
                 <p v-else-if="autosaveStatus === 'conflict'" class="error-text" role="alert">{{ t('studioAutosaveConflict') }}</p>
               </div>
@@ -1345,10 +1353,8 @@ async function softDeleteSelected() {
                     <NuxtLink v-if="selectedSeriesId && selected.parentId" :to="adminEditPath(selectedSeriesId,'language',selected.parentId)">{{ t('wordManageClasses') }}</NuxtLink>
                   </template>
                 </WordMeaningsEditor>
-                <div class="action-row">
+                <div class="action-row commit-actions">
                   <button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter || sectionDrafts?.working">{{ t('studioSaveDraft') }}</button>
-                  <NuxtLink v-if="chapterPreviewPath" class="inline-action" :to="chapterPreviewPath"
-                    :aria-disabled="busy || autosavingChapter || composingBody ? 'true' : undefined">{{ t('studioDraftPreview') }}</NuxtLink>
                 </div>
               </form>
               <div v-if="selected.kind === 'tip' && movableCategories.length > 1" class="move-category-controls">
@@ -1373,7 +1379,7 @@ async function softDeleteSelected() {
                 <div class="action-row">
                   <button v-if="individualPublicationActions(selected).snapshot" type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"
                     @click="updateOwnPublication('snapshot')">{{ t(snapshotActionLabel(selected)) }}</button>
-                  <button v-if="individualPublicationActions(selected).visibility" type="button" class="inline-action" :class="{'action-primary': !selected.isPublic && !individualPublicationActions(selected).snapshot}" :disabled="busy||autosavingChapter"
+                  <button v-if="individualPublicationActions(selected).visibility" type="button" class="inline-action" :disabled="busy||autosavingChapter"
                     @click="updateOwnPublication('visibility')">{{ t(visibilityActionMessages(selected,!selected.isPublic).label) }}</button>
                 </div>
                 <label>{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
@@ -1384,13 +1390,9 @@ async function softDeleteSelected() {
                 <p v-if="publicStartError" :id="publicStartErrorId" class="error-text" role="alert">{{ t('studioPublicationDateFormat') }}</p>
                 <p v-else-if="dateDirty && !publicStartInput && selected.isPublic" class="note">{{ t('pubClearHelp') }}</p>
                 <button v-if="dateDirty" type="button" class="inline-action" :disabled="busy" @click="discardDate">{{ t('pubDiscardDate') }}</button>
-                <button type="button" class="inline-action" :disabled="busy||autosavingChapter||!selected.published||!dateDirty"
+                <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter||!selected.published||!dateDirty"
                   @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</button>
               </section>
-              <div v-if="canSoftDeleteOwnState(selected)" class="action-row">
-                <button class="inline-action action-danger" type="button" :disabled="busy || autosavingChapter"
-                  @click="softDeleteSelected"><i class="bi bi-trash" aria-hidden="true" />{{ t('studioSoftDelete') }}</button>
-              </div>
             </template>
           </section>
         </div>
@@ -1431,5 +1433,6 @@ textarea { min-height:6rem;resize:vertical;line-height:1.7; }
 .create-visibility-option input { display:inline-block;width:auto;margin:0; }
 .action-row { display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0; }
 hr { border:0;border-top:1px solid var(--color-border-base);margin:1.5rem 0; }
-.spelling-warnings { color:#ffe2a9;margin:.25rem 0 1rem; }
+.spelling-warnings { color:var(--color-text-warning);margin:.25rem 0 1rem; }
+.action-row.commit-actions { justify-content:flex-end; }
 </style>

@@ -9,7 +9,7 @@ const { items, root, seriesName, authenticated, status, refresh } = useAdminSeri
     <PageTitle :title="t('stories')" />
     <p v-if="status === 'pending' || status === 'idle'" role="status">{{ t('loading') }}</p>
     <p v-else-if="status === 'error'" role="alert" class="error-text">
-      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
+      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button>
     </p>
     <p v-else-if="!authenticated" role="alert">{{ t('studioLoginRequired') }}</p>
     <p v-else-if="seriesName === null" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>

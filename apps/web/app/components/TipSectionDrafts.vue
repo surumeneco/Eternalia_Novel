@@ -63,7 +63,7 @@ function accept(section:AdminEditorTarget|null) {
 }
 async function open(event:MouseEvent,id?:string) {
   const trigger=event.currentTarget as HTMLButtonElement;
-  if(locked.value || (dirty.value && !await confirm(t('sectionDiscard'))))return;
+  if(locked.value || (dirty.value && !await confirm(t('sectionDiscard'), undefined, 'discard')))return;
   working.value=true;
   try {
     const section=id ? await readSection(id) : null;
@@ -80,7 +80,7 @@ async function open(event:MouseEvent,id?:string) {
   }
 }
 async function close() {
-  if(locked.value || (dirty.value && !await confirm(t('sectionDiscard'))))return;
+  if(locked.value || (dirty.value && !await confirm(t('sectionDiscard'), undefined, 'discard')))return;
   reset();
   await nextTick();
   opener.value?.focus();

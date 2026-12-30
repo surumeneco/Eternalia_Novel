@@ -65,3 +65,37 @@ test('SHELL-KEYBOARD-01/02/03: first Tab bypasses navigation and mobile menu wai
       }
     } finally { await browser.close(); }
   });
+
+test('C02–04 and C06: stable destinations, sticky header and keyboard return at the breakpoint', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: {width: 1101, height: 520} });
+    page.setDefaultTimeout(8000);
+    await page.goto(base + '/');
+    await page.locator('.locale-switch:enabled').waitFor();
+    assert.equal(await page.locator('main h1').innerText(), 'シリーズ一覧');
+    const nav = page.locator('#global-navigation');
+    assert.equal(await nav.locator('[aria-disabled=true]').count(), 4);
+    assert.equal(await nav.locator('a[href="/series"]').count(), 1);
+    assert.equal(await page.locator('.site-header').evaluate(e => getComputedStyle(e).position), 'sticky');
+    await page.locator('.page-top-panel a').click();
+    await page.waitForFunction(() => document.activeElement?.id === 'top' && scrollY === 0);
+    await page.goto(base + '/series/' + fixture.seriesA);
+    await page.locator('.locale-switch:enabled').waitFor();
+    assert.equal(await nav.locator('[aria-disabled=true]').count(), 0);
+    assert.equal(await nav.locator('a[href="/search?series=' + fixture.seriesA + '"]').count(), 1);
+    for (const width of [1100,390,320]) {
+      await page.setViewportSize({width, height: 520});
+      await page.emulateMedia({ reducedMotion:'reduce' });
+      for (const [button, panel] of [['.aside-toggle','.site-aside'],['.nav-toggle','#global-navigation']]) {
+        await page.locator(button).click();
+        await page.locator(panel + '.is-open').waitFor();
+        assert.equal(await page.locator(panel).evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+        assert.equal(await page.locator(panel).evaluate(el => getComputedStyle(el).getPropertyValue('--color-focus-ring').trim().toLowerCase()), '#7fe9ff');
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(selector => document.activeElement?.matches(selector), button);
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    }
+  } finally { await browser.close(); }
+});

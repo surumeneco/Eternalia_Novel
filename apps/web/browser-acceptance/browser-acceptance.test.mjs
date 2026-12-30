@@ -18,7 +18,9 @@ const base = process.env.HTTP_BASE_URL;
 async function respondToAppDialog(page, accepted) {
   const dialog = page.locator('dialog.eternalia-dialog[open]');
   await dialog.waitFor({ timeout: 8000 });
-  await dialog.getByRole('button', { name: accepted ? '実行' : 'キャンセル', exact: true }).click();
+  const button = accepted ? dialog.locator('button.dialog-confirm') : dialog.getByRole('button',{name:'キャンセル',exact:true});
+  assert.ok((await button.innerText()).trim());
+  await button.click();
 }
 async function publishFromEditor(editor) {
   const section = editor.locator('.publication-editor');

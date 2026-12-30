@@ -61,7 +61,8 @@ test('AC-76: nonpublic leaf soft-delete, dependent refusal and reader privacy', 
   await page.getByRole('button',{name:'この項目を削除'}).click();
   const dialog=page.locator('dialog.eternalia-dialog[open]');
   await dialog.waitFor();
-  await dialog.getByRole('button',{name:'実行'}).click();
+  assert.equal(await dialog.locator('button.action-primary.action-danger').innerText(),'削除');
+  await dialog.getByRole('button',{name:'削除'}).click();
   await page.getByText('論理削除しました。',{exact:false}).waitFor();
   assert.equal((await nodes()).some(n=>n.id===tip),false);
   assert.equal((await anon.request.get(base+'/api/public/items/'+tip)).status(),404);
@@ -77,7 +78,8 @@ test('AC-76: nonpublic leaf soft-delete, dependent refusal and reader privacy', 
   await page.getByRole('button',{name:'この項目を削除'}).click();
   await dialog.waitFor();
   assert.ok((await dialog.innerText()).includes(prefix+'-unpublished'));
-  await dialog.getByRole('button',{name:'実行'}).click();
+  assert.equal(await dialog.locator('button.action-primary.action-danger').innerText(),'削除');
+  await dialog.getByRole('button',{name:'削除'}).click();
   await page.getByText('論理削除しました。',{exact:false}).waitFor();
   assert.equal((await nodes()).some(n=>n.id===draft),false);
   await visibility(category,false);

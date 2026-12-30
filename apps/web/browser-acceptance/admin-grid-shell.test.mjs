@@ -161,17 +161,17 @@ test('W05: 320px and desktop shell labels, locale and Escape behavior', {timeout
       await page.goto(base+'/series/'+fixture.seriesA); await ready(page);
       await page.locator('button.locale-switch:not(:disabled)').waitFor();
       const labels=['表示言語を選択'];
-      if(width===320)labels.push('新着・更新メニュー','メインメニュー');
+      if(width===320)labels.push('更新情報メニュー','メインメニュー');
       for(const label of labels){
         const button=page.getByRole('button',{name:label,exact:true});
         await button.waitFor();
-        assert.equal(await button.locator('i.bi[aria-hidden="true"]').count(),1);
+        assert.equal(await button.locator(label==='表示言語を選択'?'i.bi[aria-hidden="true"]':'.menu-glyph[aria-hidden="true"]').count(),1);
       }
       const locale=page.getByRole('button',{name:'表示言語を選択'});
       const header=page.locator('.site-header');
       const height=(await header.boundingBox()).height;
       if(width===320){
-        for(const label of ['メインメニュー','新着・更新メニュー']){
+        for(const label of ['メインメニュー','更新情報メニュー']){
           const toggle=page.getByRole('button',{name:label});
           await toggle.click();
           assert.equal(await toggle.getAttribute('aria-expanded'),'true');
@@ -213,6 +213,7 @@ test('AC-85/86: mobile overlays contain keyboard focus, block background and res
         const panel=page.locator(panelSelector);
         await panel.waitFor();
         await page.waitForFunction(sel=>document.querySelector(sel)?.contains(document.activeElement),panelSelector);
+        await panel.evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)));
         const frame=await panel.boundingBox(),button=await toggle.boundingBox();
         assert.deepEqual(await page.locator('.site-header').boundingBox(),header);
         assert.ok(Math.abs(frame.y-(header.y+header.height))<=1 && Math.abs(frame.y+frame.height-844)<=1,JSON.stringify(frame));

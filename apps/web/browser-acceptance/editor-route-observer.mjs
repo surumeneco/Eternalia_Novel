@@ -50,7 +50,7 @@ export async function observeEditorRoute() {
       await logout.click();await page.locator('dialog[open]').getByRole('button',{name:'キャンセル',exact:true}).click();
       protectedDiscard=await title.inputValue()===dirty&&(await author.request.get(base+'/api/admin/nodes')).status()===200;
       await page.evaluate(()=>sessionStorage.setItem('eternalia:chapter-recovery:synthetic','test'));
-      await logout.click();await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
+      await logout.click();await page.locator('dialog[open]').getByRole('button',{name:'破棄',exact:true}).click();
       await page.waitForURL(u=>u.pathname==='/login');await page.getByRole('link',{name:'Discordでログイン'}).waitFor();
       logoutOk=(await author.request.get(base+'/api/admin/nodes')).status()===401&&(await other.request.get(base+'/api/admin/nodes')).status()===200&&await page.evaluate(()=>sessionStorage.getItem('eternalia:chapter-recovery:synthetic'))===null&&await logout.count()===0;
     }

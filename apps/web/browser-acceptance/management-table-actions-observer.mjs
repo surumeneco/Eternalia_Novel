@@ -37,7 +37,7 @@ export async function observeManagementTableActions(){
       const r=await locator.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();
         return {height:r.height,width:r.width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],
           radius:s.borderRadius,line:s.lineHeight,weight:s.fontWeight,bg:s.backgroundColor,border:s.borderTopColor,fg:s.color,
-          href:e.getAttribute('href'),primary:e.classList.contains('action-primary'),name:e.textContent.trim()};});
+          href:e.getAttribute('href'),primary:e.classList.contains('action-primary'),name:e.getAttribute('aria-label')||e.textContent.trim(),icon:e.classList.contains('action-icon')};});
       actions.push({label,...r});return r;
     }
     for(const width of [1280,320]){
@@ -129,12 +129,12 @@ export async function observeManagementTableActions(){
     await boxes.first().uncheck();
     const cleared=await all.evaluate(e=>!e.indeterminate&&!e.checked);
     const shapes=new Set(records.map(r=>JSON.stringify([r.header,r.cell])));
-    const buttonShape=x=>JSON.stringify([x.padding,x.radius,x.line]);
+    const buttonShape=x=>JSON.stringify([x.radius,x.line]);
     const adds=[gridAdd,readerAdd,memoNew,masterAdd];
     const result={
       '出力.表の外観統一':shapes.size===1&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
       '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.canScroll),
-      '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary)&&new Set(adds.map(buttonShape)).size===1,
+      '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary&&(!a.icon||a.width===a.height))&&new Set(adds.map(buttonShape)).size===1,
       '出力.操作階層と状態':gridAdd.bg!==readerEdit.bg&&gridAdd.weight!==readerEdit.weight&&!readerEdit.primary&&readerEdit.height>=44&&emptyDisabled&&adds.every(a=>a.name.length>0),
       '出力.対象と入力維持':gridAdd.href==='/admin/series/create'&&readerAdd.href===gridAdd.href&&readerEdit.href===root+'/settings/tips/'+f.tip+'/edit'&&held&&partial&&cleared
     };

@@ -368,7 +368,7 @@ function editorPath(node:AdminGridNode):string{
           <p v-if="!tagSearchIncomplete">{{ t('pubResultsLabel') }} {{ records.length }} {{ t('pubResultsUnit') }}</p>
           <button v-if="records.length&&hasFilters" type="button" class="inline-action" @click="clearFilters()">{{ t('readerClearFilters') }}</button>
         </div>
-        <div v-if="kind==='tip'&&tagStatus==='error'" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><button type="button" class="inline-action" @click="tagRetry++">{{ t('retry') }}</button></div>
+        <div v-if="kind==='tip'&&tagStatus==='error'" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><button type="button" class="inline-action action-primary" @click="tagRetry++">{{ t('retry') }}</button></div>
         <p v-if="tagSearchIncomplete" role="status">{{ t('gridTagSearchIncomplete') }}</p>
         <div class="grid-create">
           <NuxtLink v-if="kind==='series'" :to="adminCreatePath(null,'series',null)" class="inline-action action-primary">{{ t('studioNewSeries') }}</NuxtLink>
@@ -392,7 +392,7 @@ function editorPath(node:AdminGridNode):string{
         </template>
         <template v-else>
           <p>{{ t('gridLoadError').replace('{target}',parentHeading(kind)) }}</p>
-          <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
+          <button type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button>
         </template>
       </div>
       <ReadingSkeleton v-else-if="pending" :label="t('loading')" />

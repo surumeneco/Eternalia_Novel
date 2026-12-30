@@ -21,16 +21,16 @@ onBeforeUnmount(() => { if (current.value) resolve(false); });
     </ul>
     <div class="dialog-actions">
       <button type="button" class="inline-action" @click="resolve(false)">{{ current?.actions?.cancel ?? t('dialogCancel') }}</button>
-      <button type="button" class="inline-action action-primary dialog-confirm" @click="resolve(true)">{{ current?.actions?.accept ?? t('dialogAccept') }}</button>
+      <button type="button" class="inline-action action-primary dialog-confirm" :class="{'action-danger': current?.actions?.danger}" @click="resolve(true)">{{ current?.actions?.accept ?? t('dialogAccept') }}</button>
     </div>
   </dialog>
 </template>
 <style scoped>
 .eternalia-dialog { width:min(32rem,calc(100vw - 2rem)); padding:1.5rem; border:1px solid var(--color-border-base);
-  border-radius:var(--radius-panel); background:var(--color-background-base); color:var(--color-text-base); box-shadow:0 20px 60px #0009; }
+  border-radius:var(--radius-panel); background:var(--color-background-base); color:var(--color-text-base); box-shadow:0 20px 60px var(--color-backdrop); }
 .eternalia-dialog[open] { display:flex; flex-direction:column; max-height:calc(100dvh - 2rem); overflow:auto; }
 .eternalia-dialog > p { flex:0 0 auto; margin:0; overflow-wrap:anywhere; }
-.eternalia-dialog::backdrop { background:#0009; }
+.eternalia-dialog::backdrop { background:var(--color-backdrop); }
 .dialog-targets { flex:1 1 auto; min-height:0; margin:1rem 0 0; max-height: min(45vh, 18rem); overflow:auto; padding: .75rem 1.75rem; border:1px solid var(--color-border-base); overflow-wrap:anywhere; }
 .dialog-targets li + li { margin-top:.5rem; }
 .dialog-actions { flex:0 0 auto; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.8rem; margin-top:1.5rem; }

@@ -89,7 +89,7 @@ const visibleMemos = computed(() => memos.value.filter(memo =>
 ));
 async function confirmDiscard() {
   if(!dirty.value)return true;
-  if(!await showConfirmation(t('memoDiscardConfirm')))return false;
+  if(!await showConfirmation(t('memoDiscardConfirm'), undefined, 'discard'))return false;
   recovery.clearCurrent();return true;
 }
 function applySelected() {
@@ -172,7 +172,7 @@ async function removeMemo() {
   const target=selected.value;
   if (!target || newMemo.value || busy.value || loading.value) return;
   const details=dirty.value?[localized('未保存の入力も破棄します。','Unsaved input will also be discarded.')]:[];
-  if (!await showConfirmation(localized(`メモ「${target.title}」を削除しますか？`,`Delete note "${target.title}"?`),details)) return;
+  if (!await showConfirmation(localized(`メモ「${target.title}」を削除しますか？`,`Delete note "${target.title}"?`),details, 'delete')) return;
   if (busy.value || loading.value || selected.value?.id !== target.id) return;
   busy.value=true;errorText.value='';statusText.value='';
   try {
@@ -221,9 +221,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
         <div class="memo-grid">
           <aside class="memo-sidebar">
-            <div class="memo-actions">
-              <button type="button" class="inline-action action-primary" :disabled="busy || loading" @click="startNew">{{ t('memoNew') }}</button>
-              <button type="button" class="inline-action" :disabled="loading || busy" @click="reload">{{ t('studioReload') }}</button>
+            <div class="memo-actions heading-actions">
+              <h2>{{ localized('メモ一覧','Notes') }}</h2>
+              <button type="button" class="inline-action action-primary action-icon" :disabled="busy || loading" @click="startNew"
+                :aria-label="t('memoNew')" :title="t('memoNew')"><i class="bi bi-plus-square" aria-hidden="true" /></button>
             </div>
             <label>{{ t('memoSearch') }}
               <input v-model="search" type="search" :placeholder="t('memoSearchPlaceholder')" />
@@ -231,26 +232,32 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
             <ReadingSkeleton v-if="loading" :label="t('loading')" />
             <ul v-else class="memo-list">
               <li v-for="memo in visibleMemos" :key="memo.id">
-                <button type="button" :disabled="busy || loading" :aria-pressed="selectedId === memo.id && !newMemo" @click="selectMemo(memo.id)">
+                <button class="inline-action" type="button" :disabled="busy || loading" :aria-pressed="selectedId === memo.id && !newMemo" @click="selectMemo(memo.id)">
                   {{ memo.title }}
-                  <time class="note" :datetime="memo.updatedAt">{{ new Date(memo.updatedAt).toLocaleDateString(language==='en'?'en-US':'ja-JP') }}</time>
-                  <span v-if="memo.tags.length" class="note">{{ memo.tags.map(memoTagName).join(' / ') }}</span>
+                  <time class="note" :datetime="memo.updatedAt"><i class="bi bi-clock" aria-hidden="true" /> {{ new Date(memo.updatedAt).toLocaleDateString(language==='en'?'en-US':'ja-JP') }}</time>
+                  <span v-if="memo.tags.length" class="note"><i class="bi bi-tag" aria-hidden="true" /> {{ memo.tags.map(memoTagName).join(' ') }}</span>
                 </button>
               </li>
             </ul>
-            <div v-if="tagLoadError" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><button type="button" class="inline-action" :disabled="tagLoading" @click="refreshTagCatalog">{{ t('retry') }}</button></div>
+            <div v-if="tagLoadError" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><button type="button" class="inline-action action-primary" :disabled="tagLoading" @click="refreshTagCatalog">{{ t('retry') }}</button></div>
             <p v-if="tagSearchIncomplete" role="status" class="note">{{ localized('タグ名による検索結果は未確認です。','Tag-name search results are not yet confirmed.') }}</p>
             <p v-if="loadedOnce && !loading && !visibleMemos.length && !tagSearchIncomplete" class="note">{{ t('memoEmpty') }}</p>
           </aside>
           <section class="memo-editor">
+            <div class="heading-actions">
+              <h2>{{ newMemo ? t('memoNew') : selected?.title || t('memoEdit') }}</h2>
+              <button type="button" class="inline-action action-icon" :disabled="loading || busy" @click="reload"
+                :aria-label="t('studioReload')" :title="t('studioReload')"><i class="bi bi-arrow-clockwise" aria-hidden="true" /></button>
+              <button v-if="selected && !newMemo" type="button" class="inline-action action-danger action-icon"
+                :disabled="busy || loading" :aria-label="selected.title+' - '+localized('メモを削除','Delete note')"
+                :title="localized('メモを削除','Delete note')" @click="removeMemo"><i class="bi bi-trash3" aria-hidden="true" /></button>
+            </div>
             <form v-if="newMemo || selected" @submit.prevent="save">
-              <h2>{{ newMemo ? t('memoNew') : t('memoEdit') }}</h2>
               <label>{{ t('studioTitleLabel') }} <input v-model="title" data-field="title" required /></label>
               <label>{{ t('memoBody') }} <textarea v-model="body" data-field="body" rows="14" /></label>
               <TagPicker v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
                 :reset-key="tagPickerGeneration" :load-error="tagLoadError" :loading="tagLoading" :refresh-catalog="refreshTagCatalog" />
               <button type="submit" class="inline-action action-primary" :disabled="busy || loading">{{ t('memoSave') }}</button>
-              <button v-if="selected && !newMemo" type="button" class="inline-action action-danger" :disabled="busy || loading" @click="removeMemo"><i class="bi bi-trash" aria-hidden="true" />{{ localized('メモを削除','Delete note') }}</button>
             </form>
             <p v-else>{{ t('memoChoose') }}</p>
           </section>
@@ -262,14 +269,16 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
 
 <style scoped>
 .memo-grid { display:grid;grid-template-columns:minmax(200px,290px) minmax(0,1fr);gap:1rem;margin-top:1rem; }
-.memo-sidebar,.memo-editor { min-width:0;padding:1rem;background:var(--color-background-soft);border:1px solid var(--color-border-base);border-radius:var(--radius-panel); }
+.memo-sidebar,.memo-editor { min-width:0;padding:.5rem;background:var(--color-background-soft);border:1px solid var(--color-border-base);border-radius:var(--radius-panel); }
 .memo-actions { display:flex;flex-wrap:wrap;gap:var(--space-action-gap); }
 .memo-list { list-style:none;padding:0;max-height:70vh;overflow:auto; }
-.memo-list button { width:100%;text-align:left;background:transparent;border:0;color:var(--color-text-base);padding:.5rem;overflow-wrap:anywhere; }
-.memo-list button[aria-pressed="true"] { background:#005f7f; }
+.memo-list button { width:100%;text-align:left;display:grid;justify-content:stretch;padding:.5rem;overflow-wrap:anywhere; }
+.memo-list button[aria-pressed="true"] { background:var(--color-background-selected); }
 .memo-list .note { display:block;font-size:var(--font-size-xs); }
 label { display:block;margin-block:var(--space-field-group-gap); }
 textarea { min-height:10rem;resize:vertical; }
 .memo-tag-selector{margin-block:1rem;}
 @media (max-width:800px) { .memo-grid { grid-template-columns:minmax(0,1fr); } }
+.memo-list button[aria-pressed=true] .note { color:var(--color-text-selected-note); }
+.memo-editor button[type=submit] { display:flex; margin-inline-start:auto; }
 </style>

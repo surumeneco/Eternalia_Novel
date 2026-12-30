@@ -1,10 +1,11 @@
 <script setup lang="ts">
 const { t } = useUiLocale();
 import type { ReaderKind } from '~/types/reader';
+const props = defineProps<{ title: string; itemId: string; itemKind:ReaderKind; seriesId?:string }>();
 import { adminEditPath } from '~/utils/admin-node-route';
-const props = defineProps<{ itemId: string; itemKind:ReaderKind; seriesId?:string; area?:'stories'|'settings'|'dictionaries'|'timeline' }>();
-const destination=computed(()=>props.area&&props.seriesId?'/admin/series/'+encodeURIComponent(props.seriesId)+'/'+props.area:props.itemKind==='series' ? adminEditPath(props.itemId,'series',props.itemId) :
+const destination=computed(()=>props.itemKind==='series' ? adminEditPath(props.itemId,'series',props.itemId) :
   props.seriesId ? adminEditPath(props.seriesId,props.itemKind,props.itemId) : null);
+const label=computed(()=>props.title+' - '+t('readerAuthorEdit'));
 const {data:session}=useNuxtData<{authenticated:boolean}>('eternalia-author-menu-auth');
 const clientReady=ref(false);
 onMounted(()=>{clientReady.value=true;});
@@ -12,7 +13,7 @@ const isAuthor=computed(()=>clientReady.value&&session.value?.authenticated===tr
 </script>
 
 <template>
-  <NuxtLink v-if="isAuthor && destination" :to="destination" class="author-edit-link inline-action">
-    {{ t(props.area?'readerAreaManage':'readerAuthorEdit') }}
+  <NuxtLink v-if="isAuthor && destination" :to="destination" class="author-edit-link inline-action action-icon action-accent" :title="label" :aria-label="label">
+    <i class="bi bi-pencil-square" aria-hidden="true" />
   </NuxtLink>
 </template>

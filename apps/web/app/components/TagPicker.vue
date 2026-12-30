@@ -122,6 +122,6 @@ async function requestClose() {
 .tag-management-dialog { width:min(56rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:hidden;padding:1rem;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);background:var(--color-background-base);color:var(--color-text-base); }
 .tag-management-dialog[open] { display:grid;grid-template-rows:auto minmax(0,1fr); }
 .tag-management-content { min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain; }
-.tag-management-dialog::backdrop { background:#0009; }
+.tag-management-dialog::backdrop { background:var(--color-backdrop); }
 .tag-management-actions { display:flex;justify-content:flex-end;margin-bottom:.75rem; }
 </style>

@@ -113,10 +113,10 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
     </div>
     <p v-if="materialStatus==='loading'||memoStatus==='loading'" role="status">{{ t('loading') }}</p>
     <p v-if="materialStatus==='failed'" class="error-text" role="alert">
-      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="fetchGroup('materials',generation)">{{ t('retry') }}</button>
+      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action action-primary" @click="fetchGroup('materials',generation)">{{ t('retry') }}</button>
     </p>
     <p v-if="memoStatus==='failed'" class="error-text" role="alert">
-      {{ t('memoLoadError') }} <button type="button" class="inline-action" @click="fetchGroup('memo',generation)">{{ t('retry') }}</button>
+      {{ t('memoLoadError') }} <button type="button" class="inline-action action-primary" @click="fetchGroup('memo',generation)">{{ t('retry') }}</button>
     </p>
     <p v-if="resultsReady && !entries.length" class="note">{{ t('readerRefNone') }}</p>
     <p v-else-if="resultsReady" class="reference-count note" role="status">{{ t('readerRefCount') }} <span>{{ entries.length }} / {{ materialTotal + memoTotal }}</span></p>
@@ -133,7 +133,7 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
     <button v-if="hasMore" type="button" class="reference-more inline-action" :disabled="!resultsReady" @click="loadMore">{{ t('readerRefMore') }}</button>
     <p v-if="active&&detailStatus==='loading'" role="status">{{ t('loading') }}</p>
     <p v-else-if="active&&detailStatus==='failed'" class="error-text" role="alert">
-      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="loadDetail">{{ t('retry') }}</button>
+      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action action-primary" @click="loadDetail">{{ t('retry') }}</button>
     </p>
     <p v-else-if="active&&detailStatus==='ready'&&!detail" class="note">{{ t('apiErrorNotFound') }}</p>
     <article v-if="active&&detail&&entryKey(detail)===entryKey(active)" class="reference-detail">
@@ -183,7 +183,7 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
 .reference-list button { font-size:var(--font-size-s);max-width:100%;overflow-wrap:anywhere; }
 .reference-parent { display:block;overflow-wrap:anywhere; }
 .author-reference summary { cursor:pointer;font-weight:650;overflow-wrap:anywhere; }
-.reference-list button[aria-pressed=true] { outline:2px solid var(--color-concept-main); }
+.reference-list button[aria-pressed=true] { box-shadow:inset 4px 0 var(--color-concept-main); }
 .reference-detail { margin-top:1rem;padding:.75rem;background:var(--color-background-base); }
 .reference-body { white-space:pre-wrap;overflow-wrap:anywhere;max-height:16rem;overflow:auto; }
 .reference-sections { margin:1rem 0 0;max-height:20rem;overflow-y:auto; }
