@@ -322,7 +322,7 @@ function parentTitle(node:AdminGridNode,kind:ReaderKind):string{
   return ancestry(node).find(n=>n.id!==node.id&&n.kind===kind)?.draft.title??'—';
 }
 const draftTimelineBase=computed(()=>nodes.value?.find(n=>n.kind==='periodization'&&n.parentId===props.seriesId&&n.draft.details.timelineBase==='true'));
-const draftTimelineLabel=computed(()=>draftTimelineBase.value?draftTimelineBase.value.draft.title+' — '+t('readerTimelineBaseYear'):t('readerRefYearUnavailable'));
+const draftTimelineLabel=computed(()=>draftTimelineBase.value?draftTimelineBase.value.draft.title+' - '+t('readerTimelineBaseYear'):t('readerRefYearUnavailable'));
 function draftCommonYear(node:AdminGridNode):string|null{
   const period=node.parentId?byId.value.get(node.parentId):undefined;
   return period?.kind==='periodization'&&inSeries(period)

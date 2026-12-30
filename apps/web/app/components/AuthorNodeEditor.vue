@@ -84,8 +84,8 @@ function statusFor(node: AdminEditorNode) {
     return t(state.label) + '：' + kinds.value[state.ancestor.kind] + ' ' + (state.ancestor.published?.value.title ?? state.ancestor.draft.title);
   }
   if(state.label==='pubVisible' && node.live && node.publicSince!==null && authorityNow.value!==null && node.publicSince>authorityNow.value)
-    return t('pubVisible')+(language.value==='en'?' · Next edition ':'・次稿予約 ')+formatJstDisplay(node.publicSince,language.value,'second');
-  return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value,'second') : t(state.label);
+    return t('pubVisible')+(language.value==='en'?' - Next edition ':' - 次稿予約 ')+displayJst(node.publicSince)+' JST';
+  return state.label === 'pubPending' ? t(state.label)+' '+displayJst(state.startsAt)+' JST' : t(state.label);
 }
 const publicationStatus = computed(() => selected.value ? statusFor(selected.value) : '');
 // Publication settings belong to the individual editor, not exclusively to
@@ -853,7 +853,7 @@ function showHandoffSuccess(handoff: DuplicateWordHandoff, prepared: {target:Adm
   statusText.value='';
   const key = handoff.incoming.length===0 ? 'studioWordDuplicateEmptyRedirect'
     : handoff.source.kind==='edit' ? 'studioWordDuplicateRenameRedirect' : 'studioWordDuplicateRedirect';
-  errorText.value=t(key)+' '+prepared.language.draft.title+' / '+prepared.target.draft.title;
+  errorText.value=t(key)+' '+prepared.language.draft.title+' - '+prepared.target.draft.title;
 }
 const handoffRecoveryAvailable = computed(()=>duplicateHandoff.value?.phase==='recover' &&
   (studioRoute.path===duplicateHandoff.value.source.path || studioRoute.path===duplicateHandoff.value.targetPath));

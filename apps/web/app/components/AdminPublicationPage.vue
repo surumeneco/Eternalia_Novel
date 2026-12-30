@@ -247,8 +247,8 @@ onBeforeRouteLeave((_to,from)=>{
 function editorPath(node: AdminManagementNode): string {
   return adminEditPath(selectedSeriesId.value,node.kind,node.id);
 }
-function pathTitle(node: AdminManagementNode): string {
-  return publicationTargetParents(node,byId.value,false).map(item => item.draft.title).join(' / ');
+function parentTitles(node:AdminManagementNode){
+  return publicationTargetParents(node,byId.value,false).map(item=>item.draft.title);
 }
 async function load(): Promise<boolean> {
   if (!auth.value?.authenticated) return false;
@@ -341,20 +341,23 @@ function resultLabel(id:string,state:'success'|'failed'|'unknown') {
   const operation = batchOperations[id];
   if(state==='success'&&operation?.success)return t(operation.success);
   const status = state==='failed'?wording('変更失敗','Failed'):wording('結果未確認（再読込して確認してください）','Unverified result (reload and check)');
-  return operation?t(operation.label)+' — '+status:status;
+  return operation?t(operation.label)+' - '+status:status;
 }
 function operationSuccessSummary(ids: readonly string[]) {
   const counts = new Map<ReturnType<typeof snapshotActionMessages>['success'],number>();
   for(const id of ids){const key=batchOperations[id]?.success;if(key)counts.set(key,(counts.get(key)??0)+1);}
-  return [...counts].map(([key,count])=>wording(count+t('pubResultsUnit')+'：',count+' '+t('pubResultsUnit')+' — ')+t(key)).join(' / ');
+  return [...counts].map(([key,count])=>wording(count+t('pubResultsUnit')+'：',count+' '+t('pubResultsUnit')+' - ')+t(key)).join(' - ');
 }
 function selectionDescription(node:AdminManagementNode) {
-  return [pathTitle(node),types.value[node.kind]+' '+node.draft.title].filter(Boolean).join(' / ');
+  return [...parentTitles(node),types.value[node.kind]+' '+node.draft.title].join(' - ');
 }
 function displaySchedule(text:string){return text.includes('T')?text.replace('T',' ').padEnd(19,':00'):text;}
+function targetDetail(node:AdminManagementNode,text:string){
+  return {path:parentTitles(node),text:types.value[node.kind]+' '+node.draft.title+' - '+text};
+}
 function targetDescription(node:AdminManagementNode, plan:PublicationPlan | null) {
   const start = plan?.serverTime ? t('pubNow') : (plan?.submitted ?? savedSchedule(node)) || t('pubUnset');
-  return selectionDescription(node)+' — '+t('pubDateLabel')+displaySchedule(start)+' (JST)';
+  return t('pubDateLabel')+displaySchedule(start)+' (JST)';
 }
 function planFor(node:AdminManagementNode, kind:'publish'|'show'|'hide'|'schedule') {
   const plan=planPublication(node,kind,scheduled[node.id] ?? savedSchedule(node),!!invalidDate[node.id]);
@@ -373,7 +376,7 @@ async function updateBatch(kind:'publish'|'show'|'hide'|'schedule') {
   try {
     if(dates&&scheduleProblems.value.length){
       await showConfirmation(wording('保存できない選択行があります。対象を見直してください。','Some selected rows cannot be saved. Review the selection.'),
-        scheduleProblems.value.map(({description,reason})=>description+' — '+reason),
+        scheduleProblems.value.map(({description,reason})=>description+' - '+reason),
         {accept:wording('対象を見直す','Review selection'),cancel:t('dialogCancel')});
       return;
     }
@@ -389,15 +392,15 @@ async function updateBatch(kind:'publish'|'show'|'hide'|'schedule') {
     const blocked = operations.find(({node,plan,messages}) => messages.success !== null &&
       (!plan || (plan.submitted !== undefined && scheduleConflict(node))));
     if (blocked) {
-      errorText.value = selectionDescription(blocked.node)+' — '+(blocked.plan ? t('apiErrorConflict') : t('studioPublicationDateFormat'));
+      errorText.value = selectionDescription(blocked.node)+' - '+(blocked.plan ? t('apiErrorConflict') : t('studioPublicationDateFormat'));
       return;
     }
-    const details=operations.map(({node,messages,plan})=>dates
-      ?selectionDescription(node)+' — '+wording('変更前：','Before: ')+(displaySchedule(savedSchedule(node))||t('pubUnset'))+
+    const details=operations.map(({node,messages,plan})=>targetDetail(node,dates
+      ?wording('変更前：','Before: ')+(displaySchedule(savedSchedule(node))||t('pubUnset'))+
         ' → '+wording('変更後：','After: ')+(displaySchedule(plan?.submitted??'')|| (node.isPublic?wording('サーバー現在時刻','Current server time'):t('pubUnset')))+
-        ' (JST) — '+wording('公開設定維持：','Keep visibility: ')+(node.isPublic?t('pubPublic'):t('pubPrivate'))
-      :targetDescription(node,plan)+' — '+t(messages.label)+'：'+t(messages.confirmation));
-    if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') — '+impact,details,
+        ' (JST) - '+wording('公開設定維持：','Keep visibility: ')+(node.isPublic?t('pubPublic'):t('pubPrivate'))
+      :targetDescription(node,plan)+' - '+t(messages.label)+' - '+t(messages.confirmation)));
+    if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') - '+impact,details,
       {accept:verb,cancel:t('dialogCancel'),danger:kind==='hide'}))return;
     errorText.value='';successText.value='';batchSummary.value=null;
     const completed = new Map<string,{plan:PublicationPlan;result:PublicationResult}>();
@@ -456,7 +459,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
   const operation = kind === 'schedule' ? null :
     kind === 'publish' ? snapshotActionMessages(node) : visibilityActionMessages(node,!node.isPublic);
   if (operation?.success === null) { errorText.value = t('pubPublishFirst'); return; }
-  if (operation && !await showConfirmation(t(operation.confirmation), [targetDescription(node,plan)],
+  if (operation && !await showConfirmation(t(operation.confirmation), [targetDetail(node,targetDescription(node,plan))],
     {accept:kind==='publish'?snapshotName(node):visibilityName(node),cancel:t('dialogCancel'),danger:op==='hide'})) return;
   if (rowMutationDisabled(node.id)) return;
   busyId.value = node.id;
@@ -555,14 +558,14 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
           <div class="batch-toolbar">
             <label><input type="checkbox" :checked="allVisibleSelected" :indeterminate="visibleSelected.length>0&&!allVisibleSelected" :disabled="!!busyId||loading||!filtered.length" @change="toggleVisible" /> {{ t('pubBatchSelectAll') }}</label>
             <template v-if="batchSelection.length">
-              <span role="status">{{ wording('選択','Selected') }} {{ batchSelection.length }} · {{ wording('表示中','Visible') }} {{ visibleSelected.length }} · {{ wording('日時変更','Dates changed') }} {{ changedSelectionCount }}</span>
+              <span role="status">{{ wording('選択','Selected') }} {{ batchSelection.length }} - {{ wording('表示中','Visible') }} {{ visibleSelected.length }} - {{ wording('日時変更','Dates changed') }} {{ changedSelectionCount }}</span>
               <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('publish')">{{ batchSnapshotLabel(visibleSelected) }}</button>
               <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('show')">{{ t('pubBatchShow') }}</button>
               <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('hide')">{{ t('pubBatchHide') }}</button>
               <button type="button" class="inline-action" :disabled="scheduleBatchDisabled" @click="updateBatch('schedule')">{{ batchDateLabel }}</button>
               <details v-if="scheduleProblems.length && !hiddenSelected.length" class="batch-date-problems">
                 <summary>{{ wording('日時を保存できない項目','Dates that cannot be saved') }} ({{ scheduleProblems.length }})</summary>
-                <ul><li v-for="problem in scheduleProblems" :key="problem.id">{{ problem.description }} — {{ problem.reason }}</li></ul>
+                <ul><li v-for="problem in scheduleProblems" :key="problem.id">{{ problem.description }} - {{ problem.reason }}</li></ul>
               </details>
             </template>
           </div>
@@ -578,7 +581,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
         <AuthorRecoveryNotice :recovery="recovery" :disabled="mutationDisabled" />
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <div v-for="[id, saved] in missingSchedules" :key="id" role="alert">
-          {{ wording('削除された行の未保存日時：','Unsaved date for deleted row: ') }}{{ saved.title }} — {{ displaySchedule(scheduled[id]??'') }}
+          {{ wording('削除された行の未保存日時：','Unsaved date for deleted row: ') }}{{ saved.title }} - {{ displaySchedule(scheduled[id]??'') }}
           <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
         </div>
         <ReadingSkeleton v-if="loading || (!loadedOnce && !errorText)" :label="t('pubLoading')" />
@@ -606,7 +609,10 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
                 <button v-if="batchResults[node.id]==='unknown'" data-ack-unknown type="button" class="inline-action" :disabled="mutationDisabled" @click="acknowledgeUnknown(node.id)">{{ wording('確認済みとして選択解除','Acknowledge and clear selection') }}</button>
               </th>
               <td class="publication-kind">{{ types[node.kind] }}</td>
-              <td class="publication-path">{{ pathTitle(node) || '—' }}</td>
+              <td class="publication-path">
+                <span v-if="!parentTitles(node).length">—</span>
+                <span v-for="(part,i) in parentTitles(node)" :key="i"><i v-if="i" class="bi bi-chevron-right" aria-hidden="true" /> {{ part }}</span>
+              </td>
               <td class="publication-own" :data-label="ownColumn" :aria-label="ownColumn+' '+publication(node).own">
                 <span :class="publication(node).live?'status-success':'error-text'">{{ publication(node).own }}</span>
                 <small v-if="publication(node).timing">{{ publication(node).timing }}</small>
@@ -660,6 +666,7 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
 .publication-summary { min-width:10rem;max-width:14rem;font-weight:normal;overflow-wrap:anywhere; }
 .publication-summary h2 { font-size:1.15rem;margin:.3rem 0;overflow-wrap:anywhere; }
 .publication-path,.publication-effective-status { min-width:9rem;max-width:14rem;overflow-wrap:anywhere; }
+.publication-path i {margin-inline:.3em;}
 .publication-date { min-width:7rem; }
 .publication-date summary {cursor:pointer;min-height:44px;display:list-item;padding-block:.6rem;}
 .publication-date details[open] {min-width:min(16rem,100%);}

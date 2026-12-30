@@ -45,7 +45,7 @@ const backPath=computed(()=>scopeValid.value&&kind.value?adminGridPath(props.sco
 const scopeDescription=computed(()=>{
   if(!kind.value)return '';
   const parentName=props.scope.parentId===null?t('orderAllSeries'):parent.value?.draft.title??'';
-  return `${t('orderParentLabel')}: ${parentName} / ${t('orderKindLabel')}: ${kinds.value[kind.value]}`;
+  return `${t('orderParentLabel')}: ${parentName} - ${t('orderKindLabel')}: ${kinds.value[kind.value]}`;
 });
 const breadcrumbs=computed(()=>{
   const items:{label:string;to?:string}[]=[{label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'},{label:t('studioKindSeries'),to:'/admin/series'}];

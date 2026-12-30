@@ -14,10 +14,15 @@ function cancel(event: Event) {
 onBeforeUnmount(() => { if (current.value) resolve(false); });
 </script>
 <template>
-  <dialog ref="dialog" class="eternalia-dialog" aria-labelledby="dialog-message" @cancel="cancel" @close="resolve(false)">
+  <dialog ref="dialog" class="eternalia-dialog" aria-labelledby="dialog-message" @cancel="cancel" @close="!dialog?.open && resolve(false)">
     <p id="dialog-message">{{ current?.message }}</p>
     <ul v-if="current?.details?.length" class="dialog-targets" tabindex="0">
-      <li v-for="(detail,index) in current.details" :key="index">{{ detail }}</li>
+      <li v-for="(detail,index) in current.details" :key="index">
+        <template v-if="typeof detail==='string'">{{ detail }}</template>
+        <template v-else>
+          <span v-for="(part,i) in detail.path" :key="i">{{ part }} <i class="bi bi-chevron-right" aria-hidden="true" /> </span>{{ detail.text }}
+        </template>
+      </li>
     </ul>
     <div class="dialog-actions">
       <button type="button" class="inline-action" @click="resolve(false)">{{ current?.actions?.cancel ?? t('dialogCancel') }}</button>
