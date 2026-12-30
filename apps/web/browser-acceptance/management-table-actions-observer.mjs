@@ -51,7 +51,12 @@ export async function observeManagementTableActions(){
           const table=el.querySelector('table'),head=table.querySelector('thead th'),cell=table.querySelector('tbody td')??table.querySelector('tbody th');
           const h=getComputedStyle(head),c=getComputedStyle(cell),w=getComputedStyle(el);
           const widths=[...table.querySelectorAll('thead th')].map(x=>({text:x.textContent.trim(),scope:x.scope}));
-          return {header:[h.paddingTop,h.paddingRight,h.paddingBottom,h.paddingLeft,h.borderBottomWidth,h.borderBottomColor,h.backgroundColor,h.textAlign,h.fontWeight],
+          const row=table.querySelector('tbody tr');
+          const labels=[...row.querySelectorAll('td')].map(td=>td.dataset.label);
+          const stacked=getComputedStyle(row).display==='grid' &&
+            labels.length===widths.length-1 && labels.every((label,i)=>label && label===widths[i+1].text)
+            && cell.getBoundingClientRect().top>=row.querySelector('th').getBoundingClientRect().bottom-1;
+          return {stacked,header:[h.paddingTop,h.paddingRight,h.paddingBottom,h.paddingLeft,h.borderBottomWidth,h.borderBottomColor,h.backgroundColor,h.textAlign,h.fontWeight],
             cell:[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft,c.verticalAlign,c.textAlign,c.borderBottomWidth,c.borderBottomColor],
             headerBorder:h.borderBottomColor,headerBackground:h.backgroundColor,headerText:h.color,headers:widths,
             region:el.getAttribute('role')==='region'&&!!el.getAttribute('aria-label')&&el.tabIndex===0,
@@ -66,17 +71,17 @@ export async function observeManagementTableActions(){
           keyboard=await wrap.evaluate(e=>e.scrollLeft>0);
           if(!keyboard){try{await page.waitForFunction(sel=>document.querySelector(sel)?.scrollLeft>0,scrollSel,{timeout:1500});keyboard=true}catch{}}
         }
-        records.push({path,width,...v,keyboard,focus});
+        records.push({path,width,compact:tableSel==='.admin-node-grid'&&width===320,...v,keyboard,focus});
       }
     }
-    // When only an edge of the edit link is visible, native Tab focus can
-    // leave the rest clipped. Exercise the same 640px reflow proxy as A-GR07.
-    const narrow=await browser.newContext({locale:'ja-JP',viewport:{width:640,height:844},deviceScaleFactor:2,reducedMotion:'reduce'});
+    // Exercise pinned focus above the stacked breakpoint on a wide table.
+    // At phone widths each labelled record must fit without lateral scrolling.
+    const narrow=await browser.newContext({locale:'ja-JP',viewport:{width:800,height:844},deviceScaleFactor:2,reducedMotion:'reduce'});
     let partialFocusVisible=false;
     try{
       await narrow.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
       const p=await narrow.newPage();
-      const response=await p.goto(base+root+'/dictionaries/words');
+      const response=await p.goto(base+root+'/stories/chapters');
       assert.equal(response.status(),200);
       await settle(p);
       const wrap=p.locator('main .admin-grid-scroller');
@@ -128,12 +133,14 @@ export async function observeManagementTableActions(){
     const partial=await all.evaluate(e=>e.indeterminate&&!e.checked);
     await boxes.first().uncheck();
     const cleared=await all.evaluate(e=>!e.indeterminate&&!e.checked);
-    const shapes=new Set(records.map(r=>JSON.stringify([r.header,r.cell])));
+    const shapes=new Set(records.filter(r=>!r.compact).map(r=>JSON.stringify([r.header,r.cell])));
+    const compact=records.filter(r=>r.compact);
+    const compactShapes=new Set(compact.map(r=>JSON.stringify([r.header,r.cell])));
     const buttonShape=x=>JSON.stringify([x.radius,x.line]);
     const adds=[gridAdd,readerAdd,memoNew,masterAdd];
     const result={
-      '出力.表の外観統一':shapes.size===1&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
-      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.canScroll),
+      '出力.表の外観統一':shapes.size===1&&compactShapes.size===1&&compact.length===grid.length&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
+      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.compact?r.stacked&&!r.canScroll:r.canScroll),
       '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary&&(!a.icon||a.width===a.height))&&new Set(adds.map(buttonShape)).size===1,
       '出力.操作階層と状態':gridAdd.bg!==readerEdit.bg&&gridAdd.weight!==readerEdit.weight&&!readerEdit.primary&&readerEdit.height>=44&&emptyDisabled&&adds.every(a=>a.name.length>0),
       '出力.対象と入力維持':gridAdd.href==='/admin/series/create'&&readerAdd.href===gridAdd.href&&readerEdit.href===root+'/settings/tips/'+f.tip+'/edit'&&held&&partial&&cleared

@@ -526,29 +526,29 @@ watch(snapshotStatus,async status=>{
                   @click="remember(editorPath(node))"><i class="bi bi-pencil-square" aria-hidden="true" /></NuxtLink>
               </div>
             </th>
-            <td v-for="parent in parentColumns" :key="parent">{{ parentTitle(node,parent) }}</td>
+            <td :data-label="parentHeading(parent)" v-for="parent in parentColumns" :key="parent">{{ parentTitle(node,parent) }}</td>
             <template v-if="kind==='category'">
-              <td>{{ managedTipCounts.get(node.id)??0 }}</td>
-              <td>{{ publicTipCounts===null?t('gridCountUnavailable'):(publicTipCounts.get(node.id)??0) }}</td>
+              <td :data-label="t('gridManagedTipCount')">{{ managedTipCounts.get(node.id)??0 }}</td>
+              <td :data-label="t('gridPublicTipCount')">{{ publicTipCounts===null?t('gridCountUnavailable'):(publicTipCounts.get(node.id)??0) }}</td>
             </template>
-            <td v-if="kind==='tip'">{{ tagSummary(node) }}</td>
-            <td v-if="kind==='word'" class="grid-senses">{{ wordSummary(node) }}</td>
-            <td v-if="kind==='language'">{{ node.draft.details.usagePeriod || t('pubUnset') }}</td>
-            <td v-if="kind==='periodization'">{{ parseRelativeYear(node.draft.details.relativeYears) ?? t('readerRefYearUnavailable') }}</td>
+            <td :data-label="t('readerTags')" v-if="kind==='tip'">{{ tagSummary(node) }}</td>
+            <td :data-label="t('gridWordSenses')" v-if="kind==='word'" class="grid-senses">{{ wordSummary(node) }}</td>
+            <td :data-label="t('languageUsagePeriod')" v-if="kind==='language'">{{ node.draft.details.usagePeriod || t('pubUnset') }}</td>
+            <td :data-label="draftTimelineLabel + ' (' + t('readerPeriodZeroLabel') + ')'" v-if="kind==='periodization'">{{ parseRelativeYear(node.draft.details.relativeYears) ?? t('readerRefYearUnavailable') }}</td>
             <template v-if="kind==='event'">
-              <td>{{ parseRelativeYear(node.draft.details.year) ?? t('readerRefYearUnavailable') }}</td>
-              <td>{{ draftCommonYear(node) ?? t('readerRefYearUnavailable') }}</td>
+              <td :data-label="t('readerTimelineLocalYear')">{{ parseRelativeYear(node.draft.details.year) ?? t('readerRefYearUnavailable') }}</td>
+              <td :data-label="draftTimelineLabel">{{ draftCommonYear(node) ?? t('readerRefYearUnavailable') }}</td>
             </template>
-            <td v-if="kind!=='word'">{{ orderDraft && orderDraft.parentId===node.parentId ? (groups.get(node.id)?.index ?? 0) + (orderDraft.baseline[0]?.order ?? 0) : node.order }}</td>
+            <td :data-label="language==='en'?'Order':'表示順'" v-if="kind!=='word'">{{ orderDraft && orderDraft.parentId===node.parentId ? (groups.get(node.id)?.index ?? 0) + (orderDraft.baseline[0]?.order ?? 0) : node.order }}</td>
             <template v-if="kind==='chapter'">
-              <td>{{ dateField==='draft' ? dateDisplay(node,'draft') : node.draftUpdatedAt == null ? t('gridDraftTimeUnknown') : (formatJstDisplay(node.draftUpdatedAt, language) ?? t('gridDraftTimeUnknown')) }}</td>
-              <td>{{ dateField==='published' ? dateDisplay(node,'published') : node.published ? (formatJstDisplay(node.published.publishedAt, language) ?? t('gridDraftTimeUnknown')) : t('pubNoSnapshot') }}</td>
+              <td :data-label="t('gridDraftUpdated')">{{ dateField==='draft' ? dateDisplay(node,'draft') : node.draftUpdatedAt == null ? t('gridDraftTimeUnknown') : (formatJstDisplay(node.draftUpdatedAt, language) ?? t('gridDraftTimeUnknown')) }}</td>
+              <td :data-label="t('gridPublishedUpdated')">{{ dateField==='published' ? dateDisplay(node,'published') : node.published ? (formatJstDisplay(node.published.publishedAt, language) ?? t('gridDraftTimeUnknown')) : t('pubNoSnapshot') }}</td>
             </template>
-            <td v-if="extraDateColumn">{{ dateDisplay(node,extraDateColumn) }}</td>
-            <td>{{ node.isPublic?t('pubPublic'):t('pubPrivate') }}</td>
-            <td>{{ node.published?t('pubYes'):t('pubNo') }}</td>
-            <td>{{ effectiveStatus(node) }}</td>
-            <td v-if="sortable">
+            <td :data-label="t(dateLabels[extraDateColumn]) + ' (JST)'" v-if="extraDateColumn">{{ dateDisplay(node,extraDateColumn) }}</td>
+            <td :data-label="t('pubSelfLabel')">{{ node.isPublic?t('pubPublic'):t('pubPrivate') }}</td>
+            <td :data-label="t('pubSnapshotLabel')">{{ node.published?t('pubYes'):t('pubNo') }}</td>
+            <td :data-label="t('gridEffectiveStatus')">{{ effectiveStatus(node) }}</td>
+            <td :data-label="t('studioReorder')" v-if="sortable">
               <AdjacentOrderButtons :index="groups.get(node.id)?.index ?? 0" :count="groups.get(node.id)?.count ?? 0"
                 :disabled="locked(node)" :target-label="rowLabel(node)" @move="move(node,$event)" />
             </td>
@@ -577,8 +577,33 @@ watch(snapshotStatus,async status=>{
 .admin-node-grid th:first-child { position:sticky; left:0; z-index:1; max-width:15rem; background:var(--color-background-base); }
 .admin-node-grid thead th:first-child { background:var(--color-background-soft); }
 .admin-grid-scroller { scroll-padding-inline-start:min(16rem,48vw); }
-@media(max-width:520px) {
-  .admin-node-grid th:first-child { max-width:48vw; }
-  .record-name { min-width:7rem; }
+/* Stack the same cells as labelled fields. Keep real column headers for
+   assistive technology and only show their visual copies on compact rows. */
+@media (max-width:48rem) {
+  .admin-grid-scroller { scroll-padding-inline-start:0; }
+  .admin-node-grid, .admin-node-grid tbody { display:block; }
+  .admin-node-grid thead {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  .admin-node-grid tbody tr {
+    display:grid; grid-template-columns:minmax(0,1fr);
+    border-bottom:1px solid var(--color-border-base);
+    padding-block:.5rem;
+  }
+  .admin-node-grid tbody th:first-child {
+    position:static; max-width:none; padding:.25rem 0 .5rem; border:0; background:transparent;
+  }
+  .record-name { min-width:0; align-items:start; justify-content:space-between; }
+  .record-name .action-icon { flex-shrink:0; }
+  .admin-node-grid td {
+    display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr);
+    align-items:baseline; gap:var(--space-action-gap); min-width:0;
+    border:0; padding:.2rem 0;
+  }
+  .admin-node-grid td::before {
+    content:attr(data-label);
+    content:attr(data-label) / "";
+    color:var(--color-text-note); font-size:.875rem; white-space:normal;
+  }
 }
 </style>

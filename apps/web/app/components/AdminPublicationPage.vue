@@ -274,7 +274,7 @@ onMounted(async () => {
 });
 const visibleSelected=computed(()=>filtered.value.filter(n=>batchSelection.value.includes(n.id)));
 const hiddenSelected=computed(()=>batchSelection.value.filter(id=>!filtered.value.some(n=>n.id===id)));
-const scheduleBatchDisabled=computed(()=>mutationDisabled.value||!!dateRange.value.error||!batchSelection.value.length);
+const changedSelectionCount=computed(()=>batchSelection.value.filter(scheduleDirty).length);
 const batchDateLabel=computed(()=>wording('選択行の日時を保存','Save dates for selected rows'));
 function scheduleAdmissionReason(node:AdminManagementNode):string {
   if(batchResults[node.id]==='unknown')return wording('結果を再読込して確認してください。','Reload and acknowledge the unverified result.');
@@ -293,6 +293,9 @@ const scheduleProblems=computed(()=>batchSelection.value.flatMap(id=>{
 }));
 const allVisibleSelected=computed(()=>filtered.value.length>0&&visibleSelected.value.length===filtered.value.length);
 const batchDisabled=computed(()=>mutationDisabled.value||!!dateRange.value.error||!batchSelection.value.length||hiddenSelected.value.length>0||batchSelection.value.some(id=>batchResults[id]==='unknown'));
+// Apply the same scope and readback guards to every batch command. If only
+// some dates changed, review the entire selection before sending anything.
+const scheduleBatchDisabled=computed(()=>batchDisabled.value||!changedSelectionCount.value);
 function toggleVisible() {
   const visible=new Set(filtered.value.map(n=>n.id));
   batchSelection.value=allVisibleSelected.value?batchSelection.value.filter(id=>!visible.has(id)):[...new Set([...batchSelection.value,...visible])];
@@ -329,7 +332,7 @@ async function updateBatch(kind:'publish'|'show'|'hide'|'schedule') {
   // Capture the exact visible selection before confirmation. Changes to a
   // filter or an external revision can never silently add/remove a target.
   const chosen=visibleSelected.value.slice();
-  if(!chosen.length&&!dates)return;
+  if(!chosen.length)return;
   busyId.value='batch';
   try {
     if(dates&&scheduleProblems.value.length){
@@ -498,11 +501,17 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
           <p>{{ t('pubResultsLabel') }} {{ filtered.length }} {{ t('pubResultsUnit') }}</p>
           <div class="batch-toolbar">
             <label><input type="checkbox" :checked="allVisibleSelected" :indeterminate="visibleSelected.length>0&&!allVisibleSelected" :disabled="!!busyId||loading||!filtered.length" @change="toggleVisible" /> {{ t('pubBatchSelectAll') }}</label>
-            <span>{{ wording('選択','Selected') }} {{ batchSelection.length }} ({{ wording('表示中','Visible') }} {{ visibleSelected.length }})</span>
-            <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('publish')">{{ batchSnapshotLabel(visibleSelected) }}</button>
-            <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('show')">{{ t('pubBatchShow') }}</button>
-            <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('hide')">{{ t('pubBatchHide') }}</button>
-            <button type="button" class="inline-action" :disabled="scheduleBatchDisabled" @click="updateBatch('schedule')">{{ batchDateLabel }}</button>
+            <template v-if="batchSelection.length">
+              <span role="status">{{ wording('選択','Selected') }} {{ batchSelection.length }} · {{ wording('表示中','Visible') }} {{ visibleSelected.length }} · {{ wording('日時変更','Dates changed') }} {{ changedSelectionCount }}</span>
+              <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('publish')">{{ batchSnapshotLabel(visibleSelected) }}</button>
+              <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('show')">{{ t('pubBatchShow') }}</button>
+              <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('hide')">{{ t('pubBatchHide') }}</button>
+              <button type="button" class="inline-action" :disabled="scheduleBatchDisabled" @click="updateBatch('schedule')">{{ batchDateLabel }}</button>
+              <details v-if="scheduleProblems.length && !hiddenSelected.length" class="batch-date-problems">
+                <summary>{{ wording('日時を保存できない項目','Dates that cannot be saved') }} ({{ scheduleProblems.length }})</summary>
+                <ul><li v-for="problem in scheduleProblems" :key="problem.id">{{ problem.description }} — {{ problem.reason }}</li></ul>
+              </details>
+            </template>
           </div>
           <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="load">{{ t('studioReload') }}</button>
         </div>
@@ -541,7 +550,6 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
               <th scope="row" class="publication-summary">
                 <h2>{{ node.draft.title }}</h2>
                 <p v-if="batchResults[node.id]" :data-batch-result="batchResults[node.id]" role="status">{{ resultLabel(node.id,batchResults[node.id]!) }}</p>
-                <p v-if="batchSelection.includes(node.id) && scheduleAdmissionReason(node)" role="status">{{ batchDateLabel }}：{{ scheduleAdmissionReason(node) }}</p>
                 <p v-if="batchReasons[node.id]" class="error-text" role="alert">{{ node.draft.title }}：{{ batchReasons[node.id] }}</p>
                 <button v-if="batchResults[node.id]==='unknown'" data-ack-unknown type="button" class="inline-action" :disabled="mutationDisabled" @click="acknowledgeUnknown(node.id)">{{ wording('確認済みとして選択解除','Acknowledge and clear selection') }}</button>
               </th>
@@ -580,6 +588,8 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
 
 <style scoped>
 .publication-toolbar { display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:flex-start;min-width:0; }
+.batch-date-problems { flex-basis:100%; min-width:0; overflow-wrap:anywhere; }
+.batch-date-problems summary { width:fit-content; min-height:44px; cursor:pointer; }
 .batch-check { margin:.4rem 0; }
 .batch-toolbar { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);min-width:0; }
 .publication-filters { display:flex;flex-wrap:wrap;gap:var(--space-field-group-gap);margin:1.25rem 0; }

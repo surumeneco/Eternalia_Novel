@@ -82,6 +82,9 @@ export async function observePublicationGrid(action) {
     await check(b).check();await check(c).check();
     const unsaved='2032-04-05T07:30';await date(b).fill(unsaved);
     await start.fill('2020-02-03T09:15');await end.fill('2020-02-03T09:15');
+    const allCommands=page.locator('.batch-toolbar button');
+    assert.equal(await allCommands.count(),4);
+    assert.equal(await allCommands.evaluateAll(items=>items.every(el=>el.disabled)),true,'hidden selections lock every batch action');
     out['出力.非表示選択明示']=await hide.isDisabled()&&await page.getByRole('status').filter({hasText:'非表示の選択：'}).count()===1&&await page.getByRole('status').filter({hasText:'非表示の選択：'}).textContent().then(t=>t.includes(prefix+'-category-B')&&t.includes(prefix+'-third'));
     await page.getByRole('button',{name:'非表示の選択を解除',exact:true}).click();
     out['出力.非表示選択明示']&&=await check(a).isChecked()&&!(await hide.isDisabled());

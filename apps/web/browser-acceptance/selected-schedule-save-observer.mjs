@@ -36,11 +36,17 @@ export async function observeSelectedScheduleSave() {
     const accept=async()=>{await dialog.locator('button.dialog-confirm').click();await dialog.waitFor({state:'hidden'});};
     const mutations=[];page.on('request',r=>{if(r.method()==='POST'&&/\/api\/admin\/nodes\/[^/]+\/visibility$/.test(new URL(r.url()).pathname))mutations.push({id:new URL(r.url()).pathname.split('/').at(-2),body:r.postDataJSON()});});
     await row(a).waitFor();
+    assert.equal(await page.locator('.batch-toolbar button').count(),0,'do not expose batch actions before selection');
+    const rowName=await row(a).getByRole('rowheader').innerText();
+    await check(a).check();
+    assert.equal(await batch.isDisabled(),true,'unchanged dates cannot be saved');
+    assert.equal(await row(a).getByRole('rowheader').innerText(),rowName);
     out['出力.一括入口']=await batch.count()===1 && await row(a).getByRole('button',{name:'日時を保存',exact:true}).count()===1;
     if(!await batch.count()){console.log('SCHEDULE_OBSERVATIONS '+JSON.stringify(out));return out;}
     const aInput='2032-04-05T07:30', aTime=Date.parse(aInput+':00+09:00'), otherInput='2034-08-09T10:11';
     await date(a).fill(aInput);await date(b).fill('');await date(c).fill('');await date(other).fill(otherInput);
     for(const id of [a,b,c])await check(id).check();
+    assert.match(await page.locator('.batch-toolbar').innerText(),/日時変更\s*3/);
     await batch.click();await dialog.waitFor();const descriptions=await details();
     out['出力.対象確認']=descriptions.length===3&&[a,b,c].every(id=>descriptions.some(d=>d.includes(before.get(id).draft.title)&&d.includes(prefix+'-category')&&d.includes('2099')))&&descriptions.some(d=>d.includes(prefix+'-a')&&d.includes('2032'))&&descriptions.some(d=>d.includes(prefix+'-b')&&d.includes('未設定'))&&descriptions.some(d=>d.includes(prefix+'-c')&&d.includes('現在時刻'));
     await close();out['出力.取消保持']=mutations.length===0&&(await Promise.all([a,b,c].map(id=>check(id).isChecked()))).every(Boolean)&&await date(a).inputValue()===aInput&&await date(b).inputValue()===''&&await date(c).inputValue()===''&&await date(other).inputValue()===otherInput&&JSON.stringify(await get(a))===JSON.stringify(before.get(a));
@@ -50,7 +56,11 @@ export async function observeSelectedScheduleSave() {
     out['出力.個別日時保存']=mutations.length===3&&mutations.every(m=>m.body.expectedRevision===before.get(m.id).revision&&m.body.isPublic===before.get(m.id).isPublic)&&mutations.find(m=>m.id===a)?.body.publicSince===aTime&&mutations.find(m=>m.id===b)?.body.publicSince===null&&mutations.find(m=>m.id===c)?.body.publicSince===null&&after.get(a).publicSince===aTime&&after.get(b).publicSince===null&&after.get(c).publicSince>=start-1000&&after.get(c).publicSince<=Date.now()+1000&&[a,b,c].every(id=>after.get(id).isPublic===before.get(id).isPublic&&JSON.stringify(after.get(id).published)===JSON.stringify(before.get(id).published)&&JSON.stringify(after.get(id).draft)===JSON.stringify(before.get(id).draft));
     out['出力.対象外不変']=await date(other).inputValue()===otherInput&&JSON.stringify(after.get(other))===JSON.stringify(before.get(other))&&(await Promise.all([a,b,c].map(id=>check(id).isChecked()))).every(x=>!x);
     // A clean row and an unpublished row may not be silently excluded.
-    await check(a).check();await check(never).check();await batch.click();await dialog.waitFor();const invalid=await details();await accept();
+    await check(a).check();await check(never).check();
+    assert.equal(await batch.isDisabled(),true);
+    const problems=page.locator('.batch-date-problems');
+    await problems.locator('summary').click();
+    const invalid=await problems.locator('li').allInnerTexts();
     out['出力.適用不可明示']=mutations.length===3&&invalid.some(d=>d.includes(prefix+'-a')&&d.includes('変更'))&&invalid.some(d=>d.includes(prefix+'-never')&&d.includes('公開版'))&&await check(a).isChecked()&&await check(never).isChecked();
     await check(a).uncheck();await check(never).uncheck();
     // Real revision conflict occurs after loading the selected rows.

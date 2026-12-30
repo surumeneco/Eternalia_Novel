@@ -385,7 +385,7 @@ const scrollCases=[
   ['dictionaries/words',fixture.word],
 ];
 async function scrollGrid(page,group,id){
-  const grid=root+'/'+group, edit=grid+'/'+id+'/edit';
+  const grid=root+'/'+(group==='dictionaries/languages'?'dictionaries':group), edit=root+'/'+group+'/'+id+'/edit';
   await page.goto(base+grid);await ready(page);
   const scroller=page.locator('main .admin-grid-scroller');
   const link=scroller.locator('a[href="'+edit+'"]');
@@ -575,4 +575,34 @@ test('C14–18: inline sibling changes stay in one parent and restore the callin
     await page.waitForURL(url=>url.pathname===path);
     await page.waitForFunction(()=>document.querySelector('.grid-filters input[type=search]')?.value==='後編');
   } finally { await browser.close(); }
+});
+
+test('C16-4: phone layouts keep names, attributes, reordering and editing on screen without a horizontal gesture', {timeout:120000},async()=>{
+  const browser=await chromium.launch({headless:true});
+  try {
+    const context=await authorContext(browser,{viewport:{width:320,height:844},hasTouch:true,isMobile:true});
+    const page=await context.newPage();
+    for(const [group,id] of groups){
+      const {scroller,link}=await scrollGrid(page,group,id);
+      const row=link.locator('xpath=ancestor::tr');
+      for (const width of [320,390,640]) {
+        await page.setViewportSize({width,height:844});
+        const size=await gridGeometry(scroller);
+        assert.ok(size.scroll<=size.width+1, JSON.stringify({group,width,size}));
+        const layout=await row.evaluate(tr=>{
+          const box=tr.getBoundingClientRect(),name=tr.querySelector('th').getBoundingClientRect();
+          const labels=Array.from(tr.querySelectorAll('td'),td=>td.dataset.label);
+          const columns=Array.from(tr.closest('table').querySelectorAll('thead th'),h=>h.textContent.trim()).slice(1);
+          const visible=[...tr.querySelectorAll('a, button')].every(control=>{
+            const r=control.getBoundingClientRect();
+            return r.width>=44 && r.left>=box.left-1 && r.right<=box.right+1;
+          });
+          return {visible,labels,columns,stacked:tr.querySelector('td').getBoundingClientRect().top>=name.bottom-1};
+        });
+        assert.equal(layout.stacked,true,group);
+        assert.deepEqual(layout.labels,layout.columns,group);
+        assert.equal(layout.visible,true,group);
+      }
+    }
+  } finally {await browser.close();}
 });
