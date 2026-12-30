@@ -44,6 +44,7 @@ export async function observeBatchPublicationLanguage() {
     for(const [id,label] of targets){await check(id).check();single.push((await batch.innerText()).includes(label));await check(id).uncheck();}
     out['出力.単一操作表示']=single.every(Boolean);
     for(const [id] of targets)await check(id).check();
+    await row(other).locator('.publication-date summary').click();
     const dirty='2032-04-05T07:30';const otherDate=row(other).locator('input[type=datetime-local]');await otherDate.fill(dirty);
     out['出力.混在操作表示']=(await batch.innerText()).includes('公開・反映');
     const mutations=[];page.on('request',r=>{if(r.method()==='POST'&&/\/api\/admin\/nodes\/[^/]+\/publish$/.test(new URL(r.url()).pathname))mutations.push(new URL(r.url()).pathname.split('/').at(-2));});

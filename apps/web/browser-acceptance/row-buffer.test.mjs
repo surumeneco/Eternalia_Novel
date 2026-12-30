@@ -89,6 +89,7 @@ test('publication: reload after external revision retains unsaved date and preve
     await page.goto(base+'/admin/series/'+fixture.seriesA+'/publication');
     await page.getByLabel('領域').selectOption('stories');
     const row=page.locator('.publication-row').filter({has:page.getByRole('heading',{name:title,exact:true})});
+    await row.locator('.publication-date summary').click();
     const date=row.locator('input[type="datetime-local"]');await date.fill('2032-03-04T21:30');
     const remote=Date.parse('2033-04-05T06:00:00Z');
     await request('POST',path+'/'+created.id+'/visibility',{expectedRevision:before.revision,isPublic:before.isPublic,publicSince:remote});
@@ -164,11 +165,12 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     const read=async id=>(await request('GET',api)).find(x=>x.id===id);
     await page.goto(base+'/admin/masters/classifications');
     const row=async k=>{
-      const inputs=page.getByLabel('区分種別',{exact:true});
-      await inputs.first().waitFor();
-      const i=await inputs.evaluateAll((els,v)=>els.findIndex(el=>el.value===v),k);
-      assert.ok(i>=0,'missing classification '+k);
-      return inputs.nth(i).locator('xpath=ancestor::tr');
+      const entry=(await request('GET',api)).find(x=>x.kind===k);
+      assert.ok(entry,'missing classification '+k);
+      const tr=page.locator('tr[data-master="'+entry.id+'"]');
+      const toggle=tr.locator('.master-toggle');
+      if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+      return tr;
     };
     const edit=async (r,name,value,order)=>{
       await r.getByLabel('名称',{exact:true}).fill(name);
@@ -188,7 +190,7 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     assert.deepEqual(await read(b.id),b);
     const c=(await request('GET',api)).find(x=>x.kind===kind+'-C');
     assert.ok(c);assert.deepEqual([c.name,c.value,c.order],['C','C-value',30]);
-    await reload(api,async()=>{await (await row(c.kind)).getByRole('button',{name:'削除',exact:true}).click();await confirm();});
+    await reload(api,async()=>{await (await row(c.kind)).getByRole('button',{name:'C 削除',exact:true}).click();await confirm();});
     assert.equal(await read(c.id),undefined);
     assert.deepEqual(await values(await rb()),unsaved);
     assert.deepEqual(await read(b.id),b);
@@ -198,7 +200,7 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     const conflicted=await rb();
     assert.match(await conflicted.getByRole('alert').innerText(),/未保存入力を保持/);
     assert.ok(await conflicted.getByRole('button',{name:'保存',exact:true}).isDisabled());
-    assert.ok(await conflicted.getByRole('button',{name:'削除',exact:true}).isDisabled());
+    assert.ok(await conflicted.getByRole('button',{name:'未保存B 削除',exact:true}).isDisabled());
     assert.deepEqual(await read(b.id),remote);
     await conflicted.getByRole('button',{name:'未保存入力を破棄',exact:true}).click();await confirm();
     await page.waitForFunction(el=>el.value==='外部B',await (await rb()).getByLabel('名称',{exact:true}).elementHandle());

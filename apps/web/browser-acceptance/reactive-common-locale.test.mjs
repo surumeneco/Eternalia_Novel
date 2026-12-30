@@ -27,7 +27,7 @@ test('LABEL-01/02/03/04: writer canonical context/kind labels and public fixed d
     assert.equal(await breadcrumb.getByRole('link',{name:'設定集',exact:true}).getAttribute('href'),contextPath);
     const input=page.getByRole('textbox',{name:'設定名'});
     await input.fill(title+'-local-unsaved');
-    await page.getByRole('button',{name:'ここで項目を追加'}).click();
+    await page.getByRole('button',{name:'設定項目を追加',exact:true}).click();
     const section=page.locator('.section-draft');
     const field=section.getByRole('textbox',{name:'項目名',exact:true});
     await field.fill('   ');

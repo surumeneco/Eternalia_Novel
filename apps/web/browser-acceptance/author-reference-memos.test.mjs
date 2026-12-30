@@ -143,12 +143,12 @@ test('W09 ST-02/PB-14: inline section drafts save independently of the parent an
     const parent=form.locator('textarea[data-field="body"]').first();
     await parent.fill('親の未保存の概要');
     const sections=form.locator('.tip-section-list');
-    await sections.locator('li').filter({hasText:'生涯'}).getByRole('button',{name:/ここで編集/}).click();
+    await sections.locator('li').filter({hasText:'生涯'}).locator('.child-name').click();
     const draft=sections.locator('.section-draft');
     const body=draft.locator('textarea'),save=draft.getByRole('button',{name:'この項目を保存',exact:true});
     assert.equal(await body.inputValue(),initial.draft.body);
     await body.fill('項目の未保存の本文');
-    await sections.locator('li').filter({hasText:'持ち物'}).getByRole('button').click();
+    await sections.locator('li').filter({hasText:'持ち物'}).locator('.child-name').click();
     await page.locator('dialog[open]').getByRole('button',{name:'キャンセル',exact:true}).click();
     assert.equal(await body.inputValue(),'項目の未保存の本文');
     await save.click();await draft.getByRole('status').filter({hasText:'項目を保存しました'}).waitFor();
@@ -173,10 +173,10 @@ test('W09 ST-02/PB-14: inline section drafts save independently of the parent an
     await page.locator('.add-category-tip').click();
     await page.locator('dialog[open]').getByRole('button',{name:'キャンセル',exact:true}).click();
     assert.equal(await body.inputValue(),'項目はまだ保存しない');
-    await sections.getByRole('button',{name:'ここで項目を追加'}).click();
+    await sections.getByRole('button',{name:'設定項目を追加',exact:true}).click();
     await page.locator('dialog[open] button.dialog-confirm').click();
     await draft.locator('input').fill('出会い');await body.fill('新規の本文');
-    await save.click();await sections.getByRole('link',{name:'出会い',exact:true}).waitFor();
+    await save.click();await sections.getByRole('button',{name:'出会い',exact:true}).waitFor();
     const added=(await request('GET','/api/admin/nodes')).filter(n=>n.parentId===tip&&n.draft.title==='出会い');
     assert.equal(added.length,1);
     assert.equal(added[0].published,null);
@@ -267,5 +267,59 @@ test('W09: filter related settings by category or title without losing link orde
     await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
     assert.deepEqual(JSON.parse((await get(source)).draft.details.relatedTipIds),[person,town]);
     assert.equal((await get(person)).revision,1);
+  }finally{await browser.close();}
+});
+test('C29/34: nested settings and grammar save, order, schedule, hide and delete without replacing parent input',{timeout:115000},async()=>{
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  const browser=await chromium.launch({headless:true});
+  try{
+    const ctx=await browser.newContext({viewport:{width:390,height:844}});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();page.setDefaultTimeout(12000);
+    const name=randomUUID().slice(0,6);
+    async function create(kind,parentId,title){
+      const r=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{kind,parentId,content:{title,body:'original',details:{}}}});
+      assert.ok(r.ok(),await r.text());return (await r.json()).id;
+    }
+    const nodes=async()=>await (await ctx.request.get(base+'/api/admin/nodes')).json();
+    const s=await create('series',null,'series-'+name),cat=await create('category',s,'category-'+name);
+    const confirm=()=>page.locator('dialog[open] .dialog-confirm').click();
+    for(const kind of ['tip','language']){
+      const parent=await create(kind,kind==='tip'?cat:s,kind+'-'+name);
+      const first=await create(kind==='tip'?'tipSection':'grammar',parent,'first');
+      const path=base+'/admin/series/'+s+(kind==='tip'?'/settings/tips/':'/dictionaries/languages/')+parent+'/edit';
+      await page.goto(path);
+      const list=page.locator(kind==='tip'?'.tip-section-list':'.language-grammar-list');
+      const input=page.locator('.studio-editor form input[data-field=title]').first();
+      await input.fill('keep-'+name);
+      await list.locator('.child-end').click();
+      const editor=list.locator('.section-draft');
+      await editor.locator('[data-field=title]').fill('second');
+      await editor.locator('textarea').fill('child-body');
+      await editor.locator('.action-primary').click();
+      const row=list.locator('li').filter({has:page.locator('.child-name',{hasText:'second'})});
+      await row.waitFor();
+      const id=await row.getAttribute('data-child');
+      const read=async()=> (await nodes()).find(n=>n.id===id);
+      assert.equal((await read()).draft.body,'child-body');
+      await row.locator('.adjacent-order-actions button').first().click();await confirm();
+      await list.getByText('順序を反映しました。').waitFor();
+      assert.equal(await list.locator('li').first().getAttribute('data-child'),id);
+      assert.ok((await read()).order<(await nodes()).find(n=>n.id===first).order);
+      await editor.locator('.jst-field input[type=text]').fill('2099-03-05 08:10:11');
+      await editor.getByRole('button',{name:'公開予約'}).click();await confirm();
+      await list.getByText('公開を予約しました。').waitFor();
+      assert.equal((await read()).publicSince,Date.parse('2099-03-05T08:10:11+09:00'));
+      await editor.getByRole('button',{name:'非公開にする'}).click();await confirm();
+      await list.getByText('非公開にしました。').waitFor();
+      await editor.locator('.action-danger').click();await confirm();
+      await row.waitFor({state:'detached'});
+      assert.equal(await read(),undefined);
+      assert.equal(await input.inputValue(),'keep-'+name);
+      assert.equal((await nodes()).find(n=>n.id===parent).draft.title,kind+'-'+name);
+      assert.equal(page.url(),path);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await input.fill(kind+'-'+name);
+    }
   }finally{await browser.close();}
 });

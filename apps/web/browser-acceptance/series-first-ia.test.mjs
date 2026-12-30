@@ -13,7 +13,7 @@ assert.match(base ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
 
 
 // IA-05/AC-81 and A08/A11: settings sections are managed through their parent setting.
-test('IA-05: settings sections and grammar grids are reachable from their area homes', { timeout: 30000 }, async () => {
+test('IA-05: setting sections open in place and grammar keeps its independent grid', { timeout: 30000 }, async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext();
@@ -32,7 +32,14 @@ test('IA-05: settings sections and grammar grids are reachable from their area h
         assert.equal(await page.locator('main a[href="' + target + '"]').count(), 0);
         await tipLink.click();
         await page.locator('.admin-node-grid a[href="' + tipEdit + '"]').click();
-        await page.locator('.tip-section-list a[href="' + target + '?tip=' + fixture.tip + '"]').click();
+        const children=page.locator('.tip-section-list');
+        await children.locator('.child-name').first().waitFor();
+        assert.equal(await children.locator('a').count(),0);
+        await children.locator('[data-child="'+fixture.section+'"] .child-name').click();
+        await children.locator('.section-draft').waitFor();
+        assert.equal(new URL(page.url()).pathname,tipEdit);
+        // A bookmarked legacy scoped URL remains guarded.
+        await page.goto(base+target+'?tip='+fixture.tip);
       } else {
         await page.locator('main a[href="' + target + '"]').click();
       }
@@ -261,7 +268,7 @@ test('UI-3: cancellation in the shared in-document dialog does not publish an au
     await page.goto(url);
     await page.getByRole('heading', { name: fixture.prefix + '-visible-setting' }).waitFor();
     const snapshot = page.locator('.publication-editor').getByRole('button', {
-      name: '公開に反映する', exact: true,
+      name: '今すぐ公開', exact: true,
     });
     await snapshot.click();
     await page.locator('dialog[open]').waitFor();

@@ -273,10 +273,16 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         assert.equal(await editor.getByLabel('使用時期',{exact:true}).inputValue(),'古代〜中世');
         assert.equal(await editor.getByLabel('概要',{exact:true}).inputValue(),'言語の概要');
         const grammarList=editor.locator('.language-grammar-list');
-        const grammarLink=grammarList.locator('li a');
+        const grammarLink=grammarList.locator('li .child-name');
         await grammarLink.waitFor();
         assert.deepEqual(await grammarLink.allTextContents(),[title+'-grammar']);
-        assert.equal(await grammarLink.getAttribute('href'),'/admin/series/'+fixture.seriesA+'/dictionaries/grammar/'+grammarId+'/edit');
+        assert.equal(await grammarLink.locator('xpath=ancestor::li').getAttribute('data-child'),grammarId);
+        await grammarLink.click();
+        const child=grammarList.locator('.section-draft');
+        await child.locator('textarea').waitFor();
+        assert.equal(await child.locator('textarea').inputValue(),'文法説明');
+        assert.equal(await child.locator('.jst-field').count(),1);
+        await grammarLink.click();await child.waitFor({state:'hidden'});
         const publish=async()=>{
           const current=(await list()).find(n=>n.id===id);
           const r=await context.request.post(base+'/api/admin/nodes/'+id+'/publish',{headers,data:{expectedRevision:current.revision}});

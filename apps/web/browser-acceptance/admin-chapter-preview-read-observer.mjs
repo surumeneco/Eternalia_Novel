@@ -79,12 +79,19 @@ export async function observeAdminChapterPreviewRead(){
     }
     const crumb=(label,to=null)=>({label,to,current:to===null});
     function expectedLocation(m,available,authorized=true){
+      if(available){
+        const part=before.nodes.find(n=>n.id===target.parentId);
+        const volume=before.nodes.find(n=>n.id===part.parentId);
+        const basePath='/series/'+f.seriesA,story=basePath+'/stories',v=story+'/'+volume.id;
+        return [crumb(m.home,'/'),crumb(seriesTitle,basePath),crumb(m.stories,story),crumb(volume.published.value.title,v),
+          crumb(part.published.value.title,v+'/parts/'+part.id),crumb(draftTitle)];
+      }
       return [crumb(m.home,'/'),...(authorized?[crumb(m.admin,'/admin'),crumb(m.series,'/admin/series')]:[]),
         ...(available?[crumb(seriesTitle,root),crumb(m.stories,root+'/stories'),crumb(m.chapter,root+'/stories/chapters'),crumb(m.chapter+'：'+draftTitle,editor)]:[]),crumb(m.preview)];
     }
     async function correctLocation(p,m,available,authorized=true){
       const v=await locationState(p);
-      const ok=eq(v.crumbs,expectedLocation(m,available,authorized))&&eq(v.headings,[m.preview])&&v.title===m.preview+' — Eternalia';
+      const ok=eq(v.crumbs,expectedLocation(m,available,authorized))&&eq(v.headings,[available?draftTitle:m.preview])&&v.title===(available?draftTitle:m.preview)+' — Eternalia';
       if(!ok)console.log('PREVIEW_LOCATION_MISMATCH',JSON.stringify({available,authorized,actual:v,expected:expectedLocation(m,available,authorized)}));
       return ok;
     }
@@ -92,7 +99,7 @@ export async function observeAdminChapterPreviewRead(){
     const first=await page.locator('.rich-body').innerText();
     await page.locator('.reading-pages[data-position="top"]').getByRole('button',{name:'次のページ'}).click();
     const second=await page.locator('.rich-body').innerText(),saved=await page.getByText('保存済みの下書き',{exact:true}).isVisible();
-    const visible=titleOk&&saved&&first.includes(pages[0])&&second.includes(pages[1])&&!first.includes('PUBLIC-ONLY');
+    const visible=titleOk&&saved&&await page.locator('.chapter-navigation .chapter-contents').count()===1&&first.includes(pages[0])&&second.includes(pages[1])&&!first.includes('PUBLIC-ONLY');
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const full=requests.filter(x=>x==='/api/admin/nodes').length,dedicated=requests.filter(x=>x===api(f.seriesA,id)).length;
     await selectUiLanguage(page,'en');

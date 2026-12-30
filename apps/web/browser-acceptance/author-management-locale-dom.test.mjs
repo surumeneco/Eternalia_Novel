@@ -26,6 +26,7 @@ test('AUTHOR-L10N-01/02: author management type labels follow live locale withou
       const row = page.locator('.publication-row').filter({
         has: page.getByRole('heading', { name: privateTip, exact: true }),
       });
+      await row.locator('.publication-date summary').click();
       await row.locator('input[type="datetime-local"]').waitFor();
       const kindLabel = row.locator('.publication-kind');
       assert.match(await kindLabel.innerText(), /^設定$/, 'Japanese Tip label before switching');

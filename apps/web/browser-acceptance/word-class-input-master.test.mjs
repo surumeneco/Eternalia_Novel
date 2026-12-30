@@ -194,9 +194,9 @@ test('LG-05/D09: a draft-only POS can be saved but blocks word publication until
     assert.equal((await selected.locator('option:checked').textContent())?.trim(), secretName);
 
     const publishInEditor=async()=>{
-      await editor.locator('.publication-editor').getByRole('button',{name:'公開する',exact:true}).click();
+      await editor.locator('.publication-editor').getByRole('button',{name:'今すぐ公開',exact:true}).click();
       const response=editor.waitForResponse(r=>r.url().endsWith('/api/admin/nodes/'+word+'/publish')&&r.request().method()==='POST');
-      await editor.locator('dialog[open]').getByRole('button',{name:'公開する',exact:true}).click();
+      await editor.locator('dialog[open]').getByRole('button',{name:'今すぐ公開',exact:true}).click();
       return response;
     };
     const rejection=await publishInEditor();

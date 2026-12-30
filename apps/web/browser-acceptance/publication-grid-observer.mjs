@@ -45,7 +45,7 @@ export async function observePublicationGrid(action) {
     const start=page.getByLabel('公開日時（開始・JST）',{exact:true});
     const end=page.getByLabel('公開日時（終了・JST）',{exact:true});
     const sort=page.getByLabel('並び順',{exact:true});
-    const columns=['選択','名称','資料種別','所属','公開設定','公開版','公開開始（JST）','実効状態','操作'];
+    const columns=['選択','名称','資料種別','所属','公開状態','公開開始（JST）','閲覧','操作'];
     out['出力.同系列表']=await table.count()===1 &&
       JSON.stringify(await table.getByRole('columnheader').allInnerTexts())===JSON.stringify(columns)&&
       await row(s).count()===0&&await row(foreign.id).count()===0&&await page.getByLabel('シリーズを選択').count()===0&&
@@ -72,14 +72,14 @@ export async function observePublicationGrid(action) {
     await start.fill('');await end.fill('');
     await page.setViewportSize({width:320,height:844});
     const scroller=page.locator('.publication-table-scroller');
-    await scroller.focus(); await page.keyboard.press('ArrowRight');
-    await page.waitForFunction(()=>document.querySelector('.publication-table-scroller').scrollLeft>0);
+    await scroller.focus();
     const geometry=await page.evaluate(()=>{const el=document.querySelector('.publication-table-scroller');return {focused:document.activeElement===el,tableOverflow:el.scrollWidth>el.clientWidth,docFits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1};});
     const edit=row(a).getByRole('link',{name:'編集',exact:true}); await edit.focus();
     const actionVisible=await edit.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.closest('.publication-table-scroller').getBoundingClientRect();return document.activeElement===el&&a.left>=b.left-1&&a.right<=b.right+1;});
-    out['出力.狭幅表操作']=geometry.focused&&geometry.tableOverflow&&geometry.docFits&&actionVisible;
+    out['出力.狭幅表操作']=geometry.focused&&!geometry.tableOverflow&&geometry.docFits&&actionVisible;
     await page.setViewportSize({width:390,height:844});
     await check(b).check();await check(c).check();
+    await row(b).locator('.publication-date summary').click();
     const unsaved='2032-04-05T07:30';await date(b).fill(unsaved);
     await start.fill('2020-02-03T09:15');await end.fill('2020-02-03T09:15');
     const allCommands=page.locator('.batch-toolbar button');
@@ -132,7 +132,7 @@ export async function observePublicationGrid(action) {
     out['出力.部分結果']=cServerStatus===200&&!after.get(a).isPublic&&after.get(b).isPublic&&!after.get(c).isPublic&&!(await check(a).isChecked())&&await check(b).isChecked()&&await check(c).isChecked()&&eq(after.get(u),initial.get(u))&&eq(after.get(foreign.id),foreign)&&await page.getByText('1件：非公開にしました。',{exact:true}).count()===1&&await page.getByText('失敗 1件、結果未確認 1件',{exact:true}).count()===1;
     out['出力.別行日時保持']=await date(b).inputValue()===unsaved&&await row(b).getByRole('alert').filter({hasText:'未保存日時を保持しています。'}).count()===1&&after.get(b).publicSince===initial.get(b).publicSince;
     const ack=row(c).getByRole('button',{name:'確認済みとして選択解除',exact:true});
-    out['出力.不明再試行保護']=await hide.isDisabled()&&await row(c).getByRole('button',{name:'公開する',exact:true}).isDisabled()&&!(await ack.isDisabled());
+    out['出力.不明再試行保護']=await hide.isDisabled()&&await row(c).getByRole('button',{name:'公開に戻す',exact:true}).isDisabled()&&!(await ack.isDisabled());
     if (action === '競合と応答喪失') {
       assert.ok(out['出力.対象固定'], '対象固定');
       assert.ok(out['出力.部分結果'], '部分結果');
@@ -159,7 +159,7 @@ export async function observePublicationGrid(action) {
     await page.getByText('公開管理データを取得できません。',{exact:true}).waitFor();
     await row(a).locator('[data-batch-result="unknown"]').waitFor();
     const ackA=row(a).getByRole('button',{name:'確認済みとして選択解除',exact:true});
-    out['出力.読戻し失敗保護']=(await get(a)).isPublic&&await check(a).isChecked()&&await ackA.isDisabled()&&await hide.isDisabled()&&await row(b).getByRole('button',{name:'公開する',exact:true}).isDisabled()&&await date(b).inputValue()===unsaved&&await page.getByText('1件：公開しました。',{exact:true}).count()===0;
+    out['出力.読戻し失敗保護']=(await get(a)).isPublic&&await check(a).isChecked()&&await ackA.isDisabled()&&await hide.isDisabled()&&await row(b).getByRole('button',{name:'公開に戻す',exact:true}).isDisabled()&&await date(b).inputValue()===unsaved&&await page.getByText('1件：公開しました。',{exact:true}).count()===0;
     if (action === '読戻しに失敗') {
       assert.ok(out['出力.読戻し失敗保護'], '読戻し失敗保護');
       return await snapshot();

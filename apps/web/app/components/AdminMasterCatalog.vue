@@ -250,7 +250,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
               <td>
                 <button type="button" class="master-toggle" :aria-expanded="expanded.has(row.id)" @click="toggle(row)">
                   <i :class="expanded.has(row.id)?'bi bi-chevron-up':'bi bi-chevron-down'" aria-hidden="true" />
-                  {{ baseline[row.id]?.name || row.name }}
+                  <span class="compact-master-name">{{ baseline[row.id]?.name || row.name }}</span>
                   <small>{{ isTag?purposeName(row.group):row.kind }}</small>
                 </button>
                 <template v-if="expanded.has(row.id)">
@@ -262,7 +262,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
                 </template>
               </td>
               <td :data-label="wording('名称','Name')"><input v-if="expanded.has(row.id)" v-model="row.name"  :disabled="removingId===row.id" :aria-label="wording('名称','Name')" />
-                <span v-else>{{ row.name }}</span></td>
+                <button v-else type="button" :aria-expanded="false" class="master-name" @click="toggle(row)">{{ row.name }}</button></td>
               <td v-if="!isTag"><input v-if="expanded.has(row.id)" v-model="row.value" :disabled="removingId===row.id" :aria-label="wording('値','Value')" /><span v-else>{{ row.value }}</span></td>
               <td><input v-if="expanded.has(row.id)" v-model.number="row.order" type="number" min="0" step="1" :aria-label="wording('表示順','Order')" /><span v-else>{{ row.order }}</span></td>
               <td class="master-actions">
@@ -286,6 +286,8 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
 <style scoped>
 .master-table-wrap { container-type:inline-size; }
 .master-table input,.master-table select { min-width:0; width:100%; }
+.compact-master-name {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
+.master-name {color:inherit;background:transparent;text-align:start;border:0;min-height:44px;cursor:pointer;overflow-wrap:anywhere;}
 .master-toggle { display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.4rem; min-height:44px; width:100%; color:inherit; background:transparent; border:0; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
 .master-actions { text-align:right; }
 .master-actions span { display:block; }
@@ -296,6 +298,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
   tr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; border-bottom:1px solid var(--color-border-base); padding:.5rem 0; }
   .master-table td { border:0; padding:.2rem 0; }
   tr:first-child td,.expanded td { grid-column:1/-1; }
+  .compact-master-name {position:static;clip-path:none;width:auto;height:auto;overflow:visible;}
   tr[data-master]:not(.expanded) td:not(:first-child,:last-child) { display:none; }
   tr:first-child td:last-child,.expanded .master-actions { text-align:right; }
   tr:first-child td:nth-child(2)::before,.expanded td:nth-child(2)::before { content:attr(data-label); }

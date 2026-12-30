@@ -86,7 +86,7 @@ const { data: auth, error: authError, clear: clearAuth, refresh: refreshAuth } =
   await useFetch<{ authenticated: boolean }>('/api/auth/me', { key: 'eternalia-author-menu-auth' });
 watch(()=>auth.value?.authenticated,authenticated=>{
   if(authenticated===false || authError.value){
-    clearNuxtState(['author-grid-state','editor-return']);
+    clearNuxtState(['author-grid-state','author-publication-state','editor-return']);
     if(includePrivate.value){
       includePrivate.value=false;
       if(route.path==='/search'||route.path.startsWith('/series/'))void router.replace(route.path==='/search'?'/search':'/series');

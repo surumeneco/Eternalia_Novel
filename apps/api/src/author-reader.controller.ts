@@ -50,6 +50,20 @@ export class AuthorReaderController {
     }
     throw new NotFoundException('項目が見つかりません。');
   }
+  @Get('series/:id/chapters/:targetId/navigation') @Header('Cache-Control','private, no-store')
+  async navigation(@Param('id') id:string,@Param('targetId') targetId:string){
+    const result=await this.project({mode:'screen',id,view:'detail',targetId});
+    if(!Array.isArray(result)||!result.some(n=>n.id===targetId&&n.kind==='chapter'))throw new NotFoundException();
+    const path=new Set([targetId]);
+    let item=result.find(n=>n.id===targetId);
+    while(item?.parentId&&!path.has(item.parentId)){
+      const parent=item.parentId;
+      path.add(parent);
+      item=result.find(n=>n.id===parent);
+    }
+    return result.filter(n=>path.has(n.id)||!('authorStatus' in n))
+      .map(n=>({...n,content:{title:n.content.title,details:{}}}));
+  }
   @Get('series') @Header('Cache-Control','private, no-store')
   series(){return this.project({mode:'series'});}
   @Get('recent') @Header('Cache-Control','private, no-store')

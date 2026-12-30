@@ -45,8 +45,8 @@ export async function observeSuccessFeedback() {
       const master=page.locator('.master-table tbody tr').first();await open('/admin/masters/classifications',master.getByRole('button',{name:'追加',exact:true}));await master.locator('input').first().fill(prefix);await master.locator('input').nth(1).fill(prefix+'-entry');await master.getByRole('button',{name:'追加',exact:true}).click();
       await record('master','項目を追加しました。',async()=>(await request('GET','/api/admin/masters/classifications')).some(n=>n.name===prefix+'-entry'&&n.kind===prefix));
       const row=page.locator('.publication-row').filter({has:page.locator('input[type=checkbox][value="'+a+'"]')});
-      await open(root+'/publication',row.getByRole('button',{name:'公開する',exact:true}));
-      await row.getByRole('button',{name:'公開する',exact:true}).click();await confirm();
+      await open(root+'/publication',row.getByRole('button',{name:'原稿を公開',exact:true}));
+      await row.getByRole('button',{name:'原稿を公開',exact:true}).click();await confirm();
       await record('publication','公開しました。',async()=>{const n=await get(a);return !!n.published&&n.isPublic===true;});
       const order=page.locator('.order-list');await open(root+'/order/chapter/'+p,order.locator('li').first());await page.getByRole('button',{name:prefix+'-Aを下へ移動',exact:true}).click();await page.locator('.order-save').click();await confirm();
       await record('order','順序を反映しました。',async()=>JSON.stringify((await nodes()).filter(n=>n.kind==='chapter'&&n.parentId===p).sort((x,y)=>x.order-y.order).map(n=>n.id))===JSON.stringify([b,a]));

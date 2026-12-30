@@ -4,12 +4,18 @@ import type { ReaderScreenNode,ReaderKind } from '~/types/reader';
 import { publicAreaRoute,publicNodeRoute } from '~/utils/public-node-route';
 import { publishedChapterSequence } from '~/utils/chapter-navigation';
 import { parseTipTags, compareEventsWithinPeriod, parseRelativeYear } from '@eternalia/contracts';
-const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind; languageDetails?:boolean }>();
+const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind; languageDetails?:boolean; preview?:{title:string;source:string;pages:string[];initialPage?:number;returnTo:string;unsaved:boolean} }>();
 const {t,language}=useUiLocale();
 const route=useRoute();
 const {data:tree,pending,error,refresh,clear}=await useFetch<ReaderScreenNode[]>(
-  ()=>readerRoot.value+'/series/'+encodeURIComponent(props.seriesId)+'/screen/detail/'+encodeURIComponent(props.nodeId));
-const item=computed(()=>tree.value?.find(n=>n.id===props.nodeId));
+  ()=>props.preview?'/api/admin/reader/series/'+encodeURIComponent(props.seriesId)+'/chapters/'+encodeURIComponent(props.nodeId)+'/navigation':
+    readerRoot.value+'/series/'+encodeURIComponent(props.seriesId)+'/screen/detail/'+encodeURIComponent(props.nodeId));
+const item=computed(()=>{
+  const node=tree.value?.find(n=>n.id===props.nodeId);
+  return props.preview&&node?.kind==='chapter'?{...node,content:{
+    title:props.preview.title,body:props.preview.source,pages:props.preview.pages,details:node.content.details,
+  }}:node;
+});
 const tags = computed(() => {
   if (item.value?.kind !== 'tip') return [];
   try { return parseTipTags(item.value.content.details.tags ?? '[]'); } catch { return []; }
@@ -18,7 +24,7 @@ const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const valid=computed(()=>{
   const base=publicNodeRoute(tree.value??[],props.nodeId);
   const path=props.languageDetails&&base?base+'/details':base;
-  return item.value?.kind===props.kind&&(props.kind==='word'||typeof item.value.content.body==='string')&&path===route.path;
+  return item.value?.kind===props.kind&&(props.kind==='word'||typeof item.value.content.body==='string')&&(props.preview?props.kind==='chapter'&&!!base:path===route.path);
 });
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!valid.value));
 if (import.meta.server) usePublicDocumentStatus(unavailable.value, error.value);
@@ -41,6 +47,7 @@ const crumbs=computed(()=>{
       path.push({label:n.content.title,to:isLast?undefined:publicNodeRoute(tree.value??[],n.id)??undefined});
     }
   }
+  if(props.preview&&path.length)path[path.length-1]!.label=props.preview.title;
   if(props.languageDetails)path.push({label:t('readerDetails')});
   return path;
 });
@@ -92,10 +99,12 @@ const languageHome=computed(()=>{
       <article v-else-if="item">
         <PageTitle :title="item.content.title">
           <template #actions>
-            <AuthorEditLink :title="item.content.title" :item-id="item.id" :item-kind="kind" :series-id="seriesId" />
+            <NuxtLink v-if="preview" :to="preview.returnTo" class="inline-action">{{ t('studioPreviewReturn') }}</NuxtLink>
+            <AuthorEditLink v-else :title="item.content.title" :item-id="item.id" :item-kind="kind" :series-id="seriesId" />
           </template>
         </PageTitle>
-        <RecentUpdateDates :author-status="item.authorStatus" :published-at="item.publishedAt" :public-since="item.publicSince" :tags="tags" />
+        <span v-if="preview" class="visually-hidden">{{ t(preview.unsaved?'studioPreviewUnsaved':'studioPreviewSaved') }}</span>
+        <RecentUpdateDates v-if="!preview||!item.authorStatus"  :author-status="item.authorStatus" :published-at="item.publishedAt" :public-since="item.publicSince" :tags="tags" />
         <div v-if="kind==='periodization'||kind==='event'" class="timeline-detail">
           <p v-if="kind==='event'&&timelinePeriod" class="timeline-detail-period">
             {{ t('readerKindPeriodization') }}：<NuxtLink :to="publicNodeRoute(tree??[],timelinePeriod.id)??'#'">{{ timelinePeriod.content.title }}</NuxtLink>
@@ -113,7 +122,7 @@ const languageHome=computed(()=>{
         <dl v-if="kind==='language'&&item.content.details.usagePeriod" class="reader-details">
           <dt>{{ t('languageUsagePeriod') }}</dt><dd>{{ item.content.details.usagePeriod }}</dd>
         </dl>
-        <RichContent v-if="kind!=='word'" :source="item.content.body??''" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
+        <RichContent v-if="kind!=='word'" :initial-page="preview?.initialPage" :source="item.content.body??''" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
         <TipLinksReader v-if="kind==='tip'" :related-tips="item.content.details.relatedTips" />
         <WordMeaningsReader v-if="kind==='word'" :serialized="item.content.details.meanings" />
         <LanguageStructureReader v-if="kind==='language'" :characters="item.content.details.characters" :word-classes="item.content.details.wordClasses" />

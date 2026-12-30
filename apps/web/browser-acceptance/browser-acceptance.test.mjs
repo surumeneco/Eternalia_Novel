@@ -26,7 +26,7 @@ async function respondToAppDialog(page, accepted) {
 async function publishFromEditor(editor, returnToGrid) {
   const section = editor.locator('.publication-editor');
   const privateApply = section.getByRole('button', { name: '非公開のまま反映する', exact: true });
-  const action = await privateApply.count() ? privateApply : section.getByRole('button', { name: /^(公開する|公開に反映する)$/ });
+  const action = await privateApply.count() ? privateApply : section.getByRole('button', { name: '今すぐ公開', exact:true });
   const label = await action.innerText();
   await action.click();
   const dialog = editor.locator('dialog.eternalia-dialog[open]');
@@ -36,12 +36,13 @@ async function publishFromEditor(editor, returnToGrid) {
     await editor.locator('.admin-node-grid').waitFor();
     return;
   }
+  if(label==='今すぐ公開')return editor.getByText(/^(公開しました。|公開に反映しました。)$/).waitFor();
   const result = { '公開する': '公開しました。', '公開に反映する': '公開に反映しました。', '非公開のまま反映する': '非公開のまま反映しました。' };
   await editor.getByText(result[label], { exact: true }).waitFor();
 }
 async function setEditorVisibility(editor, visible) {
   const section = editor.locator('.publication-editor');
-  const label=visible?'公開する':'非公開にする';
+  const label=visible?'今すぐ公開':'非公開にする';
   await section.getByRole('button',{name:label,exact:true}).click();
   await editor.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:label,exact:true}).click();
   await editor.getByText(visible?'公開しました。':'非公開にしました。',{exact:true}).waitFor();
@@ -231,6 +232,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     assert.equal(await publicationManagement.getByRole('heading', { name: fixture.prefix + '-world-A', exact: true }).count(), 0,
       'another series must never appear in the selected series publication list');
     await visibilityFilter.selectOption('all');
+    await managedRow.locator('.publication-date summary').click();
     await managedRow.locator('input[type="datetime-local"]').fill('');
     await managedRow.getByRole('button', { name: '日時を保存' }).click();
     await publicationManagement.getByText('公開開始日時を更新しました。').waitFor();
@@ -1001,22 +1003,21 @@ test('category preset editor copies only into newly created setting children', {
     let list=page.locator('.admin-editor-page .tip-section-list');
     // The outgoing creation page can briefly render the newly saved editor.
     // Observe the exact ordered list inside the incoming canonical edit page.
-    await page.waitForFunction(expected => JSON.stringify(Array.from(document.querySelectorAll('.admin-editor-page .tip-section-list li a'), link => link.textContent)) === JSON.stringify(expected), ['最初の項目','次の項目']);
-    await list.getByRole('link',{name:'最初の項目',exact:true}).click();await page.waitForURL(edit('sections',firstSection.id));
-    const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[data-field="body"]').fill('独立して編集した本文');
-    await sectionForm.getByRole('button',{name:'下書きを保存',exact:true}).click();
-    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
-    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
-    list=page.locator('.tip-section-list');await list.getByRole('link',{name:'設定項目を追加',exact:true}).click();
-    await page.waitForURL(admin+'/create/tipSection/'+firstTip);form=page.locator('form.create-form');
-    await form.locator(':scope > label input[data-field="title"]').fill('追加した設定項目');await form.locator('textarea[data-field="body"]').fill('追加した本文');
+    await page.waitForFunction(expected => JSON.stringify(Array.from(document.querySelectorAll('.admin-editor-page .tip-section-list li .child-name'), link => link.textContent)) === JSON.stringify(expected), ['最初の項目','次の項目']);
+    await list.getByRole('button',{name:'最初の項目',exact:true}).click();
+    const sectionForm=list.locator('.section-draft');await sectionForm.locator('textarea[data-field="body"]').fill('独立して編集した本文');
+    await sectionForm.getByRole('button',{name:'この項目を保存',exact:true}).click();
+    await sectionForm.getByText('項目を保存しました。',{exact:true}).waitFor();
+    assert.equal(page.url(),edit('tips',firstTip));
+    await list.getByRole('button',{name:'設定項目を追加',exact:true}).click();
+    await sectionForm.locator('input[data-field="title"]').fill('追加した設定項目');await sectionForm.locator('textarea[data-field="body"]').fill('追加した本文');
     responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
-    await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
-    const added=(await response.json()).id;await page.waitForURL(edit('sections',added));
+    await sectionForm.getByRole('button',{name:'この項目を保存',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const added=(await response.json()).id;
+    await list.getByRole('button',{name:'追加した設定項目',exact:true}).waitFor();
     const newSection=(await nodes()).find(n=>n.id===added);assert.equal(newSection.parentId,firstTip);assert.equal(newSection.draft.body,'追加した本文');assert.equal(newSection.published,null);
-    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
-    await page.locator('.tip-section-list').getByRole('link',{name:'追加した設定項目',exact:true}).waitFor();
-    assert.deepEqual(await page.locator('.tip-section-list li a').allTextContents(),['最初の項目','次の項目','追加した設定項目']);
+    assert.equal(page.url(),edit('tips',firstTip));
+    assert.deepEqual(await page.locator('.tip-section-list li .child-name').allTextContents(),['最初の項目','次の項目','追加した設定項目']);
     // A later template edit must not change already-created, independently edited children.
     await page.goto(edit('categories',category));presets=page.locator('.presets-editor');await presets.locator('input').first().fill('更新後の項目');
     await page.getByRole('button',{name:'下書きを保存',exact:true}).click();

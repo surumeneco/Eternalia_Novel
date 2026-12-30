@@ -7,7 +7,7 @@ defineProps<{ items: Array<{ label: string; to?: string }> }>();
     <ol>
       <li v-for="(item, index) in items" :key="index">
         <i v-if="index" class="bi bi-chevron-right" aria-hidden="true" />
-        <NuxtLink v-if="item.to" :to="item.to">{{ item.label }}</NuxtLink>
+        <NuxtLink v-if="item.to" aria-current-value="false" :to="item.to">{{ item.label }}</NuxtLink>
         <span v-else aria-current="page">{{ item.label }}</span>
       </li>
     </ol>

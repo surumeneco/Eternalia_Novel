@@ -138,7 +138,7 @@ test('AC-11: recover initial, structured, nested and private input without commi
     await page.getByText('この言語には同名の品詞があります。',{exact:true}).first().waitFor();
     const edit='/settings/tips/'+tip+'/edit';
     await visit(edit);
-    await page.getByRole('button',{name:'ここで項目を追加'}).click();
+    await page.getByRole('button',{name:'設定項目を追加',exact:true}).click();
     const section=page.locator('.section-draft textarea');
     await section.fill('まだ項目名がない本文');
     await recover();

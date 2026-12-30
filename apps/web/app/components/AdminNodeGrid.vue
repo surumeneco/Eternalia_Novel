@@ -40,7 +40,7 @@ function dateValue(node:AdminGridNode,field:DateField):number|null{
 function dateDisplay(node:AdminGridNode,field:DateField):string{
   const value=dateValue(node,field);
   if(value===null)return t(field==='published'?'pubNoSnapshot':field==='start'?'pubUnset':'gridDraftTimeUnknown');
-  return (formatJstLocalDateTime(value)?.replace('T',' ')??t('gridDraftTimeUnknown'));
+  return (formatJstLocalDateTime(value)?.replace('T',' ').padEnd(19,':00')??t('gridDraftTimeUnknown'));
 }
 function matchesDate(node:AdminGridNode):boolean{
   const {start,end,error}=dateRange.value;
@@ -329,12 +329,7 @@ function draftCommonYear(node:AdminGridNode):string|null{
     &&draftTimelineBase.value
     ? timelineYearIn(period.draft.details.relativeYears,node.draft.details.year):null;
 }
-function effectiveStatus(node:AdminGridNode):string{
-  const status=authorPublicationStatus(node,byId.value,authorityNow.value);
-  if(status.label==='pubAncestorPrivate')return t(status.label)+'：'+parentHeading(status.ancestor.kind)+' '+(status.ancestor.published?.value.title??status.ancestor.draft.title);
-  if(status.label==='pubPending')return t(status.label)+'：'+(formatJstDisplay(status.startsAt,language.value,'second')??t('pubUnset'))+' JST';
-  return t(status.label);
-}
+const {publication,ownColumn,readerColumn}=usePublicationLabels(byId,authorityNow);
 function editorPath(node:AdminGridNode):string{
   return adminEditPath(props.seriesId??node.id,node.kind,node.id);
 }
@@ -446,8 +441,8 @@ watch(snapshotStatus,async status=>{
             </select>
           </label>
           <template v-if="dateField">
-            <label>{{ t('gridDateFrom') }}<input v-model="rangeStart" type="datetime-local" step="1" data-grid-range-start :aria-invalid="!!dateRange.error" /></label>
-            <label>{{ t('gridDateThrough') }}<input v-model="rangeEnd" type="datetime-local" step="1" data-grid-range-end :aria-invalid="!!dateRange.error" /></label>
+            <label>{{ t('gridDateFrom') }}<JstDateTimeField v-model="rangeStart" :label="t('gridDateFrom')" data-grid-range-start :aria-invalid="!!dateRange.error" /></label>
+            <label>{{ t('gridDateThrough') }}<JstDateTimeField v-model="rangeEnd" :label="t('gridDateThrough')" data-grid-range-end :aria-invalid="!!dateRange.error" /></label>
           </template>
             </div>
           </details>
@@ -514,8 +509,8 @@ watch(snapshotStatus,async status=>{
             <th scope="col">{{ t('gridDraftUpdated') }}</th><th scope="col">{{ t('gridPublishedUpdated') }}</th>
           </template>
           <th v-if="extraDateColumn" scope="col">{{ t(dateLabels[extraDateColumn]) }} (JST)</th>
-          <th scope="col">{{ t('pubSelfLabel') }}</th>
-          <th scope="col">{{ t('pubSnapshotLabel') }}</th><th scope="col">{{ t('gridEffectiveStatus') }}</th><th v-if="sortable" scope="col">{{ t('studioReorder') }}</th></tr></thead>
+          <th scope="col">{{ ownColumn }}</th>
+          <th scope="col">{{ readerColumn }}</th><th v-if="sortable" scope="col">{{ t('studioReorder') }}</th></tr></thead>
           <tbody><tr v-for="node in records" :key="node.id">
             <th scope="row" :aria-label="node.draft.title">
               <div class="record-name">
@@ -545,9 +540,13 @@ watch(snapshotStatus,async status=>{
               <td :data-label="t('gridPublishedUpdated')">{{ dateField==='published' ? dateDisplay(node,'published') : node.published ? (formatJstDisplay(node.published.publishedAt, language) ?? t('gridDraftTimeUnknown')) : t('pubNoSnapshot') }}</td>
             </template>
             <td :data-label="t(dateLabels[extraDateColumn]) + ' (JST)'" v-if="extraDateColumn">{{ dateDisplay(node,extraDateColumn) }}</td>
-            <td :data-label="t('pubSelfLabel')">{{ node.isPublic?t('pubPublic'):t('pubPrivate') }}</td>
-            <td :data-label="t('pubSnapshotLabel')">{{ node.published?t('pubYes'):t('pubNo') }}</td>
-            <td :data-label="t('gridEffectiveStatus')">{{ effectiveStatus(node) }}</td>
+            <td :data-label="ownColumn"><span :class="publication(node).live?'status-success':'error-text'">{{ publication(node).own }}</span>
+              <small v-if="publication(node).timing" class="publication-timing">{{ publication(node).timing }}</small>
+            </td>
+            <td :data-label="readerColumn" :aria-label="publication(node).name">
+              <span :class="publication(node).visible?'status-success':'error-text'">{{ publication(node).value }}</span>
+              <small v-if="publication(node).reason" class="publication-timing">{{ publication(node).reason }}</small>
+            </td>
             <td :data-label="t('studioReorder')" v-if="sortable">
               <AdjacentOrderButtons :index="groups.get(node.id)?.index ?? 0" :count="groups.get(node.id)?.count ?? 0"
                 :disabled="locked(node)" :target-label="rowLabel(node)" @move="move(node,$event)" />
@@ -559,6 +558,7 @@ watch(snapshotStatus,async status=>{
   </PageFrame>
 </template>
 <style scoped>
+.publication-timing {display:block;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
 .section-scope { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); overflow-wrap:anywhere; }
 .grid-filters { margin:0; padding:0; min-width:0; border:0; display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }
 .grid-filters label { flex:1 1 12rem; min-width:0; }

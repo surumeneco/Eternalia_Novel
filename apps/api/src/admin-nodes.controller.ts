@@ -185,13 +185,22 @@ export class AdminNodesController {
     });
   }
 
+  private publicationTime(input:Record<string,unknown>,now:number) {
+    const at=input.publicSince;
+    if(input.reservation===true && (typeof at!=='number'||!Number.isSafeInteger(at)||at<=now))
+      throw new BadRequestException('予約には未来の日時を指定してください。');
+    return at as number|null|undefined;
+  }
+
   @Post('nodes/:id/publish')
   @HttpCode(200)
   async publish(@Param('id') id: string, @Body() raw: unknown) {
     const input = record(raw);
     return withinDomain(async () => {
-      const saved = await this.storage.mutate(db => publishNode(db,id,input.expectedRevision as number,Date.now(),
-        input.publicSince as number | null | undefined));
+      const saved = await this.storage.mutate(db => {
+        const now=Date.now();
+        return publishNode(db,id,input.expectedRevision as number,now,this.publicationTime(input,now));
+      });
       return publicationResult(saved, id);
     });
   }
@@ -201,10 +210,11 @@ export class AdminNodesController {
   async visibility(@Param('id') id: string, @Body() raw: unknown) {
     const input = record(raw);
     return withinDomain(async () => {
-      const saved = await this.storage.mutate(db => setVisibility(
-        db,id,input.expectedRevision as number,input.isPublic as boolean,
-        (input.publicSince ?? null) as number | null,Date.now(),
-      ));
+      const saved = await this.storage.mutate(db => {
+        const now=Date.now();
+        return setVisibility(db,id,input.expectedRevision as number,input.isPublic as boolean,
+          this.publicationTime(input,now)??null,now);
+      });
       return publicationResult(saved, id);
     });
   }

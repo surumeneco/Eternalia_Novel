@@ -79,6 +79,7 @@ export async function observePublication(target) {
     await page.getByLabel('領域').selectOption('stories');
     const row=x=>page.locator('.publication-row').filter({has:page.getByRole('heading',{name:x.title,exact:true})});
     const date=x=>row(x).locator('input[type="datetime-local"]');
+    for(const id of [a,b])await row(id).locator('.publication-date summary').click();
     await date(b).waitFor();
     await date(a).fill('2031-02-03T09:15');await date(b).fill('2032-03-04T21:30');
     const subject = target === '後続' ? b : a;

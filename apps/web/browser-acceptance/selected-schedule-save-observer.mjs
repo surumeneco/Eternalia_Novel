@@ -41,9 +41,12 @@ export async function observeSelectedScheduleSave() {
     await check(a).check();
     assert.equal(await batch.isDisabled(),true,'unchanged dates cannot be saved');
     assert.equal(await row(a).getByRole('rowheader').innerText(),rowName);
+    assert.equal(await row(a).locator('.publication-date details').evaluate(d=>d.open),false);
+    await row(a).locator('.publication-date summary').click();
     out['出力.一括入口']=await batch.count()===1 && await row(a).getByRole('button',{name:'日時を保存',exact:true}).count()===1;
     if(!await batch.count()){console.log('SCHEDULE_OBSERVATIONS '+JSON.stringify(out));return out;}
     const aInput='2032-04-05T07:30', aTime=Date.parse(aInput+':00+09:00'), otherInput='2034-08-09T10:11';
+    for(const id of [b,c,other])await row(id).locator('.publication-date summary').click();
     await date(a).fill(aInput);await date(b).fill('');await date(c).fill('');await date(other).fill(otherInput);
     for(const id of [a,b,c])await check(id).check();
     assert.match(await page.locator('.batch-toolbar').innerText(),/日時変更\s*3/);

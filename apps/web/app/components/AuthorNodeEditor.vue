@@ -3,7 +3,7 @@ import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, 
 import { useId } from 'vue';
 import TipSectionDrafts from '~/components/TipSectionDrafts.vue';
 import { matchesPublication, publicationSuccess, planPublication, savedSchedule, type PublicationResult } from '~/utils/publication-update';
-import { formatJstDisplay } from '~/utils/jst-publication-time';
+import { formatJstDisplay,formatJstLocalDateTime,parseJstLocalDateTime } from '~/utils/jst-publication-time';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { useWordInput } from '~/composables/useWordInput';
 import { hasIndependentBody, isKind, type AdminEditorNode, type AdminEditorTarget, type AdminEditorRead } from '@eternalia/contracts';
@@ -91,7 +91,7 @@ const publicationStatus = computed(() => selected.value ? statusFor(selected.val
 // Publication settings belong to the individual editor, not exclusively to
 // the batch publication page. They must not change the unsaved draft buffer.
 const publicStartInput=ref('');
-const publicStartField=ref<HTMLInputElement|null>(null);
+const publicStartField=ref<{focus:()=>void}|null>(null);
 const publicStartError=ref(false);
 const publicStartErrorId=useId();
 const publicStartKey = ref(0);
@@ -103,18 +103,24 @@ function resetDate() {
   publicStartKey.value++;
 }
 watch(() => selected.value?.id, resetDate, {immediate:true});
-async function discardDate() {
-  if (await showConfirmation(t('pubDateDiscardConfirm'), undefined, 'discard')) resetDate();
+const publicationWords=(ja:string,en:string)=>language.value==='en'?en:ja;
+const previousDate=computed(()=>{
+  const item=selected.value, now=authorityNow.value;
+  if(!item?.published || item.publicSince===null || now===null)return null;
+  return item.publicSince>now ? item.live?.since??null : item.publicSince;
+});
+const displayJst=(at:number)=>(formatJstLocalDateTime(at)??'').replace('T',' ').padEnd(19,':00');
+function validReservation(){
+  const at=parseJstLocalDateTime(publicStartInput.value);
+  const now=authorityNow.value;
+  return at!==null && now!==null && at>now && !publicStartError.value;
 }
-function checkPartialDate(event:Event) {
-  // An empty datetime-local can become partially filled without firing input.
-  if ((event.target as HTMLInputElement).validity.badInput) onDateInput(event);
-}
-function onDateInput(event: Event) {
-  publicStartError.value = !(event.target as HTMLInputElement).validity.valid;
-  statusText.value = '';
-}
-
+const canReserve=computed(validReservation);
+const privateWord=computed(()=>selected.value?.kind==='word' && !selected.value?.isPublic);
+const publishLabel=computed(()=>publicationWords('今すぐ公開','Publish now'));
+const reserveLabel=computed(()=>publicationWords('公開予約','Schedule publication'));
+const canPublishNow=computed(()=>!publicStartError.value&&(!dateDirty.value||!publicStartInput.value));
+function changeDateError(invalid:boolean){publicStartError.value=invalid;statusText.value='';}
 const busy = ref(false);
 const errorText = ref('');
 const statusText = ref('');
@@ -449,8 +455,15 @@ const guardedRecovery = {
 };
 const sectionDrafts=ref<InstanceType<typeof TipSectionDrafts>>();
 function refreshSection(section:AdminEditorNode) {
-  if(section.kind!=='tipSection'||section.parentId!==selected.value?.id)return;
+  if(!['tipSection','grammar'].includes(section.kind)||section.parentId!==selected.value?.id)return;
   nodes.value=[...nodes.value.filter(node=>node.id!==section.id),section];
+}
+function refreshChildren(items:AdminEditorNode[]){
+  const owner=selected.value;
+  if(!owner)return;
+  const kind=owner.kind==='tip'?'tipSection':'grammar';
+  nodes.value=[...nodes.value.filter(n=>n.kind!==kind||n.parentId!==owner.id),
+    ...items.filter(n=>n.kind===kind&&n.parentId===owner.id)];
 }
 const hasUnsavedChanges = computed(() => !!createdWordBuffer.value || editorDirty.value || creationDirty.value || dateDirty.value ||
   !!sectionDrafts.value?.dirty || !!sectionDrafts.value?.working);
@@ -1166,37 +1179,42 @@ async function moveTipCategory() {
     });
   }, t('studioMoveCategorySaved'), saved=>saved.id===node.id && saved.revision===node.revision+1 && saved.parentId===categoryId);
 }
-async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
+async function updateOwnPublication(kind:'snapshot'|'visibility'|'date',reserve=false) {
   const node=selected.value;
   if(!node||busy.value||autosavingChapter.value)return;
   const operation = kind==='snapshot' ? snapshotActionMessages(node)
     : kind==='visibility' ? visibilityActionMessages(node,!node.isPublic) : null;
   if(kind==='visibility'&&operation?.success===null){errorText.value=t('pubPublishFirst');return;}
   const op = kind === 'snapshot' ? 'publish' : kind === 'date' ? 'schedule' : node.isPublic ? 'hide' : 'show';
-  const plan = planPublication(node, op, publicStartInput.value,
-    publicStartError.value || publicStartField.value?.validity.valid === false);
+  const publishing=op==='publish'||op==='show';
+  if (kind==='date' && node.kind!=='series')return;
+  if(publishing&&(reserve?!validReservation():!canPublishNow.value))return;
+  const original=publicStartInput.value;
+  const plan=planPublication(node,op,publishing&&!reserve?'':original,publicStartError.value);
   if (!plan) {
     publicStartError.value = true;
     errorText.value=''; statusText.value=''; publicStartField.value?.focus(); return;
   }
   const start = plan.serverTime ? t('pubNow') : (plan.submitted ?? savedSchedule(node)) || t('pubUnset');
+  const accept=reserve?reserveLabel.value:publishing&&!(privateWord.value&&op==='publish')?publishLabel.value:operation?t(operation.label):'';
   if(operation&&!await showConfirmation(t(operation.confirmation), [
     ...publicationTargetParents<AdminEditorNode>(node,byId.value,!props.canonicalTarget).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),
     kinds.value[node.kind]+' '+node.draft.title,
-    t('pubDateLabel')+start+' (JST)',
-  ],{accept:t(operation.label),cancel:t('dialogCancel'),danger:op==='hide'}))return;
-  if(selected.value?.id!==node.id || busy.value || autosavingChapter.value)return;
+    t('pubDateLabel')+(reserve?displayJst(parseJstLocalDateTime(original)!):(start.includes('T')?start.replace('T',' ').padEnd(19,':00'):start))+' (JST)',
+  ],{accept,cancel:t('dialogCancel'),danger:op==='hide'}))return;
+  if(selected.value?.id!==node.id || busy.value || autosavingChapter.value || original!==publicStartInput.value)return;
+  if(reserve&&!validReservation())return;
   await runChange(async()=>{
     const result = await $fetch<PublicationResult>('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+plan.endpoint,
-      {method:'POST',body:plan.body});
+      {method:'POST',body:reserve?{...plan.body,reservation:true}:plan.body});
     if (!await load(saved=>matchesPublication(plan,result,saved))) {
       errorText.value = t('studioPostUpdateRefreshError');
       return false;
     }
-    if (plan.submitted !== undefined && publicStartInput.value === plan.submitted) resetDate();
+    if (plan.submitted !== undefined && publicStartInput.value === original) resetDate();
   },()=>t(publicationSuccess(plan,authorityNow.value,operation?.success ?? 'pubDateSaved')), false);
-  if (op==='publish' && editorOrigin.value?.fromGrid && statusText.value && !errorText.value &&
-      !hasUnsavedChanges.value && !sectionDrafts.value?.working && !plan.submitted) {
+  if (publishing && editorOrigin.value?.fromGrid && statusText.value && !errorText.value &&
+      !hasUnsavedChanges.value && !sectionDrafts.value?.working) {
     await navigateTo(editorOrigin.value.source);
   }
 }
@@ -1214,7 +1232,7 @@ async function softDeleteSelected() {
 </script>
 
 <template>
-  <div v-if="editorRouteActive">
+  <div v-if="editorRouteActive" :class="{'chapter-layout':(createOpen?createKind:selected?.kind)==='chapter'}">
     <TopicPath :items="editorBreadcrumbs" />
     <ReaderPanel>
       <PageTitle :title="canonicalTitle">
@@ -1345,25 +1363,15 @@ async function softDeleteSelected() {
                   :selected-id="selected.id" :nodes="nodes">
                   <template #sections>
                     <TipSectionDrafts v-if="selectedSeriesId" ref="sectionDrafts" :key="selected.id"
-                      :series-id="selectedSeriesId" :tip-id="selected.id" :sections="currentTipSections"
+                      :series-id="selectedSeriesId" kind="tipSection" :now="authorityNow" :owner-id="selected.id" :sections="currentTipSections" @refreshed="refreshChildren"
                       :status-for="statusFor" :disabled="busy" @saved="refreshSection" />
                   </template>
                 </TipLinksEditor>
                 <LanguageStructureEditor ref="languageStructureField" v-if="selected.kind === 'language'"
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />
-                <section v-if="selected.kind==='language' && selectedSeriesId" class="language-grammar-list">
-                  <div class="section-header">
-                    <h3>{{ t('readerKindGrammar') }}</h3>
-                    <NuxtLink class="inline-action" :to="adminCreatePath(selectedSeriesId,'grammar',selected.id)">{{ t('languageGrammarAdd') }}</NuxtLink>
-                  </div>
-                  <p v-if="!currentLanguageGrammar.length" class="note">{{ t('studioEmpty') }}</p>
-                  <ol v-else>
-                    <li v-for="grammar in currentLanguageGrammar" :key="grammar.id">
-                      <NuxtLink :to="adminEditPath(selectedSeriesId,'grammar',grammar.id)">{{ grammar.draft.title }}</NuxtLink>
-                      <span class="note">{{ statusFor(grammar) }}</span>
-                    </li>
-                  </ol>
-                </section>
+                <TipSectionDrafts v-if="selected.kind==='language'&&selectedSeriesId" ref="sectionDrafts" :key="'grammar-'+selected.id"
+                  :series-id="selectedSeriesId" kind="grammar" :now="authorityNow" :owner-id="selected.id" :sections="currentLanguageGrammar"
+                  :status-for="statusFor" :disabled="busy" @saved="refreshSection" @refreshed="refreshChildren" />
                 <WordMeaningsEditor ref="wordMeaningsField" v-if="selected.kind === 'word'" v-model="wordMeanings"
                   :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses">
                   <template #empty-class-action>
@@ -1387,28 +1395,34 @@ async function softDeleteSelected() {
               </div>
               <hr />
               <section class="publication-editor" :aria-label="t('studioPublicationSettings')">
-                <h3>{{ t('studioPublicationSettings') }}</h3>
-                <p class="note">{{ t('studioPublicationNote') }}</p>
-                <p class="publication-effective-status" role="status">{{ publicationStatus }}</p>
-                <p class="note">{{ t('pubSelfLabel') }}{{ selected.isPublic ? t('pubPublic') : t('pubPrivate') }} ／ {{ t('pubSnapshotLabel') }}{{ selected.published ? t('pubYes') : t('pubNo') }}</p>
-                <p class="note">{{ t('pubDateLabel') }}{{ selected.publicSince === null ? t('pubUnset') : formatJstDisplay(selected.publicSince, language, 'second') }}</p>
-                <p class="note">{{ t('pubStartHelp') }}</p>
-                <div class="action-row">
-                  <button v-if="individualPublicationActions(selected).snapshot" type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"
-                    @click="updateOwnPublication('snapshot')">{{ t(snapshotActionLabel(selected)) }}</button>
-                  <button v-if="individualPublicationActions(selected).visibility" type="button" class="inline-action" :disabled="busy||autosavingChapter"
-                    @click="updateOwnPublication('visibility')">{{ t(visibilityActionMessages(selected,!selected.isPublic).label) }}</button>
-                </div>
-                <label>{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
-                  <input :key="publicStartKey" ref="publicStartField" v-model="publicStartInput" type="datetime-local" step="1" :disabled="busy"
-                    :aria-invalid="publicStartError?'true':undefined" :aria-describedby="publicStartError?publicStartErrorId:undefined" @input="onDateInput"
-                    @keyup="checkPartialDate" @blur="checkPartialDate" />
-                </label>
+                <h3>{{ publicationWords('公開日時','Publication date') }}</h3>
+                <p v-if="previousDate!==null">{{ publicationWords('前回の公開日時','Previous publication') }} <time>{{ displayJst(previousDate) }} JST</time></p>
+                <p v-if="selected.publicSince!==null && authorityNow!==null && selected.publicSince>authorityNow" class="scheduled-edition">
+                  {{ selected.live ? publicationWords('次稿予約','Next edition') : publicationWords('初回予約','First publication') }} {{ displayJst(selected.publicSince) }} JST
+                </p>
+                <p class="publication-effective-status" role="status" :class="{ 'visually-hidden':publicationStatus===t('pubVisible')||!selected.published }">{{ publicationStatus }}</p>
+                <JstDateTimeField :key="publicStartKey" ref="publicStartField" v-model="publicStartInput"
+                  :disabled="busy" :label="t('studioPublicStartDate')+' JST'" :aria-invalid="publicStartError?'true':undefined" @invalid="changeDateError" />
                 <p v-if="publicStartError" :id="publicStartErrorId" class="error-text" role="alert">{{ t('studioPublicationDateFormat') }}</p>
-                <p v-else-if="dateDirty && !publicStartInput && selected.isPublic" class="note">{{ t('pubClearHelp') }}</p>
-                <button v-if="dateDirty" type="button" class="inline-action" :disabled="busy" @click="discardDate">{{ t('pubDiscardDate') }}</button>
-                <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter||!selected.published||!dateDirty"
-                  @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</button>
+                <p v-else-if="dateDirty && publicStartInput && !canReserve" role="status" class="note">{{ publicationWords('予約には未来の日時を指定してください。','Choose a future date to schedule publication.') }}</p>
+                <p v-if="editorDirty" class="note">{{ publicationWords('公開対象は保存済みの原稿です。','Publication uses the saved draft.') }}</p>
+                <div class="action-row publication-actions">
+                  <button type="button" class="inline-action reset-date" :disabled="busy||!dateDirty" @click="resetDate">{{ publicationWords('日付をリセット','Reset date') }}</button>
+                  <button v-if="selected.kind==='series'" type="button" class="inline-action" :disabled="busy||!selected.published||!dateDirty||publicStartError"
+                    @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</button>
+                  <button v-if="selected.isPublic && individualPublicationActions(selected).visibility" type="button" class="inline-action"
+                    :disabled="busy||autosavingChapter" @click="updateOwnPublication('visibility')">{{ t('studioHide') }}</button>
+                  <button v-if="privateWord" type="button" class="inline-action"
+                    :disabled="busy||!canPublishNow" @click="updateOwnPublication('snapshot')">{{ t('pubActionPrivateApply') }}</button>
+                  <template v-if="!privateWord||selected.published">
+                    <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter||!canPublishNow"
+                      @click="updateOwnPublication(selected.published&&!selected.isPublic?'visibility':'snapshot')">{{ publishLabel }}</button>
+                    <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter||!canReserve"
+                      @click="updateOwnPublication(selected.published&&!selected.isPublic?'visibility':'snapshot',true)">{{ reserveLabel }}</button>
+                  </template>
+                </div>
+                <NuxtLink v-if="selected.kind!=='series' && selected.published" class="inline-action"
+                  :to="'/admin/series/'+encodeURIComponent(selectedSeriesId??'')+'/publication?target='+selected.id">{{ publicationWords('公開管理で日時を変更','Edit date in publication management') }}</NuxtLink>
               </section>
             </template>
           </section>
@@ -1419,28 +1433,31 @@ async function softDeleteSelected() {
 </template>
 
 <style scoped>
+.chapter-layout :deep(.page-title) {margin-block:.25rem;gap:.4rem;}
+.chapter-layout :deep(.page-title h1) {font-size:1.15rem;margin:0;line-height:1.35;}
+.chapter-layout .studio-grid {margin-top:.35rem;}
+.chapter-layout .studio-editor {padding-block:.3rem;}
+.chapter-layout .studio-editor :is(.create-kind,.create-parent,.edit-parent) {display:inline;font-size:var(--font-size-s);margin:0 .7rem 0 0;overflow-wrap:anywhere;}
+.chapter-layout .chapter-autosave {font-size:var(--font-size-s);}
+.chapter-layout .chapter-autosave p,.chapter-layout form>label {margin:.25rem 0;}
+.chapter-layout :deep(.manuscript-toolbar) {margin-block:.25rem;}
+@media(max-width:60rem){
+  .chapter-layout .studio-editor {padding:.3rem;border:0;background:transparent;}
+  .chapter-layout :deep(.manuscript-toolbar) {gap:.25rem;}
+  .chapter-layout :deep(.manuscript-actions) {gap:.25rem;}
+}
+
+.publication-actions { justify-content:flex-end; }
+.reset-date { margin-inline-end:auto; }
 .create-fields { min-inline-size:0; margin:0; padding:0; border:0; }
-.language-grammar-list { margin-block:1rem; }
-.language-grammar-list ol { padding-inline-start:1.5rem; }
-.language-grammar-list li { margin-block:.5rem; overflow-wrap:anywhere; }
-.language-grammar-list .section-header { flex-wrap:wrap; }
-.language-grammar-list li .note { margin-inline-start:.5rem; }
 .section-header { display:flex;justify-content:space-between;align-items:center;gap:1rem; }
 .studio-grid { container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1.5rem; }
 .studio-editor { padding:1rem;background:var(--color-background-soft);border:1px solid var(--color-border-base);border-radius:var(--radius-panel);min-width:0; }
 .add-category-tip { margin-block:.5rem; }
 .studio-editor :deep(:is(input, textarea, select, button, a)) { scroll-margin-block-start:4.5rem; }
-@container (width < 47rem) {
-  .studio-editor:has(.author-reference details[open]) :deep(form :is(input, textarea, select, button, a)) {
-    scroll-margin-block-start:calc(35dvh + 4.5rem);
-  }
-}
-@container (min-width:47rem) {
-  .studio-editor:has(.author-reference details[open]) { position:relative; padding-inline-end:calc(34% + 2rem); }
-  .studio-editor > .author-reference:has(details[open]) {
-    position:absolute; inset:1rem 1rem 1rem auto; width:34%; margin:0; padding:0;
-    background:none; border:none; z-index:auto;
-  }
+@media(min-width:60.01rem) {
+  .studio-editor:has(> .author-reference) { position:relative; padding-inline-end:calc(34% + 2rem); }
+  .studio-editor > .author-reference {position:absolute; inset:1rem 1rem 1rem auto; width:34%;}
 }
 .section-header h2 { margin:0; font-size:1.1rem; }
 .studio-editor h2 { overflow-wrap:anywhere; }

@@ -52,12 +52,14 @@ export async function observePublicationTargets() {
       return (id===s||!text.includes(before.get(s).draft.title))&&(!scheduled||text.includes('2099'));
     };
     async function inspect(pg,buttons,id,parents,labels,scheduled){
-      const all=(await buttons.allInnerTexts()).sort();
-      const unique=JSON.stringify(all)===JSON.stringify([...labels].sort());
-      // Click a real existing primary operation even in the defective baseline.
-      const primary=buttons.filter({hasText:labels.includes('公開する')?/^公開する$/:/^非公開のまま反映する$/});
-      const fallback=buttons.filter({hasText:/^公開設定を公開にする$/});
-      const action=await primary.count()?primary.first():fallback.first();
+      const individual=pg===page;
+      const actions=await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label')||b.textContent.trim()));
+      const expected=labels.flatMap(l=>l==='公開する'?individual?['今すぐ公開','公開予約']:[scheduled?'公開に戻す':'原稿を公開']:[l]);
+      if(individual){expected.push('日付をリセット');if(id===s)expected.push('日時を設定');}
+      const unique=JSON.stringify(actions.slice().sort())===JSON.stringify(expected.sort());
+      const verb=labels.includes('公開する')?individual?scheduled?'公開予約':'今すぐ公開':scheduled?'公開に戻す':'原稿を公開':'非公開のまま反映する';
+      assert.ok(actions.includes(verb),JSON.stringify({id,actions,verb}));
+      const action=buttons.nth(actions.indexOf(verb));
       await action.click();
       const dialog=pg.locator('dialog.eternalia-dialog[open]');await dialog.waitFor();
       const target=await dialog.locator('.dialog-targets').innerText();
