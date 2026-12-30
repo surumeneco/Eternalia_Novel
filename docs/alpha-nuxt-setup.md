@@ -29,20 +29,22 @@ docker compose up -d --wait database
 npm run db:migrate
 ```
 
-`npm run db:migrate` は未適用のSQLを順に実行します。移行後、検証用のDBで次の照会を行い、末尾3件を確認してください。
+`npm run db:migrate` は未適用のSQLを順に実行します。移行後、検証用のDBで次の照会を行い、末尾4件を新しい順に確認してください。
 
 ```sql
 SELECT filename FROM schema_migrations ORDER BY filename DESC LIMIT 4;
 ```
 
-| 移行 | 検証する内容 |
+| 移行 | 確認する内容 |
 | --- | --- |
-| `014_author_editions.sql` | 現行版と予約版の時刻別読取り、メモとマスタの可変長入力、シリーズ内のタグ名と区分内の名称の重複防止 |
-| `013_series_tag_name.sql` | グループの有無や違いにかかわらず、タグ名はシリーズ内で一意 |
-| `012_optional_tag_group.sql` | グループを省略してタグを作成でき、後から設定・解除できる |
-| `011_catalog_required_series.sql` | タグとメモのシリーズ所属が必須 |
+| `015_tag_purposes.sql` | タグの用途は設定・メモのいずれかが必須。同一シリーズ・同一用途での同名を禁止し、別用途では許可する |
+| `014_author_editions.sql` | 現行版と予約版の時刻別読取り、メモとマスタの可変長入力、区分内の名称の重複防止 |
+| `013_series_tag_name.sql` | シリーズ内のタグ名を一意にした段階。015で用途別に変更 |
+| `012_optional_tag_group.sql` | 旧グループを任意にした段階。015で用途に変更 |
 
-検証データは作者画面で作成します。旧データの補完や移行は対象外です。Dockerの `pgdata` は再起動後も残ります。別の検証に使ったデータと混ざる場合は新しい空のDBを使い、移行記録の書き換えやボリュームの削除は行いません。
+通常の検証データは作者画面で作成します。移行015の検証に限り、014まで適用した別の検証専用DBにテスト用のタグと関連を用意してから015を適用します。既存タグは一律で用途未設定となり、関連は保持されます。[MAN-19](alpha-manual-acceptance.md)に従い、タグマスタで用途を割り当ててください。実データは使いません。
+
+Dockerの `pgdata` は再起動後も残ります。別の検証に使ったデータと混ざる場合は新しい空のDBを使い、移行記録の書き換えやボリュームの削除は行いません。
 
 ### OAuth開始時に `relation "oauth_states" does not exist` が出る場合
 
