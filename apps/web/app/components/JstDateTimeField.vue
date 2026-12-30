@@ -32,8 +32,13 @@ function picked(e:Event){
 }
 function check(e:Event){if((e.target as HTMLInputElement).validity.badInput)emit('invalid',true);}
 function calendar(){
-  try {if (picker.value?.showPicker) return picker.value.showPicker();}catch{}
-  picker.value?.focus();
+  const el = picker.value;
+  if (!el?.showPicker) return el?.focus();
+  try {
+    el.showPicker();
+  } catch {
+    el.focus();
+  }
 }
 defineExpose({focus:()=>input.value?.focus()});
 </script>

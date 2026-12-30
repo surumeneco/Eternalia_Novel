@@ -322,8 +322,8 @@ watch(hasContent,ok=>{if(!ok)restoreEvent();});
                   <h2 id="timeline-modal-title">{{ eventItem.content.title }}</h2>
                   <button class="inline-action action-icon" type="button" :aria-label="language==='en'?'Close':'閉じる'" autofocus @click="dismissEvent"><i class="bi bi-x-lg" aria-hidden="true" /></button>
                 </div>
-                <p>{{ eventPeriod?.content.title }}　{{ parseRelativeYear(eventItem.content.details.year)??'—' }}</p>
-                <p>{{ displayBase.content.title }}　{{ eventYear===null?'—':localYear(eventYear,displayBase) }}</p>
+                <p>{{ eventPeriod?.content.title }} - {{ parseRelativeYear(eventItem.content.details.year)??'—' }}</p>
+                <p>{{ displayBase.content.title }} - {{ eventYear===null?'—':localYear(eventYear,displayBase) }}</p>
                 <RichContent :source="eventItem.content.body??''" />
               </article>
             </dialog>

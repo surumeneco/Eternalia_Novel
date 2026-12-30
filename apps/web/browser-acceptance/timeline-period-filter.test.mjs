@@ -149,6 +149,8 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
           await opener.focus();await opener.press('Enter');
           const dialog=page.locator('.timeline-modal[open]');
           await dialog.getByRole('heading',{name:earlierTitle,exact:true}).waitFor();
+          assert.deepEqual(await dialog.locator('article > p').allTextContents(),
+            [secondPeriodTitle+' - -4',baseTitle+' - 96'],'the event keeps its local year and the current comparison year');
           if(how==='button')await dialog.getByRole('button',{name:'閉じる'}).click();
           else if(how==='Escape')await page.keyboard.press('Escape');
           else await page.goBack();
