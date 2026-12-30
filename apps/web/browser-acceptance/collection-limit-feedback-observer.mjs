@@ -28,7 +28,7 @@ export async function observeCollectionLimitFeedback() {
     const page=await author.newPage();
     let preserved=true;
     async function verify(group,selector,max,add,remove,keepInput){
-      const rows=group.locator(selector), buttons=group.getByRole('button',{name:add,exact:true});
+      const rows=group.locator(selector), buttons=group.getByRole('button',{name:add==='語源を追加'?/意味 1 - 語源を追加$/ : add,exact:true});
       await rows.nth(max-1).waitFor();assert.equal(await rows.count(),max);
       assert.equal(await buttons.count(),2);
       const kept=await rows.first().locator(keepInput).inputValue();
@@ -36,7 +36,8 @@ export async function observeCollectionLimitFeedback() {
         await button.click();
         await rows.nth(max).waitFor();
         assert.equal(await rows.count(),max+1);
-        await rows.last().getByRole('button',{name:remove,exact:true}).click();
+        await rows.last().getByRole('button',{name:new RegExp(remove+'$')}).click();
+        await group.page().locator('dialog[open] .dialog-confirm').click();
         await rows.nth(max).waitFor({state:'detached'});
         preserved&&=await rows.first().locator(keepInput).inputValue()===kept;
       }

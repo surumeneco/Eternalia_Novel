@@ -23,8 +23,8 @@ export async function observeManagementEntryContext() {
     const series=[...top,['シリーズ','/admin/series'],[name,root]];
     const master=[...top,['マスタメンテ','/admin/masters']];
     const routes=[
-      [root+'/stories','ストーリー',series,root+'/stories/volumes'],
-      [root+'/settings','設定集',series,root+'/settings/categories'],
+      [root+'/stories','編',[...series,['ストーリー',root+'/stories']],root+'/stories/volumes'],
+      [root+'/settings','カテゴリ',[...series,['設定集',root+'/settings']],root+'/settings/categories'],
       ['/admin/masters','マスタメンテ',top,root+'/masters/tags'],
       ['/admin/masters/classifications','区分管理',master,null],
       [root+'/masters/tags','タグ管理',series,null],
@@ -53,7 +53,8 @@ export async function observeManagementEntryContext() {
     }
     const failed=[];
     let rejectedReads=0;
-    await page.route('**/api/admin/series/*/context',r=>{
+    const readRoute=/\/api\/admin\/(series\/[^/]+\/context|grid\/(volume|category)\?seriesId=[^/]+)$/;
+    await page.route(readRoute,r=>{
       rejectedReads++;
       return r.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503}'});
     });
@@ -65,13 +66,13 @@ export async function observeManagementEntryContext() {
     }
     await page.goto(base+root+'/stories');await settle();
     const retry=page.locator('main [role="alert"] button').filter({hasText:'再試行'});
-    const noAction=await page.locator('main .reader-list a[href="'+root+'/stories/volumes"]').count()===0;
-    await page.unroute('**/api/admin/series/*/context');
+    const noAction=await page.locator('main .grid-controls').count()===0;
+    await page.unroute(readRoute);
     let recovered=false;
     if(await retry.count()===1&&noAction){
-      await retry.click();await page.locator('main .reader-list a[href="'+root+'/stories/volumes"]').waitFor();
+      await retry.click();await page.locator('main .grid-controls').waitFor();
       await settle();
-      recovered=eq((await read()).map(x=>[x.text,x.href]),[...series,['ストーリー',null]]);
+      recovered=eq((await read()).map(x=>[x.text,x.href]),[...series,['ストーリー',root+'/stories'],['編',null]]);
     }
     const anonymous=await browser.newContext(), ap=await anonymous.newPage();
     await ap.goto(base+root+'/stories');await ap.waitForURL(url=>url.pathname==='/login');

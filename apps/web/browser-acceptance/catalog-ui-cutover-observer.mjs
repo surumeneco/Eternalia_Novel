@@ -20,7 +20,7 @@ export async function observeCatalogUiCutover(){
     const links=await page.locator('main a').evaluateAll(els=>els.map(x=>x.getAttribute('href')));
     const entrance=links.includes('/admin/masters/classifications')&&links.includes(a+'/masters/tags')&&links.includes(b+'/masters/tags')&&!links.includes('/admin/masters/tags')&&noGlobal;
     const call=async(method,path,data)=>{const r=await ctx.request.fetch(base+path,{method,headers:{Origin:base},...(data?{data}:{})});assert.ok(r.ok(),method+' '+path+' '+await r.text());return r.json();};
-    const name='tag-cutover-'+randomUUID().slice(0,8),group='cutover-'+randomUUID().slice(0,8);
+    const name='tag-cutover-'+randomUUID().slice(0,8),group='memo';
     const tag=await call('POST','/api'+a+'/masters/tags',{name,group,order:0});
     const memo=await call('POST','/api'+a+'/memos',{title:name,body:'private memo',tags:[tag.id]});
     const requests=[];page.on('request',r=>{requests.push(new URL(r.url()).pathname)});
@@ -32,7 +32,7 @@ export async function observeCatalogUiCutover(){
     await page.goto(base+b+'/memos');await page.locator('.memo-grid').waitFor();await page.waitForLoadState('networkidle');
     const isolated=!(await page.locator('main').innerText()).includes(name);
     await page.goto(base+a+'/masters/tags');
-    await page.waitForFunction(name=>[...document.querySelectorAll('.master-table tbody input')].some(i=>i.value===name),name);
+    await page.locator('.master-toggle').filter({hasText:name}).waitFor();
     const scoped=editor&&isolated&&!requests.some(x=>/^\/api\/admin\/(memos|masters\/tags)(\/|$)/.test(x));
     const anon=await browser.newContext(),p=await anon.newPage();
     for(const path of [a+'/memos',a+'/masters/tags']){await p.goto(base+path);await p.waitForURL(u=>u.pathname==='/login');}

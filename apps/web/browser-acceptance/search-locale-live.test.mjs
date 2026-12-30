@@ -44,13 +44,13 @@ test('SEARCH-01/02/03/04: search domain options and result kinds react instantly
     const originalHref=await result.locator('a').getAttribute('href');
     const optionsJa=await domain.locator('option').allTextContents();
     assert.deepEqual(optionsJa.map(x=>x.trim()),['すべて','ストーリー','設定集','辞書','年表']);
-    assert.match(await result.locator('span.note').innerText(),/編/);
+    assert.match(await result.locator('[id^="result-context-"]').innerText(),/編/);
     await selectUiLanguage(page, 'en');
     await page.locator('html[lang=\"en\"]').waitFor();
     assert.equal(await domain.locator('option[value="stories"]').textContent(),'Stories');
     assert.deepEqual((await domain.locator('option').allTextContents()).map(x=>x.trim()),
       ['All','Stories','Worldbuilding','Dictionary','Timeline']);
-    await result.locator('span.note').getByText('Arc',{exact:false}).waitFor();
+    await result.locator('[id^="result-context-"]').getByText('Arc',{exact:false}).waitFor();
     assert.equal(await domain.inputValue(),'stories');
     assert.equal(await search.inputValue(),fixture.prefix+'-book-A');
     assert.equal(await result.locator('a').innerText(),originalTitle);
@@ -60,7 +60,7 @@ test('SEARCH-01/02/03/04: search domain options and result kinds react instantly
     await selectUiLanguage(page, 'ja');
     await page.locator('button.locale-switch:not(:disabled)').waitFor();
     assert.equal(await domain.locator('option[value="stories"]').textContent(),'ストーリー');
-    assert.match(await result.locator('span.note').innerText(),/編/);
+    assert.match(await result.locator('[id^="result-context-"]').innerText(),/編/);
     assert.equal(await search.inputValue(),fixture.prefix+'-book-A');
     assert.equal(await result.locator('a').innerText(),originalTitle);
     await context.close();

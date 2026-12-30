@@ -45,7 +45,7 @@ const backPath=computed(()=>scopeValid.value&&kind.value?adminGridPath(props.sco
 const scopeDescription=computed(()=>{
   if(!kind.value)return '';
   const parentName=props.scope.parentId===null?t('orderAllSeries'):parent.value?.draft.title??'';
-  return `${t('orderParentLabel')}: ${parentName} / ${t('orderKindLabel')}: ${kinds.value[kind.value]}`;
+  return `${t('orderParentLabel')}: ${parentName} - ${t('orderKindLabel')}: ${kinds.value[kind.value]}`;
 });
 const breadcrumbs=computed(()=>{
   const items:{label:string;to?:string}[]=[{label:t('home'),to:'/'},{label:t('adminHome'),to:'/admin'},{label:t('studioKindSeries'),to:'/admin/series'}];
@@ -114,7 +114,7 @@ async function save() {
   const changesPublicOrder=siblings.value.some(node=>node.published&&
     (node.published.parentId!==undefined?node.published.parentId:node.parentId)===parentId);
   const message=t(changesPublicOrder?'orderConfirmPublished':'orderConfirmPrivate');
-  if (!await showConfirmation(message,[scopeDescription.value,...ordered.value.map((node,i)=>`${i+1}. ${node.draft.title}`)])) return;
+  if (!await showConfirmation(message,[scopeDescription.value,...ordered.value.map((node,i)=>`${i+1}. ${node.draft.title}`)],{cancel:t('dialogCancel'),accept:t('orderApply')})) return;
   busy.value=true;
   errorText.value='';
   statusText.value='';
@@ -136,7 +136,7 @@ async function save() {
 }
 async function confirmDiscard() {
   if(!changed.value)return true;
-  if(!await showConfirmation(t('orderDiscard')))return false;
+  if(!await showConfirmation(t('orderDiscard'), undefined, 'discard'))return false;
   recovery.clearCurrent();return true;
 }
 async function reload() {

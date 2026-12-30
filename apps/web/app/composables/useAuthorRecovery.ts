@@ -51,7 +51,7 @@ export function useRecoveryConfirmation(){
   const {language}=useUiLocale();
   return (base:number|undefined,current:number|undefined)=>base===current || confirm(language.value==='en'
     ? 'The saved draft changed after this backup. Restore the old input for review? Saving it will replace the newer draft.'
-    : '自動保存後に別の編集で更新されています。古い入力を編集欄に復元しますか？ 復元後に保存すると最新の下書きを上書きします。');
+    : '自動保存後に別の編集で更新されています。古い入力を編集欄に復元しますか？ 復元後に保存すると最新の下書きを上書きします。', undefined, 'restore');
 }
 
 // Start only after the authenticated route has loaded its own baseline.
@@ -111,7 +111,7 @@ export function useAuthorRecovery<T>(capture:()=>T|null, apply:(value:T)=>void|P
       const raw=sessionStorage.getItem(key);
       if(!raw)throw new Error('Missing backup');
       if(capture()!==null && !await confirm(language.value==='en'
-        ? 'Replace the current input with the backup?' : '現在の入力を自動保存した内容に置き換えますか？'))return;
+        ? 'Replace the current input with the backup?' : '現在の入力を自動保存した内容に置き換えますか？', undefined, 'restore'))return;
       const input=JSON.parse(await readInput(raw)) as T;
       if(key!==pending[0] || await apply(input)===false)return;
       const restored=capture();

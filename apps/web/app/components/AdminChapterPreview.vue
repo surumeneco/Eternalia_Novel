@@ -25,15 +25,6 @@ const previewBreadcrumbs = computed<Array<{label:string;to?:string}>>(() => {
   const items:Array<{label:string;to?:string}> = [{label:t('home'),to:'/'}];
   if (auth.value?.authenticated) {
     items.push({label:t('adminHome'),to:'/admin'},{label:t('studioKindSeries'),to:adminGridPath(null,'series')});
-    if (!authPending.value && !pending.value && valid.value && chapter.value) {
-      const root = '/admin/series/'+encodeURIComponent(chapter.value.seriesId);
-      items.push(
-        {label:chapter.value.seriesTitle,to:root},
-        {label:t('stories'),to:root+'/stories'},
-        {label:t('chapter'),to:adminGridPath(chapter.value.seriesId,'chapter')},
-        {label:t('chapter')+'：'+(input.value?.title??chapter.value.draft.title),to:editPath.value},
-      );
-    }
   }
   items.push({label:t('studioDraftPreview')});
   return items;
@@ -46,7 +37,7 @@ async function guardLeave(to: string, from: string) {
   if (to === from || to === editPath.value) return;
   const buffer = matched.value;
   if (!buffer) return;
-  if (buffer.input && !await showConfirmation(t('studioUnsavedDiscard'))) return false;
+  if (buffer.input && !await showConfirmation(t('studioUnsavedDiscard'), undefined, 'discard')) return false;
   if (buffer.input && typeof sessionStorage !== 'undefined') {
     try { sessionStorage.removeItem(chapterRecoveryKey(buffer.nodeId)); } catch { /* storage unavailable */ }
   }
@@ -56,19 +47,15 @@ onBeforeRouteLeave((to,from) => guardLeave(to.path,from.path));
 onBeforeRouteUpdate((to,from) => guardLeave(to.path,from.path));
 </script>
 <template>
-  <PageFrame :items="previewBreadcrumbs">
+  <ReaderDomainDetail v-if="valid&&chapter" :series-id="seriesId" :node-id="chapterId" kind="chapter"
+    :preview="{title:input?.title??chapter.draft.title,source,pages,initialPage:matched?.page,returnTo:editPath,unsaved:!!input}" />
+  <PageFrame v-else :items="previewBreadcrumbs">
     <PageTitle :title="t('studioDraftPreview')" />
     <p v-if="authPending || (auth?.authenticated && pending)" role="status">{{ t('studioAuthChecking') }}</p>
     <p v-else-if="!auth?.authenticated">{{ t('studioLoginRequired') }}</p>
     <div v-else-if="error" role="alert">
       <p>{{ t('studioPreviewLoadFailed') }}</p>
-      <button type="button" class="inline-action" @click="reload">{{ t('retry') }}</button>
-    </div>
-    <div v-else-if="valid && chapter">
-      <p class="note">{{ t(input ? 'studioPreviewUnsaved' : 'studioPreviewSaved') }}</p>
-      <h2>{{ input?.title ?? chapter.draft.title }}</h2>
-      <RichContent :source="source" :pages="pages" paged />
-      <NuxtLink :to="editPath" class="inline-action">{{ t('studioPreviewReturn') }}</NuxtLink>
+      <button type="button" class="inline-action action-primary" @click="reload">{{ t('retry') }}</button>
     </div>
     <p v-else>{{ t('apiErrorNotFound') }}</p>
   </PageFrame>

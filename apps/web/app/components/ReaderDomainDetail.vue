@@ -1,20 +1,30 @@
 <script setup lang="ts">
+const {readerRoot}=useReaderScope();
 import type { ReaderScreenNode,ReaderKind } from '~/types/reader';
 import { publicAreaRoute,publicNodeRoute } from '~/utils/public-node-route';
 import { publishedChapterSequence } from '~/utils/chapter-navigation';
-import { formatJstDisplay } from '~/utils/jst-publication-time';
-import { compareEventsWithinPeriod, parseRelativeYear } from '@eternalia/contracts';
-const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind; languageDetails?:boolean }>();
+import { parseTipTags, compareEventsWithinPeriod, parseRelativeYear } from '@eternalia/contracts';
+const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind; languageDetails?:boolean; preview?:{title:string;source:string;pages:string[];initialPage?:number;returnTo:string;unsaved:boolean} }>();
 const {t,language}=useUiLocale();
 const route=useRoute();
-const {data:tree,pending,error,refresh,clear}=await useFetch<ReaderScreenNode[]>(
-  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/screen/detail/'+encodeURIComponent(props.nodeId));
-const item=computed(()=>tree.value?.find(n=>n.id===props.nodeId));
+const {data:tree,pending,error,refresh,clear}=await useReaderFetch<ReaderScreenNode[]>(props.preview?'chapter-preview':'detail',
+  ()=>props.preview?'/api/admin/reader/series/'+encodeURIComponent(props.seriesId)+'/chapters/'+encodeURIComponent(props.nodeId)+'/navigation':
+    readerRoot.value+'/series/'+encodeURIComponent(props.seriesId)+'/screen/detail/'+encodeURIComponent(props.nodeId));
+const item=computed(()=>{
+  const node=tree.value?.find(n=>n.id===props.nodeId);
+  return props.preview&&node?.kind==='chapter'?{...node,content:{
+    title:props.preview.title,body:props.preview.source,pages:props.preview.pages,details:node.content.details,
+  }}:node;
+});
+const tags = computed(() => {
+  if (item.value?.kind !== 'tip') return [];
+  try { return parseTipTags(item.value.content.details.tags ?? '[]'); } catch { return []; }
+});
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const valid=computed(()=>{
   const base=publicNodeRoute(tree.value??[],props.nodeId);
   const path=props.languageDetails&&base?base+'/details':base;
-  return item.value?.kind===props.kind&&(props.kind==='word'||typeof item.value.content.body==='string')&&path===route.path;
+  return item.value?.kind===props.kind&&(props.kind==='word'||typeof item.value.content.body==='string')&&(props.preview?props.kind==='chapter'&&!!base:path===route.path);
 });
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!valid.value));
 if (import.meta.server) usePublicDocumentStatus(unavailable.value, error.value);
@@ -37,6 +47,7 @@ const crumbs=computed(()=>{
       path.push({label:n.content.title,to:isLast?undefined:publicNodeRoute(tree.value??[],n.id)??undefined});
     }
   }
+  if(props.preview&&path.length)path[path.length-1]!.label=props.preview.title;
   if(props.languageDetails)path.push({label:t('readerDetails')});
   return path;
 });
@@ -84,42 +95,40 @@ const languageHome=computed(()=>{
     <ReaderPanel>
       <ReadingSkeleton v-if="revalidating||pending" :label="t('loading')" />
       <div v-else-if="error||!valid" role="alert"><PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
-        <button v-if="!unavailable" type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button></div>
+        <button v-if="!unavailable" type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button></div>
       <article v-else-if="item">
         <PageTitle :title="item.content.title">
           <template #actions>
-            <AuthorEditLink :item-id="item.id" :item-kind="kind" :series-id="seriesId" />
+            <NuxtLink v-if="preview" :to="preview.returnTo" class="inline-action">{{ t('studioPreviewReturn') }}</NuxtLink>
+            <AuthorEditLink v-else :title="item.content.title" :item-id="item.id" :item-kind="kind" :series-id="seriesId" />
           </template>
         </PageTitle>
-        <p class="note">{{ t('readerPublishedUpdated') }}
-          <time :datetime="new Date(item.publishedAt).toISOString()">{{ formatJstDisplay(item.publishedAt,language) }}</time>
-        </p>
-        <p class="note">{{ t('pubDateLabel') }} <time :datetime="new Date(item.publicSince).toISOString()">{{ formatJstDisplay(item.publicSince,language) }}</time></p>
+        <span v-if="preview" class="visually-hidden">{{ t(preview.unsaved?'studioPreviewUnsaved':'studioPreviewSaved') }}</span>
+        <RecentUpdateDates v-if="!preview||!item.authorStatus"  :author-status="item.authorStatus" :published-at="item.publishedAt" :public-since="item.publicSince" :tags="tags" />
         <div v-if="kind==='periodization'||kind==='event'" class="timeline-detail">
           <p v-if="kind==='event'&&timelinePeriod" class="timeline-detail-period">
             {{ t('readerKindPeriodization') }}：<NuxtLink :to="publicNodeRoute(tree??[],timelinePeriod.id)??'#'">{{ timelinePeriod.content.title }}</NuxtLink>
           </p>
           <dl class="reader-details timeline-detail-years">
             <template v-if="kind==='periodization'">
-              <dt>{{ item.content.details.timelineBaseTitle }} — {{ t('readerTimelineBaseYear') }} ({{ t('readerPeriodZeroLabel') }})</dt><dd>{{ periodOffset ?? t('readerRefYearUnavailable') }}</dd>
+              <dt>{{ item.content.details.timelineBaseTitle }} - {{ t('readerTimelineBaseYear') }} ({{ t('readerPeriodZeroLabel') }})</dt><dd>{{ periodOffset ?? t('readerRefYearUnavailable') }}</dd>
             </template>
             <template v-else>
               <dt>{{ t('readerTimelineLocalYear') }}</dt><dd>{{ localEventYear ?? t('readerRefYearUnavailable') }}</dd>
-              <dt>{{ item.content.details.timelineBaseTitle }} — {{ t('readerTimelineBaseYear') }}</dt><dd>{{ eventCommonYear(item) ?? t('readerRefYearUnavailable') }}</dd>
+              <dt>{{ item.content.details.timelineBaseTitle }} - {{ t('readerTimelineBaseYear') }}</dt><dd>{{ eventCommonYear(item) ?? t('readerRefYearUnavailable') }}</dd>
             </template>
           </dl>
         </div>
         <dl v-if="kind==='language'&&item.content.details.usagePeriod" class="reader-details">
           <dt>{{ t('languageUsagePeriod') }}</dt><dd>{{ item.content.details.usagePeriod }}</dd>
         </dl>
-        <RichContent v-if="kind!=='word'" :source="item.content.body??''" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
-        <TipLinksReader v-if="kind==='tip'" :tags="item.content.details.tags" :related-tips="item.content.details.relatedTips" />
+        <RichContent v-if="kind!=='word'" :initial-page="preview?.initialPage" :source="item.content.body??''" :pages="kind==='chapter'?item.content.pages:undefined" :paged="kind==='chapter'" />
+        <TipLinksReader v-if="kind==='tip'" :related-tips="item.content.details.relatedTips" />
         <WordMeaningsReader v-if="kind==='word'" :serialized="item.content.details.meanings" />
         <LanguageStructureReader v-if="kind==='language'" :characters="item.content.details.characters" :word-classes="item.content.details.wordClasses" />
         <section v-if="kind==='tip'&&detailChildren.length">
-          <h2>{{ t('readerKindTipSection') }}</h2>
           <nav class="setting-section-toc" :aria-label="t('readerToc')">
-            <h3>{{ t('readerToc') }}</h3>
+            <h2>{{ t('readerToc') }}</h2>
             <ol><li v-for="child in detailChildren" :key="child.id">
               <a :href="'#'+sectionAnchor(child.id)" @click="revealSection(child.id)">{{ child.content.title }}</a>
             </li></ol>
@@ -127,7 +136,7 @@ const languageHome=computed(()=>{
           <details v-for="child in detailChildren" :key="child.id" :id="sectionAnchor(child.id)" class="setting-section" open>
             <summary>{{ child.content.title }}</summary>
             <RichContent :source="child.content.body??''" />
-            <NuxtLink :to="publicNodeRoute(tree??[],child.id)??'#'">{{ t('readerDetails') }}：{{ child.content.title }}</NuxtLink>
+            <NuxtLink :to="publicNodeRoute(tree??[],child.id)??'#'"><span class="visually-hidden">{{ child.content.title }} - </span>{{ t('readerDetails') }}</NuxtLink>
           </details>
         </section>
         <section v-if="kind==='language'&&detailChildren.length">
@@ -144,7 +153,7 @@ const languageHome=computed(()=>{
               <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
               <dl class="event-years">
                 <div><dt>{{ t('readerTimelineLocalYear') }}</dt><dd class="event-year-value">{{ parseRelativeYear(event.content.details.year) ?? t('readerRefYearUnavailable') }}</dd></div>
-                <div><dt>{{ item.content.details.timelineBaseTitle }} — {{ t('readerTimelineBaseYear') }}</dt><dd class="event-year-value">{{ eventCommonYear(event) ?? t('readerRefYearUnavailable') }}</dd></div>
+                <div><dt>{{ item.content.details.timelineBaseTitle }} - {{ t('readerTimelineBaseYear') }}</dt><dd class="event-year-value">{{ eventCommonYear(event) ?? t('readerRefYearUnavailable') }}</dd></div>
               </dl>
             </li>
           </ul>
@@ -154,9 +163,9 @@ const languageHome=computed(()=>{
           <dt>{{ key }}</dt><dd>{{ value }}</dd>
         </template></dl>
         <nav v-if="kind==='chapter'" class="chapter-navigation" :aria-label="t('readerChapterNavigation')">
-          <NuxtLink v-if="prev" class="chapter-previous" :to="publicNodeRoute(tree??[],prev.id)??'#'">{{ t('readerPreviousChapter') }} {{ prev.content.title }}</NuxtLink>
-          <NuxtLink v-if="item.parentId" class="chapter-contents" :to="publicNodeRoute(tree??[],item.parentId)??'#'">{{ t('readerBackToToc') }}</NuxtLink>
-          <NuxtLink v-if="next" class="chapter-next" :to="publicNodeRoute(tree??[],next.id)??'#'">{{ t('readerNextChapter') }} {{ next.content.title }}</NuxtLink>
+          <NuxtLink v-if="prev" class="inline-action chapter-previous" :to="publicNodeRoute(tree??[],prev.id)??'#'"><i class="bi bi-arrow-left" aria-hidden="true" /> {{ t('readerPreviousChapter') }} {{ prev.content.title }}</NuxtLink>
+          <NuxtLink v-if="item.parentId" class="inline-action chapter-contents" :to="publicNodeRoute(tree??[],item.parentId)??'#'">{{ t('readerBackToToc') }}</NuxtLink>
+          <NuxtLink v-if="next" class="inline-action chapter-next" :to="publicNodeRoute(tree??[],next.id)??'#'">{{ t('readerNextChapter') }} {{ next.content.title }} <i class="bi bi-arrow-right" aria-hidden="true" /></NuxtLink>
         </nav>
         <NuxtLink v-else-if="languageDetails&&languageHome" :to="languageHome">{{ t('readerBackToWords') }}</NuxtLink>
         <NuxtLink v-else-if="kind==='grammar'&&languageHome" :to="languageHome+'/details'">{{ t('readerBackToLanguageDetails') }}</NuxtLink>
@@ -165,12 +174,13 @@ const languageHome=computed(()=>{
   </div>
 </template>
 <style scoped>
-.setting-section-toc { margin:1rem 0; padding:1rem; border:1px solid var(--color-border-base); border-radius:var(--radius-panel); }
+.setting-section-toc { margin:1rem 0; }
+.setting-section-toc ol { display:grid; padding-inline-start:1.5rem; }
+.setting-section-toc li { min-width:0; }
 .setting-section-toc a { overflow-wrap:anywhere; }
-.setting-section { margin:1rem 0; padding:0 1rem 1rem; border:1px solid var(--color-border-base); border-radius:var(--radius-panel); scroll-margin-top:5rem; }
+.setting-section { margin:0; padding:0 0 1rem; border-top:1px solid var(--color-border-base); }
 .setting-section:not([open]) { padding-bottom:0; }
 .setting-section summary { padding:1rem 0; cursor:pointer; font-weight:600; font-size:1.1rem; overflow-wrap:anywhere; }
-.setting-section summary:focus-visible { outline:2px solid var(--color-border-base); outline-offset:2px; }
 
 .timeline-detail-years { margin-block:1rem; }
 .timeline-detail-events { margin-block:1.5rem; }
@@ -194,23 +204,7 @@ const languageHome=computed(()=>{
   gap: .5rem;
   align-items: stretch;
 }
-.chapter-navigation a {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  min-height: 48px;
-  padding: .5rem;
-  overflow-wrap: anywhere;
-  background: var(--color-background-soft);
-  border: 1px solid var(--color-border-base);
-  border-radius: var(--radius-input);
-  text-decoration: none;
-  grid-row: 1;
-}
-.chapter-navigation a:hover, .chapter-navigation a:focus-visible {
-  background: var(--color-background-input);
-  text-decoration: underline;
-}
+.chapter-navigation .inline-action { min-width:0; min-height:48px; padding:.5rem; grid-row:1; }
 .chapter-previous { grid-column: 1; justify-content: flex-start; }
 .chapter-contents { grid-column: 2; justify-content: center; text-align: center; }
 .chapter-next { grid-column: 3; justify-content: flex-end; text-align: right; }

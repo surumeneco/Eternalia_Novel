@@ -26,6 +26,7 @@ test('AUTHOR-L10N-01/02: author management type labels follow live locale withou
       const row = page.locator('.publication-row').filter({
         has: page.getByRole('heading', { name: privateTip, exact: true }),
       });
+      await row.locator('.publication-date summary').click();
       await row.locator('input[type="datetime-local"]').waitFor();
       const kindLabel = row.locator('.publication-kind');
       assert.match(await kindLabel.innerText(), /^設定$/, 'Japanese Tip label before switching');
@@ -47,18 +48,18 @@ test('AUTHOR-L10N-01/02: author management type labels follow live locale withou
       await page.goto(base+orderPath);
       const scope=page.locator('.order-scope');
       await scope.waitFor();
-      assert.equal(await scope.innerText(), `親となる項目: ${parentTitle} / 項目の種類: 編`);
+      assert.equal(await scope.innerText(), `親となる項目: ${parentTitle} - 項目の種類: 編`);
       const titles=page.locator('.order-list li > span');await titles.first().waitFor();
       const before=await titles.allInnerTexts();
       assert.equal(await page.locator('main select').count(),0,'scope is fixed by the route');
       await selectUiLanguage(page,'en');
       await page.getByRole('heading',{name:'Reorder',exact:true}).waitFor();
-      assert.equal(await scope.innerText(), `Parent item: ${parentTitle} / Item type: Arc`);
+      assert.equal(await scope.innerText(), `Parent item: ${parentTitle} - Item type: Arc`);
       assert.equal(new URL(page.url()).pathname,orderPath,'locale switch must preserve series, parent and kind');
       assert.deepEqual(await titles.allInnerTexts(),before,'locale switch must preserve sibling identities and order');
       await selectUiLanguage(page,'ja');
       await page.getByRole('heading',{name:'並べ替え',exact:true}).waitFor();
-      assert.equal(await scope.innerText(), `親となる項目: ${parentTitle} / 項目の種類: 編`);
+      assert.equal(await scope.innerText(), `親となる項目: ${parentTitle} - 項目の種類: 編`);
       assert.deepEqual(await titles.allInnerTexts(),before);
       await context.close();
     } finally { await browser.close(); }

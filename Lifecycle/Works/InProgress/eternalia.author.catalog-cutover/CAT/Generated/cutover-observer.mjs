@@ -12,17 +12,17 @@ export async function observeCutover() {
   if (!process.env.DATABASE_URL || !['127.0.0.1','localhost'].includes(new URL(process.env.DATABASE_URL).hostname)) throw Error('Disposable loopback PostgreSQL required');
   const db=new Pool({connectionString:process.env.DATABASE_URL});
   const memos=new AuthorMemosService(), masters=new CommonMastersService();
-  const p='cutover-'+randomUUID(), memo={title:p,body:'private',tags:[]},tag={group:p,name:'tag',order:0};
+  const p='cutover-'+randomUUID(), memo={title:p,body:'private',tags:[]},tag={group:'memo',name:p,order:0};
   const rejected=async(fn,expected)=>{try{await fn();return false;}catch(e){return expected(e);}};
   let app;
   try {
     const cols=await db.query("SELECT table_name,is_nullable FROM information_schema.columns WHERE table_schema='public' AND column_name='series_id' AND table_name IN ('author_memos','common_master_tags')");
     const rawMemo=await rejected(()=>db.query('INSERT INTO author_memos(id,title) VALUES($1,$2)',[randomUUID(),p]),e=>e.code==='23502');
-    const rawTag=await rejected(()=>db.query('INSERT INTO common_master_tags(id,group_name,name) VALUES($1,$2,$3)',[randomUUID(),p,'raw']),e=>e.code==='23502');
+    const rawTag=await rejected(()=>db.query('INSERT INTO common_master_tags(id,group_name,name) VALUES($1,$2,$3)',[randomUUID(),'memo',p]),e=>e.code==='23502');
     const dbRequired=cols.rows.length===2&&cols.rows.every(r=>r.is_nullable==='NO')&&rawMemo&&rawTag;
     const bad=e=>e?.getStatus?.()===400;
     const denied=await Promise.all([rejected(()=>memos.list(),bad),rejected(()=>memos.create(memo),bad),rejected(()=>masters.list('tags'),bad),rejected(()=>masters.create('tags',tag),bad)]);
-    const counts=await db.query('SELECT (SELECT count(*) FROM author_memos WHERE title=$1) AS m,(SELECT count(*) FROM common_master_tags WHERE group_name=$1) AS t',[p]);
+    const counts=await db.query('SELECT (SELECT count(*) FROM author_memos WHERE title=$1) AS m,(SELECT count(*) FROM common_master_tags WHERE name=$1) AS t',[p]);
     const scopeRequired=denied.every(Boolean)&&counts.rows[0].m==='0'&&counts.rows[0].t==='0';
     app=await NestFactory.create(AppModule,{logger:false});app.setGlobalPrefix('api');await app.listen(0,'127.0.0.1');
     const base=await app.getUrl();
@@ -39,7 +39,7 @@ export async function observeCutover() {
   }finally{
     await app?.close();
     await db.query('DELETE FROM author_memos WHERE title=$1',[p]);
-    await db.query('DELETE FROM common_master_tags WHERE group_name=$1',[p]);
+    await db.query('DELETE FROM common_master_tags WHERE name=$1',[p]);
     await db.query('DELETE FROM common_master_divisions WHERE kind=$1',[p]);
     await Promise.all([db.end(),memos.onModuleDestroy(),masters.onModuleDestroy()]);
   }

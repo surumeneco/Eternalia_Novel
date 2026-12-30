@@ -46,14 +46,15 @@ export async function observeVisibilityActions() {
     const row=id=>page.locator('.publication-row').filter({has:page.locator('input[type=checkbox][value="'+id+'"]')});
     const check=id=>row(id).locator('input[type=checkbox]');
     await row(a).waitFor();
-    const show=row(a).getByRole('button',{name:'公開する',exact:true});
+    const show=row(a).getByRole('button',{name:'公開に戻す',exact:true});
     await show.click();await dialog.waitFor();const showInfo=await dialog.innerText();
-    out['出力.個別確認']&&=showInfo.includes(before.get(a).draft.title)&&showInfo.includes(before.get(p).draft.title)&&showInfo.includes('2099')&&showInfo.includes('保存済みの下書き')&&showInfo.includes('祖先の公開条件')&&(await dialog.locator('button.dialog-confirm').innerText())==='公開する';
+    out['出力.個別確認']&&=showInfo.includes(before.get(a).draft.title)&&showInfo.includes(before.get(p).draft.title)&&showInfo.includes('2099')&&showInfo.includes('保存済みの下書き')&&showInfo.includes('祖先の公開条件')&&(await dialog.locator('button.dialog-confirm').innerText())==='公開に戻す';
     await dialog.locator('button.dialog-confirm').click();await page.getByText('公開を予約しました。',{exact:true}).waitFor();
     const republished=await get(a);
     out['出力.再公開下書き反映']=republished.isPublic&&republished.publicSince===future&&eq(republished.published.value,republished.draft);
     for(const id of [b,c,u])await check(id).check();
     const batch=page.locator('.batch-toolbar').getByRole('button',{name:'選択項目の公開設定を公開にする',exact:true});
+    await row(a).locator('.publication-date summary').click();
     const dirty='2031-04-05T07:30';const date=row(a).locator('input[type=datetime-local]');await date.fill(dirty);
     await batch.click();await dialog.waitFor();const entries=await dialog.locator('.dialog-targets li').allInnerTexts();
     out['出力.一括対象別確認']=entries.length===3&&entries.some(x=>x.includes(before.get(b).draft.title)&&x.includes('保存済みの下書き')&&x.includes('2099'))&&entries.some(x=>x.includes(before.get(c).draft.title)&&x.includes('公開版は更新しません'))&&entries.some(x=>x.includes(before.get(u).draft.title)&&x.includes('公開版がない'))&&(await dialog.locator('button.dialog-confirm').innerText()).includes('公開設定を公開にする');

@@ -40,7 +40,7 @@ test('CM-08: header switches ja/en and preserves published author text on reload
       await page.locator('html[lang=\"en\"]').waitFor();
       await page.locator('html[lang="en"]').waitFor();
       assert.equal(await page.locator('html').getAttribute('lang'),'en');
-      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').innerText(),'Stories');
+      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').textContent(),'Stories');
       assert.equal(await page.locator('main a[href="/series/'+fixture.seriesA+'/settings"]').innerText(),'Worldbuilding',
         'the series page must update without a reload as well as the shared shell');
       assert.ok((await page.locator('main').innerText()).includes(authoredTitle),
@@ -51,13 +51,13 @@ test('CM-08: header switches ja/en and preserves published author text on reload
       await page.locator('html[lang=\"en\"]').waitFor();
       await page.locator('html[lang="en"]').waitFor();
       assert.equal(await page.locator('html').getAttribute('lang'),'en');
-      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').innerText(),'Stories');
+      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').textContent(),'Stories');
       assert.ok((await page.locator('main').innerText()).includes(authoredTitle));
       await selectUiLanguage(page, 'ja');
       await page.locator('button.locale-switch:not(:disabled)').waitFor();
       await page.locator('html[lang="ja"]').waitFor();
       assert.equal(await page.locator('html').getAttribute('lang'),'ja');
-      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').innerText(),'ストーリー');
+      assert.equal(await page.locator('#global-navigation a[href="/series/'+fixture.seriesA+'/stories"]').textContent(),'ストーリー');
       assert.equal(await page.locator('main a[href="/series/'+fixture.seriesA+'/settings"]').innerText(),'設定集');
       assert.ok((await page.locator('main').innerText()).includes(authoredTitle));
       await context.close();
@@ -92,7 +92,7 @@ test('A-X05: locale dropdown dismisses outside on desktop and mobile', {timeout:
           await menu.waitFor({state:'visible'});
           // On narrow screens the dropdown overlays the heading's centre.
           // Click the left edge, outside the dropdown, with normal hit testing.
-          await page.getByRole('main').getByRole('heading',{name:'Eternalia',exact:true}).click({position:{x:5,y:5}});
+          await page.getByRole('main').getByRole('heading',{name:locale==='ja'?'シリーズ一覧':'Series list',exact:true}).click({position:{x:5,y:5}});
           await menu.waitFor({state:'hidden'});
           assert.equal(await opener.getAttribute('aria-expanded'),'false');
           assert.equal(await page.locator('html').getAttribute('lang'),locale);

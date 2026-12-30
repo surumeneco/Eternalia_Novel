@@ -37,7 +37,7 @@ export async function observeManagementTableActions(){
       const r=await locator.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();
         return {height:r.height,width:r.width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],
           radius:s.borderRadius,line:s.lineHeight,weight:s.fontWeight,bg:s.backgroundColor,border:s.borderTopColor,fg:s.color,
-          href:e.getAttribute('href'),primary:e.classList.contains('action-primary'),name:e.textContent.trim()};});
+          href:e.getAttribute('href'),primary:e.classList.contains('action-primary'),name:e.getAttribute('aria-label')||e.textContent.trim(),icon:e.classList.contains('action-icon')};});
       actions.push({label,...r});return r;
     }
     for(const width of [1280,320]){
@@ -51,7 +51,18 @@ export async function observeManagementTableActions(){
           const table=el.querySelector('table'),head=table.querySelector('thead th'),cell=table.querySelector('tbody td')??table.querySelector('tbody th');
           const h=getComputedStyle(head),c=getComputedStyle(cell),w=getComputedStyle(el);
           const widths=[...table.querySelectorAll('thead th')].map(x=>({text:x.textContent.trim(),scope:x.scope}));
-          return {header:[h.paddingTop,h.paddingRight,h.paddingBottom,h.paddingLeft,h.borderBottomWidth,h.borderBottomColor,h.backgroundColor,h.textAlign,h.fontWeight],
+          const row=table.querySelector('tbody tr');
+          const labels=[...row.querySelectorAll('td')].map(td=>td.dataset.label);
+          const stacked=getComputedStyle(row).display==='grid' &&
+            labels.length===widths.length-1 && labels.every((label,i)=>label && label===widths[i+1].text)
+            && cell.getBoundingClientRect().top>=row.querySelector('th').getBoundingClientRect().bottom-1;
+          const publication=table.matches('.publication-list') && getComputedStyle(row).display==='grid';
+          const publicationFit=publication && ['.publication-summary','.publication-actions','.publication-date',
+            '.publication-own[data-label]','.publication-effective-status[data-label]'].every(selector=>{
+              const part=row.querySelector(selector)?.getBoundingClientRect(),box=el.getBoundingClientRect();
+              return part && part.width>0 && part.height>0 && part.left>=box.left-1 && part.right<=box.right+1;
+            });
+          return {stacked,publication,publicationFit,header:[h.paddingTop,h.paddingRight,h.paddingBottom,h.paddingLeft,h.borderBottomWidth,h.borderBottomColor,h.backgroundColor,h.textAlign,h.fontWeight],
             cell:[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft,c.verticalAlign,c.textAlign,c.borderBottomWidth,c.borderBottomColor],
             headerBorder:h.borderBottomColor,headerBackground:h.backgroundColor,headerText:h.color,headers:widths,
             region:el.getAttribute('role')==='region'&&!!el.getAttribute('aria-label')&&el.tabIndex===0,
@@ -66,17 +77,17 @@ export async function observeManagementTableActions(){
           keyboard=await wrap.evaluate(e=>e.scrollLeft>0);
           if(!keyboard){try{await page.waitForFunction(sel=>document.querySelector(sel)?.scrollLeft>0,scrollSel,{timeout:1500});keyboard=true}catch{}}
         }
-        records.push({path,width,...v,keyboard,focus});
+        records.push({path,width,flow:tableSel==='.master-table'&&width===320,compact:tableSel==='.admin-node-grid'&&width===320,...v,keyboard,focus});
       }
     }
-    // When only an edge of the edit link is visible, native Tab focus can
-    // leave the rest clipped. Exercise the same 640px reflow proxy as A-GR07.
-    const narrow=await browser.newContext({locale:'ja-JP',viewport:{width:640,height:844},deviceScaleFactor:2,reducedMotion:'reduce'});
+    // Exercise pinned focus above the stacked breakpoint on a wide table.
+    // At phone widths each labelled record must fit without lateral scrolling.
+    const narrow=await browser.newContext({locale:'ja-JP',viewport:{width:800,height:844},deviceScaleFactor:2,reducedMotion:'reduce'});
     let partialFocusVisible=false;
     try{
       await narrow.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
       const p=await narrow.newPage();
-      const response=await p.goto(base+root+'/dictionaries/words');
+      const response=await p.goto(base+root+'/stories/chapters');
       assert.equal(response.status(),200);
       await settle(p);
       const wrap=p.locator('main .admin-grid-scroller');
@@ -86,11 +97,11 @@ export async function observeManagementTableActions(){
       const initial=await link.evaluate(a=>{
         const s=a.closest('.admin-grid-scroller');
         const r=a.getBoundingClientRect(),w=s.getBoundingClientRect();
-        s.scrollLeft=Math.max(0,s.scrollLeft+r.left-w.right+2);
+        s.scrollLeft=s.scrollWidth;
         const target=a.getBoundingClientRect();
         return {left:target.left,right:target.right,edge:w.right,scroll:s.scrollLeft};
       });
-      assert.ok(initial.left<initial.edge&&initial.right>initial.edge,JSON.stringify(initial));
+      assert.ok(initial.scroll>0 && initial.right<=initial.edge,JSON.stringify(initial));
       await p.keyboard.press('Tab');
       const focused=await link.evaluate(a=>{
         const r=a.getBoundingClientRect(),s=a.closest('.admin-grid-scroller').getBoundingClientRect();
@@ -98,7 +109,7 @@ export async function observeManagementTableActions(){
           left:r.left,right:r.right,start:s.left,end:s.right};
       });
       partialFocusVisible=focused.active&&focused.focusVisible&&focused.left>=focused.start-1&&focused.right<=focused.end+1;
-      console.log('partial edit focus',JSON.stringify({initial,focused,partialFocusVisible}));
+      console.log('pinned edit focus',JSON.stringify({initial,focused,partialFocusVisible}));
     }finally{await narrow.close();}
     await page.setViewportSize({width:1280,height:900});
     await goto('/admin/series');await settle(page);
@@ -128,13 +139,17 @@ export async function observeManagementTableActions(){
     const partial=await all.evaluate(e=>e.indeterminate&&!e.checked);
     await boxes.first().uncheck();
     const cleared=await all.evaluate(e=>!e.indeterminate&&!e.checked);
-    const shapes=new Set(records.map(r=>JSON.stringify([r.header,r.cell])));
-    const buttonShape=x=>JSON.stringify([x.padding,x.radius,x.line]);
+    const shapes=new Set(records.filter(r=>!r.compact&&!r.flow&&!r.publication).map(r=>JSON.stringify([r.header,r.cell])));
+    const publication=records.filter(r=>r.publication);
+    const publicationShapes=new Set(publication.map(r=>JSON.stringify([r.header,r.cell])));
+    const compact=records.filter(r=>r.compact);
+    const compactShapes=new Set(compact.map(r=>JSON.stringify([r.header,r.cell])));
+    const buttonShape=x=>JSON.stringify([x.radius,x.line]);
     const adds=[gridAdd,readerAdd,memoNew,masterAdd];
     const result={
-      '出力.表の外観統一':shapes.size===1&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
-      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&records.filter(r=>r.width===320).every(r=>r.canScroll),
-      '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary)&&new Set(adds.map(buttonShape)).size===1,
+      '出力.表の外観統一':shapes.size===1&&publicationShapes.size===1&&compactShapes.size===1&&compact.length===grid.length&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
+      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&publication.every(r=>r.publicationFit&&!r.canScroll)&&records.filter(r=>r.width===320).every(r=>r.compact?r.stacked&&!r.canScroll:(r.flow||r.publication)&&!r.canScroll),
+      '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary&&(!a.icon||a.width===a.height))&&new Set(adds.map(buttonShape)).size===1,
       '出力.操作階層と状態':gridAdd.bg!==readerEdit.bg&&gridAdd.weight!==readerEdit.weight&&!readerEdit.primary&&readerEdit.height>=44&&emptyDisabled&&adds.every(a=>a.name.length>0),
       '出力.対象と入力維持':gridAdd.href==='/admin/series/create'&&readerAdd.href===gridAdd.href&&readerEdit.href===root+'/settings/tips/'+f.tip+'/edit'&&held&&partial&&cleared
     };

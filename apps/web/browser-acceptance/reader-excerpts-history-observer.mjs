@@ -40,7 +40,7 @@ export async function observeReaderExcerptsHistory() {
     await page.waitForFunction(()=>document.querySelectorAll('main .search-result').length===2);
     await row.waitFor();
     const summary=row.locator('.result-summary');await summary.waitFor();
-    const search=await summary.textContent()===expected && !(await summary.textContent()).includes(tail) && (await row.locator('span.note').textContent()).includes(prefix+'-category') && await rows.filter({has:page.locator('a[href="'+root+'/settings/'+other+'/'+tip2+'"]')}).count()===1;
+    const search=await summary.textContent()===expected && !(await summary.textContent()).includes(tail) && (await row.locator('[id^="result-context-"]').textContent()).includes(prefix+'-category') && await rows.filter({has:page.locator('a[href="'+root+'/settings/'+other+'/'+tip2+'"]')}).count()===1;
     const expectedFilters=()=>new URL(page.url()).searchParams.get('series')===s&&new URL(page.url()).searchParams.get('q')===prefix+'-same'&&new URL(page.url()).searchParams.get('domain')==='tips'&&new URL(page.url()).searchParams.get('sort')==='title';
     // The URL must be current before navigating, not merely a component's transient input.
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));

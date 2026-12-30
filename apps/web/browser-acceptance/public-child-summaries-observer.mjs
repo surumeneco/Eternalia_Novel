@@ -52,7 +52,8 @@ export async function observePublicChildSummaries(){
       for(const [kind,id,instant] of [['publication',pub,known.get(pub).publicSince],['update',upd,known.get(upd).published.publishedAt]]){
         const time=s.locator('time[data-summary-date="'+kind+'"]');if(await time.count()!==1||await time.getAttribute('datetime')!==iso(instant))return false;
         const row=time.locator('xpath=ancestor::li[1]');const link=row.locator('a');if(await link.count()!==1||await link.getAttribute('href')!==pathFor(id)||await link.innerText()!==known.get(id).published.value.title)return false;
-        if(!(await time.locator('..').innerText()).includes(kind==='publication'?'最新公開':'最新更新'))return false;
+        if(!(await row.innerText()).includes(kind==='publication'&&pub!==upd?'最新公開':'最終更新'))return false;
+        if(await row.locator('time[datetime]').count()!==2)return false;
         const expected=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(instant));if(await time.innerText()!==expected)return false;
       }return true;
     }

@@ -1,3 +1,4 @@
+import { openCandidates, chooseCandidate, candidateIds } from './candidate-search.mjs';
 import { adminEditorUrl } from './admin-editor-url.mjs';
 /**
  * Browser acceptance against the real built Nuxt/Nest/PostgreSQL application.
@@ -18,22 +19,30 @@ const base = process.env.HTTP_BASE_URL;
 async function respondToAppDialog(page, accepted) {
   const dialog = page.locator('dialog.eternalia-dialog[open]');
   await dialog.waitFor({ timeout: 8000 });
-  await dialog.getByRole('button', { name: accepted ? '実行' : 'キャンセル', exact: true }).click();
+  const button = accepted ? dialog.locator('button.dialog-confirm') : dialog.getByRole('button',{name:'キャンセル',exact:true});
+  assert.ok((await button.innerText()).trim());
+  await button.click();
 }
-async function publishFromEditor(editor) {
+async function publishFromEditor(editor, returnToGrid) {
   const section = editor.locator('.publication-editor');
   const privateApply = section.getByRole('button', { name: '非公開のまま反映する', exact: true });
-  const action = await privateApply.count() ? privateApply : section.getByRole('button', { name: /^(公開する|公開に反映する)$/ });
+  const action = await privateApply.count() ? privateApply : section.getByRole('button', { name: '今すぐ公開', exact:true });
   const label = await action.innerText();
   await action.click();
   const dialog = editor.locator('dialog.eternalia-dialog[open]');
   await dialog.getByRole('button', { name: label, exact: true }).click();
+  if (returnToGrid) {
+    await editor.waitForURL(url => url.pathname === returnToGrid);
+    await editor.locator('.admin-node-grid').waitFor();
+    return;
+  }
+  if(label==='今すぐ公開')return editor.getByText(/^(公開しました。|公開に反映しました。)$/).waitFor();
   const result = { '公開する': '公開しました。', '公開に反映する': '公開に反映しました。', '非公開のまま反映する': '非公開のまま反映しました。' };
   await editor.getByText(result[label], { exact: true }).waitFor();
 }
 async function setEditorVisibility(editor, visible) {
   const section = editor.locator('.publication-editor');
-  const label=visible?'公開する':'非公開にする';
+  const label=visible?'今すぐ公開':'非公開にする';
   await section.getByRole('button',{name:label,exact:true}).click();
   await editor.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:label,exact:true}).click();
   await editor.getByText(visible?'公開しました。':'非公開にしました。',{exact:true}).waitFor();
@@ -85,8 +94,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       ['dictionaries', '辞書'], ['timeline', '年表'],
     ]) {
       await readerPage.goto(base + '/series/' + fixture.seriesA + '/' + area);
-      const heading = area === 'timeline' ? fixture.prefix + '-world-A — ' + title : title;
-      await readerPage.locator('.site-main').getByRole('heading', { name: heading, exact: true }).waitFor();
+      await readerPage.locator('.site-main').getByRole('heading', { name: title, exact: true }).waitFor();
       if (area === 'timeline') {
         const periodChoice = readerPage.locator('.period-filter').getByRole('checkbox', {
           name: fixture.prefix + '-visible-period', exact: true,
@@ -147,7 +155,9 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     assert.equal((await reader.request.get(base + '/api/public/items/' + created.id)).status(), 404,
       'draft must not become public without explicit publication');
 
-    await publishFromEditor(studio);
+    await publishFromEditor(studio, '/admin/series');
+    await studio.locator('.admin-node-grid a[href="/admin/series/' + created.id + '/edit"]').click();
+    await studio.getByRole('heading', { name: 'シリーズ：' + title }).waitFor();
     await readerPage.goto(base + '/series/' + created.id);
     await readerPage.getByRole('heading', { name: title }).waitFor();
     assert.ok((await readerPage.locator('body').innerText()).includes('ブラウザから保存した公開用の説明'));
@@ -208,7 +218,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     assert.equal((await reader.request.get(base+'/api/public/items/'+childId)).status(),404);
     const publicationManagement = await author.newPage();
     await publicationManagement.goto(base + '/admin/series/' + created.id + '/publication');
-    const visibilityFilter = publicationManagement.getByLabel('公開状態');
+    const visibilityFilter = publicationManagement.getByRole('combobox',{name:'公開状態'});
     const managedRow = publicationManagement.locator('.publication-row').filter({
       has: publicationManagement.getByRole('heading', { name: childTitle, exact: true }),
     });
@@ -221,6 +231,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     assert.equal(await publicationManagement.getByRole('heading', { name: fixture.prefix + '-world-A', exact: true }).count(), 0,
       'another series must never appear in the selected series publication list');
     await visibilityFilter.selectOption('all');
+    await managedRow.locator('.publication-date summary').click();
     await managedRow.locator('input[type="datetime-local"]').fill('');
     await managedRow.getByRole('button', { name: '日時を保存' }).click();
     await publicationManagement.getByText('公開開始日時を更新しました。').waitFor();
@@ -304,6 +315,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     // AC-03/33/57: pages are real ordered data rather than markers edited
     // inside a single textarea. Insertion and reordering preserve contents.
     await chapterBody.fill('甲乙');
+    await manuscript.getByRole('button', { name: 'ページを追加',exact:true }).click();
     await manuscript.getByRole('button', { name: 'このページの後に追加' }).click();
     assert.equal(await chapterBody.inputValue(), '', 'new page is initially empty');
     await chapterBody.fill('第二頁');
@@ -579,7 +591,7 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     const memoTags = [];
     for (const name of ['人物', '調査']) {
       const response = await author.request.post(base + '/api/admin/series/'+fixture.seriesA+'/masters/tags', {
-        headers:{ Origin:base }, data:{group:fixture.prefix + '-memo-catalog',name,order:memoTags.length},
+        headers:{ Origin:base }, data:{group:'memo',name,order:memoTags.length},
       });
       assert.equal(response.status(),201,await response.text());
       memoTags.push(await response.json());
@@ -592,8 +604,7 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     const editor = page.locator('.memo-editor textarea');
     await editor.fill('メモ本文の初稿');
     for (const tag of memoTags) {
-      await page.locator('.memo-tag-selector select').selectOption(tag.id);
-      await page.locator('.memo-tag-selector').getByRole('button',{name:'タグを追加'}).click();
+      await chooseCandidate(page.locator('.memo-tag-selector'),tag.id);
     }
     await page.getByRole('button', { name: '保存', exact: true }).click();
     await page.getByText('メモを保存しました。').waitFor();
@@ -604,7 +615,7 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     assert.ok(created?.id, 'memo must persist to PostgreSQL');
     assert.deepEqual(created.tags, memoTags.map(item => item.id));
     await page.locator('.memo-sidebar input[type="search"]').fill('調査');
-    await page.getByRole('button', { name: new RegExp(title) }).waitFor();
+    await page.locator('.memo-list').getByRole('button', { name: new RegExp(title) }).waitFor();
 
     await editor.fill('未保存のメモ変更');
     await page.getByLabel('パンくずリスト').getByRole('link', { name: '管理ホーム' }).click();
@@ -623,19 +634,19 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     // The mutation response itself contains the committed memo and revision.
     await page.getByText('メモを保存しました。',{exact:true}).waitFor();
     assert.equal(await editor.inputValue(),'未保存のメモ変更');
-    assert.equal(await page.getByRole('button',{name:new RegExp(title)}).count(),1);
+    assert.equal(await page.locator('.memo-list').getByRole('button',{name:new RegExp(title)}).count(),1);
     const confirmedResponse=await author.request.get(base+('/api/admin/series/'+fixture.seriesA+'/memos'));
     assert.equal(confirmedResponse.status(),200);
     const confirmed=(await confirmedResponse.json()).find(memo=>memo.id===created.id);
     assert.equal(confirmed.body,'未保存のメモ変更');
     assert.equal(confirmed.revision,created.revision+1);
-    await page.locator('.memo-sidebar').getByRole('button',{name:'再読込',exact:true}).click();
+    await page.locator('.memo-editor > .heading-actions').getByRole('button',{name:'再読込',exact:true}).click();
     await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor();
     assert.equal(await editor.inputValue(),'未保存のメモ変更','failed explicit readback must not discard the acknowledged edit');
     assert.equal(await page.locator('dialog[open]').count(),0,'acknowledged edits are not dirty');
 
     await page.unroute(('**/api/admin/series/'+fixture.seriesA+'/memos'));
-    await page.locator('.memo-sidebar').getByRole('button', { name: '再読込', exact: true }).click();
+    await page.locator('.memo-editor > .heading-actions').getByRole('button', { name: '再読込', exact: true }).click();
     await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor({state:'hidden'});
     await page.waitForFunction(()=>document.querySelector('.memo-editor button[type=submit]')?.disabled===false);
     assert.equal(await editor.inputValue(), '未保存のメモ変更',
@@ -723,8 +734,15 @@ test('unsaved manuscript survives cancelled navigation and is discarded only aft
     await editor.waitFor();
     const persisted = await editor.inputValue();
     const unsaved = persisted + '\n未保存の移動保護確認';
+    const patches=[];
+    page.on('request',req=>{
+      if(req.method()==='PATCH' && new URL(req.url()).pathname==='/api/admin/nodes/'+fixture.chapter)patches.push(req.url());
+    });
     await editor.fill(unsaved);
     await page.locator('main nav.topic-path a[href="/admin/series/' + fixture.seriesA + '/stories/chapters"]').click();
+    await page.locator('dialog.eternalia-dialog[open]').waitFor();
+    await page.waitForTimeout(1800); // Cross the chapter autosave deadline while the decision is pending.
+    assert.deepEqual(patches,[]);
     await respondToAppDialog(page, false);
     assert.equal(new URL(page.url()).pathname, '/admin/series/' + fixture.seriesA + '/stories/chapters/' + fixture.chapter + '/edit',
       'cancelled navigation must stay in the manuscript editor');
@@ -991,22 +1009,21 @@ test('category preset editor copies only into newly created setting children', {
     let list=page.locator('.admin-editor-page .tip-section-list');
     // The outgoing creation page can briefly render the newly saved editor.
     // Observe the exact ordered list inside the incoming canonical edit page.
-    await page.waitForFunction(expected => JSON.stringify(Array.from(document.querySelectorAll('.admin-editor-page .tip-section-list li a'), link => link.textContent)) === JSON.stringify(expected), ['最初の項目','次の項目']);
-    await list.getByRole('link',{name:'最初の項目',exact:true}).click();await page.waitForURL(edit('sections',firstSection.id));
-    const sectionForm=page.locator('.studio-editor > form');await sectionForm.locator('textarea[data-field="body"]').fill('独立して編集した本文');
-    await sectionForm.getByRole('button',{name:'下書きを保存',exact:true}).click();
-    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
-    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
-    list=page.locator('.tip-section-list');await list.getByRole('link',{name:'設定項目を追加',exact:true}).click();
-    await page.waitForURL(admin+'/create/tipSection/'+firstTip);form=page.locator('form.create-form');
-    await form.locator(':scope > label input[data-field="title"]').fill('追加した設定項目');await form.locator('textarea[data-field="body"]').fill('追加した本文');
+    await page.waitForFunction(expected => JSON.stringify(Array.from(document.querySelectorAll('.admin-editor-page .tip-section-list li .child-name'), link => link.textContent)) === JSON.stringify(expected), ['最初の項目','次の項目']);
+    await list.getByRole('button',{name:'最初の項目',exact:true}).click();
+    const sectionForm=list.locator('.section-draft');await sectionForm.locator('textarea[data-field="body"]').fill('独立して編集した本文');
+    await sectionForm.getByRole('button',{name:'この項目を保存',exact:true}).click();
+    await sectionForm.getByText('項目を保存しました。',{exact:true}).waitFor();
+    assert.equal(page.url(),edit('tips',firstTip));
+    await list.getByRole('button',{name:'設定項目を追加',exact:true}).click();
+    await sectionForm.locator('input[data-field="title"]').fill('追加した設定項目');await sectionForm.locator('textarea[data-field="body"]').fill('追加した本文');
     responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/admin/nodes');
-    await form.getByRole('button',{name:'作成',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
-    const added=(await response.json()).id;await page.waitForURL(edit('sections',added));
+    await sectionForm.getByRole('button',{name:'この項目を保存',exact:true}).click();response=await responsePromise;assert.equal(response.status(),201,await response.text());
+    const added=(await response.json()).id;
+    await list.getByRole('button',{name:'追加した設定項目',exact:true}).waitFor();
     const newSection=(await nodes()).find(n=>n.id===added);assert.equal(newSection.parentId,firstTip);assert.equal(newSection.draft.body,'追加した本文');assert.equal(newSection.published,null);
-    await page.locator('.tip-section-parent a').click();await page.waitForURL(edit('tips',firstTip));
-    await page.locator('.tip-section-list').getByRole('link',{name:'追加した設定項目',exact:true}).waitFor();
-    assert.deepEqual(await page.locator('.tip-section-list li a').allTextContents(),['最初の項目','次の項目','追加した設定項目']);
+    assert.equal(page.url(),edit('tips',firstTip));
+    assert.deepEqual(await page.locator('.tip-section-list li .child-name').allTextContents(),['最初の項目','次の項目','追加した設定項目']);
     // A later template edit must not change already-created, independently edited children.
     await page.goto(edit('categories',category));presets=page.locator('.presets-editor');await presets.locator('input').first().fill('更新後の項目');
     await page.getByRole('button',{name:'下書きを保存',exact:true}).click();
@@ -1053,18 +1070,18 @@ test('related setting links exclude hidden targets from public projection', { ti
     for (const id of [series, category, target]) await publish(id);
     const foreignSeries = await create('series', null, 'foreign-series');
     const foreignTagResponse = await author.request.post(base + '/api/admin/series/' + foreignSeries + '/masters/tags', {
-      headers:{ Origin:base },data:{group:prefix,name:'別シリーズ',order:0},
+      headers:{ Origin:base },data:{group:'tip',name:'別シリーズ',order:0},
     });
     assert.equal(foreignTagResponse.status(),201,await foreignTagResponse.text());
     const foreignTag = await foreignTagResponse.json();
     const legacyTagResponse = await author.request.post(base + '/api/admin/masters/tags', {
-      headers:{ Origin:base },data:{group:prefix,name:'旧未所属',order:0},
+      headers:{ Origin:base },data:{group:'tip',name:'旧未所属',order:0},
     });
     assert.equal(legacyTagResponse.status(),404,'legacy creation must be unavailable');
     const catalogTags = [];
     for (const name of ['人物','地名']) {
       const response = await author.request.post(base + '/api/admin/series/' + series + '/masters/tags', {
-        headers:{ Origin:base },data:{group:prefix,name,order:catalogTags.length},
+        headers:{ Origin:base },data:{group:'tip',name,order:catalogTags.length},
       });
       assert.equal(response.status(),201,await response.text());
       catalogTags.push(await response.json());
@@ -1072,18 +1089,17 @@ test('related setting links exclude hidden targets from public projection', { ti
     const page = await author.newPage();
     await page.goto(await adminEditorUrl(page, base, source));
     const links = page.locator('.tip-links-editor');
-    const options = links.locator('.tag-add select option');
+    const options = await openCandidates(links.locator('.tag-add'));
     await options.filter({hasText:'人物'}).waitFor({state:'attached'});
-    const candidateIds = await options.evaluateAll(items => items.map(item => item.value).filter(Boolean));
-    assert.deepEqual(candidateIds, catalogTags.map(tag => tag.id));
-    assert.ok(!candidateIds.includes(foreignTag.id));
+    const tagIdsInPicker = await options.evaluateAll(items => items.map(item => item.dataset.candidateId).filter(Boolean));
+    assert.deepEqual(tagIdsInPicker, catalogTags.map(tag => tag.id));
+    assert.ok(!tagIdsInPicker.includes(foreignTag.id));
     assert.equal(await links.getByRole('link',{name:'タグ管理',exact:true}).getAttribute('href'), '/admin/series/' + series + '/masters/tags');
-    await links.locator('.tag-add select').selectOption(catalogTags[0].id);
-    await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
+    await chooseCandidate(links.locator('.tag-add'),catalogTags[0].id);
     const form=page.locator('.studio-editor form');
     await form.locator('input[data-field="title"]').fill(prefix+'-edited-source');
     await form.locator('textarea').fill('タグ管理からの復帰で保持する未保存の設定本文');
-    await links.locator('.related-add select').selectOption(target);
+    await chooseCandidate(links.locator('.related-add'),target);
     const manage=links.getByRole('link',{name:'タグ管理',exact:true});
     // The page uses smooth scrolling. Observe the actual activation boundary,
     // after Playwright's actionability scrolling, not a preceding transient frame.
@@ -1095,17 +1111,16 @@ test('related setting links exclude hidden targets from public projection', { ti
     const scrollBefore=await page.evaluate(()=>window.__tagReturnActivationScroll);
     assert.ok(scrollBefore && Number.isFinite(scrollBefore.x) && Number.isFinite(scrollBefore.y),'actual tag management activation observed');
     const manager=page.locator('dialog.tag-management-dialog[open]');
-    await manager.getByRole('textbox',{name:'新規タググループ'}).fill(prefix);
+    assert.equal(await manager.getByLabel('新規タグ用途').inputValue(),'tip');
     await manager.getByRole('textbox',{name:'新規名称'}).fill('復帰検証用');
     await manager.getByRole('button',{name:'追加',exact:true}).click();
     await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
     await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
     await manager.waitFor({state:'hidden'});
-    await options.filter({hasText:'復帰検証用'}).waitFor({state:'attached'});
     assert.equal(page.url(),await adminEditorUrl(page, base, source));
     assert.equal(await form.locator('input[data-field="title"]').inputValue(),prefix+'-edited-source');
     assert.equal(await form.locator('textarea').inputValue(),'タグ管理からの復帰で保持する未保存の設定本文');
-    assert.equal(await links.locator('.related-add select').inputValue(),target);
+    assert.equal(await links.locator('.related-list li').getAttribute('data-related-id'),target);
     assert.ok((await links.locator('.tag-list').innerText()).includes('人物'));
     // Observe the restored viewport after the parent has rendered the new
     // catalog and the dialog has been removed; do not change the tolerance.
@@ -1115,13 +1130,13 @@ test('related setting links exclude hidden targets from public projection', { ti
       viewportWidth:window.innerWidth,viewportHeight:window.innerHeight}));
     assert.ok(Math.abs(scrollAfter.x-scrollBefore.x)<=2&&Math.abs(scrollAfter.y-scrollBefore.y)<=2,
       'parent scroll is retained: '+JSON.stringify({before:scrollBefore,after:scrollAfter}));
+    await openCandidates(links.locator('.tag-add'));
+    await options.filter({hasText:'復帰検証用'}).waitFor();
     const unchanged=(await (await author.request.get(base+'/api/admin/nodes')).json()).find(node=>node.id===source);
     assert.equal(unchanged.draft.title,prefix+'-source');
     assert.equal(unchanged.draft.body,'');
-    await links.locator('.tag-add select').selectOption(catalogTags[1].id);
-    await links.locator('.tag-add').getByRole('button', { name:'タグを追加' }).click();
-    await links.locator('.related-add select').selectOption(target);
-    await links.getByRole('button', { name: '関連に追加' }).click();
+    await chooseCandidate(links.locator('.tag-add'),catalogTags[1].id);
+    assert.ok(!(await candidateIds(links.locator('.related-add'))).includes(target));
     await page.getByRole('button', { name: '下書きを保存' }).click();
     await page.getByText('下書きを保存しました。').waitFor();
     assert.equal((await anonymous.request.get(base + '/api/public/items/' + source)).status(), 404);
@@ -1181,10 +1196,13 @@ test('language editor persists character adjacency and word classes before publi
     await structure.getByRole('button', { name: '文字を追加' }).first().click();
     await structure.getByRole('button', { name: '文字を追加' }).first().click();
     const entries = structure.locator(':scope > fieldset').first().locator('.symbol-entry');
+    await entries.nth(0).locator('button[aria-expanded="false"]').click();
     await entries.nth(0).locator('input').nth(0).fill('a');
     await entries.nth(0).locator('input').nth(1).fill('a');
     await entries.nth(1).locator('input').nth(0).fill('b');
+    await entries.nth(1).locator('button[aria-expanded="false"]').click();
     await entries.nth(1).locator('input').nth(1).fill('b');
+    await entries.nth(0).locator('button[aria-expanded="false"]').click();
     await structure.locator('.following-grid').first().locator('input').nth(1).check();
     await structure.getByRole('button', { name: '品詞を追加' }).first().click();
     const wordClass = structure.locator(':scope > fieldset').nth(1).locator('.symbol-entry');
@@ -1922,12 +1940,13 @@ test('author references unpublished settings and words without losing unsaved ma
     const unsaved = prefix + '-まだ保存していない原稿';
     await manuscript.fill(unsaved);
     const reference = page.locator('.author-reference');
-    await reference.locator('summary').click();
+    if(await reference.locator('.reference-trigger').isVisible())await reference.locator('.reference-trigger').click();
     await reference.getByLabel('検索').fill(prefix + '-tip');
     await reference.getByRole('button', { name: '設定：' + prefix + '-tip', exact: true }).click();
     assert.ok((await reference.locator('.reference-detail').innerText()).includes('作者限定の設定本文'));
     assert.equal(await manuscript.inputValue(), unsaved, 'setting lookup must not replace manuscript buffer');
 
+    await reference.locator('.reference-back').click();
     await reference.getByLabel('種類').selectOption('word');
     await reference.getByLabel('検索').fill(prefix + '-word');
     await reference.getByRole('button', { name: '単語：' + prefix + '-word', exact: true }).click();
@@ -1982,7 +2001,7 @@ test('published tags search across categories without changing ownership or priv
     const categoryA = await create('category', series, 'category-A');
     const categoryB = await create('category', series, 'category-B');
     const tagResponse = await author.request.post(base + '/api/admin/series/'+series+'/masters/tags', {
-      headers: { Origin: base }, data:{group:prefix,name:tag,order:0},
+      headers: { Origin: base }, data:{group:'tip',name:tag,order:0},
     });
     assert.equal(tagResponse.status(),201,await tagResponse.text());
     const catalogTag = await tagResponse.json();
@@ -2153,7 +2172,9 @@ test('AC-01: author creates series, volume, part and chapter through canonical r
       await page.goto(base + '/admin/series/' + createdSeriesId + '/create/' + child.kind + '/' + createParent);
       await page.locator('form.create-form').waitFor();
       assert.equal(await page.locator('.create-kind').innerText(), '種類：' + child.label);
-      assert.equal(await page.getByRole('combobox', { name: '種類',exact:true }).count(),0);
+      assert.equal(await page.locator('form.create-form').getByRole('combobox', { name: '種類',exact:true }).count(),0);
+      assert.equal(await page.locator('main').getByRole('combobox',{name:'種類',exact:true}).evaluateAll(
+        controls=>controls.every(el=>el.closest('.author-reference')!==null)),true,'only the reference filter has a type selector');
       await page.getByRole('textbox', { name: {volume:'編の題名',part:'部の題名',chapter:'章の題名'}[child.kind], exact: true }).fill(child.title);
       await page.getByRole('button', { name: '作成', exact: true }).click();
       await page.getByRole('heading', { name: child.label + '：' + child.title }).waitFor();
@@ -2755,8 +2776,7 @@ test('related Tip projection respects a hidden category ancestor and restores on
     const page = await author.newPage();
     await page.goto(await adminEditorUrl(page, base, source));
     const links = page.locator('.tip-links-editor');
-    await links.locator('.related-add select').selectOption(target);
-    await links.getByRole('button', { name: '関連に追加' }).click();
+    await chooseCandidate(links.locator('.related-add'),target);
     await page.getByRole('button', { name: '下書きを保存' }).click();
     await page.getByText('下書きを保存しました。').waitFor();
     await publishFromEditor(page);
@@ -2917,8 +2937,7 @@ test('AC-06: related Tip reorder and removal affect readers only after explicit 
     await page.goto(await adminEditorUrl(page, base, source));
     const links = page.locator('.tip-links-editor');
     for (const target of [targetA, targetB]) {
-      await links.locator('.related-add select').selectOption(target);
-      await links.getByRole('button', { name: '関連に追加' }).click();
+      await chooseCandidate(links.locator('.related-add'),target);
     }
     const titles = links.locator('.related-list li .related-label > span');
     assert.deepEqual(await titles.allInnerTexts(), [prefix + '-target-A', prefix + '-target-B']);
@@ -2982,7 +3001,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       const masterPath=(isTag?'/admin/series/'+fixture.seriesA+'/masters/':'/admin/masters/')+type;
       const api = base + '/api'+masterPath;
       const field = isTag ? 'group' : 'kind';
-      const initial = { [field]: scope, name: '初期名称', order: 2, ...(!isTag ? { value: 'initial' } : {}) };
+      const initial = { [field]: isTag?'memo':scope, name: '初期名称', order: 2, ...(!isTag ? { value: 'initial' } : {}) };
       // The author-only endpoint deliberately returns 401 for both missing and
       // authenticated non-author sessions; assert denial without exposing roles.
       for (const [context, status] of [[anonymous, 401], [outsider, 401]]) {
@@ -3001,7 +3020,8 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       const table = page.locator('.master-table');
       await table.waitFor();
       const newRow = table.locator('tbody tr').filter({has:page.getByLabel('新規名称',{exact:true})});
-      await newRow.getByLabel(isTag ? '新規タググループ' : '新規区分種別', { exact: true }).fill(scope);
+      if(isTag)await newRow.getByLabel('新規タグ用途').selectOption('memo');
+      else await newRow.getByLabel('新規区分種別').fill(scope);
       await newRow.getByLabel('新規名称', { exact: true }).fill(initial.name);
       await newRow.getByLabel('新規表示順', { exact: true }).fill('2');
       if (!isTag) await newRow.getByLabel('新規区分値', { exact: true }).fill(initial.value);
@@ -3012,16 +3032,11 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       const created = await createdResponse.json();
       assert.match(created.id, /^[0-9a-f-]{36}$/);
       assert.equal(created.revision, 1);
-      const label = isTag ? 'タググループ' : '区分種別';
       const row = async () => {
-        await page.waitForFunction(({ label, scope }) =>
-          [...document.querySelectorAll('.master-table tbody tr')].some(tr =>
-            [...tr.querySelectorAll('input')].some(input => input.getAttribute('aria-label') === label && input.value === scope)),
-          { label, scope });
-        const index = await table.locator('tbody tr').evaluateAll((rows, { label, scope }) =>
-          rows.findIndex(tr => [...tr.querySelectorAll('input')].some(input =>
-            input.getAttribute('aria-label') === label && input.value === scope)), { label, scope });
-        return table.locator('tbody tr').nth(index);
+        const item=table.locator('tr[data-master="'+created.id+'"]');
+        const button=item.locator('.master-toggle');await button.waitFor();
+        if(await button.getAttribute('aria-expanded')==='false')await button.click();
+        return item;
       };
       const read = async () => {
         const response = await author.request.get(api);
@@ -3071,7 +3086,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         await page.locator('main [role="alert"]').first().waitFor();
         await page.reload();
         currentRow = await row();
-        await currentRow.getByRole('button', { name: '削除', exact: true }).click();
+        await currentRow.getByRole('button', { name: /削除$/ }).click();
         const blocked = page.waitForResponse(r => r.url() === api + '/' + created.id && r.request().method() === 'DELETE');
         await respondToAppDialog(page, true);
         assert.equal((await blocked).status(), 409);
@@ -3082,10 +3097,10 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         });
         assert.equal(detach.status(), 200);
       }
-      await currentRow.getByRole('button', { name: '削除', exact: true }).click();
+      await currentRow.getByRole('button', { name: /削除$/ }).click();
       await respondToAppDialog(page, false);
       assert.deepEqual(await read(), saved);
-      await currentRow.getByRole('button', { name: '削除', exact: true }).click();
+      await currentRow.getByRole('button', { name: /削除$/ }).click();
       const removeResponse = page.waitForResponse(r => r.url() === api + '/' + created.id && r.request().method() === 'DELETE');
       await respondToAppDialog(page, true);
       assert.equal((await removeResponse).status(), 200);

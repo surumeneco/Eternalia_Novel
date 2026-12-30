@@ -62,19 +62,19 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
    const row=table.locator('tbody tr').filter({has:page.getByRole('rowheader',{name:title,exact:true})});
    // SSR and client-side refresh may replace the table. Wait for the
    // published row's server-clock status before observing columns and cells.
-   await row.getByRole('cell',{name:'閲覧可能',exact:true}).waitFor();
+   await row.getByRole('cell',{name:'閲覧 可 閲覧可能',exact:true}).waitFor();
    const headings=await table.locator('thead th').allTextContents();
    const index=headings.indexOf(heading);
    assert.ok(index>0,'missing year column '+heading);
    assert.equal(await row.locator('td').nth(index-1).innerText(),expected);
   }
   await page.goto(gridRoot+'/periods');
-  await checkYearCell(prefix+'-period',baseTitle+' — 基準年 (区分内年0)','-200');
+  await checkYearCell(prefix+'-period',baseTitle+' - 基準年 (区分内年0)','-200');
   await page.goto(gridRoot+'/events');
-  await page.locator('main .admin-node-grid tbody tr').filter({has:page.getByRole('rowheader',{name:prefix+'-event',exact:true})}).getByRole('cell',{name:'閲覧可能',exact:true}).waitFor();
+  await page.locator('main .admin-node-grid tbody tr').filter({has:page.getByRole('rowheader',{name:prefix+'-event',exact:true})}).getByRole('cell',{name:'閲覧 可 閲覧可能',exact:true}).waitFor();
   await page.locator('[data-parent-filter="periodization"]').selectOption(period);
   await checkYearCell(prefix+'-event','区分内年','-1');
-  await checkYearCell(prefix+'-event',baseTitle+' — 基準年','-201');
+  await checkYearCell(prefix+'-event',baseTitle+' - 基準年','-201');
   // Author grid uses drafts without publishing either of the year edits.
   assert.equal((await get(period)).published.value.details.relativeYears,'0');
   assert.equal((await get(event)).published.value.details.year,'0');
@@ -99,7 +99,10 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   await page.locator('form.create-form input[data-field="title"]').fill(newEventTitle);
   assert.ok((await page.locator('.timeline-year-editor').innerText()).includes(newPeriodTitle));
   const uiYear=page.locator('.timeline-year-editor input');
+  await uiYear.fill('');
+  assert.equal(await page.locator('.timeline-year-editor output').innerText(),'未配置');
   await uiYear.fill('1.5');
+  assert.equal(await page.locator('.timeline-year-editor output').innerText(),'入力エラー');
   assert.equal(await uiYear.getAttribute('aria-invalid'),'true');
   await page.getByRole('button',{name:'作成',exact:true}).click();
   assert.equal((await list()).some(n=>n.draft.title===newEventTitle),false);

@@ -59,6 +59,7 @@ export interface ChapterPreviewHandoff {
   seriesId: string;
   nodeId: string;
   page: number;
+  selection?: { start:number; end:number; direction:'forward'|'backward'|'none'; scroll:number } | null;
   input: null | {
     title: string;
     pages: string[];

@@ -83,10 +83,14 @@ test('A-ED07: rejected individual input is associated with its field, retained a
         assert.equal(await year.inputValue(),'1.5');assert.equal(await title.inputValue(),'Corrected local title');
         await year.fill('-2');assert.equal(await year.getAttribute('aria-invalid'),null);
         if(!create){
-          const date=page.locator('.publication-editor input[type="datetime-local"]');await date.fill('1960-01-01T00:00');
-          await page.locator('.publication-editor button').last().click();await assertError(date,locale==='ja'?'公開開始日時':'publication start date');
-          assert.equal(await date.inputValue(),'1960-01-01T00:00');assert.equal(await body.inputValue(),'Retained local input');
-          await date.fill('2027-01-01T00:00');assert.equal(await date.getAttribute('aria-invalid'),null);
+          const date=page.locator('.publication-editor .jst-field input[type="text"]');
+          await date.fill('1960-01-01 00:00:00');
+          const actions=page.locator('.publication-editor .publication-actions .action-primary');
+          assert.equal(await actions.count(),2);
+          assert.ok(await actions.evaluateAll(items=>items.every(el=>el.disabled)));
+          await assertError(date,locale==='ja'?'公開開始日時':'publication start date');
+          assert.equal(await date.inputValue(),'1960-01-01 00:00:00');assert.equal(await body.inputValue(),'Retained local input');
+          await date.fill('2027-01-01 00:00:00');assert.equal(await date.getAttribute('aria-invalid'),null);
         }
         assert.deepEqual(writes,[],locale+' '+create);
       }finally{await page.close();}
@@ -106,7 +110,7 @@ test('W09 N29: label, length, order and duplicate errors stay distinct without l
       {name:'eternalia-ui-language',value:'en',url:base}]);
     const path='/series/'+fixture.seriesA+'/masters/tags';
     const url=base+'/api/admin'+path;
-    const send=async (data)=>ctx.request.post(url,{headers:{Origin:base},data});
+    const send=async (data)=>ctx.request.post(url,{headers:{Origin:base},data:{group:'tip',...data}});
     const name=fixture.prefix+'-test-error-label';
     const page=await ctx.newPage();
     await page.goto(base+'/admin'+path);
@@ -114,6 +118,7 @@ test('W09 N29: label, length, order and duplicate errors stay distinct without l
     const order=page.getByLabel('New order',{exact:true});
     const add=page.getByRole('button',{name:'Add',exact:true});
     await field.fill(name);
+    await page.getByLabel('New tag purpose').selectOption('tip');
     await order.fill('-1');
     const rejected=page.waitForResponse(r=>r.url()===url&&r.status()===400);
     await add.click();
@@ -131,15 +136,15 @@ test('W09 N29: label, length, order and duplicate errors stay distinct without l
     const result=await send({name,order:0});
     assert.equal(result.status(),201);
     await order.fill('1');
-    const group=page.getByLabel('New tag group',{exact:true});
-    await group.fill('new group');
+    const group=page.getByLabel('New tag purpose',{exact:true});
+    await group.selectOption('tip');
     const conflict=page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST');
     await add.click();
     const response=await conflict;
     assert.equal(response.status(),409);
     assert.equal((await response.json()).code,'duplicate-tag-name');
-    await page.getByText('A tag with that name already exists in this series.').waitFor();
-    assert.equal(await group.inputValue(),'new group');
+    await page.getByText('A tag with this name and purpose already exists in this series.').waitFor();
+    assert.equal(await group.inputValue(),'tip');
     assert.equal(await field.inputValue(),name);
     assert.equal((await (await ctx.request.get(url)).json()).filter(row=>row.name===name).length,1);
     for(const [presets,code] of [[[ {title:' ',body:''} ],'preset-title-required']]){

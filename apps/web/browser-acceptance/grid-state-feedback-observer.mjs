@@ -27,7 +27,7 @@ export async function observeGridStateFeedback() {
     await open(root+'/dictionaries/words');
     const noParent=await exact('先に言語を作成してください。').count()===1&&await main.locator('.grid-create a[href="'+root+'/dictionaries"]').count()===1&&await main.locator('.grid-create a[href*="/create/word/"]').count()===0;
     const a=await make('category',s,'category-A'),b=await make('category',s,'category-B');const tagPath='/api/admin/series/'+s+'/masters/tags', tagName='catalog-'+randomUUID();
-    const tag=await request('POST',tagPath,{group:prefix,name:tagName,order:0});
+    const tag=await request('POST',tagPath,{group:'tip',name:tagName,order:0});
     const tip=await make('tip',a,'tip',{tagIds:JSON.stringify([tag.id])});
     const before=await request('GET','/api/admin/nodes');
     await open(root+'/settings/tips');const row=rows.filter({hasText:prefix+'-tip'});await row.waitFor();await row.getByText(tagName,{exact:false}).waitFor();

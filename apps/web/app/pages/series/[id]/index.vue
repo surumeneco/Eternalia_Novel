@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const {readerRoot}=useReaderScope();
 import type { ReaderNode } from '~/types/reader';
 const {t}=useUiLocale();
 const route=useRoute();
 const id=computed(()=>String(route.params.id));
-const {data:item,pending,error,refresh,clear}=await useFetch<ReaderNode>(
-  ()=>'/api/public/items/'+encodeURIComponent(id.value));
+const {data:item,pending,error,refresh,clear}=await useReaderFetch<ReaderNode>('series-detail',
+  ()=>readerRoot.value+'/items/'+encodeURIComponent(id.value));
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>item.value?.kind==='series'&&item.value.id===id.value?item.value:undefined);
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!series.value));
@@ -21,11 +22,12 @@ const areas=computed(()=>[
   <PageFrame :items="[{label:t('home'),to:'/'},{label:hasContent ? series!.content.title : t('readerKindSeries')}]">
       <ReadingSkeleton v-if="revalidating||pending" :label="t('readerLoadingSeries')" />
       <div v-else-if="error||!series" role="alert"><PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
-        <button v-if="!unavailable" class="inline-action" type="button" @click="refresh()">{{ t('retry') }}</button></div>
+        <button v-if="!unavailable" class="inline-action action-primary" type="button" @click="refresh()">{{ t('retry') }}</button></div>
       <template v-else>
         <PageTitle :title="series.content.title">
-          <template #actions><AuthorEditLink :item-id="series.id" item-kind="series" :series-id="id" /></template>
+          <template #actions><AuthorEditLink :title="series.content.title" :item-id="series.id" item-kind="series" :series-id="id" /></template>
         </PageTitle>
+        <RecentUpdateDates :author-status="series.authorStatus" :public-since="series.publicSince" :published-at="series.publishedAt" />
         <RichContent v-if="series.content.body" :source="series.content.body" />
         <nav class="series-areas card-grid row row-cols-1 row-cols-md-2" :aria-label="t('readerSeriesAreas')">
           <div v-for="area in areas" :key="area.to" class="col"><CardLink :to="area.to" :title="area.label" /></div>

@@ -40,22 +40,22 @@ async function authorScenario(fn) {
 test('master: create, delete, reload, concurrent revision and typing during save retain unsaved data', {timeout:90000}, async()=>{
   await authorScenario(async ({fixture,base,page,request,reload,confirm})=>{
     const path='/api/admin/series/'+fixture.seriesA+'/masters/tags', scope='buffer-'+randomUUID();
-    const a=await request('POST',path,{group:scope+'-A',name:'A',order:0});
-    const b=await request('POST',path,{group:scope+'-B',name:'B',order:1});
+    const a=await request('POST',path,{group:'tip',name:'A',order:0});
+    const b=await request('POST',path,{group:'memo',name:'B',order:1});
     const read=async id=>(await request('GET',path)).find(x=>x.id===id);
     await page.goto(base+'/admin/series/'+fixture.seriesA+'/masters/tags');
-    async function row(group) {
-      const inputs=page.getByLabel('タググループ',{exact:true}); await inputs.first().waitFor();
-      const index=await inputs.evaluateAll((nodes,group)=>nodes.findIndex(n=>n.value===group),group);
-      assert.ok(index>=0); return inputs.nth(index).locator('xpath=ancestor::tr');
+    async function row(id) {
+      const entry=page.locator('[data-master="'+id+'"]');
+      await entry.locator('.master-toggle').click();
+      return entry;
     }
-    const rb=await row(b.group); const nameB=rb.getByLabel('名称',{exact:true}); await nameB.fill('未保存B');
-    await page.getByLabel('新規タググループ',{exact:true}).fill(scope+'-C');
+    const rb=await row(b.id);const nameB=rb.getByLabel('名称',{exact:true});await nameB.fill('未保存B');
+    await page.getByLabel('新規タグ用途').selectOption('tip');
     await page.getByLabel('新規名称',{exact:true}).fill('C');
     await reload(path,()=>page.getByRole('button',{name:'追加',exact:true}).click());
     assert.equal(await nameB.inputValue(),'未保存B');
-    const rc=await row(scope+'-C');
-    await reload(path,async()=>{await rc.getByRole('button',{name:'削除',exact:true}).click();await confirm();});
+    const rc=await row((await request('GET',path)).find(x=>x.name==='C').id);
+    await reload(path,async()=>{await rc.getByRole('button',{name:/削除$/}).click();await confirm();});
     assert.equal(await nameB.inputValue(),'未保存B');
     assert.equal((await read(b.id)).name,'B');
     await request('PATCH',path+'/'+b.id,{...b,name:'外部変更B',expectedRevision:b.revision});
@@ -64,7 +64,7 @@ test('master: create, delete, reload, concurrent revision and typing during save
     assert.ok(await rb.getByRole('button',{name:'保存',exact:true}).isDisabled());
     await rb.getByRole('button',{name:'未保存入力を破棄',exact:true}).click();await confirm();
     await page.waitForFunction(el=>el.value==='外部変更B',await nameB.elementHandle());
-    const ra=await row(a.group),nameA=ra.getByLabel('名称',{exact:true}); await nameA.fill('送信A');
+    const ra=await row(a.id),nameA=ra.getByLabel('名称',{exact:true}); await nameA.fill('送信A');
     let release; const hold=new Promise(resolve=>{release=resolve;});
     let received; const started=new Promise(resolve=>{received=resolve;});
     await page.route('**'+path+'/'+a.id,async route=>{if(route.request().method()==='PATCH'){received();await hold;}await route.continue();});
@@ -89,6 +89,7 @@ test('publication: reload after external revision retains unsaved date and preve
     await page.goto(base+'/admin/series/'+fixture.seriesA+'/publication');
     await page.getByLabel('領域').selectOption('stories');
     const row=page.locator('.publication-row').filter({has:page.getByRole('heading',{name:title,exact:true})});
+    await row.locator('.publication-date summary').click();
     const date=row.locator('input[type="datetime-local"]');await date.fill('2032-03-04T21:30');
     const remote=Date.parse('2033-04-05T06:00:00Z');
     await request('POST',path+'/'+created.id+'/visibility',{expectedRevision:before.revision,isPublic:before.isPublic,publicSince:remote});
@@ -111,6 +112,7 @@ test('A-MT03: cancelled navigation retains existing and new master inputs; disca
     const saved=await request('POST',api,{kind,name:'保存名',value:'値',order:0});
     const path='/admin/masters/classifications';
     await page.goto(base+path);
+    await page.locator('tr[data-master="'+saved.id+'"] .master-toggle').click();
     const kinds=page.getByLabel('区分種別',{exact:true});await kinds.first().waitFor();
     const index=await kinds.evaluateAll((els,k)=>els.findIndex(el=>el.value===k),kind);assert.ok(index>=0);
     const row=kinds.nth(index).locator('xpath=ancestor::tr'),name=row.getByLabel('名称',{exact:true});
@@ -138,11 +140,16 @@ test('A-MT04: deletion confirmation identifies persisted target and leaves unrel
     const a=await request('POST',api,{kind:kind+'-a',name:'保存区分A',value:'値A',order:0});
     const b=await request('POST',api,{kind:kind+'-b',name:'保存区分B',value:'値B',order:1});
     await page.goto(base+'/admin/masters/classifications');
-    async function findRow(k){const inputs=page.getByLabel('区分種別',{exact:true});await inputs.first().waitFor();const i=await inputs.evaluateAll((els,k)=>els.findIndex(e=>e.value===k),k);assert.ok(i>=0);return inputs.nth(i).locator('xpath=ancestor::tr');}
+    async function findRow(k){
+      const row=page.locator('tr[data-master="'+(k===a.kind?a:b).id+'"]');
+      const toggle=row.locator('.master-toggle');
+      if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+      return row;
+    }
     const ra=await findRow(a.kind),rb=await findRow(b.kind);
     await ra.getByLabel('名称',{exact:true}).fill('未保存A');await rb.getByLabel('名称',{exact:true}).fill('未保存B');
     const dialog=page.locator('dialog[open]');
-    await ra.getByRole('button',{name:'削除',exact:true}).click();
+    await ra.getByRole('button',{name:'未保存A 削除',exact:true}).click();
     assert.match(await dialog.innerText(),/区分「保存区分A」/);assert.match(await dialog.innerText(),/値A/);assert.doesNotMatch(await dialog.innerText(),/タグ/);
     await reload(api,confirm);
     const saved=await request('GET',api);assert.ok(!saved.some(x=>x.id===a.id));assert.deepEqual(saved.find(x=>x.id===b.id),b);
@@ -158,11 +165,12 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     const read=async id=>(await request('GET',api)).find(x=>x.id===id);
     await page.goto(base+'/admin/masters/classifications');
     const row=async k=>{
-      const inputs=page.getByLabel('区分種別',{exact:true});
-      await inputs.first().waitFor();
-      const i=await inputs.evaluateAll((els,v)=>els.findIndex(el=>el.value===v),k);
-      assert.ok(i>=0,'missing classification '+k);
-      return inputs.nth(i).locator('xpath=ancestor::tr');
+      const entry=(await request('GET',api)).find(x=>x.kind===k);
+      assert.ok(entry,'missing classification '+k);
+      const tr=page.locator('tr[data-master="'+entry.id+'"]');
+      const toggle=tr.locator('.master-toggle');
+      if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+      return tr;
     };
     const edit=async (r,name,value,order)=>{
       await r.getByLabel('名称',{exact:true}).fill(name);
@@ -182,7 +190,7 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     assert.deepEqual(await read(b.id),b);
     const c=(await request('GET',api)).find(x=>x.kind===kind+'-C');
     assert.ok(c);assert.deepEqual([c.name,c.value,c.order],['C','C-value',30]);
-    await reload(api,async()=>{await (await row(c.kind)).getByRole('button',{name:'削除',exact:true}).click();await confirm();});
+    await reload(api,async()=>{await (await row(c.kind)).getByRole('button',{name:'C 削除',exact:true}).click();await confirm();});
     assert.equal(await read(c.id),undefined);
     assert.deepEqual(await values(await rb()),unsaved);
     assert.deepEqual(await read(b.id),b);
@@ -192,7 +200,7 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     const conflicted=await rb();
     assert.match(await conflicted.getByRole('alert').innerText(),/未保存入力を保持/);
     assert.ok(await conflicted.getByRole('button',{name:'保存',exact:true}).isDisabled());
-    assert.ok(await conflicted.getByRole('button',{name:'削除',exact:true}).isDisabled());
+    assert.ok(await conflicted.getByRole('button',{name:'未保存B 削除',exact:true}).isDisabled());
     assert.deepEqual(await read(b.id),remote);
     await conflicted.getByRole('button',{name:'未保存入力を破棄',exact:true}).click();await confirm();
     await page.waitForFunction(el=>el.value==='外部B',await (await rb()).getByLabel('名称',{exact:true}).elementHandle());

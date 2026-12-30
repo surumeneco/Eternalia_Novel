@@ -50,9 +50,9 @@ export async function observeMutationFeedback() {
     }
     await p.close();
     p=await open();await p.locator('.memo-list button').filter({hasText:original.title}).click();const currentBody=await body(p).inputValue();await blockGet(p);
-    await p.locator('.memo-actions').getByRole('button',{name:'再読込',exact:true}).click();await alert(p).first().waitFor();
+    await p.locator('.memo-editor > .heading-actions').getByRole('button',{name:'再読込',exact:true}).click();await alert(p).first().waitFor();
     stale=await formMatches(p,original.title,currentBody)&&(await alert(p).allTextContents()).join(' ').includes('前回取得時の内容');
-    await p.unroute(api);await p.locator('.memo-actions').getByRole('button',{name:'再読込',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('main.site-main .memo-actions button:nth-child(2)')?.disabled);
+    await p.unroute(api);await p.locator('.memo-editor > .heading-actions').getByRole('button',{name:'再読込',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('main.site-main .memo-editor > .heading-actions button')?.disabled);
     const recovered=await formMatches(p,original.title,currentBody)&&await alert(p).count()===0;
     await p.close();
     // 503 / connection uncertainty is not proof of a conflict. Inject at the HTTP boundary.
@@ -71,7 +71,7 @@ export async function observeMutationFeedback() {
     await p.close();
     const tagUrl=base+'/api/admin/series/'+fixture.seriesA+'/masters/tags';
     const tagName='catalog-'+randomUUID();
-    const tagResponse=await context.request.post(tagUrl,{headers,data:{group:prefix,name:tagName,order:0}});
+    const tagResponse=await context.request.post(tagUrl,{headers,data:{group:'memo',name:tagName,order:0}});
     assert.equal(tagResponse.status(),201,await tagResponse.text());const tag=await tagResponse.json();
     const taggedResponse=await context.request.post(api,{headers,data:{title:prefix+'-tagged',body:'tagged note',tags:[tag.id]}});
     assert.equal(taggedResponse.status(),201,await taggedResponse.text());const tagged=await taggedResponse.json();

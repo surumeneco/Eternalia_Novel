@@ -13,7 +13,7 @@ assert.match(base ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
 
 
 // IA-05/AC-81 and A08/A11: settings sections are managed through their parent setting.
-test('IA-05: settings sections and grammar grids are reachable from their area homes', { timeout: 30000 }, async () => {
+test('IA-05: setting sections open in place and grammar keeps its independent grid', { timeout: 30000 }, async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext();
@@ -32,7 +32,14 @@ test('IA-05: settings sections and grammar grids are reachable from their area h
         assert.equal(await page.locator('main a[href="' + target + '"]').count(), 0);
         await tipLink.click();
         await page.locator('.admin-node-grid a[href="' + tipEdit + '"]').click();
-        await page.locator('.tip-section-list a[href="' + target + '?tip=' + fixture.tip + '"]').click();
+        const children=page.locator('.tip-section-list');
+        await children.locator('.child-name').first().waitFor();
+        assert.equal(await children.locator('a').count(),0);
+        await children.locator('[data-child="'+fixture.section+'"] .child-name').click();
+        await children.locator('.section-draft').waitFor();
+        assert.equal(new URL(page.url()).pathname,tipEdit);
+        // A bookmarked legacy scoped URL remains guarded.
+        await page.goto(base+target+'?tip='+fixture.tip);
       } else {
         await page.locator('main a[href="' + target + '"]').click();
       }
@@ -111,7 +118,7 @@ test('IA-01/02/03: readers select a series before its four content domains', { t
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(base + '/');
-    await page.locator('main').getByRole('heading', { name: '公開シリーズ' }).waitFor();
+    await page.locator('main').getByRole('heading', { name: 'シリーズ一覧' }).waitFor();
     await page.getByRole('link', { name: fixture.prefix + '-world-A', exact: true }).first().waitFor();
     assert.equal(await page.locator('#global-navigation a[href="/stories"], #global-navigation a[href="/tips"], #global-navigation a[href="/dictionaries"], #global-navigation a[href="/timeline"]').count(), 0,
       'unselected domain areas must not be global content categories');
@@ -206,20 +213,20 @@ test('NAV-1/2/3/4: mobile menus are independent overlays and locale selection is
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await page.goto(base + '/');
-    await page.getByRole('heading', { name: '公開シリーズ' }).waitFor();
+    await page.getByRole('heading', { name: 'シリーズ一覧' }).waitFor();
     assert.equal(await page.locator('#global-navigation a[href="/admin"]').count(), 0);
     assert.equal(await page.locator('.site-footer a[href="/admin"]').count(), 0);
     const header = page.locator('.site-header');
     const before = (await header.boundingBox()).height;
     const mainMenu = page.getByRole('button', { name: 'メインメニュー' });
-    const updateMenu = page.getByRole('button', { name: '新着・更新メニュー' });
+    const updateMenu = page.getByRole('button', { name: '更新情報メニュー' });
     await mainMenu.click();
     assert.equal(await page.locator('#global-navigation').isVisible(), true);
     assert.ok(Math.abs((await header.boundingBox()).height - before) <= 1,
       'opening main menu must not resize the header');
     assert.equal(await page.locator('#updates-aside').isVisible(), false);
     await updateMenu.click();
-    assert.equal(await page.locator('#global-navigation').isVisible(), false);
+    await page.locator('#global-navigation').waitFor({state:'hidden'});
     assert.equal(await page.locator('#updates-aside').isVisible(), true);
     assert.ok(Math.abs((await header.boundingBox()).height - before) <= 1,
       'opening the separate update panel must not resize the header');
@@ -261,7 +268,7 @@ test('UI-3: cancellation in the shared in-document dialog does not publish an au
     await page.goto(url);
     await page.getByRole('heading', { name: fixture.prefix + '-visible-setting' }).waitFor();
     const snapshot = page.locator('.publication-editor').getByRole('button', {
-      name: '公開に反映する', exact: true,
+      name: '今すぐ公開', exact: true,
     });
     await snapshot.click();
     await page.locator('dialog[open]').waitFor();

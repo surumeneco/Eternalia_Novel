@@ -32,13 +32,14 @@ const areas=computed(()=>[
   <PageFrame :items="breadcrumbs">
     <PageTitle :title="title">
       <template #actions>
-        <NuxtLink v-if="series" :to="adminEditPath(id,'series',series.id)" class="inline-action action-primary">{{ t('pubEdit') }}</NuxtLink>
+        <NuxtLink v-if="series" :to="adminEditPath(id,'series',series.id)" class="inline-action action-icon action-accent"
+          :aria-label="series.name + ' - ' + t('pubEdit')" :title="t('pubEdit')"><i class="bi bi-pencil-square" aria-hidden="true" /></NuxtLink>
       </template>
     </PageTitle>
     <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
     <p v-else-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</p>
     <p v-else-if="error" role="alert" class="error-text">{{ t('studioLibraryLoadError') }}
-      <button type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button></p>
+      <button type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button></p>
     <ReadingSkeleton v-else-if="pending" :label="t('loading')" />
     <p v-else-if="!series" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
     <nav v-else class="admin-areas card-grid row row-cols-1 row-cols-md-2" :aria-label="title">

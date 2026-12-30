@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { insertManuscriptMarkup } from '~/utils/manuscript-markup';
-const { t } = useUiLocale();
+const { t, language } = useUiLocale();
 const props = defineProps<{busy: boolean}>();
 const emit = defineEmits<{error: [message: string]; compositionEnd: []}>();
 const chapterPages = defineModel<string[]>('pages', {required: true});
@@ -11,13 +11,52 @@ const selectedPageBody = computed<string>({
   get: () => chapterPages.value[selectedPage.value] ?? '',
   set: value => { const pages = chapterPages.value.slice(); pages[selectedPage.value] = value; chapterPages.value = pages; },
 });
+const pageTools = ref<HTMLElement | null>(null);
+const opener = ref<HTMLButtonElement | null>(null);
+const menuId = useId();
+const expanded = ref(false);
+const atEnd = computed(() => selectedPage.value === chapterPages.value.length - 1);
+const menuLabel = computed(() => language.value === 'en' ? 'Add a page' : 'ページを追加');
+function dismissOutside(event: Event) {
+  if (!pageTools.value?.contains(event.target as Node)) expanded.value = false;
+}
+function escape(event: KeyboardEvent) {
+  if (!expanded.value || event.isComposing) return;
+  event.preventDefault();
+  event.stopPropagation();
+  expanded.value = false;
+  opener.value?.focus({ preventScroll:true });
+}
+watch([selectedPage, composingBody, () => props.busy], () => { expanded.value = false; });
+onMounted(() => {
+  document.addEventListener('pointerdown', dismissOutside);
+  document.addEventListener('focusin', dismissOutside);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', dismissOutside);
+  document.removeEventListener('focusin', dismissOutside);
+});
+function selection() {
+  const el = bodyTextarea.value;
+  return el && { start: el.selectionStart, end: el.selectionEnd, direction: el.selectionDirection, scroll: el.scrollTop };
+}
+function restoreSelection(saved: NonNullable<ReturnType<typeof selection>>) {
+  const el = bodyTextarea.value;
+  if (!el) return;
+  el.focus({ preventScroll:true });
+  el.setSelectionRange(saved.start,saved.end,saved.direction);
+  el.scrollTop = saved.scroll;
+  el.scrollIntoView({ block:'nearest', behavior:'instant' });
+}
+defineExpose({ selection, restoreSelection });
 function jumpPage(index: number) {
   if (props.busy || composingBody.value || index < 0 || index >= chapterPages.value.length) return;
   selectedPage.value = index;
   nextTick(() => bodyTextarea.value?.focus());
 }
 function insertPage(position: 'after' | 'end' | 'cursor') {
-  if (props.busy || composingBody.value) return;
+  if (props.busy || composingBody.value || (position === 'end' && atEnd.value)) return;
+  expanded.value = false;
   const pages = chapterPages.value.slice();
   const index = position === 'end' ? pages.length : selectedPage.value + 1;
   let next = '';
@@ -34,6 +73,7 @@ function insertPage(position: 'after' | 'end' | 'cursor') {
     // Split the page array directly so a literal [[page]] in the prose survives.
     if (at === undefined || !insertManuscriptMarkup(current, at, at, 'page')) {
       emit('error', t('studioPageBoundary'));
+      bodyTextarea.value?.focus();
       return;
     }
     pages[selectedPage.value] = current.slice(0, at);
@@ -95,21 +135,44 @@ function insertRuby() {
 
 <template>
   <div class="manuscript-toolbar" role="group" :aria-label="t('studioManuscriptToolbar')">
-    <button type="button" class="inline-action" :disabled="busy || composingBody" @mousedown.prevent @click="insertRuby()">{{ t('studioRubyButton') }}</button>
     <nav class="page-controls" :aria-label="t('studioPageControls')">
-      <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === 0" @click="jumpPage(selectedPage - 1)">{{ t('studioPagePrevious') }}</button>
-      <label>{{ t('studioPageSelect') }}
+      <button type="button" class="inline-action action-icon" :disabled="busy || composingBody || selectedPage === 0"
+        :aria-label="t('studioPagePrevious')" :title="t('studioPagePrevious')" @click="jumpPage(selectedPage - 1)">
+        <i class="bi bi-chevron-left" aria-hidden="true" />
+      </button>
+      <label><span class="visually-hidden">{{ t('studioPageSelect') }}</span>
         <select :value="selectedPage" :disabled="busy || composingBody" @change="jumpPage(Number(($event.target as HTMLSelectElement).value))">
           <option v-for="(_, index) in chapterPages" :key="index" :value="index">{{ index + 1 }} / {{ chapterPages.length }}</option>
         </select>
       </label>
-      <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === chapterPages.length - 1" @click="jumpPage(selectedPage + 1)">{{ t('studioPageNext') }}</button>
-      <button type="button" class="inline-action" :disabled="busy || composingBody" @click="insertPage('after')">{{ t('studioPageButton') }}</button>
-      <button v-if="selectedPage < chapterPages.length - 1" type="button" class="inline-action" :disabled="busy || composingBody" @click="insertPage('end')">{{ t('studioPageAppend') }}</button>
-      <button type="button" class="inline-action" :disabled="busy || composingBody" @mousedown.prevent @click="insertPage('cursor')">{{ t('studioPageSplit') }}</button>
-      <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === 0" @click="reorderPage(-1)">{{ t('studioPageMoveUp') }}</button>
-      <button type="button" class="inline-action" :disabled="busy || composingBody || selectedPage === chapterPages.length - 1" @click="reorderPage(1)">{{ t('studioPageMoveDown') }}</button>
+      <button type="button" class="inline-action action-icon" :disabled="busy || composingBody || atEnd"
+        :aria-label="t('studioPageNext')" :title="t('studioPageNext')" @click="jumpPage(selectedPage + 1)">
+        <i class="bi bi-chevron-right" aria-hidden="true" />
+      </button>
     </nav>
+    <div class="manuscript-actions">
+      <button type="button" class="inline-action" :disabled="busy || composingBody" :aria-label="t('studioRubyButton')"
+        :title="t('studioRubyButton')" @mousedown.prevent @click="insertRuby()">{{ language === 'en' ? 'Ruby' : 'ルビ' }}</button>
+      <button type="button" class="inline-action action-icon" :disabled="busy || composingBody || selectedPage === 0"
+        :aria-label="t('studioPageMoveUp')" :title="t('studioPageMoveUp')" @click="reorderPage(-1)">
+        <i class="bi bi-arrow-up" aria-hidden="true" />
+      </button>
+      <button type="button" class="inline-action action-icon" :disabled="busy || composingBody || atEnd"
+        :aria-label="t('studioPageMoveDown')" :title="t('studioPageMoveDown')" @click="reorderPage(1)">
+        <i class="bi bi-arrow-down" aria-hidden="true" />
+      </button>
+      <div ref="pageTools" class="page-tools" @keydown.esc="escape">
+        <button ref="opener" type="button" class="inline-action action-icon action-accent" :disabled="busy || composingBody"
+          :aria-label="menuLabel" :title="menuLabel" :aria-expanded="expanded" :aria-controls="menuId" @click="expanded = !expanded">
+          <i class="bi bi-plus-square" aria-hidden="true" />
+        </button>
+        <div v-show="expanded" :id="menuId" class="page-insert" role="group" :aria-label="menuLabel">
+          <button type="button" class="inline-action" :disabled="busy || composingBody" @click="insertPage('after')">{{ t('studioPageButton') }}</button>
+          <button type="button" class="inline-action" :disabled="busy || composingBody || atEnd" @click="insertPage('end')">{{ t('studioPageAppend') }}</button>
+          <button type="button" class="inline-action" :disabled="busy || composingBody" @mousedown.prevent @click="insertPage('cursor')">{{ t('studioPageSplit') }}</button>
+        </div>
+      </div>
+    </div>
   </div>
   <label>{{ t('studioBodyLabel') }}
     <textarea ref="bodyTextarea" class="manuscript-body" v-model="selectedPageBody" data-field="body" rows="14"
@@ -133,7 +196,13 @@ textarea.manuscript-body {
   padding: clamp(.8rem, 1.4vw, 1.1rem);
   overflow-wrap: anywhere;
 }
-.manuscript-toolbar { display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 .4rem;align-items:center; }
-.page-controls { display:flex;flex-wrap:wrap;gap:.35rem;align-items:end; }
-.page-controls select { margin-top:.2rem;min-width:5rem;width:auto; }
+.manuscript-toolbar,.page-controls,.manuscript-actions { display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;min-width:0; }
+.manuscript-toolbar { margin:.5rem 0;justify-content:space-between; }
+.manuscript-actions { position:relative;margin-inline-start:auto; }
+.manuscript-actions > button:first-child { padding-inline:.45rem; }
+.page-controls label,.page-controls select { margin:0; }
+.page-controls select { width:auto;min-width:5rem;max-width:100%;font-variant-numeric:tabular-nums; }
+.page-insert { position:absolute;right:0;top:100%;z-index:4;display:grid;gap:.3rem;padding:.4rem;
+  width:min(16rem,74vw);background:var(--color-background-base);border:1px solid var(--color-border-base);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel); }
+.page-insert button { white-space:normal;overflow-wrap:anywhere; }
 </style>

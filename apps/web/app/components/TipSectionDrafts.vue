@@ -1,16 +1,34 @@
 <script setup lang="ts">
 import type { AdminEditorNode, AdminEditorTarget } from '@eternalia/contracts';
-import { adminCreatePath, adminEditPath, adminGridPath } from '~/utils/admin-node-route';
+import { canSoftDeleteOwnState } from '@eternalia/contracts';
+import { matchesPublication, planPublication, publicationSuccess, savedSchedule, type PublicationResult } from '~/utils/publication-update';
+import { parseJstLocalDateTime, formatJstLocalDateTime } from '~/utils/jst-publication-time';
+import { adjacentMove } from '~/utils/grid-order';
 import { localizeMutationError } from '~/utils/api-error-localization';
 
 const props = defineProps<{
-  seriesId:string; tipId:string; sections:AdminEditorNode[];
+  seriesId:string; ownerId:string; kind:'tipSection'|'grammar'; now:number|null; sections:AdminEditorNode[];
   disabled:boolean; statusFor:(section:AdminEditorNode)=>string;
 }>();
-const emit = defineEmits<{saved:[section:AdminEditorNode]}>();
+const emit = defineEmits<{saved:[section:AdminEditorNode]; refreshed:[children:AdminEditorNode[]]}>();
 const { t, language } = useUiLocale();
 const { confirm } = useAppDialog();
-const field=ref<HTMLInputElement>();
+const field=ref<HTMLInputElement|null>(null);
+const grammar=computed(()=>props.kind==='grammar');
+const label=(ja:string,en:string)=>language.value==='en'?en:ja;
+const addLabel=computed(()=>t(grammar.value?'languageGrammarAdd':'tipSectionAdd'));
+const calendar=ref(''),invalid=ref(false),notice=ref('');
+const at=computed(()=>parseJstLocalDateTime(calendar.value));
+const reservable=computed(()=>!invalid.value&&at.value!==null&&props.now!==null&&at.value>props.now);
+const newItem=computed(()=>opened.value&&!source.value);
+const rows=computed<Array<AdminEditorNode|null>>(()=>{
+  if(newItem.value)return [...props.sections,null];
+  // Keep a conflicting draft reachable even if another editor removed its saved row.
+  const active=source.value;
+  if(active && !props.sections.some(item=>item.id===active.id))return [...props.sections,active];
+  return props.sections;
+});
+const fieldRef=(el:unknown)=>{field.value=el instanceof HTMLInputElement?el:null;};
 const opener=ref<HTMLButtonElement>();
 const opened=ref(false);
 const source=ref<AdminEditorTarget|null>(null);
@@ -20,9 +38,11 @@ const error=ref('');
 const titleErrorId=useId();
 const validateTitle=ref(false);
 const titleError=computed(()=>validateTitle.value && !title.value.trim()
-  ? t('studioRequiredField').replace('{field}',t('presetName')) : '');
-const dirty=computed(()=>opened.value && (title.value!==(source.value?.draft.title??'') ||
+  ? t('studioRequiredField').replace('{field}',t(grammar.value?'readerKindGrammar':'presetName')) : '');
+const contentDirty=computed(()=>opened.value && (title.value!==(source.value?.draft.title??'') ||
   body.value!==(source.value?.draft.body??'') || unconfirmed.value));
+const timeDirty=computed(()=>!!source.value&&(calendar.value!==savedSchedule(source.value)||invalid.value));
+const dirty=computed(()=>contentDirty.value||timeDirty.value);
 const locked=computed(()=>props.disabled || working.value);
 const changedElsewhere=computed(()=>!!source.value &&
   props.sections.find(s=>s.id===source.value?.id)?.revision!==source.value.revision);
@@ -30,18 +50,18 @@ function preventSubmit(event:KeyboardEvent) {
   if (!event.isComposing) event.preventDefault();
 }
 const confirmRecovery=useRecoveryConfirmation();
-const recovery=useAuthorRecovery(()=>dirty.value?{base:source.value?.revision,id:source.value?.id??null,title:title.value,body:body.value}:null,async draft=>{
+const recovery=useAuthorRecovery(()=>dirty.value?{base:source.value?.revision,id:source.value?.id??null,title:title.value,body:body.value,date:calendar.value,invalid:invalid.value}:null,async draft=>{
   working.value=true;
   try {
     const section=draft.id ? await readSection(draft.id) : null;
     if(section && !await confirmRecovery(draft.base,section.revision))return false;
-    accept(section);title.value=draft.title;body.value=draft.body;
+    accept(section);title.value=draft.title;body.value=draft.body;calendar.value=draft.date??calendar.value;invalid.value=!!draft.invalid;
   } finally { working.value=false; }
 });
-onMounted(()=>recovery.start('sections:'+props.seriesId+':'+props.tipId));
+onMounted(()=>recovery.start((grammar.value?'grammar:':'sections:')+props.seriesId+':'+props.ownerId));
 function reset() {
   recovery.clearCurrent();
-  opened.value=false;
+  opened.value=false;calendar.value='';invalid.value=false;notice.value='';
   source.value=null;
   title.value=''; body.value=''; validateTitle.value=false;
   error.value=''; saved.value=false; unconfirmed.value=false;
@@ -50,20 +70,22 @@ defineExpose({dirty,working,reset,discardBackup:recovery.clearCurrent});
 
 async function readSection(id:string):Promise<AdminEditorTarget> {
   const rows=await $fetch<AdminEditorNode[]>('/api/admin/editor-context',
-    {query:{mode:'edit',seriesId:props.seriesId,kind:'tipSection',id}});
-  const section=rows.find(row=>row.id===id && row.kind==='tipSection' && row.parentId===props.tipId);
+    {query:{mode:'edit',seriesId:props.seriesId,kind:props.kind,id}});
+  const section=rows.find(row=>row.id===id && row.editable && row.kind===props.kind && row.parentId===props.ownerId);
   if(!section || typeof section.draft.body!=='string') throw new Error('Missing setting section');
   return section as AdminEditorTarget;
 }
 function accept(section:AdminEditorTarget|null) {
   source.value=section;
+  calendar.value=section?savedSchedule(section):'';invalid.value=false;
   title.value=section?.draft.title??'';
   body.value=section?.draft.body??'';
   opened.value=true;
 }
 async function open(event:MouseEvent,id?:string) {
+  if(id&&id===source.value?.id)return close();
   const trigger=event.currentTarget as HTMLButtonElement;
-  if(locked.value || (dirty.value && !await confirm(t('sectionDiscard'))))return;
+  if(locked.value || (dirty.value && !await confirm(t('sectionDiscard'), undefined, 'discard')))return;
   working.value=true;
   try {
     const section=id ? await readSection(id) : null;
@@ -80,7 +102,7 @@ async function open(event:MouseEvent,id?:string) {
   }
 }
 async function close() {
-  if(locked.value || (dirty.value && !await confirm(t('sectionDiscard'))))return;
+  if(locked.value || (dirty.value && !await confirm(t('sectionDiscard'), undefined, 'discard')))return;
   reset();
   await nextTick();
   opener.value?.focus();
@@ -90,8 +112,8 @@ function report(section:AdminEditorTarget) {
   emit('saved',{...section,draft:{title:section.draft.title,details:{}}});
 }
 async function save() {
-  if(locked.value || !dirty.value || unconfirmed.value || changedElsewhere.value)return;
-  const original=source.value;
+  if(locked.value || !contentDirty.value || unconfirmed.value || changedElsewhere.value)return;
+  const original=source.value;notice.value='';
   const content={title:title.value.trim(),body:body.value,details:{...original?.draft.details}};
   validateTitle.value=true;
   if(!content.title){error.value='';field.value?.focus();return;}
@@ -105,7 +127,7 @@ async function save() {
           body:{expectedRevision:original.revision,content}});
       } else {
         const result=await $fetch<{id:string}>('/api/admin/nodes',{method:'POST',
-          body:{kind:'tipSection',parentId:props.tipId,content}});
+          body:{kind:props.kind,parentId:props.ownerId,content}});
         id=result.id;
       }
     } catch(cause) {
@@ -121,7 +143,9 @@ async function save() {
       error.value=t('apiMutationResultUnknown');
       return;
     }
+    const keep=timeDirty.value,when=calendar.value,bad=invalid.value;
     accept(section);
+    if(keep){calendar.value=when;invalid.value=bad;}
     report(section);
     saved.value=true;
   } catch {
@@ -129,57 +153,145 @@ async function save() {
     error.value=t('studioPostUpdateRefreshError');
   } finally { working.value=false; }
 }
+
+async function refreshChildren(){
+  const rows=await $fetch<AdminEditorNode[]>('/api/admin/editor-context',{query:{
+    mode:'edit',seriesId:props.seriesId,kind:grammar.value?'language':'tip',id:props.ownerId,
+  }});
+  if(!rows.some(row=>row.id===props.ownerId&&row.editable))throw new Error('Parent unavailable');
+  const items=rows.filter(row=>row.kind===props.kind&&row.parentId===props.ownerId).sort((a,b)=>a.order-b.order);
+  emit('refreshed',items);
+  return items;
+}
+async function run(work:()=>Promise<void>){
+  working.value=true;error.value='';notice.value='';saved.value=false;
+  try{await work();}
+  catch(cause){
+    error.value=localizeMutationError(cause,language.value,t,t('studioPostUpdateRefreshError'),t('apiMutationResultUnknown'));
+    if(error.value===t('apiMutationResultUnknown'))unconfirmed.value=true;
+  }finally{working.value=false;}
+}
+async function move(item:AdminEditorNode,delta:-1|1){
+  if(locked.value||dirty.value||changedElsewhere.value)return;
+  const siblings=props.sections;
+  const ids=adjacentMove(siblings.map(n=>n.id),item.id,delta);
+  if(!ids||!await confirm(t(siblings.some(n=>n.published)?'orderConfirmPublished':'orderConfirmPrivate'),
+    ids.map((id,i)=>(i+1)+'. '+siblings.find(n=>n.id===id)!.draft.title),{cancel:t('dialogCancel'),accept:t('orderApply')}))return;
+  await run(async()=>{
+    await $fetch('/api/admin/order',{method:'POST',body:{kind:props.kind,parentId:props.ownerId,orderedIds:ids,
+      expectedRevisions:Object.fromEntries(siblings.map(n=>[n.id,n.revision]))}});
+    const actual=await refreshChildren();
+    if(ids.length!==actual.length||!actual.every((n,i)=>n.id===ids[i])){error.value=t('orderReloadFailed');return;}
+    if(source.value)accept(await readSection(source.value.id));
+    notice.value=t('orderSaved');
+  });
+}
+async function remove(){
+  const node=source.value;
+  if(!node||locked.value||dirty.value||changedElsewhere.value||!canSoftDeleteOwnState(node)||
+    !await confirm(t('studioSoftDeleteConfirm'),[node.draft.title],'delete'))return;
+  await run(async()=>{
+    await $fetch('/api/admin/nodes/'+node.id+'/soft-delete',{method:'POST',body:{expectedRevision:node.revision}});
+    if((await refreshChildren()).some(n=>n.id===node.id)){error.value=t('studioPostUpdateRefreshError');return;}
+    reset();notice.value=t('studioSoftDeleted');
+  });
+}
+async function publish(action:'immediate'|'reserve'|'hide'){
+  const node=source.value;
+  if(!node||locked.value||contentDirty.value||changedElsewhere.value||unconfirmed.value)return;
+  const reserve=action==='reserve',hide=action==='hide';
+  if(reserve&&!reservable.value||!hide&&!reserve&&timeDirty.value&&calendar.value||invalid.value)return;
+  const plan=planPublication(node,hide?'hide':node.published&&!node.isPublic?'show':'publish',hide||reserve?calendar.value:'',invalid.value);
+  if(!plan)return;
+  const acceptCaption=hide?t('studioHide'):reserve?label('公開予約','Schedule publication'):label('今すぐ公開','Publish now');
+  const targets=[node.draft.title];
+  if(reserve)targets.push(calendar.value.replace('T',' ').padEnd(19,':00')+' JST');
+  if(!await confirm(t(hide?'pubConfirmHide':node.published?'pubConfirmApply':'pubConfirmPublish'),targets,
+    {cancel:t('dialogCancel'),accept:acceptCaption,danger:hide}))return;
+  await run(async()=>{
+    const response=await $fetch<PublicationResult>('/api/admin/nodes/'+node.id+'/'+plan.endpoint,
+      {method:'POST',body:reserve?{...plan.body,reservation:true}:plan.body});
+    const updated=await readSection(node.id);
+    if(!matchesPublication(plan,response,updated)){unconfirmed.value=true;error.value=t('studioPostUpdateRefreshError');return;}
+    const keep=hide&&timeDirty.value,when=calendar.value;
+    accept(updated);report(updated);
+    if(keep)calendar.value=when;
+    notice.value=t(publicationSuccess(plan,props.now,hide?'pubResultHide':node.isPublic?'pubResultApply':'pubResultPublish'));
+  });
+}
 </script>
 
 <template>
-  <section class="tip-section-list">
-    <h3>{{ t('tipSections') }}</h3>
-    <p class="note">{{ t('sectionHelp') }}</p>
-    <p v-if="!sections.length" class="note">{{ t('studioEmpty') }}</p>
-    <ol v-else>
-      <li v-for="section in sections" :key="section.id">
-        <NuxtLink :to="adminEditPath(seriesId,'tipSection',section.id)">{{ section.draft.title }}</NuxtLink>
-        <span class="note">{{ statusFor(section) }}</span>
-        <button type="button" class="inline-action" :disabled="locked" :aria-label="t('sectionEditHere')+' — '+section.draft.title"
-          @click="open($event,section.id)">{{ t('sectionEditHere') }}</button>
-      </li>
-    </ol>
-    <div class="section-actions">
-      <button type="button" class="inline-action" :disabled="locked" @click="open($event)">{{ t('sectionAddHere') }}</button>
-      <NuxtLink :to="adminCreatePath(seriesId,'tipSection',tipId)">{{ t('tipSectionAdd') }}</NuxtLink>
-      <NuxtLink :to="{path:adminGridPath(seriesId,'tipSection'),query:{tip:tipId}}">
-        {{ t('gridManageParent').replace('{target}',language==='en'?t('tipSections'):t('tipSection')) }}
-      </NuxtLink>
+  <section :class="grammar?'language-grammar-list':'tip-section-list'">
+    <div class="child-heading">
+      <h3>{{ t(grammar?'readerKindGrammar':'tipSections') }}</h3>
+      <button type="button" class="inline-action action-icon action-primary child-add" :aria-label="addLabel" :title="addLabel"
+        :disabled="locked||newItem" @click="open($event)"><i class="bi bi-plus-square" aria-hidden="true" /></button>
     </div>
     <AuthorRecoveryNotice :recovery="recovery" :disabled="locked" />
-    <p v-if="!opened && error" class="error-text" role="alert">{{ error }}</p>
-    <fieldset v-if="opened" class="section-draft" :disabled="working">
-      <legend>{{ source?.draft.title ?? t('tipSectionAdd') }}</legend>
-      <label>{{ t('presetName') }}
-        <input ref="field" v-model="title" data-field="title" aria-required="true" @keydown.enter="preventSubmit"
-          :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined"
-          @input="saved=false" />
-      </label>
-      <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
-      <label>{{ t('sectionBody') }}<textarea v-model="body" data-field="body" rows="7" @input="saved=false" /></label>
-      <p v-if="error || changedElsewhere" class="error-text" role="alert">{{ error || t('apiErrorConflict') }}</p>
-      <p v-else-if="saved" role="status">{{ t('sectionSaved') }}</p>
-      <div class="section-actions">
-        <button type="button" class="inline-action action-primary"
-          :disabled="locked || !dirty || changedElsewhere || unconfirmed" @click="save">{{ t('sectionSave') }}</button>
-        <button type="button" class="inline-action" :disabled="locked" @click="close">{{ t('sectionClose') }}</button>
-      </div>
-    </fieldset>
+    <p v-if="!opened&&error" class="error-text" role="alert">{{ error }}</p>
+    <p v-if="notice" role="status" class="status-success">{{ notice }}</p>
+    <p v-if="!rows.length" class="note">{{ t('studioEmpty') }}</p>
+    <ol v-else>
+      <li v-for="(section,index) in rows" :key="section?.id??'create'" :data-child="section?.id">
+        <div v-if="section" class="child-row">
+          <button class="child-name" type="button" :aria-expanded="section.id===source?.id" :disabled="locked"
+            @click="open($event,section.id)"><i class="bi" :class="section.id===source?.id?'bi-chevron-up':'bi-chevron-down'" aria-hidden="true" />{{ section.draft.title }}</button>
+          <small>{{ statusFor(section) }}</small>
+          <AdjacentOrderButtons :index="index" :count="sections.length" :target-label="section.draft.title"
+            :disabled="locked||dirty||changedElsewhere" @move="move(section,$event)" />
+        </div>
+        <fieldset v-if="opened&&section?.id===source?.id" class="section-draft" :disabled="locked">
+          <legend class="visually-hidden">{{ source?.draft.title??addLabel }}</legend>
+          <label>{{ grammar?t('readerKindGrammar'):t('presetName') }}
+            <input :ref="fieldRef" v-model="title" data-field="title" aria-required="true" @keydown.enter="preventSubmit"
+              :aria-invalid="titleError?'true':undefined" :aria-describedby="titleError?titleErrorId:undefined" @input="saved=false" />
+          </label>
+          <p v-if="titleError" :id="titleErrorId" class="error-text" role="alert">{{ titleError }}</p>
+          <label>{{ grammar?label('文法解説','Grammar description'):t('sectionBody') }}
+            <textarea v-model="body" data-field="body" rows="7" @input="saved=false" />
+          </label>
+          <p v-if="error||changedElsewhere" class="error-text" role="alert">{{ error||t('apiErrorConflict') }}</p>
+          <p v-else-if="saved" role="status">{{ grammar?label('文法を保存しました。','Grammar saved.'):t('sectionSaved') }}</p>
+          <div class="section-actions">
+            <button type="button" class="inline-action" @click="close">{{ t('sectionClose') }}</button>
+            <button v-if="source&&canSoftDeleteOwnState(source)" class="inline-action action-icon action-danger" type="button"
+              :aria-label="source.draft.title+' '+t('studioSoftDelete')" :disabled="dirty||changedElsewhere" @click="remove"><i class="bi bi-trash3" aria-hidden="true" /></button>
+            <button type="button" class="inline-action action-primary" :disabled="!contentDirty||changedElsewhere||unconfirmed"
+              @click="save">{{ grammar?label('文法を保存','Save grammar'):t('sectionSave') }}</button>
+          </div>
+          <template v-if="source">
+            <h4>{{ label('公開日時','Publication date') }}</h4>
+            <p v-if="source.published&&source.publicSince!==null&&now!==null&&(source.publicSince<=now||source.live)">
+              {{ label('前回の公開日時','Previous publication') }}
+              {{ formatJstLocalDateTime(source.publicSince>now&&source.live?source.live.since:source.publicSince)?.replace('T',' ').padEnd(19,':00') }} JST
+            </p>
+            <JstDateTimeField v-model="calendar" :label="source.draft.title+' '+t('studioPublicStartDate')+' JST'" @invalid="invalid=$event" />
+            <p v-if="invalid" role="alert">{{ t('studioPublicationDateFormat') }}</p>
+            <div class="section-actions">
+              <button type="button" class="inline-action" :disabled="!timeDirty" @click="calendar=savedSchedule(source);invalid=false">{{ label('日付をリセット','Reset date') }}</button>
+              <button v-if="source.isPublic" type="button" class="inline-action" :disabled="invalid||contentDirty||changedElsewhere" @click="publish('hide')">{{ t('studioHide') }}</button>
+              <button type="button" class="inline-action" :disabled="invalid||contentDirty||changedElsewhere||!!(timeDirty&&calendar)" @click="publish('immediate')">{{ label('今すぐ公開','Publish now') }}</button>
+              <button type="button" class="inline-action" :disabled="contentDirty||changedElsewhere||!reservable" @click="publish('reserve')">{{ label('公開予約','Schedule publication') }}</button>
+            </div>
+          </template>
+        </fieldset>
+      </li>
+    </ol>
+    <button type="button" class="inline-action child-end" :aria-label="addLabel+label('（末尾）',' at end')"
+      :disabled="locked||newItem" @click="open($event)"><i class="bi bi-plus-square" aria-hidden="true" /></button>
   </section>
 </template>
 
 <style scoped>
-.tip-section-list { margin-block:1rem;min-width:0; }
-ol { padding-inline-start:1.5rem; }
-li { margin-block:.6rem;overflow-wrap:anywhere; }
-li .note,li button { margin-inline-start:.5rem; }
-.section-actions { display:flex;align-items:center;gap:.75rem;flex-wrap:wrap; }
-.section-draft { min-width:0;margin:1rem 0;padding:.8rem;border:1px solid var(--color-border-base); }
-legend { font-weight:650;max-width:100%;overflow-wrap:anywhere; }
-label { display:block;margin-block:.75rem; }
+.tip-section-list,.language-grammar-list {margin-block:1rem;min-width:0;border-top:1px solid var(--color-border-base);}
+.child-heading,.child-row,.section-actions {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;}
+.child-row {padding-block:.25rem;}
+.child-name {display:flex;gap:.4rem;align-items:center;min-height:44px;min-width:0;flex:1 1 9rem;background:transparent;color:inherit;border:0;text-align:left;overflow-wrap:anywhere;cursor:pointer;}
+.child-end {display:flex;width:100%;justify-content:center;}
+ol {padding:0;list-style:none;}
+li {overflow-wrap:anywhere;border-top:1px solid var(--color-border-base);}
+.section-actions {justify-content:flex-end;}
+.section-draft {min-width:0;margin:.5rem 0;padding:0;border:0;}
+label {display:block;margin-block:.75rem;}
 </style>

@@ -3,7 +3,7 @@ import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, 
 import { useId } from 'vue';
 import TipSectionDrafts from '~/components/TipSectionDrafts.vue';
 import { matchesPublication, publicationSuccess, planPublication, savedSchedule, type PublicationResult } from '~/utils/publication-update';
-import { formatJstDisplay } from '~/utils/jst-publication-time';
+import { formatJstDisplay,formatJstLocalDateTime,parseJstLocalDateTime } from '~/utils/jst-publication-time';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { useWordInput } from '~/composables/useWordInput';
 import { hasIndependentBody, isKind, type AdminEditorNode, type AdminEditorTarget, type AdminEditorRead } from '@eternalia/contracts';
@@ -12,6 +12,7 @@ import { localizeSpellingWarning } from '~/utils/spelling-warning-localization';
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 const studioRoute = useRoute();
+const { current:editorOrigin,advance:advanceEditor }=useEditorReturn();
 // Nuxt keeps the outgoing page mounted until the incoming Suspense resolves.
 // Once the actual router commits a different path, that outgoing editor must
 // no longer expose inputs or actions for the previous canonical target.
@@ -83,14 +84,14 @@ function statusFor(node: AdminEditorNode) {
     return t(state.label) + '：' + kinds.value[state.ancestor.kind] + ' ' + (state.ancestor.published?.value.title ?? state.ancestor.draft.title);
   }
   if(state.label==='pubVisible' && node.live && node.publicSince!==null && authorityNow.value!==null && node.publicSince>authorityNow.value)
-    return t('pubVisible')+(language.value==='en'?' · Next edition ':'・次稿予約 ')+formatJstDisplay(node.publicSince,language.value,'second');
-  return state.label === 'pubPending' ? t(state.label)+' '+formatJstDisplay(state.startsAt,language.value,'second') : t(state.label);
+    return t('pubVisible')+(language.value==='en'?' - Next edition ':' - 次稿予約 ')+displayJst(node.publicSince)+' JST';
+  return state.label === 'pubPending' ? t(state.label)+' '+displayJst(state.startsAt)+' JST' : t(state.label);
 }
 const publicationStatus = computed(() => selected.value ? statusFor(selected.value) : '');
 // Publication settings belong to the individual editor, not exclusively to
 // the batch publication page. They must not change the unsaved draft buffer.
 const publicStartInput=ref('');
-const publicStartField=ref<HTMLInputElement|null>(null);
+const publicStartField=ref<{focus:()=>void}|null>(null);
 const publicStartError=ref(false);
 const publicStartErrorId=useId();
 const publicStartKey = ref(0);
@@ -102,18 +103,24 @@ function resetDate() {
   publicStartKey.value++;
 }
 watch(() => selected.value?.id, resetDate, {immediate:true});
-async function discardDate() {
-  if (await showConfirmation(t('pubDateDiscardConfirm'))) resetDate();
+const publicationWords=(ja:string,en:string)=>language.value==='en'?en:ja;
+const previousDate=computed(()=>{
+  const item=selected.value, now=authorityNow.value;
+  if(!item?.published || item.publicSince===null || now===null)return null;
+  return item.publicSince>now ? item.live?.since??null : item.publicSince;
+});
+const displayJst=(at:number)=>(formatJstLocalDateTime(at)??'').replace('T',' ').padEnd(19,':00');
+function validReservation(){
+  const at=parseJstLocalDateTime(publicStartInput.value);
+  const now=authorityNow.value;
+  return at!==null && now!==null && at>now && !publicStartError.value;
 }
-function checkPartialDate(event:Event) {
-  // An empty datetime-local can become partially filled without firing input.
-  if ((event.target as HTMLInputElement).validity.badInput) onDateInput(event);
-}
-function onDateInput(event: Event) {
-  publicStartError.value = !(event.target as HTMLInputElement).validity.valid;
-  statusText.value = '';
-}
-
+const canReserve=computed(validReservation);
+const privateWord=computed(()=>selected.value?.kind==='word' && !selected.value?.isPublic);
+const publishLabel=computed(()=>publicationWords('今すぐ公開','Publish now'));
+const reserveLabel=computed(()=>publicationWords('公開予約','Schedule publication'));
+const canPublishNow=computed(()=>!publicStartError.value&&(!dateDirty.value||!publicStartInput.value));
+function changeDateError(invalid:boolean){publicStartError.value=invalid;statusText.value='';}
 const busy = ref(false);
 const errorText = ref('');
 const statusText = ref('');
@@ -194,7 +201,7 @@ async function restoreChapterRecovery() {
   if (!recovery || !node || node.kind !== 'chapter' || node.id !== recovery.nodeId) return;
   if (busy.value || autosavingChapter.value) return;
   cancelAutosaveTimer();
-  if (editorDirty.value && !await showConfirmation(t('studioUnsavedDiscard'))) {
+  if (editorDirty.value && !await showConfirmation(t('studioUnsavedDiscard'), undefined, 'discard')) {
     scheduleChapterAutosave();
     return;
   }
@@ -263,6 +270,14 @@ function retryChapterAutosave() {
 }
 const chapterPages = ref<string[]>(['']);
 const selectedPage = ref(0);
+const manuscript = ref<InstanceType<typeof ChapterManuscriptEditor> | null>(null);
+const returningSelection = shallowRef<ChapterPreviewHandoff['selection']>(null);
+watch([manuscript, returningSelection], ([editor, selection]) => {
+  if (editor && selection) {
+    editor.restoreSelection(selection);
+    returningSelection.value = null;
+  }
+}, { flush: 'post' });
 const chapterBodyLength = computed(() => joinChapterPages(chapterPages.value).length);
 const categoryPresets = computed<string>({
   get: () => form.details.presets ?? '[]',
@@ -440,14 +455,27 @@ const guardedRecovery = {
 };
 const sectionDrafts=ref<InstanceType<typeof TipSectionDrafts>>();
 function refreshSection(section:AdminEditorNode) {
-  if(section.kind!=='tipSection'||section.parentId!==selected.value?.id)return;
+  if(!['tipSection','grammar'].includes(section.kind)||section.parentId!==selected.value?.id)return;
   nodes.value=[...nodes.value.filter(node=>node.id!==section.id),section];
+}
+function refreshChildren(items:AdminEditorNode[]){
+  const owner=selected.value;
+  if(!owner)return;
+  const kind=owner.kind==='tip'?'tipSection':'grammar';
+  nodes.value=[...nodes.value.filter(n=>n.kind!==kind||n.parentId!==owner.id),
+    ...items.filter(n=>n.kind===kind&&n.parentId===owner.id)];
 }
 const hasUnsavedChanges = computed(() => !!createdWordBuffer.value || editorDirty.value || creationDirty.value || dateDirty.value ||
   !!sectionDrafts.value?.dirty || !!sectionDrafts.value?.working);
 async function confirmDiscard(): Promise<boolean> {
   if (sectionDrafts.value?.working) return false;
-  return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'));
+  if (!hasUnsavedChanges.value) return true;
+  // An autosave must not commit the very changes the author is deciding to discard.
+  const pending = autosaveTimer !== null;
+  if (pending) cancelAutosaveTimer();
+  const discard = await showConfirmation(t('studioUnsavedDiscard'), undefined, 'discard');
+  if (!discard && pending) scheduleChapterAutosave();
+  return discard;
 }
 function restoreEditor() {
   titleValidationRequested.value = false;
@@ -462,7 +490,7 @@ function restoreEditor() {
 }
 async function cancelCreate() {
   if (busy.value) return;
-  if (creationDirty.value && !await showConfirmation(t('studioNewItemDiscard'))) return;
+  if (creationDirty.value && !await showConfirmation(t('studioNewItemDiscard'), undefined, 'discard')) return;
   createOpen.value = false;
   createTitle.value = '';
   createTimelineYear.value = '';
@@ -474,6 +502,7 @@ async function cancelCreate() {
   createTipRelatedIds.value = '[]';
   if (props.canonicalCreate) {
     const { seriesId, parentId } = props.canonicalCreate;
+    if(editorOrigin.value) { await navigateTo(editorOrigin.value.source); return; }
     await navigateTo(createKind.value === 'tipSection' && seriesId && parentId
       ? adminEditPath(seriesId, 'tip', parentId) : adminGridPath(seriesId, createKind.value));
   }
@@ -491,7 +520,7 @@ function handoffToChapterPreview(): boolean {
   cancelAutosaveTimer();
   if (editorDirty.value) persistChapterRecovery();
   chapterPreviewHandoff.value = {
-    seriesId: target.seriesId, nodeId: node.id, page: selectedPage.value,
+    seriesId: target.seriesId, nodeId: node.id, page: selectedPage.value, selection: manuscript.value?.selection(),
     input: editorDirty.value ? {
       title: form.title, pages: [...chapterPages.value], details: { ...form.details },
       baseRevision: autosaveConflict ? recoveryFromTab(node.id)?.baseRevision ?? node.revision : node.revision,
@@ -514,6 +543,7 @@ function restoreChapterPreview(target: AdminEditorTarget, seriesId: string) {
     autosaveStatus.value = autosaveConflict ? 'conflict' : 'idle';
   }
   selectedPage.value = Math.min(pending.page, chapterPages.value.length - 1);
+  if (selectedPage.value === pending.page) returningSelection.value = pending.selection;
 }
 async function confirmEditorDeparture(path:string) {
   if (path===bufferedWordPath.value) return true;
@@ -525,10 +555,10 @@ async function confirmEditorDeparture(path:string) {
 }
 onBeforeRouteLeave(async (to, from) => {
   if (chapterPreviewPath.value && to.path === chapterPreviewPath.value) {
-    if (dateDirty.value && !await showConfirmation(t('pubDateDiscardConfirm'))) return false;
+    if (dateDirty.value && !await showConfirmation(t('pubDateDiscardConfirm'), undefined, 'discard')) return false;
     return handoffToChapterPreview();
   }
-  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
+  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'), undefined, 'discard');
   if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
   if (selected.value?.kind === 'chapter' && !chapterRecovery.value) clearChapterRecovery(selected.value.id);
@@ -536,7 +566,7 @@ onBeforeRouteLeave(async (to, from) => {
 // A reused route record can change the canonical target without a leave
 // event. Query-only changes do not affect the canonical editor identity.
 onBeforeRouteUpdate(async (to, from) => {
-  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'));
+  if (isHandoffNavigation(to.path, from.path)) return !dateDirty.value || await showConfirmation(t('pubDateDiscardConfirm'), undefined, 'discard');
   if (to.path === from.path) return;
   if (!await confirmEditorDeparture(to.path)) return false;
   cancelAutosaveTimer();
@@ -823,7 +853,7 @@ function showHandoffSuccess(handoff: DuplicateWordHandoff, prepared: {target:Adm
   statusText.value='';
   const key = handoff.incoming.length===0 ? 'studioWordDuplicateEmptyRedirect'
     : handoff.source.kind==='edit' ? 'studioWordDuplicateRenameRedirect' : 'studioWordDuplicateRedirect';
-  errorText.value=t(key)+' '+prepared.language.draft.title+' / '+prepared.target.draft.title;
+  errorText.value=t(key)+' '+prepared.language.draft.title+' - '+prepared.target.draft.title;
 }
 const handoffRecoveryAvailable = computed(()=>duplicateHandoff.value?.phase==='recover' &&
   (studioRoute.path===duplicateHandoff.value.source.path || studioRoute.path===duplicateHandoff.value.targetPath));
@@ -888,6 +918,7 @@ async function handoffDuplicate(source: DuplicateWordSource, targetId: string) {
     // Do not close, reset, or mark the source form clean before navigation.
     // Its complete buffer survives until the target has accepted it.
     try {
+      advanceEditor(editorRoutePath,targetPath);
       const result=await navigateTo(targetPath,{replace:true});
       if(result===false || (result && typeof result==='object' && 'type' in result)) {
         duplicateHandoff.value=null;showHandoffFailure('studioWordDuplicateNavigationFailed');
@@ -1086,7 +1117,7 @@ async function createItem() {
     if(seriesId && selected.value?.id===createdId){
       restoreEditor();
       const path=adminEditPath(seriesId,createKind.value,createdId);
-      try { await navigateTo(path, {replace:true}); }
+      try { advanceEditor(editorRoutePath,path); await navigateTo(path, {replace:true}); }
       catch { errorText.value=t('studioPostUpdateRefreshError'); }
       finally {
         if (editorRouteActive.value && !isDisposed()) createdDraftPath.value=path;
@@ -1113,7 +1144,7 @@ async function saveDraft() {
     errorText.value = ''; statusText.value = ''; return;
   }
   if (node.kind === 'chapter' && autosaveConflict) {
-    if (!await showConfirmation(t('studioAutosaveConflictConfirm'))) return;
+    if (!await showConfirmation(t('studioAutosaveConflictConfirm'), [selected.value?.draft.title ?? ''], 'overwrite')) return;
     if (!await load()) return;
     node = selected.value;
     if (!node) return;
@@ -1154,40 +1185,49 @@ async function moveTipCategory() {
     });
   }, t('studioMoveCategorySaved'), saved=>saved.id===node.id && saved.revision===node.revision+1 && saved.parentId===categoryId);
 }
-async function updateOwnPublication(kind:'snapshot'|'visibility'|'date') {
+async function updateOwnPublication(kind:'snapshot'|'visibility'|'date',reserve=false) {
   const node=selected.value;
   if(!node||busy.value||autosavingChapter.value)return;
   const operation = kind==='snapshot' ? snapshotActionMessages(node)
     : kind==='visibility' ? visibilityActionMessages(node,!node.isPublic) : null;
   if(kind==='visibility'&&operation?.success===null){errorText.value=t('pubPublishFirst');return;}
   const op = kind === 'snapshot' ? 'publish' : kind === 'date' ? 'schedule' : node.isPublic ? 'hide' : 'show';
-  const plan = planPublication(node, op, publicStartInput.value,
-    publicStartError.value || publicStartField.value?.validity.valid === false);
+  const publishing=op==='publish'||op==='show';
+  if (kind==='date' && node.kind!=='series')return;
+  if(publishing&&(reserve?!validReservation():!canPublishNow.value))return;
+  const original=publicStartInput.value;
+  const plan=planPublication(node,op,publishing&&!reserve?'':original,publicStartError.value);
   if (!plan) {
     publicStartError.value = true;
     errorText.value=''; statusText.value=''; publicStartField.value?.focus(); return;
   }
   const start = plan.serverTime ? t('pubNow') : (plan.submitted ?? savedSchedule(node)) || t('pubUnset');
+  const accept=reserve?reserveLabel.value:publishing&&!(privateWord.value&&op==='publish')?publishLabel.value:operation?t(operation.label):'';
   if(operation&&!await showConfirmation(t(operation.confirmation), [
     ...publicationTargetParents<AdminEditorNode>(node,byId.value,!props.canonicalTarget).map(parent=>kinds.value[parent.kind]+' '+parent.draft.title),
     kinds.value[node.kind]+' '+node.draft.title,
-    t('pubDateLabel')+start+' (JST)',
-  ],{accept:t(operation.label),cancel:t('dialogCancel')}))return;
-  if(selected.value?.id!==node.id || busy.value || autosavingChapter.value)return;
+    t('pubDateLabel')+(reserve?displayJst(parseJstLocalDateTime(original)!):(start.includes('T')?start.replace('T',' ').padEnd(19,':00'):start))+' (JST)',
+  ],{accept,cancel:t('dialogCancel'),danger:op==='hide'}))return;
+  if(selected.value?.id!==node.id || busy.value || autosavingChapter.value || original!==publicStartInput.value)return;
+  if(reserve&&!validReservation())return;
   await runChange(async()=>{
     const result = await $fetch<PublicationResult>('/api/admin/nodes/'+encodeURIComponent(node.id)+'/'+plan.endpoint,
-      {method:'POST',body:plan.body});
+      {method:'POST',body:reserve?{...plan.body,reservation:true}:plan.body});
     if (!await load(saved=>matchesPublication(plan,result,saved))) {
       errorText.value = t('studioPostUpdateRefreshError');
       return false;
     }
-    if (plan.submitted !== undefined && publicStartInput.value === plan.submitted) resetDate();
+    if (plan.submitted !== undefined && publicStartInput.value === original) resetDate();
   },()=>t(publicationSuccess(plan,authorityNow.value,operation?.success ?? 'pubDateSaved')), false);
+  if (publishing && plan.isPublic && editorOrigin.value?.fromGrid && statusText.value && !errorText.value &&
+      !hasUnsavedChanges.value && !sectionDrafts.value?.working) {
+    await navigateTo(editorOrigin.value.source);
+  }
 }
 async function softDeleteSelected() {
   const node = selected.value;
   if (!node || !canSoftDeleteOwnState(node) || !await confirmDiscard() ||
-      !await showConfirmation(t('studioSoftDeleteConfirm'), [node.draft.title])) return;
+      !await showConfirmation(t('studioSoftDeleteConfirm'), [node.draft.title], 'delete')) return;
   await runChange(async () => {
     await $fetch('/api/admin/nodes/' + node.id + '/soft-delete', {
       method: 'POST', body: { expectedRevision: node.revision },
@@ -1198,12 +1238,21 @@ async function softDeleteSelected() {
 </script>
 
 <template>
-  <div v-if="editorRouteActive">
+  <div v-if="editorRouteActive" :class="{'chapter-layout':(createOpen?createKind:selected?.kind)==='chapter'}">
     <TopicPath :items="editorBreadcrumbs" />
     <ReaderPanel>
       <PageTitle :title="canonicalTitle">
         <template #actions>
+          <button v-if="auth?.authenticated && selected && !createOpen && canSoftDeleteOwnState(selected)"
+            class="inline-action action-icon action-danger" type="button" :disabled="busy || autosavingChapter"
+            :aria-label="selected.draft.title+' - '+t('studioSoftDelete')" :title="t('studioSoftDelete')"
+            @click="softDeleteSelected"><i class="bi bi-trash3" aria-hidden="true" /></button>
+        </template>
+        <template #tools>
+          <NuxtLink v-if="editorOrigin && !createOpen" class="inline-action" :to="editorOrigin.source">{{ language==='en'?'Back':'戻る' }}</NuxtLink>
           <button v-if="auth?.authenticated && selected && !createOpen" class="inline-action" type="button" :disabled="busy || autosavingChapter" @click="reloadNodes">{{ t('studioReload') }}</button>
+          <NuxtLink v-if="chapterPreviewPath" class="inline-action" :to="chapterPreviewPath"
+            :aria-disabled="busy || autosavingChapter || composingBody ? 'true' : undefined">{{ t('studioDraftPreview') }}</NuxtLink>
         </template>
       </PageTitle>
       <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
@@ -1221,8 +1270,8 @@ async function softDeleteSelected() {
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <button v-if="errorText && !selected && props.canonicalTarget && createdWordBuffer?.id===props.canonicalTarget.nodeId"
           class="inline-action" type="button" @click="initializeEditor">{{ t('studioReload') }}</button>
-        <NuxtLink v-if="createdDraftPath" class="inline-action" :to="createdDraftPath" replace>{{ t('studioOpenCreatedDraft') }}</NuxtLink>
-        <button v-if="handoffRecoveryAvailable" type="button" class="inline-action" :disabled="busy" @click="returnToHandoffSource()">{{ t('studioWordDuplicateRecover') }}</button>
+        <NuxtLink v-if="createdDraftPath" class="inline-action action-primary" :to="createdDraftPath" replace>{{ t('studioOpenCreatedDraft') }}</NuxtLink>
+        <button v-if="handoffRecoveryAvailable" type="button" class="inline-action action-primary" :disabled="busy" @click="returnToHandoffSource()">{{ t('studioWordDuplicateRecover') }}</button>
         <div class="studio-grid">
           <section class="studio-editor" :inert="finalizingWordNavigation" :aria-label="t('studioEditorForm')">
             <AuthorReferencePanel v-if="selectedSeriesId && ['chapter','tip','tipSection','word','event'].includes(createOpen ? createKind : selected?.kind ?? '')"
@@ -1272,15 +1321,15 @@ async function softDeleteSelected() {
                   </template>
                 </WordMeaningsEditor>
               </template>
-              <div class="action-row">
-                <button class="inline-action action-primary" type="submit" :disabled="busy || composingBody">{{ t('studioCreate') }}</button>
+              <div class="action-row commit-actions">
                 <button class="inline-action" type="button" :disabled="busy" @click="cancelCreate">{{ t('studioCancel') }}</button>
+                <button class="inline-action action-primary" type="submit" :disabled="busy || composingBody">{{ t('studioCreate') }}</button>
               </div>
             </form>
             <template v-else-if="selected && !createdDraftPath">
               <p v-for="parent in editContextParents" :key="parent.id" class="edit-parent note">{{ kinds[parent.kind] }}：{{ parent.draft.title }}</p>
               <NuxtLink v-if="selectedSeriesId && (selected.kind==='category'||(selected.kind==='tip' && selected.parentId))"
-                class="inline-action add-category-tip"
+                class="inline-action action-primary add-category-tip"
                 :to="adminCreatePath(selectedSeriesId,'tip',selected.kind==='category' ? selected.id : selected.parentId)">
                 {{ t('tipAddInCategory') }}
               </NuxtLink>
@@ -1289,12 +1338,12 @@ async function softDeleteSelected() {
               </p>
               <div v-if="selected.kind === 'chapter'" class="chapter-autosave" role="status">
                 <p v-if="chapterRecovery">{{ t('studioRecoveryAvailable') }}
-                  <button type="button" class="inline-action" @click="restoreChapterRecovery">{{ t('studioRecoverDraft') }}</button>
+                  <button type="button" class="inline-action action-primary" @click="restoreChapterRecovery">{{ t('studioRecoverDraft') }}</button>
                 </p>
                 <p v-if="autosaveStatus === 'pending'">{{ t('studioAutosavePending') }}</p>
                 <p v-else-if="autosaveStatus === 'saved'">{{ t('studioAutosaveSaved') }} <time v-if="autosaveConfirmedAt!==null" :datetime="new Date(autosaveConfirmedAt).toISOString()">{{ formatJstDisplay(autosaveConfirmedAt,language) }} JST</time></p>
                 <p v-else-if="autosaveStatus === 'failed'" class="error-text" role="alert">{{ t('studioAutosaveFailure') }}
-                  <button type="button" class="inline-action" @click="retryChapterAutosave">{{ t('studioAutosaveRetry') }}</button>
+                  <button type="button" class="inline-action action-primary" @click="retryChapterAutosave">{{ t('studioAutosaveRetry') }}</button>
                 </p>
                 <p v-else-if="autosaveStatus === 'conflict'" class="error-text" role="alert">{{ t('studioAutosaveConflict') }}</p>
               </div>
@@ -1309,7 +1358,7 @@ async function softDeleteSelected() {
                 <ul v-if="selected.kind === 'word' && spellingWarnings.length" class="spelling-warnings" :aria-label="t('studioSpellingWarnings')">
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
                 </ul>
-                <ChapterManuscriptEditor v-if="selected.kind === 'chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
+                <ChapterManuscriptEditor ref="manuscript" v-if="selected.kind === 'chapter'" v-model:pages="chapterPages" v-model:page="selectedPage" v-model:composing="composingBody"
                   :busy="busy" @error="errorText = $event" @composition-end="scheduleChapterAutosave()" />
                 <label v-else-if="initialBodyLabel(selected.kind)">{{ t(initialBodyLabel(selected.kind)!) }}
                   <textarea v-model="form.body" data-field="body" rows="14"></textarea>
@@ -1320,35 +1369,23 @@ async function softDeleteSelected() {
                   :selected-id="selected.id" :nodes="nodes">
                   <template #sections>
                     <TipSectionDrafts v-if="selectedSeriesId" ref="sectionDrafts" :key="selected.id"
-                      :series-id="selectedSeriesId" :tip-id="selected.id" :sections="currentTipSections"
+                      :series-id="selectedSeriesId" kind="tipSection" :now="authorityNow" :owner-id="selected.id" :sections="currentTipSections" @refreshed="refreshChildren"
                       :status-for="statusFor" :disabled="busy" @saved="refreshSection" />
                   </template>
                 </TipLinksEditor>
                 <LanguageStructureEditor ref="languageStructureField" v-if="selected.kind === 'language'"
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />
-                <section v-if="selected.kind==='language' && selectedSeriesId" class="language-grammar-list">
-                  <div class="section-header">
-                    <h3>{{ t('readerKindGrammar') }}</h3>
-                    <NuxtLink class="inline-action" :to="adminCreatePath(selectedSeriesId,'grammar',selected.id)">{{ t('languageGrammarAdd') }}</NuxtLink>
-                  </div>
-                  <p v-if="!currentLanguageGrammar.length" class="note">{{ t('studioEmpty') }}</p>
-                  <ol v-else>
-                    <li v-for="grammar in currentLanguageGrammar" :key="grammar.id">
-                      <NuxtLink :to="adminEditPath(selectedSeriesId,'grammar',grammar.id)">{{ grammar.draft.title }}</NuxtLink>
-                      <span class="note">{{ statusFor(grammar) }}</span>
-                    </li>
-                  </ol>
-                </section>
+                <TipSectionDrafts v-if="selected.kind==='language'&&selectedSeriesId" ref="sectionDrafts" :key="'grammar-'+selected.id"
+                  :series-id="selectedSeriesId" kind="grammar" :now="authorityNow" :owner-id="selected.id" :sections="currentLanguageGrammar"
+                  :status-for="statusFor" :disabled="busy" @saved="refreshSection" @refreshed="refreshChildren" />
                 <WordMeaningsEditor ref="wordMeaningsField" v-if="selected.kind === 'word'" v-model="wordMeanings"
                   :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses">
                   <template #empty-class-action>
                     <NuxtLink v-if="selectedSeriesId && selected.parentId" :to="adminEditPath(selectedSeriesId,'language',selected.parentId)">{{ t('wordManageClasses') }}</NuxtLink>
                   </template>
                 </WordMeaningsEditor>
-                <div class="action-row">
+                <div class="action-row commit-actions">
                   <button class="inline-action action-primary" type="submit" :disabled="busy || autosavingChapter || sectionDrafts?.working">{{ t('studioSaveDraft') }}</button>
-                  <NuxtLink v-if="chapterPreviewPath" class="inline-action" :to="chapterPreviewPath"
-                    :aria-disabled="busy || autosavingChapter || composingBody ? 'true' : undefined">{{ t('studioDraftPreview') }}</NuxtLink>
                 </div>
               </form>
               <div v-if="selected.kind === 'tip' && movableCategories.length > 1" class="move-category-controls">
@@ -1364,33 +1401,36 @@ async function softDeleteSelected() {
               </div>
               <hr />
               <section class="publication-editor" :aria-label="t('studioPublicationSettings')">
-                <h3>{{ t('studioPublicationSettings') }}</h3>
-                <p class="note">{{ t('studioPublicationNote') }}</p>
-                <p class="publication-effective-status" role="status">{{ publicationStatus }}</p>
-                <p class="note">{{ t('pubSelfLabel') }}{{ selected.isPublic ? t('pubPublic') : t('pubPrivate') }} ／ {{ t('pubSnapshotLabel') }}{{ selected.published ? t('pubYes') : t('pubNo') }}</p>
-                <p class="note">{{ t('pubDateLabel') }}{{ selected.publicSince === null ? t('pubUnset') : formatJstDisplay(selected.publicSince, language, 'second') }}</p>
-                <p class="note">{{ t('pubStartHelp') }}</p>
-                <div class="action-row">
-                  <button v-if="individualPublicationActions(selected).snapshot" type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter"
-                    @click="updateOwnPublication('snapshot')">{{ t(snapshotActionLabel(selected)) }}</button>
-                  <button v-if="individualPublicationActions(selected).visibility" type="button" class="inline-action" :class="{'action-primary': !selected.isPublic && !individualPublicationActions(selected).snapshot}" :disabled="busy||autosavingChapter"
-                    @click="updateOwnPublication('visibility')">{{ t(visibilityActionMessages(selected,!selected.isPublic).label) }}</button>
-                </div>
-                <label>{{ t('studioPublicStartDate') }} — {{ t('pubJstZoneNote') }}
-                  <input :key="publicStartKey" ref="publicStartField" v-model="publicStartInput" type="datetime-local" step="1" :disabled="busy"
-                    :aria-invalid="publicStartError?'true':undefined" :aria-describedby="publicStartError?publicStartErrorId:undefined" @input="onDateInput"
-                    @keyup="checkPartialDate" @blur="checkPartialDate" />
-                </label>
+                <h3>{{ publicationWords('公開日時','Publication date') }}</h3>
+                <p v-if="previousDate!==null">{{ publicationWords('前回の公開日時','Previous publication') }} <time>{{ displayJst(previousDate) }} JST</time></p>
+                <p v-if="selected.publicSince!==null && authorityNow!==null && selected.publicSince>authorityNow" class="scheduled-edition">
+                  {{ selected.live ? publicationWords('次稿予約','Next edition') : publicationWords('初回予約','First publication') }} {{ displayJst(selected.publicSince) }} JST
+                </p>
+                <p class="publication-effective-status" role="status" :class="{ 'visually-hidden':publicationStatus===t('pubVisible')||!selected.published }">{{ publicationStatus }}</p>
+                <JstDateTimeField :key="publicStartKey" ref="publicStartField" v-model="publicStartInput"
+                  :disabled="busy" :label="t('studioPublicStartDate')+' JST'"
+                  :aria-invalid="publicStartError?'true':undefined" :aria-describedby="publicStartError?publicStartErrorId:undefined" @invalid="changeDateError" />
                 <p v-if="publicStartError" :id="publicStartErrorId" class="error-text" role="alert">{{ t('studioPublicationDateFormat') }}</p>
-                <p v-else-if="dateDirty && !publicStartInput && selected.isPublic" class="note">{{ t('pubClearHelp') }}</p>
-                <button v-if="dateDirty" type="button" class="inline-action" :disabled="busy" @click="discardDate">{{ t('pubDiscardDate') }}</button>
-                <button type="button" class="inline-action" :disabled="busy||autosavingChapter||!selected.published||!dateDirty"
-                  @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</button>
+                <p v-else-if="dateDirty && publicStartInput && !canReserve" role="status" class="note">{{ publicationWords('予約には未来の日時を指定してください。','Choose a future date to schedule publication.') }}</p>
+                <p v-if="editorDirty" class="note">{{ publicationWords('公開対象は保存済みの原稿です。','Publication uses the saved draft.') }}</p>
+                <div class="action-row publication-actions">
+                  <button type="button" class="inline-action reset-date" :disabled="busy||!dateDirty" @click="resetDate">{{ publicationWords('日付をリセット','Reset date') }}</button>
+                  <button v-if="selected.kind==='series'" type="button" class="inline-action" :disabled="busy||!selected.published||!dateDirty||publicStartError"
+                    @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</button>
+                  <button v-if="selected.isPublic && individualPublicationActions(selected).visibility" type="button" class="inline-action"
+                    :disabled="busy||autosavingChapter" @click="updateOwnPublication('visibility')">{{ t('studioHide') }}</button>
+                  <button v-if="privateWord" type="button" class="inline-action"
+                    :disabled="busy||!canPublishNow" @click="updateOwnPublication('snapshot')">{{ t('pubActionPrivateApply') }}</button>
+                  <template v-if="!privateWord||selected.published">
+                    <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter||!canPublishNow"
+                      @click="updateOwnPublication(selected.published&&!selected.isPublic?'visibility':'snapshot')">{{ publishLabel }}</button>
+                    <button type="button" class="inline-action action-primary" :disabled="busy||autosavingChapter||!canReserve"
+                      @click="updateOwnPublication(selected.published&&!selected.isPublic?'visibility':'snapshot',true)">{{ reserveLabel }}</button>
+                  </template>
+                </div>
+                <NuxtLink v-if="selected.kind!=='series' && selected.published" class="inline-action"
+                  :to="'/admin/series/'+encodeURIComponent(selectedSeriesId??'')+'/publication?target='+selected.id">{{ publicationWords('公開管理で日時を変更','Edit date in publication management') }}</NuxtLink>
               </section>
-              <div v-if="canSoftDeleteOwnState(selected)" class="action-row">
-                <button class="inline-action action-danger" type="button" :disabled="busy || autosavingChapter"
-                  @click="softDeleteSelected"><i class="bi bi-trash" aria-hidden="true" />{{ t('studioSoftDelete') }}</button>
-              </div>
             </template>
           </section>
         </div>
@@ -1400,28 +1440,31 @@ async function softDeleteSelected() {
 </template>
 
 <style scoped>
+.chapter-layout :deep(.page-title) {margin-block:.25rem;gap:.4rem;}
+.chapter-layout :deep(.page-title h1) {font-size:1.15rem;margin:0;line-height:1.35;}
+.chapter-layout .studio-grid {margin-top:.35rem;}
+.chapter-layout .studio-editor {padding-block:.3rem;}
+.chapter-layout .studio-editor :is(.create-kind,.create-parent,.edit-parent) {display:inline;font-size:var(--font-size-s);margin:0 .7rem 0 0;overflow-wrap:anywhere;}
+.chapter-layout .chapter-autosave {font-size:var(--font-size-s);}
+.chapter-layout .chapter-autosave p,.chapter-layout form>label {margin:.25rem 0;}
+.chapter-layout :deep(.manuscript-toolbar) {margin-block:.25rem;}
+@media(max-width:60rem){
+  .chapter-layout .studio-editor {padding:.3rem;border:0;background:transparent;}
+  .chapter-layout :deep(.manuscript-toolbar) {gap:.25rem;}
+  .chapter-layout :deep(.manuscript-actions) {gap:.25rem;}
+}
+
+.publication-actions { justify-content:flex-end; }
+.reset-date { margin-inline-end:auto; }
 .create-fields { min-inline-size:0; margin:0; padding:0; border:0; }
-.language-grammar-list { margin-block:1rem; }
-.language-grammar-list ol { padding-inline-start:1.5rem; }
-.language-grammar-list li { margin-block:.5rem; overflow-wrap:anywhere; }
-.language-grammar-list .section-header { flex-wrap:wrap; }
-.language-grammar-list li .note { margin-inline-start:.5rem; }
 .section-header { display:flex;justify-content:space-between;align-items:center;gap:1rem; }
 .studio-grid { container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1.5rem; }
 .studio-editor { padding:1rem;background:var(--color-background-soft);border:1px solid var(--color-border-base);border-radius:var(--radius-panel);min-width:0; }
 .add-category-tip { margin-block:.5rem; }
 .studio-editor :deep(:is(input, textarea, select, button, a)) { scroll-margin-block-start:4.5rem; }
-@container (width < 47rem) {
-  .studio-editor:has(.author-reference details[open]) :deep(form :is(input, textarea, select, button, a)) {
-    scroll-margin-block-start:calc(35dvh + 4.5rem);
-  }
-}
-@container (min-width:47rem) {
-  .studio-editor:has(.author-reference details[open]) { position:relative; padding-inline-end:calc(34% + 2rem); }
-  .studio-editor > .author-reference:has(details[open]) {
-    position:absolute; inset:1rem 1rem 1rem auto; width:34%; margin:0; padding:0;
-    background:none; border:none; z-index:auto;
-  }
+@media(min-width:60.01rem) {
+  .studio-editor:has(> .author-reference) { position:relative; padding-inline-end:calc(34% + 2rem); }
+  .studio-editor > .author-reference {position:absolute; inset:1rem 1rem 1rem auto; width:34%;}
 }
 .section-header h2 { margin:0; font-size:1.1rem; }
 .studio-editor h2 { overflow-wrap:anywhere; }
@@ -1431,5 +1474,6 @@ textarea { min-height:6rem;resize:vertical;line-height:1.7; }
 .create-visibility-option input { display:inline-block;width:auto;margin:0; }
 .action-row { display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0; }
 hr { border:0;border-top:1px solid var(--color-border-base);margin:1.5rem 0; }
-.spelling-warnings { color:#ffe2a9;margin:.25rem 0 1rem; }
+.spelling-warnings { color:var(--color-text-warning);margin:.25rem 0 1rem; }
+.action-row.commit-actions { justify-content:flex-end; }
 </style>

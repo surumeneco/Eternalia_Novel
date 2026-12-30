@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import TagPicker from '~/components/TagPicker.vue';
 import type { AdminEditorNode } from '@eternalia/contracts';
-import { parseTipTagIds, parseTipRelationIds, referenceMatches, referenceNeedle } from '@eternalia/contracts';
-const { t, language } = useUiLocale();
+import { parseTipTagIds, parseTipRelationIds } from '@eternalia/contracts';
+const { t } = useUiLocale();
 
 const props = defineProps<{
   selectedId?: string;
@@ -40,9 +40,6 @@ async function refreshTagCatalog() {
     if (generation === tagRequestGeneration && seriesId.value === id) tagLoading.value = false;
   }
 }
-const selectedRelatedId = ref('');
-const relatedQuery = ref('');
-const relatedNeedle = computed(() => referenceNeedle(relatedQuery.value));
 const byId = computed(() => new Map(props.nodes.map(node => [node.id, node])));
 // Creation has a category context before a Tip ID exists.
 const contextId = computed(() => props.selectedId ?? props.parentId ?? '');
@@ -82,27 +79,20 @@ function belongsToSeries(node: AdminEditorNode): boolean {
 }
 const choices = computed(() => props.nodes
   .filter(node => node.kind === 'tip' && node.id !== props.selectedId &&
-    !relationIds.value.includes(node.id) && belongsToSeries(node) &&
-    referenceMatches([node.draft.title, categoryTitle(node)], relatedNeedle.value))
-  .sort((a, b) => a.draft.title.localeCompare(b.draft.title, 'ja')));
-watch(contextId, () => { selectedRelatedId.value = ''; relatedQuery.value = ''; });
-watch(choices, rows => {
-  if (!rows.some(node => node.id === selectedRelatedId.value)) selectedRelatedId.value = '';
-});
-function preventSearchSubmit(event: KeyboardEvent) {
-  if (!event.isComposing) event.preventDefault();
+    !relationIds.value.includes(node.id) && belongsToSeries(node))
+  .sort((a, b) => a.draft.title.localeCompare(b.draft.title, 'ja'))
+  .map(node => ({ id: node.id, title: relatedLabel(node) })));
+function relatedLabel(node: AdminEditorNode) {
+  return [categoryTitle(node), node.draft.title].filter(Boolean).join(' - ');
 }
 function categoryTitle(node: AdminEditorNode): string {
   return node.parentId ? byId.value.get(node.parentId)?.draft.title ?? '' : '';
 }
-const canAddRelated = computed(() => choices.value.some(node => node.id === selectedRelatedId.value));
 function changeRelations(ids: string[]) {
   emit('update:relatedTipIds', JSON.stringify(ids));
 }
-function addRelated() {
-  if (!canAddRelated.value) return;
-  changeRelations([...relationIds.value, selectedRelatedId.value]);
-  selectedRelatedId.value = '';
+function addRelated(id: string) {
+  if (choices.value.some(node => node.id === id)) changeRelations([...relationIds.value, id]);
 }
 function moveRelated(index: number, direction: -1 | 1) {
   const next = [...relationIds.value];
@@ -119,31 +109,20 @@ function removeRelated(id: string) {
 <template>
   <section class="tip-links-editor" :aria-label="t('tipLinksAria')">
     <h3>{{ t('tipTags') }}</h3>
-    <TagPicker :model-value="tagIds" :catalog="tagCatalog" :series-id="seriesId"
+    <TagPicker purpose="tip" :model-value="tagIds" :catalog="tagCatalog" :series-id="seriesId"
       :reset-key="contextId" :load-error="tagLoadError" :loading="tagLoading" @update:model-value="changeTags" :refresh-catalog="refreshTagCatalog" />
     <slot name="sections" />
     <h3>{{ t('tipRelated') }}</h3>
-    <label class="related-search">{{ t('tipRelatedSearch') }}
-      <input type="search" v-model="relatedQuery" @keydown.enter="preventSearchSubmit" />
-    </label>
-    <p v-if="relatedNeedle && !choices.length" class="note" role="status">{{ t('tipRelatedNoMatches') }}</p>
-    <div class="related-add">
-      <label>{{ t('tipSameSeries') }}
-        <select v-model="selectedRelatedId">
-          <option value="">{{ t('tipSelect') }}</option>
-          <option v-for="node in choices" :key="node.id" :value="node.id">{{ categoryTitle(node) }} / {{ node.draft.title }}</option>
-        </select>
-      </label>
-      <button class="inline-action" type="button" :disabled="!canAddRelated" @click="addRelated">{{ t('tipAddRelated') }}</button>
-    </div>
+    <CandidateSearch :key="contextId" class="related-add" :choices="choices"
+      :label="t('tipRelatedSearch')" @choose="addRelated" />
     <p v-if="!relatedNodes.length" class="note">{{ t('tipNoRelated') }}</p>
     <ol v-else class="related-list">
-      <li v-for="(node, index) in relatedNodes" :key="node.id">
-        <div class="related-label"><small>{{ categoryTitle(node) }} / </small><span>{{ node.draft.title }}</span></div>
+      <li v-for="(node, index) in relatedNodes" :key="node.id" :data-related-id="node.id">
+        <div class="related-label"><small>{{ categoryTitle(node) }} - </small><span>{{ node.draft.title }}</span></div>
         <div class="action-row">
-          <button class="inline-action action-icon" type="button" :disabled="index === 0" :aria-label="node.draft.title + t('tipUpSuffix')" @click="moveRelated(index, -1)"><i class="bi bi-arrow-up" aria-hidden="true" /></button>
-          <button class="inline-action action-icon" type="button" :disabled="index === relatedNodes.length - 1" :aria-label="node.draft.title + t('tipDownSuffix')" @click="moveRelated(index, 1)"><i class="bi bi-arrow-down" aria-hidden="true" /></button>
-          <button class="inline-action" type="button" :aria-label="node.draft.title + t('tipRemoveSuffix')" @click="removeRelated(node.id)">{{ t('tipRemove') }}</button>
+          <button class="inline-action action-icon" type="button" :disabled="index === 0" :aria-label="relatedLabel(node) + t('tipUpSuffix')" @click="moveRelated(index, -1)"><i class="bi bi-arrow-up" aria-hidden="true" /></button>
+          <button class="inline-action action-icon" type="button" :disabled="index === relatedNodes.length - 1" :aria-label="relatedLabel(node) + t('tipDownSuffix')" @click="moveRelated(index, 1)"><i class="bi bi-arrow-down" aria-hidden="true" /></button>
+          <button class="inline-action" type="button" :aria-label="relatedLabel(node) + t('tipRemoveSuffix')" @click="removeRelated(node.id)">{{ t('tipRemove') }}</button>
         </div>
       </li>
     </ol>
@@ -152,10 +131,8 @@ function removeRelated(id: string) {
 </template>
 
 <style scoped>
-.tip-links-editor { border:1px solid var(--color-border-base);border-radius:var(--radius-panel);padding:1rem;margin:1rem 0; }
-.tip-links-editor label { display:block;flex:1;min-width:0; }
-.related-search { margin-block-end:.5rem; }
-.related-add { display:flex;align-items:end;gap:.5rem;flex-wrap:wrap; }
+.tip-links-editor { min-width:0;margin:1rem 0; }
+.tip-links-editor > h3 { border-top:1px solid var(--color-border-base);padding-top:.5rem; }
 .related-list { padding-inline-start:1.5rem; }
 .related-label { min-width:0;overflow-wrap:anywhere; }
 .related-list li { margin-block:.6rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap; }

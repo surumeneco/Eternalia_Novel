@@ -71,6 +71,7 @@ export async function observeGridFilters(filter){
     await page.locator('main .admin-node-grid tbody th[scope=row]').filter({hasText:names.chapter}).waitFor();await settle();
     const field=page.locator('[data-grid-date-field]');let dateCount=0,invalid=false,oneSided=false,combined=false;
     if(await field.count()===1){
+      await page.locator('details.advanced-filters summary').click();
       const from=page.locator('[data-grid-range-start]'),through=page.locator('[data-grid-range-end]');
       const boundary='2026-01-02T12:04:05',noiseName=prefix+'-chapter-noise',legacyName=prefix+'-chapter-legacy';
       if (filter) {

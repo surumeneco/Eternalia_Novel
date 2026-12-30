@@ -9,7 +9,7 @@ const project=m=>({pos:m.partOfSpeechId,definition:m.definition,origins:m.etymol
 async function readMeanings(page){
   return page.locator('.word-meanings > section.word-meaning').evaluateAll(rows=>rows.map(row=>({
     pos:row.querySelector('select').value,definition:row.querySelector('textarea').value,
-    origins:[...row.querySelectorAll('.word-origin')].map(o=>({language:o.querySelectorAll('select')[0].value,word:o.querySelectorAll('select')[1].value,note:o.querySelector('textarea').value}))
+    origins:[...row.querySelectorAll('.word-origin')].map(o=>({language:o.querySelectorAll('select')[0].value,word:o.querySelector('input[role=combobox]').dataset.selectedId??'',note:o.querySelector('textarea').value}))
   })));
 }
 const failureReasons={missing:'同じスペルの既存単語を確認できません',ineligible:'同じスペルの既存単語を確認できません',invalid:'品詞・意味・語源の入力または参照が不正', 'nav-fail':'既存単語への移動に失敗しました','read-fail':'同じスペルの既存単語を確認できません',retry:'同じスペルの既存単語を確認できません',changed:'送信後に入力が変更されたか、意味以外の未保存変更があります','nonmeaning-changed':'送信後に入力が変更されたか、意味以外の未保存変更があります'};

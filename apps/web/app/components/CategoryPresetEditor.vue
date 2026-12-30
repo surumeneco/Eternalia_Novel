@@ -8,7 +8,11 @@ const props = defineProps<{ modelValue: string }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 const rows = shallowRef<EditablePreset[] | null>(null);
 const list = ref<HTMLOListElement | null>(null);
-const addButton = ref<HTMLButtonElement | null>(null);
+const addButton = ref<{ focus: () => void } | null>(null);
+const collapsed = reactive(new Set<number>());
+const groupId = useId();
+const rowLabel = (preset: EditablePreset, index: number) =>
+  [t('presetName') + ' ' + (index + 1), preset.value.title].filter(Boolean).join(' - ');
 let nextKey = 0;
 const row = (value: Preset): EditablePreset => ({ key: nextKey++, value });
 const encode = (items: EditablePreset[]) => JSON.stringify(items.map(item => item.value));
@@ -24,6 +28,7 @@ watch(() => props.modelValue, raw => {
     // Parent echo of our own edit preserves UI-only identity. A genuinely
     // different external value starts a new edit snapshot.
     if (rows.value && encode(rows.value) === JSON.stringify(parsed)) return;
+    collapsed.clear();
     rows.value = parsed.map(item => row({ title: item.title, body: item.body ?? '' }));
   } catch {
     rows.value = null;
@@ -39,12 +44,13 @@ async function add() {
   await nextTick();
   list.value?.lastElementChild?.querySelector<HTMLInputElement>('input')?.focus();
 }
-async function remove(index: number, event: MouseEvent) {
+async function remove(index: number) {
   if (!rows.value || !rows.value[index]) return;
-  const retainFocus = document.activeElement === event.currentTarget;
+  collapsed.delete(rows.value[index]!.key);
   const next = rows.value.filter((_, i) => i !== index);
   commit(next);
-  if (!retainFocus) return;
+  const neighbor = next[Math.min(index, next.length - 1)];
+  if (neighbor) collapsed.delete(neighbor.key);
   await nextTick();
   if (!next.length) addButton.value?.focus();
   else list.value?.children.item(Math.min(index, next.length - 1))?.querySelector<HTMLInputElement>('input')?.focus();
@@ -68,43 +74,51 @@ function edit(index: number, field: keyof Preset, event: Event) {
 </script>
 
 <template>
-  <fieldset class="presets-editor">
-    <legend>{{ t('presetLegend') }}</legend>
+  <fieldset class="presets-editor collection-editor">
+    <legend><span class="heading-actions"><strong>{{ t('presetLegend') }}</strong>
+      <CollectionAddButton v-if="rows" ref="addButton" :context="t('presetLegend')" :label="t('studioAddItem')" @click="add" />
+    </span></legend>
     <p class="note">{{ t('presetNote') }}</p>
     <div v-if="rows === null">
       <p role="alert" class="error-text">{{ t('presetParseError') }}</p>
     </div>
     <template v-else>
-      <button ref="addButton" type="button" class="inline-action" @click="add">{{ t('studioAddItem') }}</button>
       <ol ref="list" class="preset-list">
         <li v-for="(preset, index) in rows" :key="preset.key" class="preset-item">
-          <label>{{ t('presetName') }}
-            <input :value="preset.value.title" :aria-invalid="!preset.value.title.trim() || undefined" required @input="edit(index, 'title', $event)" />
-          </label>
-          <span v-if="!preset.value.title.trim()" class="error-text">{{ t('presetTitleRequired') }}</span>
-          <label>{{ t('presetBody') }}
-            <textarea :value="preset.value.body" rows="3" @input="edit(index, 'body', $event)" />
-          </label>
-          <div class="preset-actions">
-            <AdjacentOrderButtons :index="index" :count="rows.length"
-              :target-label="preset.value.title || (t('presetName') + ' ' + (index + 1))"
-              @move="move(index, $event)" />
-            <button type="button" class="inline-action" @click="remove(index, $event)">{{ t('presetDelete') }}</button>
+          <div class="heading-actions">
+            <button class="entry-toggle" type="button" :aria-expanded="!collapsed.has(preset.key)"
+              :aria-controls="groupId + '-' + preset.key"
+              @click="collapsed.has(preset.key) ? collapsed.delete(preset.key) : collapsed.add(preset.key)">
+              <i aria-hidden="true" class="bi" :class="collapsed.has(preset.key) ? 'bi-chevron-right' : 'bi-chevron-down'" />
+              {{ preset.value.title || t('presetName') + ' ' + (index + 1) }}
+            </button>
+            <div class="preset-actions">
+              <AdjacentOrderButtons :index="index" :count="rows.length" :target-label="rowLabel(preset,index)" @move="move(index, $event)" />
+              <CollectionDeleteButton :label="t('presetDelete')" :target="rowLabel(preset,index)" @remove="remove(index)" />
+            </div>
+          </div>
+          <div v-show="!collapsed.has(preset.key)" :id="groupId + '-' + preset.key" class="collection-content">
+            <label>{{ t('presetName') }}
+              <input :value="preset.value.title" :aria-invalid="!preset.value.title.trim() || undefined" required
+                @invalid="collapsed.delete(preset.key)" @input="edit(index, 'title', $event)" />
+            </label>
+            <span v-if="!preset.value.title.trim()" class="error-text">{{ t('presetTitleRequired') }}</span>
+            <label>{{ t('presetBody') }}
+              <textarea :value="preset.value.body" rows="3" @input="edit(index, 'body', $event)" />
+            </label>
           </div>
         </li>
       </ol>
-      <div v-if="rows.length" class="preset-actions">
-        <button type="button" class="inline-action" @click="add">{{ t('presetAppend') }}</button>
-      </div>
+      <CollectionAddButton v-if="rows.length" append :label="t('presetAppend')" :context="t('presetLegend')" @click="add" />
     </template>
   </fieldset>
 </template>
 
 <style scoped>
-.presets-editor { min-width:0;padding:.75rem;border:1px solid var(--color-border-base); }
-.presets-editor legend { font-weight:700; }
 .preset-list { padding:0;list-style:none; }
-.preset-item { border-top:1px solid var(--color-border-base);padding:1rem 0; }
-.preset-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
+.preset-item { border-top:1px solid var(--color-border-base);padding:.5rem 0; }
+.preset-actions { display:flex;align-items:center;gap:var(--space-action-gap); }
+.entry-toggle { flex:1;min-width:0;min-height:var(--size-action-min);padding:0;text-align:start;font-weight:700;
+  border:0;background:transparent;color:inherit;cursor:pointer;overflow-wrap:anywhere; }
 label { display:block;margin-block:var(--space-field-group-gap); }
 </style>

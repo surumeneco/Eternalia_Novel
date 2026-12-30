@@ -6,7 +6,7 @@ interface MasterRow {
   id: string; group?: string | null; kind?: string; name: string;
   value?: string; order: number; revision: number;
 }
-const props = defineProps<{ type: MasterType; seriesId?: string }>();
+const props = defineProps<{ type: MasterType; seriesId?: string; purpose?:'tip'|'memo' }>();
 const { t, language } = useUiLocale();
 const { confirm: showConfirmation } = useAppDialog();
 defineExpose({ confirmLeaving });
@@ -24,6 +24,7 @@ function conflicted(row: MasterRow): boolean {
   return !!baseline[row.id] && (!latest[row.id] || baseline[row.id]!.revision !== latest[row.id]!.revision);
 }
 function reconcile(incoming: MasterRow[]) {
+  if(props.purpose)incoming=incoming.filter(r=>r.group===props.purpose);
   const existing = new Map(rows.value.map(row => [row.id, row]));
   const ids = new Set(incoming.map(row => row.id));
   const next = incoming.map(item => {
@@ -42,7 +43,7 @@ function reconcile(incoming: MasterRow[]) {
   rows.value = next;
 }
 async function discard(row: MasterRow) {
-  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'))) return;
+  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'), [row.name], 'discard')) return;
   const saved = latest[row.id];
   if (saved) {
     baseline[row.id] = {...saved};
@@ -52,7 +53,17 @@ async function discard(row: MasterRow) {
     delete baseline[row.id];
   }
 }
-const newRow = reactive({ group:'', kind:'', name:'', value:'', order:0 });
+const expanded=reactive(new Set<string>());
+const createName=ref<HTMLInputElement|null>(null);
+function focusNew(){createName.value?.focus();}
+function toggle(row:MasterRow) {
+  if(expanded.has(row.id))expanded.delete(row.id);
+  else expanded.add(row.id);
+}
+function purposeName(group?:string|null) {
+  return group==='tip'?wording('設定','Settings'):group==='memo'?wording('メモ','Memos'):wording('未設定','Unassigned');
+}
+const newRow = reactive({ group:props.purpose as string||'', kind:'', name:'', value:'', order:0 });
 const newRowBaseline = ref({ ...newRow });
 const newRowDirty = computed(() => Object.keys(newRow).some(key => {
   const field = key as keyof typeof newRow;
@@ -76,7 +87,7 @@ const recovery=useAuthorRecovery(()=>hasUnsavedChanges.value?{
   for(const {row,base} of draft.changes){
     if(row.id!==base.id || !Object.hasOwn(latest,row.id))continue;
     const found=rows.value.find(item=>item.id===row.id);
-    if(found){baseline[row.id]=base;Object.assign(found,row);}
+    if(found && (!props.purpose||row.group===props.purpose)){baseline[row.id]=base;Object.assign(found,row);expanded.add(row.id);}
   }
 });
 async function confirmLeaving(): Promise<boolean> {
@@ -84,13 +95,13 @@ async function confirmLeaving(): Promise<boolean> {
   if (!hasUnsavedChanges.value) return true;
   const details = dirtyRows.value.map(row => {
     const saved = baseline[row.id];
-    const owner = saved?.group ?? saved?.kind ?? '';
-    return [owner, saved?.name ?? row.name].filter(Boolean).join(' / ');
+    const owner = isTag.value ? purposeName(saved?.group) : saved?.kind ?? '';
+    return [owner, saved?.name ?? row.name].filter(Boolean).join(' - ');
   });
   if (newRowDirty.value) details.push(wording('新規項目','New entry') + ': ' + newRow.name);
   const leave=await showConfirmation(
     wording(title.value + 'の未保存の変更を破棄しますか？', 'Discard unsaved changes to ' + title.value + '?'),
-    details, { cancel: wording('編集を続ける','Keep editing'), accept: wording('変更を破棄して移動','Discard and leave') },
+    details, { danger:true, cancel: wording('編集を続ける','Keep editing'), accept: wording('変更を破棄して移動','Discard and leave') },
   );
   if(leave)recovery.leave();
   return leave;
@@ -135,6 +146,12 @@ async function create() {
 }
 async function save(row: MasterRow) {
   if (pending.value || !api.value || conflicted(row)) return;
+  if(isTag.value && !baseline[row.id]?.group){
+    const purpose=purposeName(row.group);
+    if(!await showConfirmation(wording('元のタグを「'+purpose+'」用にしますか？','Keep the original tag for '+purpose+'?'),
+      [row.name,wording('両方で使用中なら、もう一方には同名のタグを作り、その用途の関連だけを移します。','If both use it, create a separate tag with the same name and transfer only the other references.')],
+      {accept:wording('用途を設定','Assign purpose'),cancel:t('dialogCancel')}))return;
+  }
   pending.value = true;
   errorText.value = ''; statusText.value = '';
   const sent = {...row};
@@ -163,14 +180,14 @@ async function remove(row: MasterRow) {
   const saved = latest[row.id];
   if (!saved) return;
   const details = [isTag.value
-    ? wording('グループ：','Group: ') + (saved.group ?? wording('なし','None'))
+    ? wording('用途：','Purpose: ') + purposeName(saved.group)
     : wording('種別：','Kind: ') + (saved.kind ?? '')];
   if (!isTag.value) details.push(wording('値：','Value: ') + (saved.value ?? ''));
   if (dirty(row)) details.push(wording('この行の未保存入力も失われます。','Unsaved changes to this row will also be discarded.'));
   const message = isTag.value
     ? wording('タグ「' + saved.name + '」を削除しますか？使用中のタグは削除できません。', 'Delete tag "' + saved.name + '"? Tags in use cannot be deleted.')
     : wording('区分「' + saved.name + '」を削除しますか？', 'Delete division "' + saved.name + '"?');
-  if (!await showConfirmation(message, details)) return;
+  if (!await showConfirmation(message, details, 'delete')) return;
   if (pending.value || !api.value || conflicted(row) || latest[row.id]?.revision !== saved.revision) return;
   pending.value = true;
   removingId.value = row.id;
@@ -186,16 +203,22 @@ async function remove(row: MasterRow) {
     errorText.value = localizeMutationError(error, language.value, t, t('studioSaveError'), t('apiMutationResultUnknown'));
   } finally { pending.value = false; removingId.value = null; }
 }
-onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && await load())await recovery.start('masters:'+api.value); });
+onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && await load())await recovery.start('masters:'+api.value+':'+(props.purpose??'all')); });
 </script>
 
 <template>
   <ReaderPanel>
-    <PageTitle :title="title" />
+    <PageTitle :title="title">
+      <template #actions>
+        <button v-if="auth?.authenticated && api" type="button" class="inline-action action-icon action-primary"
+          :aria-label="title+' '+wording('新規入力','New entry')" @click="focusNew"><i class="bi bi-plus-square" aria-hidden="true" /></button>
+      </template>
+    </PageTitle>
     <p v-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</p>
     <p v-else-if="!api" role="alert">{{ t('apiErrorNotFound') }}</p>
     <template v-else>
-      <p v-if="isTag" class="note">{{ wording('このシリーズで設定とメモが共用するタグです。','Tags shared by settings and notes in this series.') }}</p>
+      <p v-if="isTag && purpose" class="note">{{ purposeName(purpose) }}</p>
+      <p v-else-if="isTag" class="note">{{ wording('未設定のタグは既存の関連を保ちます。新たに選択するには用途を設定してください。','Unassigned tags keep their references. Assign a purpose to make them selectable.') }}</p>
       <p v-else class="note">{{ wording('共通マスタはシリーズを横断する選択肢です。作品・資料の所属や公開状態は変更しません。',
         'This catalog supplies options across series; it does not change content ownership or publication.') }}</p>
       <AuthorRecoveryNotice :recovery="recovery" :disabled="pending" />
@@ -205,7 +228,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
       <div class="master-table-wrap management-table-scroll" tabindex="0" role="region" :aria-label="title">
         <table class="master-table management-table">
           <thead><tr>
-            <th scope="col">{{ isTag ? wording('グループ（任意）','Group (optional)') : wording('種別','Kind') }}</th>
+            <th scope="col">{{ isTag ? wording('用途','Purpose') : wording('種別','Kind') }}</th>
             <th scope="col">{{ wording('名称','Name') }}</th>
             <th v-if="!isTag" scope="col">{{ wording('値','Value') }}</th>
             <th scope="col">{{ wording('表示順','Order') }}</th>
@@ -213,25 +236,44 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
           </tr></thead>
           <tbody>
             <tr>
-              <td><input v-if="isTag" v-model="newRow.group" :aria-label="wording('新規タググループ','New tag group')" />
+              <td><select v-if="isTag" v-model="newRow.group" :disabled="!!purpose" required :aria-label="wording('新規タグ用途','New tag purpose')">
+                    <option value="" disabled>{{ wording('用途を選択','Choose purpose') }}</option>
+                    <option v-for="use in ['tip','memo']" :key="use" :value="use">{{ purposeName(use) }}</option>
+                  </select>
                   <input v-else v-model="newRow.kind" :aria-label="wording('新規区分種別','New division kind')" required /></td>
-              <td><input v-model="newRow.name" :aria-label="wording('新規名称','New name')" required /></td>
+              <td :data-label="wording('名称','Name')"><input ref="createName"  v-model="newRow.name" :aria-label="wording('新規名称','New name')" required /></td>
               <td v-if="!isTag"><input v-model="newRow.value" :aria-label="wording('新規区分値','New division value')" /></td>
               <td><input v-model.number="newRow.order" type="number" min="0" step="1" :aria-label="wording('新規表示順','New order')" /></td>
-              <td><button class="inline-action action-primary" type="button" :disabled="pending || !newRow.name.trim() || (!isTag && !newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
+              <td><button class="inline-action action-primary" type="button" :disabled="pending || (isTag && !newRow.group) || !newRow.name.trim() || (!isTag && !newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
             </tr>
-            <tr v-for="row in rows" :key="row.id">
-              <td><input v-if="isTag" v-model="row.group" :disabled="removingId === row.id" :aria-label="wording('タググループ','Tag group')" />
-                  <input v-else v-model="row.kind" :disabled="removingId === row.id" :aria-label="wording('区分種別','Division kind')" /></td>
-              <td><input v-model="row.name" :disabled="removingId === row.id" :aria-label="wording('名称','Name')" /></td>
-              <td v-if="!isTag"><input v-model="row.value" :disabled="removingId === row.id" :aria-label="wording('値','Value')" /></td>
-              <td><input v-model.number="row.order" :disabled="removingId === row.id" type="number" min="0" step="1" :aria-label="wording('表示順','Order')" /></td>
+            <tr v-for="row in rows" :key="row.id" :data-master="row.id" :class="{expanded:expanded.has(row.id)}">
+              <td :colspan="expanded.has(row.id)?1:2">
+                <button type="button" class="master-toggle" :aria-expanded="expanded.has(row.id)" @click="toggle(row)">
+                  <i :class="expanded.has(row.id)?'bi bi-chevron-up':'bi bi-chevron-down'" aria-hidden="true" />
+                  <small>{{ isTag?purposeName(row.group):row.kind }}</small>
+                  <span class="compact-master-name">{{ baseline[row.id]?.name || row.name }}</span>
+                </button>
+                <template v-if="expanded.has(row.id)">
+                  <select v-if="isTag" v-model="row.group" :disabled="!!purpose || removingId===row.id" :aria-label="wording('タグ用途','Tag purpose')">
+                    <option :value="null" disabled>{{ purposeName(null) }}</option>
+                    <option v-for="use in ['tip','memo']" :key="use" :value="use">{{ purposeName(use) }}</option>
+                  </select>
+                  <input v-else v-model="row.kind" :disabled="removingId===row.id" :aria-label="wording('区分種別','Division kind')" />
+                </template>
+              </td>
+              <td v-if="expanded.has(row.id)" :data-label="wording('名称','Name')"><input v-model="row.name"  :disabled="removingId===row.id" :aria-label="wording('名称','Name')" />
+              </td>
+              <td v-if="!isTag"><input v-if="expanded.has(row.id)" v-model="row.value" :disabled="removingId===row.id" :aria-label="wording('値','Value')" /><span v-else>{{ row.value }}</span></td>
+              <td><input v-if="expanded.has(row.id)" v-model.number="row.order" type="number" min="0" step="1" :aria-label="wording('表示順','Order')" /><span v-else>{{ row.order }}</span></td>
               <td class="master-actions">
-                <button class="inline-action action-primary" type="button" :disabled="pending || conflicted(row)" @click="save(row)">{{ wording('保存','Save') }}</button>
-                <button class="inline-action action-danger" type="button" :disabled="pending || conflicted(row)" @click="remove(row)"><i class="bi bi-trash" aria-hidden="true" />{{ wording('削除','Delete') }}</button>
-                <span v-if="conflicted(row)" role="alert">{{ wording('保存版が変更・削除されました。未保存入力を保持しています。','Saved version changed or was deleted. Unsaved edits retained.') }}</span>
+                <button v-if="expanded.has(row.id)" class="inline-action" type="button" :disabled="pending"
+                  @click="dirty(row)||conflicted(row)?discard(row):toggle(row)">{{ dirty(row)||conflicted(row)?wording('未保存入力を破棄','Discard unsaved edits'):t('dialogCancel') }}</button>
+                <button class="inline-action action-icon action-danger" type="button" :disabled="pending || conflicted(row)"
+                  :aria-label="row.name+' '+wording('削除','Delete')" @click="remove(row)"><i class="bi bi-trash3" aria-hidden="true" /></button>
+                <button v-if="expanded.has(row.id)" class="inline-action action-primary" type="button"
+                  :disabled="pending || conflicted(row) || (isTag && !row.group)" @click="save(row)">{{ wording('保存','Save') }}</button>
+                <span v-if="conflicted(row)" role="alert">{{ wording('保存版が変更・削除されました。未保存入力を保持しています。','The saved row changed. Your edits have been kept.') }}</span>
                 <span v-else-if="dirty(row)">{{ wording('未保存','Unsaved') }}</span>
-                <button v-if="dirty(row) || conflicted(row)" class="inline-action" type="button" :disabled="pending" @click="discard(row)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
               </td>
             </tr>
           </tbody>
@@ -242,10 +284,24 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
   </ReaderPanel>
 </template>
 <style scoped>
-.master-table{min-width:36rem;}
-.master-table input{min-width:5rem;}
-.master-actions{min-width:12rem;}
-.master-actions button{margin-block:.125rem;}
-.master-actions button+button{margin-inline-start:var(--space-action-gap);}
-.master-actions span{display:block;}
+.master-table-wrap { container-type:inline-size; }
+.master-table input,.master-table select { min-width:0; width:100%; }
+.compact-master-name {flex:1;min-width:0;text-align:start;overflow-wrap:anywhere;}
+.master-toggle small {min-width:0;overflow-wrap:anywhere;}
+.master-toggle { display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.4rem; min-height:44px; width:100%; color:inherit; background:transparent; border:0; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
+.master-actions { text-align:right; }
+.master-actions span { display:block; }
+.master-actions button { margin:.15rem; }
+@container(max-width:48rem) {
+  .master-table,tbody { display:block; }
+  thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+  tr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; border-bottom:1px solid var(--color-border-base); padding:.5rem 0; }
+  .master-table td { border:0; padding:.2rem 0; }
+  tr:first-child td,.expanded td { grid-column:1/-1; }
+  .compact-master-name {order:0;}
+  .master-toggle small {order:1;}
+  tr[data-master]:not(.expanded) td:not(:first-child,:last-child) { display:none; }
+  tr:first-child td:last-child,.expanded .master-actions { text-align:right; }
+  tr:first-child td:nth-child(2)::before,.expanded td:nth-child(2)::before { content:attr(data-label); }
+}
 </style>

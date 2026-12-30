@@ -47,7 +47,8 @@ export async function observeEditorRouteTransition() {
     let oldForms;
     try {
       const request=page.waitForRequest(req=>new URL(req.url()).pathname===entry,{timeout:15000});
-      const click=page.locator('.tip-section-list').getByRole('link',{name:stamp+'-section',exact:true}).click();
+      // Inline rows no longer navigate. Drive a real SPA route transition to the canonical child URL.
+      const click=page.evaluate(path=>document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$router.push(path),childPath);
       click.catch(()=>{});
       await page.waitForURL(base+childPath);await request;await intercepted;
       // Flush the reactive DOM for the committed route while the real entry

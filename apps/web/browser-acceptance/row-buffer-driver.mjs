@@ -31,14 +31,11 @@ async function withAuthor(fn) {
     return await fn({fixture,base,page,request,clickAndReload});
   } finally { await browser.close(); }
 }
-async function masterRow(page, group, label) {
-  const list=page.locator('.master-table tbody tr');
-  await page.getByLabel(label,{exact:true}).first().waitFor();
-  for(const row of await list.all()) {
-    const input=row.getByLabel(label,{exact:true});
-    if(await input.count()&&await input.inputValue()===group)return row;
-  }
-  throw Error('Missing master row: '+group);
+async function masterRow(page,id) {
+  const row=page.locator('tr[data-master="'+id+'"]');
+  const toggle=row.locator('.master-toggle');await toggle.waitFor();
+  if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+  return row;
 }
 export async function observeMaster() {
   return withAuthor(async ({fixture,base,page,request,clickAndReload})=>{
@@ -47,17 +44,17 @@ export async function observeMaster() {
       const root=type==='tags'?'/admin/series/'+fixture.seriesA+'/masters/':'/admin/masters/';
       const path='/api'+root+type, key=type==='tags'?'group':'kind', label=type==='tags'?'タググループ':'区分種別';
       const unique='row-'+randomUUID();
-      const a=await request('POST',path,{[key]:unique+'-A',name:'元A',value:'値A',order:0});
-      const b=await request('POST',path,{[key]:unique+'-B',name:'元B',value:'値B',order:1});
+      const a=await request('POST',path,{[key]:type==='tags'?'tip':unique+'-A',name:'元A',value:'値A',order:0});
+      const b=await request('POST',path,{[key]:type==='tags'?'memo':unique+'-B',name:'元B',value:'値B',order:1});
       await page.goto(base+root+type);
       await page.getByRole('button',{name:'再読込',exact:true}).waitFor();
-      const rowA=await masterRow(page,a[key],label),rowB=await masterRow(page,b[key],label);
+      const rowA=await masterRow(page,a.id),rowB=await masterRow(page,b.id);
       await rowA.getByLabel('名称',{exact:true}).fill('保存A');
       await rowB.getByLabel('名称',{exact:true}).fill('未保存B');
       await rowB.getByLabel('表示順',{exact:true}).fill('7');
       if(type==='classifications')await rowB.getByLabel('値',{exact:true}).fill('未保存値B');
       await clickAndReload(rowA.getByRole('button',{name:'保存',exact:true}),path+'/'+a.id,'PATCH',path);
-      const nextB=await masterRow(page,b[key],label);
+      const nextB=await masterRow(page,b.id);
       const kept=await nextB.getByLabel('名称',{exact:true}).inputValue()==='未保存B'&&await nextB.getByLabel('表示順',{exact:true}).inputValue()==='7'&&(type==='tags'||await nextB.getByLabel('値',{exact:true}).inputValue()==='未保存値B');
       const rows=await request('GET',path);const latestA=rows.find(x=>x.id===a.id),latestB=rows.find(x=>x.id===b.id);
       const onlyA=latestA?.name==='保存A'&&latestA.revision===a.revision+1&&JSON.stringify(latestB)===JSON.stringify(b);
@@ -82,6 +79,7 @@ export async function observePublication(target) {
     await page.getByLabel('領域').selectOption('stories');
     const row=x=>page.locator('.publication-row').filter({has:page.getByRole('heading',{name:x.title,exact:true})});
     const date=x=>row(x).locator('input[type="datetime-local"]');
+    for(const id of [a,b])await row(id).locator('.publication-date summary').click();
     await date(b).waitFor();
     await date(a).fill('2031-02-03T09:15');await date(b).fill('2032-03-04T21:30');
     const subject = target === '後続' ? b : a;

@@ -23,10 +23,19 @@ export async function observeChapterSaveFeedback(){
    const autoText=await feedback.innerText(),time=feedback.locator('time'),timeValue=await time.count()===1?await time.getAttribute('datetime'):null;
    const autoStored=(await get(id)).draft.body==='auto-'+p;
    const autoSingle=autoText.startsWith(w.auto)&&await global.count()===0;
-   const pub=page.locator('.publication-editor');const pubText=await pub.innerText();
-   const note=await pub.locator('p.note').allTextContents();
+   // C22 moves the draft/public distinction to the publication confirmation.
+   const pub=page.locator('.publication-editor');
+   assert.equal(await pub.locator('p.note').count(),0);
+   const schedule=pub.getByRole('button',{name:locale==='ja'?'公開予約':'Schedule publication',exact:true});
+   await schedule.waitFor();
+   await pub.getByRole('button',{name:locale==='ja'?'今すぐ公開':'Publish now',exact:true}).click();
+   const confirmation=page.locator('dialog.eternalia-dialog[open]');
+   await confirmation.waitFor();
+   const note=await confirmation.locator('#dialog-message').allTextContents();
    const explanation=locale==='ja'?note.filter(t=>t.includes('下書き')&&t.includes('公開版')).length:note.filter(t=>/draft/i.test(t)&&/published version/i.test(t)).length;
-   const existingCondition=locale==='ja'?pubText.includes('祖先')&&pubText.includes('予約'):pubText.includes('ancestor')&&pubText.includes('scheduled');
+   const existingCondition=await schedule.isDisabled() && (locale==='ja'?note[0].includes('祖先'): /ancestor/i.test(note[0]));
+   await confirmation.getByRole('button',{name:locale==='ja'?'キャンセル':'Cancel',exact:true}).click();
+   await confirmation.waitFor({state:'hidden'});
    await page.route('**/api/admin/nodes/'+id,r=>r.request().method()==='PATCH'?r.abort('failed'):r.continue());
    await editor.fill('offline-'+p);await feedback.getByText(w.failed,{exact:false}).waitFor();
    const failCount=await page.getByText(w.failed,{exact:false}).count(),retained=await editor.inputValue()==='offline-'+p&&(await get(id)).draft.body==='auto-'+p;

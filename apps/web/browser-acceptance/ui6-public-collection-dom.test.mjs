@@ -12,7 +12,7 @@ const areas = [
   ['stories', 'ストーリー', 'book-A'],
   ['settings', '設定集', 'visible-category'],
   ['dictionaries', '辞書', 'visible-language'],
-  ['timeline', fixture.prefix+'-world-A — 年表', 'visible-event'],
+  ['timeline', '年表', 'visible-event'],
 ];
 
 test('UI6-DOM-OBS-01/03/04: four anonymous public collections preserve semantic composition and mobile width',
@@ -196,22 +196,22 @@ test('UI6-SLOT-DOM-01: anonymous SSR projects home and collection default-slot c
           mainHasRoute: main?.contains(container),
           panelCount: panels.length,
           directHeadingTags: panels.map(panel =>
-            [...panel.children].filter(el => el.matches('h1,h2')).map(el => el.tagName)),
+            [...panel.querySelectorAll(':scope > .page-title > h1, :scope > h2')].map(el => el.tagName)),
           headings: panels.map(panel =>
-            [...panel.children].filter(el => el.matches('h1,h2')).map(el => el.textContent?.trim())),
-          hasPublishedSeriesLink: Boolean(panels[1]?.querySelector(
+            [...panel.querySelectorAll(':scope > .page-title > h1, :scope > h2')].map(el => el.textContent?.trim())),
+          hasPublishedSeriesLink: Boolean(panels[0]?.querySelector(
             'ul.reader-list a[href*="/series/"]')),
           authorLinks: main?.querySelectorAll('a[href^="/studio"],a[href^="/admin"]').length,
         };
       });
       assert.equal(homeDom.mainHasRoute, true, 'layout default slot projects route inside main');
-      assert.equal(homeDom.panelCount, 3, 'home renders three reader panels via default slots');
+      assert.equal(homeDom.panelCount, 2, 'home renders series and updates without a duplicate introduction');
       // The home introduction no longer labels the four series-owned
       // content domains as an independent global section.
-      assert.deepEqual(homeDom.directHeadingTags, [['H1'], ['H2'], ['H2']]);
-      assert.equal(homeDom.headings[0][0], 'Eternalia');
+      assert.deepEqual(homeDom.directHeadingTags, [['H1'], ['H2']]);
+      assert.deepEqual(homeDom.headings, [['シリーズ一覧'], ['更新情報']]);
       assert.equal(homeDom.hasPublishedSeriesLink, true,
-        'published series list is inside the second reader panel');
+        'published series list is inside the first reader panel');
       assert.equal(homeDom.authorLinks, 0, 'SSR never exposes author actions');
 
       const collection = await page.goto(base + '/series');
@@ -230,7 +230,7 @@ test('UI6-SLOT-DOM-01: anonymous SSR projects home and collection default-slot c
       });
       assert.equal(collectionDom.mainHasRoute, true);
       assert.equal(collectionDom.breadcrumbBeforePanel, true);
-      assert.equal(collectionDom.headingDirect, '公開シリーズ');
+      assert.equal(collectionDom.headingDirect, 'シリーズ一覧');
       assert.equal(collectionDom.listDirect, true, 'collection list is a direct slot child');
       assert.equal(collectionDom.authorLinks, 0);
       assert.ok((await page.locator('main.site-main section.stone-panel ul.reader-list').innerText())
@@ -276,7 +276,7 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
 
       const tipResponse = await page.goto(await adminEditorUrl(page, base, fixture.tip));
       assert.equal(tipResponse?.status(), 200);
-      await page.locator('.studio-editor .author-reference').waitFor();
+      await page.locator('.studio-editor .author-reference .reference-trigger').waitFor();
       const editorStructure = await page.evaluate(() => {
         const main = document.querySelector('main.site-main');
         const nav = main?.querySelector('nav.topic-path');
@@ -419,31 +419,34 @@ test('A-DS03/04: actual master action roles retain native behavior and common ge
     const group='action-surface-'+randomUUID();
     const api=base+('/api/admin/series/'+fixture.seriesA+'/masters/tags');
     const headers={Origin:base};
-    const response=await context.request.post(api,{headers,data:{group,name:'Action surface',order:0}});
+    const response=await context.request.post(api,{headers,data:{group:'tip',name:group,order:0}});
     assert.equal(response.status(),201,await response.text());
     const created=await response.json();
     try{
       const page=await context.newPage();await page.goto(base+('/admin/series/'+fixture.seriesA+'/masters/tags'));
-      await page.waitForFunction(group=>[...document.querySelectorAll('.master-table tbody input')].some(el=>el.value===group),group);
-      const row=page.locator('.master-table tbody tr');
-      const index=await row.evaluateAll((rows,g)=>rows.findIndex(el=>[...el.querySelectorAll('input')].some(input=>input.value===g)),group);
-      assert.ok(index>=0);
-      const current=row.nth(index);
+      const current=page.locator('tr[data-master="'+created.id+'"]');
+      await current.locator('.master-toggle').click();
       const save=current.getByRole('button',{name:'保存',exact:true});
-      const remove=current.getByRole('button',{name:'削除',exact:true});
+      const remove=current.getByRole('button',{name:/削除$/});
       const reload=page.getByRole('button',{name:'再読込',exact:true});
       const add=page.locator('.master-table').getByRole('button',{name:'追加',exact:true});
       assert.ok(await add.isDisabled());
-      const style=locator=>locator.evaluate(el=>{const c=getComputedStyle(el),r=el.getBoundingClientRect();return {w:r.width,h:r.height,padding:c.padding,radius:c.borderRadius,border:c.borderWidth,bg:c.backgroundColor,weight:Number(c.fontWeight),font:c.fontFamily,bodyFont:getComputedStyle(document.body).fontFamily};});
+      const style=locator=>locator.evaluate(el=>{const c=getComputedStyle(el),r=el.getBoundingClientRect();return {w:r.width,h:r.height,padding:c.padding,radius:c.borderRadius,border:c.borderWidth,bg:c.backgroundColor,fg:c.color,edge:c.borderColor,style:c.borderStyle,weight:Number(c.fontWeight),font:c.fontFamily,bodyFont:getComputedStyle(document.body).fontFamily};});
       for(const width of [320,390,768,1280]){
         await page.setViewportSize({width,height:844});
         const [a,b,c,d]=await Promise.all([reload,save,remove,add].map(style));
         for(const s of [a,b,c,d]){
           assert.ok(s.w>=44&&s.h>=44,JSON.stringify(s));
-          assert.equal(s.h,a.h);assert.equal(s.padding,a.padding);assert.equal(s.radius,a.radius);assert.equal(s.border,a.border);assert.equal(s.font,s.bodyFont);
+          assert.equal(s.h,a.h);if(s!==c)assert.equal(s.padding,a.padding);assert.equal(s.radius,a.radius);assert.equal(s.border,a.border);assert.equal(s.font,s.bodyFont);
         }
-        assert.notEqual(a.bg,b.bg);assert.equal(b.bg,d.bg);assert.ok(b.weight>a.weight);
-        assert.equal(await remove.locator('.bi.bi-trash[aria-hidden="true"]').count(),1);
+        for (const outline of [a,c]) {
+          assert.equal(outline.bg, 'rgba(0, 0, 0, 0)');
+          assert.equal(outline.fg,outline.edge);
+        }
+        assert.notEqual(b.fg,c.fg);
+        assert.notEqual(b.bg,a.bg);
+        assert.equal(d.style,'dashed');
+        assert.equal(await remove.locator('.bi.bi-trash3[aria-hidden="true"]').count(),1);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));
       }
       await remove.click();

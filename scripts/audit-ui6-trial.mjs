@@ -27,6 +27,11 @@ export const UI6_TRIAL_ASSIGNMENTS = Object.freeze({
   AuthorEditLink: 'equipment',
   CardLink: 'equipment',
   AdjacentOrderButtons: 'equipment',
+  // Each control emits an intent. The calling editor owns the collection.
+  CollectionAddButton: 'equipment',
+  CollectionDeleteButton: 'equipment',
+  CandidateSearch: 'equipment',
+  JstDateTimeField: 'equipment',
   AuthorReferencePanel: 'furniture',
   CategoryPresetEditor: 'furniture',
   LanguageStructureEditor: 'furniture',

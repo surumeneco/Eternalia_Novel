@@ -1,18 +1,61 @@
 <script setup lang="ts">
 import type { AuthorReferenceKind, AuthorReferenceSummary, AuthorReferenceDetail, MaterialReferenceFilter } from '@eternalia/contracts';
 import { compareAuthorReferences, materialReferenceKinds } from '@eternalia/contracts';
-const { t } = useUiLocale();
+const { t,language } = useUiLocale();
 const props=defineProps<{seriesId:string;selectedId:string}>();
 const query=ref('');
 const expanded=ref(false);
-function toggle(event:Event) {
-  expanded.value=(event.currentTarget as HTMLDetailsElement).open;
-  if (expanded.value) scheduleSearch();
-  else {
-    clearTimeout(timer);
-    generation++;
-    detailGeneration++;
-  }
+const panel=ref<HTMLDialogElement|null>(null),pane=ref<HTMLElement|null>(null);
+const narrow=ref(true);
+let viewport:MediaQueryList|undefined;
+let origin:HTMLElement|null=null;
+let scroll=0, resultOffset=0, lastChosen:string|null=null;
+let start:{x:number;y:number}|null=null;
+let editing:HTMLInputElement | HTMLTextAreaElement | null=null;
+function captureEditor(){
+  const el=document.activeElement;
+  editing=(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.closest('.studio-editor') ? el : null;
+}
+async function openPanel(event?:MouseEvent) {
+  if(!narrow.value||expanded.value)return;
+  origin=event?.detail && editing?.isConnected ? editing : document.activeElement as HTMLElement;
+  editing=null;
+  scroll=window.scrollY;
+  expanded.value=true;
+  await nextTick();
+  if(!mounted||!narrow.value||!expanded.value)return;
+  panel.value?.showModal();
+  if(!entries.value.length)scheduleSearch();
+}
+function closePanel(){
+  if(!expanded.value||!narrow.value)return;
+  panel.value?.close?.();expanded.value=false;
+  origin?.focus({preventScroll:true});
+  window.scrollTo({top:scroll,behavior:'instant'});
+}
+function layout(){
+  const compact=viewport?.matches??true;
+  editing=null;start=null;
+  if(panel.value?.open)panel.value.close();
+  narrow.value=compact;expanded.value=!compact;
+  if(!compact){if(!entries.value.length)scheduleSearch();}
+}
+function begin(e:TouchEvent){
+  const t=e.touches[0];
+  start=null;
+  if(!t||!narrow.value||e.touches.length!==1||(!expanded.value&&t.clientX<window.innerWidth-42))return;
+  start={x:t.clientX,y:t.clientY};
+}
+function end(e:TouchEvent){
+  const t=e.changedTouches[0],from=start;start=null;
+  if(!from||!t||e.touches.length)return;
+  const dx=t.clientX-from.x,dy=t.clientY-from.y;
+  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.6)return;
+  if(dx<0)void openPanel();else closePanel();
+}
+function backdrop(e:MouseEvent){
+  const r=panel.value?.getBoundingClientRect();
+  if(narrow.value && r && e.clientX<r.left)closePanel();
 }
 const referenceKinds=[...materialReferenceKinds,'memo'] as const;
 const kindFilter=ref<'all'|AuthorReferenceKind>('all');
@@ -85,21 +128,50 @@ async function loadDetail(){
     if(mounted&&request===detailGeneration&&scope===props.seriesId)detailStatus.value='failed';
   }
 }
-function choose(entry:AuthorReferenceSummary){const key=entryKey(entry);highlightedKey.value=highlightedKey.value===key?'':key}
+async function choose(entry:AuthorReferenceSummary,event:MouseEvent){
+  lastChosen=entryKey(entry);
+  resultOffset=pane.value?.scrollTop??0;
+  highlightedKey.value=entryKey(entry);
+  await nextTick();
+  pane.value?.scrollTo({top:0,behavior:'instant'});
+  pane.value?.querySelector('button')?.focus({preventScroll:true});
+}
+async function backToResults(){
+  highlightedKey.value='';await nextTick();
+  if(pane.value)pane.value.scrollTop=resultOffset;
+  Array.from(pane.value?.querySelectorAll<HTMLButtonElement>('[data-reference]')??[])
+    .find(button=>button.dataset.reference===lastChosen)?.focus({preventScroll:true});
+}
 watch([()=>props.seriesId,()=>props.selectedId],()=>{highlightedKey.value='';scheduleSearch()},{flush:'sync'});
 watch([query,kindFilter],scheduleSearch,{flush:'sync'});
 watch(active,()=>void loadDetail(),{flush:'sync'});
-onMounted(()=>{mounted=true;scheduleSearch()});
+onMounted(()=>{
+  mounted=true;
+  viewport=window.matchMedia('(max-width: 60rem)');
+  viewport.addEventListener('change',layout);layout();
+  window.addEventListener('touchstart',begin,{passive:true});
+  window.addEventListener('touchend',end,{passive:true});
+});
+onBeforeUnmount(()=>{
+  viewport?.removeEventListener('change',layout);
+  window.removeEventListener('touchstart',begin);window.removeEventListener('touchend',end);
+  panel.value?.close?.();
+});
 onBeforeUnmount(()=>{mounted=false;clearTimeout(timer);generation++;detailGeneration++});
 const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKindTip'),language:t('readerKindLanguage'),word:t('readerKindWord'),grammar:t('readerKindGrammar'),periodization:t('readerKindPeriodization'),event:t('readerKindEvent'),memo:t('studioMemos')}));
 </script>
 
 <template>
   <section class="author-reference" :aria-label="t('readerRefAria')">
-    <details @toggle="toggle">
-    <summary>{{ t('readerRefTitle') }}</summary>
-    <div class="reference-content">
-    <p class="note">{{ t('readerRefDescription') }}</p>
+    <button v-if="narrow" class="reference-trigger inline-action action-primary action-icon" type="button"
+      :aria-label="t('readerRefTitle')" aria-haspopup="dialog" @pointerdown="captureEditor" @click="openPanel"><i class="bi bi-search" aria-hidden="true" /></button>
+    <component :is="narrow?'dialog':'aside'" ref="panel" class="reference-pane"  :aria-label="t('readerRefTitle')" @cancel.prevent="closePanel" @click="backdrop">
+      <header><h3>{{ t('readerRefTitle') }}</h3>
+        <button v-if="narrow" class="inline-action action-icon reference-close" type="button" @click="closePanel" :aria-label="language==='en'?'Close':'閉じる'"><i class="bi bi-x-lg" aria-hidden="true" /></button>
+      </header>
+    <div class="reference-content" ref="pane">
+    <button v-if="active" type="button" class="inline-action reference-back" @click="backToResults">{{ language==='en'?'Back to results':'候補に戻る' }}</button>
+    <div v-show="!active">
     <div class="reference-filters">
       <label>{{ t('searchQueryLabel') }}
         <input v-model="query" type="search" :placeholder="t('readerRefSearchPlaceholder')" />
@@ -113,27 +185,28 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
     </div>
     <p v-if="materialStatus==='loading'||memoStatus==='loading'" role="status">{{ t('loading') }}</p>
     <p v-if="materialStatus==='failed'" class="error-text" role="alert">
-      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="fetchGroup('materials',generation)">{{ t('retry') }}</button>
+      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action action-primary" @click="fetchGroup('materials',generation)">{{ t('retry') }}</button>
     </p>
     <p v-if="memoStatus==='failed'" class="error-text" role="alert">
-      {{ t('memoLoadError') }} <button type="button" class="inline-action" @click="fetchGroup('memo',generation)">{{ t('retry') }}</button>
+      {{ t('memoLoadError') }} <button type="button" class="inline-action action-primary" @click="fetchGroup('memo',generation)">{{ t('retry') }}</button>
     </p>
     <p v-if="resultsReady && !entries.length" class="note">{{ t('readerRefNone') }}</p>
     <p v-else-if="resultsReady" class="reference-count note" role="status">{{ t('readerRefCount') }} <span>{{ entries.length }} / {{ materialTotal + memoTotal }}</span></p>
     <ul v-if="entries.length" class="reference-list">
       <li v-for="entry in entries" :key="entryKey(entry)">
-        <button type="button" class="inline-action" :aria-pressed="highlightedKey===entryKey(entry)"
+        <button type="button" class="inline-action" :data-reference="entryKey(entry)" :aria-pressed="highlightedKey===entryKey(entry)"
+          :aria-label="labels[entry.kind]+'：'+entry.title"
           :aria-describedby="entry.parentLabel?'reference-parent-'+entry.kind+'-'+entry.id:undefined"
-          @click="choose(entry)">
+          @click="choose(entry,$event)">
           {{ labels[entry.kind] }}：{{ entry.title }}
-        </button>
-        <span v-if="entry.parentLabel" :id="'reference-parent-'+entry.kind+'-'+entry.id" class="note reference-parent">{{ entry.parentLabel }}</span>
+        <span v-if="entry.parentLabel" :id="'reference-parent-'+entry.kind+'-'+entry.id" class="note reference-parent">{{ entry.parentLabel }}</span></button>
       </li>
     </ul>
     <button v-if="hasMore" type="button" class="reference-more inline-action" :disabled="!resultsReady" @click="loadMore">{{ t('readerRefMore') }}</button>
+    </div>
     <p v-if="active&&detailStatus==='loading'" role="status">{{ t('loading') }}</p>
     <p v-else-if="active&&detailStatus==='failed'" class="error-text" role="alert">
-      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action" @click="loadDetail">{{ t('retry') }}</button>
+      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action action-primary" @click="loadDetail">{{ t('retry') }}</button>
     </p>
     <p v-else-if="active&&detailStatus==='ready'&&!detail" class="note">{{ t('apiErrorNotFound') }}</p>
     <article v-if="active&&detail&&entryKey(detail)===entryKey(active)" class="reference-detail">
@@ -142,10 +215,10 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
       <p v-else class="note">{{ detail.hasSnapshot ? t('readerRefHasSnapshot') : t('studioUnpublished') }}{{ t('readerRefDraft') }}</p>
       <p v-if="detail.parentLabel" class="note">{{ detail.parentLabel }}</p>
       <dl v-if="detail.years" class="reference-sections">
-        <div v-if="detail.kind==='periodization'"><dt>{{ detail.years.baseTitle }} — {{ t('readerTimelineBaseYear') }} ({{ t('readerPeriodZeroLabel') }})</dt><dd>{{ detail.years.offset ?? t('readerRefYearUnavailable') }}</dd></div>
+        <div v-if="detail.kind==='periodization'"><dt>{{ detail.years.baseTitle }} - {{ t('readerTimelineBaseYear') }} ({{ t('readerPeriodZeroLabel') }})</dt><dd>{{ detail.years.offset ?? t('readerRefYearUnavailable') }}</dd></div>
         <template v-else>
           <div><dt>{{ t('readerRelativeYear') }}</dt><dd>{{ detail.years.local ?? t('readerRefYearUnavailable') }}</dd></div>
-          <div><dt>{{ detail.years.baseTitle }} — {{ t('readerTimelineBaseYear') }}</dt><dd>{{ detail.years.common ?? t('readerRefYearUnavailable') }}</dd></div>
+          <div><dt>{{ detail.years.baseTitle }} - {{ t('readerTimelineBaseYear') }}</dt><dd>{{ detail.years.common ?? t('readerRefYearUnavailable') }}</dd></div>
         </template>
       </dl>
       <p v-if="detail.kind!=='word'" class="reference-body"><RubyText v-if="detail.kind!=='memo' && detail.body" :source="detail.body" /><template v-else>{{ detail.body || t('readerRefEmptyBody') }}</template></p>
@@ -159,34 +232,32 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
       </dl>
     </article>
     </div>
-    </details>
+    </component>
   </section>
 </template>
 <style scoped>
-.author-reference {
-  position:sticky;top:.25rem;z-index:3;min-width:0;margin-block-end:1rem;
-  background:var(--color-background-base);border:1px solid var(--color-border-base);border-radius:var(--radius-panel);
-}
-.author-reference summary { padding:.7rem; }
-.reference-content { padding:0 .7rem .7rem;max-height:35dvh;overflow:auto;overscroll-behavior:contain; }
-@container (min-width:47rem) {
-  .author-reference details[open] {
-    position:sticky;top:1rem;background:var(--color-background-base);
-    border:1px solid var(--color-border-base);border-radius:var(--radius-panel);
-  }
-  .reference-content { max-height:calc(100dvh - 7rem); }
+.author-reference {min-width:0;z-index:4;}
+.reference-trigger {position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:5;}
+.author-reference .reference-pane {padding:.7rem;overflow:hidden;color:var(--color-text-base);background:var(--color-background-base);border:1px solid var(--color-border-base);}
+.author-reference .reference-pane:is(aside,[open]) {display:flex;flex-direction:column;position:sticky;top:5rem;width:100%;max-width:100%;height:calc(100dvh - 6rem);max-height:none;margin:0;}
+.author-reference header {display:flex;align-items:center;justify-content:space-between;gap:.5rem;}
+.author-reference h3 {margin:.4rem 0;}
+.reference-content {min-height:0;overflow:auto;overscroll-behavior:contain;}
+@media(max-width:60rem){
+  .author-reference .reference-pane[open] {position:fixed;inset:0 0 0 auto;width:min(92vw,27rem);height:100dvh;}
+  dialog::backdrop {background:var(--color-backdrop);}
 }
 .reference-filters { display:flex;gap:var(--space-field-group-gap);flex-wrap:wrap; }
 .reference-filters label { min-width:0;flex:1 1 9rem;font-weight:normal; }
-.reference-list { list-style:none;padding:0;max-height:16rem;overflow:auto;display:flex;gap:.4rem;flex-wrap:wrap; }
+.reference-list { list-style:none;padding:0;display:flex;gap:.4rem;flex-wrap:wrap; }
 .reference-list li { min-width:0;max-width:100%; }
-.reference-list button { font-size:var(--font-size-s);max-width:100%;overflow-wrap:anywhere; }
+.reference-list button { display:grid;text-align:start;font-size:var(--font-size-s);max-width:100%;overflow-wrap:anywhere; }
 .reference-parent { display:block;overflow-wrap:anywhere; }
 .author-reference summary { cursor:pointer;font-weight:650;overflow-wrap:anywhere; }
-.reference-list button[aria-pressed=true] { outline:2px solid var(--color-concept-main); }
+.reference-list button[aria-pressed=true] { box-shadow:inset 4px 0 var(--color-concept-main); }
 .reference-detail { margin-top:1rem;padding:.75rem;background:var(--color-background-base); }
-.reference-body { white-space:pre-wrap;overflow-wrap:anywhere;max-height:16rem;overflow:auto; }
-.reference-sections { margin:1rem 0 0;max-height:20rem;overflow-y:auto; }
+.reference-body { white-space:pre-wrap;overflow-wrap:anywhere; }
+.reference-sections { margin:1rem 0 0; }
 .reference-sections > div { border-top:1px solid var(--color-border-base);padding:.6rem 0; }
 .reference-sections dt { font-weight:700; }
 .reference-sections dd { white-space:pre-wrap;overflow-wrap:anywhere;margin:.3rem 0 0; }

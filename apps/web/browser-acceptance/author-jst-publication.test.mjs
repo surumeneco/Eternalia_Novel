@@ -21,6 +21,7 @@ test('PB-05: LA/UTC browsers input JST in the publication screen across author t
     const row=management.locator('.publication-row').filter({
       has:management.getByRole('heading',{name:title,exact:true}),
     });
+    await row.locator('.publication-date summary').click();
     await row.locator('input[type="datetime-local"]').waitFor();
     assert.ok((await row.innerText()).includes('JST'));
     await row.locator('input[type="datetime-local"]').fill('2031-02-03T09:15');
@@ -35,6 +36,7 @@ test('PB-05: LA/UTC browsers input JST in the publication screen across author t
     assert.equal((await author.request.get(base+'/api/public/items/'+fixture.scheduled)).status(),404);
     await management.reload();
     await management.getByLabel('領域').selectOption('stories');
+    await row.locator('.publication-date summary').click();
     await row.locator('input[type="datetime-local"]').waitFor();
     assert.equal(await row.locator('input[type="datetime-local"]').inputValue(),'2031-02-03T09:15');
 
@@ -58,6 +60,7 @@ test('PB-05: LA/UTC browsers input JST in the publication screen across author t
     const utcRow=utcManagement.locator('.publication-row').filter({
       has:utcManagement.getByRole('heading',{name:title,exact:true}),
     });
+    await utcRow.locator('.publication-date summary').click();
     await utcRow.locator('input[type="datetime-local"]').waitFor();
     assert.equal(await utcRow.locator('input[type="datetime-local"]').inputValue(),'2032-03-04T21:30',
       'JST editor values must not change with OS/browser timezone');
@@ -96,9 +99,13 @@ test('W09 N19: JST end of range includes the entire selected second in both auth
         assert.equal(response.status(),200);
         await response.finished();
         await waitForRows(4);
+        await page.locator('details.advanced-filters summary').click();
         await page.locator('[data-grid-date-field]').selectOption('start');
       }
-      else await page.getByLabel('領域',{exact:true}).selectOption('stories');
+      else {
+        await page.getByLabel('領域',{exact:true}).selectOption('stories');
+        await page.locator('.publication-filters details.advanced-filters summary').click();
+      }
       const matches=()=>page.locator('main tbody tr').filter({hasText:prefix});
       await waitForRows(4);
       assert.equal(await matches().count(),4);

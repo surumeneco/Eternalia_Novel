@@ -86,6 +86,8 @@ test('AC-80/95: actual links traverse settings, dictionary and timeline', {timeo
     await clickPath(page, language + '/words/' + fixture.word, title('visible-word'));
     await page.goBack();
     await page.waitForURL(url => url.pathname === language);
+    await page.locator('.dictionary-views').getByRole('link',{name:'文法',exact:true}).click();
+    await page.waitForURL(url=>url.searchParams.get('view')==='grammar');
     await clickPath(page, language + '/grammar/' + fixture.grammar, title('visible-grammar'));
 
     await page.goto(base + root);
@@ -95,7 +97,17 @@ test('AC-80/95: actual links traverse settings, dictionary and timeline', {timeo
     await clickPath(page, period, title('visible-period'));
     await page.goBack();
     await page.waitForURL(url => url.pathname === timeline);
-    await clickPath(page, event, title('visible-event'));
+    const eventLink=page.locator('main .timeline-comparison a[aria-haspopup="dialog"][href="'+event+'"]');
+    await eventLink.click();
+    const detail=page.getByRole('dialog',{name:title('visible-event'),exact:true});
+    await detail.waitFor();
+    assert.equal(new URL(page.url()).pathname,timeline);
+    await page.keyboard.press('Escape');
+    await detail.waitFor({state:'hidden'});
+    await page.waitForFunction(href=>document.activeElement?.getAttribute('href')===href,event);
+    const direct=await page.goto(base+event);
+    assert.equal(direct.status(),200);
+    await page.locator('main').getByRole('heading',{name:title('visible-event'),exact:true}).waitFor();
   });
 });
 

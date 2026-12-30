@@ -48,8 +48,8 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
       ]) db = publishNode(db, id, 1, now);
       return db;
     });
-    tagPerson = await masters.create('tags',{group,name:'人物',order:0},ids.series);
-    tagTravel = await masters.create('tags',{group,name:'旅',order:1},ids.series);
+    tagPerson = await masters.create('tags',{group:'tip',name:'人物',order:0},ids.series);
+    tagTravel = await masters.create('tags',{group:'tip',name:'旅',order:1},ids.series);
     const snapshotBeforeEdit = toReader(await storage.read(), ids.source, now + 1);
     assert.equal(snapshotBeforeEdit.content.details.tags, undefined);
 
@@ -124,7 +124,7 @@ test('PostgreSQL persists tip tags and ordered related tips without exposing pri
   }
 });
  
-test('distinct groups cannot share a Tag name, and valid names retain publication order and private ID references', async () => {
+test('tags for the same purpose cannot share a name, and valid names retain publication order and private ID references', async () => {
   assert.ok(process.env.DATABASE_URL, 'DATABASE_URL must identify a disposable migrated test database');
   const storage = new PostgresLibraryService();
   const masters = new CommonMastersService();
@@ -132,10 +132,10 @@ test('distinct groups cannot share a Tag name, and valid names retain publicatio
   const group = 'same-label-' + randomUUID();
   try {
     await storage.mutate(previous => createNode(previous,{id:series,kind:'series',parentId:null,content:content('same-label-world'),now}));
-    const a = await masters.create('tags',{group:group+'-a',name:'共有名',order:0},series);
-    await assert.rejects(masters.create('tags',{group:group+'-b',name:'共有名',order:0},series),
+    const a = await masters.create('tags',{group:'tip',name:'共有名',order:0},series);
+    await assert.rejects(masters.create('tags',{group:'tip',name:'共有名',order:0},series),
       e=>e.status===409 && e.getResponse().code==='duplicate-tag-name');
-    const b = await masters.create('tags',{group:group+'-b',name:'別名',order:0},series);
+    const b = await masters.create('tags',{group:'tip',name:'別名',order:0},series);
     assert.notEqual(a.id,b.id);
     await storage.mutate(previous => {
       let db = previous;
@@ -160,5 +160,57 @@ test('distinct groups cannot share a Tag name, and valid names retain publicatio
   } finally {
     await masters.onModuleDestroy();
     await storage.onModuleDestroy();
+  }
+});
+
+for(const keep of ['tip','memo'])test('CM-12: split shared legacy references and retain '+keep+' identity atomically',async()=>{
+  const db=new (require('pg').Pool)({connectionString:process.env.DATABASE_URL});
+  const memos=new (require('../dist/author-memos.service.js').AuthorMemosService)();
+  const svc=new CommonMastersService(), repo=new PostgresLibraryService();
+  const [series,cat,tip]=[randomUUID(),randomUUID(),randomUUID()];
+  try {
+    await repo.mutate(prev=>createNode(prev,{id:series,kind:'series',parentId:null,content:content('Split'),now}));
+    const old=await svc.create('tags',{group:'tip',name:'地名',order:1},series);
+    const a=await svc.create('tags',{group:'tip',name:'地図',order:2},series);
+    const b=await svc.create('tags',{group:'memo',name:'地図',order:2},series);
+    const createTip=id=>repo.mutate(prev=>{
+      let next=createNode(prev,{id:cat,kind:'category',parentId:series,content:content('分類'),now});
+      next=createNode(next,{id:tip,kind:'tip',parentId:cat,content:content('国',{tagIds:JSON.stringify([a.id,id])}),now});
+      for(const n of [series,cat,tip])next=publishNode(next,n,1,now);
+      return next;
+    });
+    await assert.rejects(createTip(b.id),e=>e.status===400);
+    await createTip(old.id);
+    const memo={title:'記録',body:'notes',tags:[old.id,b.id]};
+    await assert.rejects(memos.create(memo,series),e=>e.status===400);
+    // Simulate the associations present before migration 015.
+    const m=await memos.create({...memo,tags:[b.id]},series);
+    await db.query('UPDATE common_master_tags SET group_name=NULL,legacy_unassigned=true WHERE id=$1',[old.id]);
+    await db.query('UPDATE author_memos SET tags=$1 WHERE id=$2',[JSON.stringify(memo.tags),m.id]);
+    await assert.rejects(memos.create(memo,series),e=>e.status===400);
+    await memos.edit(m.id,1,memo,series);
+    const assign=()=>svc.edit('tags',old.id,{group:keep,expectedRevision:1,name:'地名',order:1},series);
+    const collision=await svc.create('tags',{group:'memo',name:'地名',order:0},series);
+    await assert.rejects(assign(),e=>e.status===409);
+    assert.deepEqual((await memos.get(m.id,series)).tags,memo.tags);
+    assert.equal((await svc.list('tags',series)).find(t=>t.id===old.id).group,null);
+    await svc.remove('tags',collision.id,1,series);
+    await assign();
+    const both=(await svc.list('tags',series)).filter(x=>x.name==='地名');
+    const usedBy=purpose=>both.find(t=>t.group===purpose).id;
+    assert.equal(usedBy(keep),old.id);
+    assert.notEqual(usedBy('tip'),usedBy('memo'));
+    assert.deepEqual((await memos.get(m.id,series)).tags,[usedBy('memo'),b.id]);
+    const node=(await repo.read()).nodes.find(n=>n.id===tip);
+    for(const value of [node.draft,node.published.value])
+      assert.deepEqual(JSON.parse(value.details.tagIds),[a.id,usedBy('tip')]);
+    assert.deepEqual(JSON.parse(node.published.value.details.tags),['地図','地名']);
+    await assert.rejects(assign(),e=>e.status===409);
+  }finally{
+    await db.query('DELETE FROM author_memos WHERE series_id=$1',[series]);
+    await db.query('DELETE FROM common_master_tags WHERE series_id=$1',[series]);
+    await db.query('DELETE FROM published_snapshots WHERE node_id=ANY($1::uuid[])',[[series,cat,tip]]);
+    await db.query('DELETE FROM content_nodes WHERE id=ANY($1::uuid[])',[[series,cat,tip]]);
+    await Promise.all([db.end(),memos.onModuleDestroy(),repo.onModuleDestroy(),svc.onModuleDestroy()]);
   }
 });

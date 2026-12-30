@@ -1,3 +1,4 @@
+import { openCandidates, chooseCandidate, candidateIds } from './candidate-search.mjs';
 import { selectUiLanguage } from './ui-language.mjs';
 /** CM-09 / AC-66: author-only new item paths from home/section listings. */
 import test from 'node:test';
@@ -45,7 +46,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     const anonymous=await browser.newContext();
     const anon=await anonymous.newPage();
     await anon.goto(base+'/');
-    await anon.locator('main').getByRole('heading',{name:'公開シリーズ'}).waitFor();
+    await anon.locator('main').getByRole('heading',{name:'シリーズ一覧'}).waitFor();
     assert.equal(await anon.getByRole('link',{name:'新規シリーズ'}).count(),0);
     await anon.goto(base+'/series/'+fixture.seriesA+'/stories');
     await anon.getByRole('heading',{name:'ストーリー'}).waitFor();
@@ -89,7 +90,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     for(const [area,expected] of Object.entries(types)){
       await page.goto(base+'/series/'+fixture.seriesA+'/'+area);
       await page.getByRole('heading',{name:area==='stories'?'ストーリー':
-        area==='settings'?'設定集':area==='dictionaries'?'辞書':fixture.prefix+'-world-A — 年表'}).waitFor();
+        area==='settings'?'設定集':area==='dictionaries'?'辞書':'年表'}).waitFor();
       const link=page.getByRole('link',{name:expected.label,exact:true});
       await link.waitFor();
       const href=await link.getAttribute('href');
@@ -194,45 +195,46 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       let expectedTagIds=[],expectedRelatedIds=[];
       if(kind==='tip'){
         const headers={Origin:base},tagApi=id=>base+'/api/admin/series/'+id+'/masters/tags';
-        const ownResponse=await context.request.post(tagApi(fixture.seriesA),{headers,data:{group:'Creation',name:fixture.prefix+'-create-own',order:10}});
-        const foreignResponse=await context.request.post(tagApi(fixture.seriesB),{headers,data:{group:'Creation',name:fixture.prefix+'-create-foreign',order:10}});
+        const ownResponse=await context.request.post(tagApi(fixture.seriesA),{headers,data:{group:'tip',name:fixture.prefix+'-create-own',order:10}});
+        const foreignResponse=await context.request.post(tagApi(fixture.seriesB),{headers,data:{group:'tip',name:fixture.prefix+'-create-foreign',order:10}});
         assert.equal(ownResponse.status(),201,await ownResponse.text());assert.equal(foreignResponse.status(),201,await foreignResponse.text());
         const own=await ownResponse.json(),foreign=await foreignResponse.json();
-        const picker=form.locator('.tag-picker');const select=picker.locator('select');
+        const picker=form.locator('.tag-picker');const select=picker.locator('.tag-add');
         await form.locator('textarea[data-field="body"]').fill('creation summary');
         await picker.getByRole('button',{name:'再読込',exact:true}).click();
-        await select.locator('option[value="'+own.id+'"]').waitFor({state:'attached'});
-        assert.equal(await select.locator('option[value="'+foreign.id+'"]').count(),0);
-        await select.selectOption(own.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        assert.ok((await candidateIds(select)).includes(own.id));
+        assert.ok(!(await candidateIds(select)).includes(foreign.id));
+        await chooseCandidate(select,own.id);
         const managerLink=picker.getByRole('link',{name:'タグ管理',exact:true});await managerLink.scrollIntoViewIfNeeded();
         const scrollBefore=await page.evaluate(()=>window.scrollY);await managerLink.click();
         const manager=page.locator('dialog.tag-management-dialog[open]');
-        await manager.getByRole('textbox',{name:'新規タググループ'}).fill('Creation');
+        assert.equal(await manager.getByLabel('新規タグ用途').inputValue(),'tip');
         await manager.getByRole('textbox',{name:'新規名称'}).fill(fixture.prefix+'-create-from-modal');
         await manager.getByRole('button',{name:'追加',exact:true}).click();
         await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
         await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();await manager.waitFor({state:'hidden'});
         const added=(await (await context.request.get(tagApi(fixture.seriesA))).json()).find(tag=>tag.name===fixture.prefix+'-create-from-modal');assert.ok(added);
-        await select.locator('option[value="'+added.id+'"]').waitFor({state:'attached'});
         assert.equal(await form.locator('input[data-field="title"]').inputValue(),title);
         assert.equal(await form.locator('textarea[data-field="body"]').inputValue(),'creation summary');
         assert.ok((await picker.locator('.tag-list').innerText()).includes(own.name));
         assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2);
         assert.ok(!(await list()).some(n=>n.draft.title===title),'tag management must not create a setting');
-        await select.selectOption(added.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        assert.ok((await candidateIds(select)).includes(added.id));
+        await chooseCandidate(select,added.id);
         expectedTagIds=[own.id,added.id];
         const {categoryA,categoryB,sharedTitle,a,b,foreign:foreignTip}=relationFixture;
-        const relationSelect=form.locator('.related-add select');
-        await relationSelect.locator('option[value="'+a+'"]').waitFor({state:'attached'});
-        assert.equal(await relationSelect.locator('option[value="'+foreignTip+'"]').count(),0);
-        assert.equal((await relationSelect.locator('option[value="'+a+'"]').textContent()).trim(),categoryA+' / '+sharedTitle);
-        assert.equal((await relationSelect.locator('option[value="'+b+'"]').textContent()).trim(),categoryB+' / '+sharedTitle);
+        const relationSelect=form.locator('.related-add');
+        const options=await openCandidates(relationSelect);
+        const values=await options.evaluateAll(els=>Object.fromEntries(els.map(el=>[el.dataset.candidateId,el.textContent.trim()])));
+        assert.equal(values[foreignTip],undefined);
+        assert.equal(values[a],categoryA+' - '+sharedTitle);
+        assert.equal(values[b],categoryB+' - '+sharedTitle);
         for(const id of [a,b]){
-          await relationSelect.selectOption(id);await form.getByRole('button',{name:'関連に追加',exact:true}).click();
-          assert.equal(await relationSelect.locator('option[value="'+id+'"]').count(),0);
+          await chooseCandidate(relationSelect,id);
+          assert.ok(!(await candidateIds(relationSelect)).includes(id));
         }
         const selectedRelations=form.locator('.related-list li');
-        await selectedRelations.nth(1).getByRole('button',{name:sharedTitle+'を上へ',exact:true}).click();
+        await selectedRelations.nth(1).getByRole('button',{name:categoryB+' - '+sharedTitle+'を上へ',exact:true}).click();
         assert.ok((await selectedRelations.nth(0).innerText()).includes(categoryB));
         assert.ok((await selectedRelations.nth(1).innerText()).includes(categoryA));
         assert.equal(await form.locator('input[data-field="title"]').inputValue(),title);
@@ -271,10 +273,16 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         assert.equal(await editor.getByLabel('使用時期',{exact:true}).inputValue(),'古代〜中世');
         assert.equal(await editor.getByLabel('概要',{exact:true}).inputValue(),'言語の概要');
         const grammarList=editor.locator('.language-grammar-list');
-        const grammarLink=grammarList.locator('li a');
+        const grammarLink=grammarList.locator('li .child-name');
         await grammarLink.waitFor();
         assert.deepEqual(await grammarLink.allTextContents(),[title+'-grammar']);
-        assert.equal(await grammarLink.getAttribute('href'),'/admin/series/'+fixture.seriesA+'/dictionaries/grammar/'+grammarId+'/edit');
+        assert.equal(await grammarLink.locator('xpath=ancestor::li').getAttribute('data-child'),grammarId);
+        await grammarLink.click();
+        const child=grammarList.locator('.section-draft');
+        await child.locator('textarea').waitFor();
+        assert.equal(await child.locator('textarea').inputValue(),'文法説明');
+        assert.equal(await child.locator('.jst-field').count(),1);
+        await grammarLink.click();await child.waitFor({state:'hidden'});
         const publish=async()=>{
           const current=(await list()).find(n=>n.id===id);
           const r=await context.request.post(base+'/api/admin/nodes/'+id+'/publish',{headers,data:{expectedRevision:current.revision}});

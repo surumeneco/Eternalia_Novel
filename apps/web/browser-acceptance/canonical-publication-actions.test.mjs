@@ -67,31 +67,36 @@ test('AC-93: all canonical editor kinds change their own snapshot, visibility an
       await page.goto(base+path);
       const editor=page.locator('.publication-editor');
       await editor.waitFor();
-      const publish=editor.getByRole('button',{name:'公開する',exact:true});
+      const publish=editor.getByRole('button',{name:'今すぐ公開',exact:true});
       const date=editor.locator('input[type="datetime-local"]');
       const dateButton=editor.getByRole('button',{name:'日時を設定',exact:true});
       const visible=editor.getByRole('button',{name:'非公開にする',exact:true});
-      const hidden=editor.getByRole('button',{name:'公開する',exact:true});
+      const hidden=editor.getByRole('button',{name:'今すぐ公開',exact:true});
       assert.equal(await date.isEnabled(),true,path);
-      assert.equal(await dateButton.isDisabled(),true,path);
+      if(id===series)assert.ok(await dateButton.isDisabled());else assert.equal(await dateButton.count(),0);
       await reader(id,404);
       await publish.click();
       const dialog=page.locator('dialog[open]');
       await dialog.waitFor();
       assert.ok((await dialog.locator('.dialog-targets').innerText()).includes(initial.draft.title));
-      await dialog.getByRole('button',{name:'公開する',exact:true}).click();
+      await dialog.getByRole('button',{name:'今すぐ公開',exact:true}).click();
       await waitStatus(page,'公開しました。');
       await reader(id,200,initial.draft.title);
-      await date.fill('2099-02-03T09:15');
-      await dateButton.click();
+      if(id!==series)await editor.locator('a[href*="/publication?target="]').click();
+      const owner=id===series?editor:page.locator('.publication-row').filter({has:page.locator('input[value="'+id+'"]')});
+      const saveDate=id===series?dateButton:owner.getByRole('button',{name:'日時を保存',exact:true});
+      const calendar=owner.locator('input[type="datetime-local"]');
+      await calendar.fill('2099-02-03T09:15');
+      await saveDate.click();
       await waitStatus(page,'公開開始日時を更新しました。');
       assert.equal((await get(id)).publicSince,Date.parse('2099-02-03T00:15:00Z'),path);
       await reader(id,404);
-      await date.fill('2020-02-03T09:15');
-      await dateButton.click();
+      await calendar.fill('2020-02-03T09:15');
+      await saveDate.click();
       await waitStatus(page,'公開開始日時を更新しました。');
       assert.equal((await get(id)).publicSince,Date.parse('2020-02-03T00:15:00Z'),path);
       await reader(id,200,initial.draft.title);
+      if(id!==series)await page.goto(base+path);
       await visible.click();
       await dialog.getByRole('button',{name:'非公開にする',exact:true}).click();
       await waitStatus(page,'非公開にしました。');
@@ -108,7 +113,7 @@ test('AC-93: all canonical editor kinds change their own snapshot, visibility an
         await reader(id,404);
       }
       await hidden.click();
-      await dialog.getByRole('button',{name:'公開する',exact:true}).click();
+      await dialog.getByRole('button',{name:'今すぐ公開',exact:true}).click();
       await waitStatus(page,'公開しました。');
       await visible.waitFor();
       await reader(id,200,initial.draft.title);
@@ -148,7 +153,7 @@ test('AC-90/93: shared confirmation traps focus and cancel/Escape preserve saved
     const title=page.locator('.studio-editor form input[data-field="title"]').first();
     await title.waitFor();
     await title.fill(stamp+'-unsaved');
-    const publish=page.locator('.publication-editor').getByRole('button',{name:'公開に反映する',exact:true});
+    const publish=page.locator('.publication-editor').getByRole('button',{name:'今すぐ公開',exact:true});
     for(const dismissal of ['escape','cancel']){
       await publish.click();
       const dialog=page.locator('dialog[open]');
@@ -169,7 +174,7 @@ test('AC-90/93: shared confirmation traps focus and cancel/Escape preserve saved
       await reader(tip,200,initial.draft.title);
     }
     await publish.click();
-    await page.locator('dialog[open]').getByRole('button',{name:'公開に反映する',exact:true}).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'今すぐ公開',exact:true}).click();
     await waitStatus(page,'公開に反映しました。');
     await reader(tip,200,savedTitle);
     assert.equal(await title.inputValue(),stamp+'-unsaved');
@@ -310,9 +315,9 @@ test('W09: first schedule, partial input, leave cancellation and re-publication 
     await page.goto(root+'/settings/tips/'+tip+'/edit');
     const date=editor.locator('input[type=datetime-local]');
     await date.fill('2099-02-03T09:15:12');
-    const publish=editor.getByRole('button',{name:'公開する',exact:true});
+    const publish=editor.getByRole('button',{name:'公開予約',exact:true});
     await publish.click();
-    assert.match(await dialog.innerText(),/2099-02-03T09:15:12/);
+    assert.match(await dialog.innerText(),/2099-02-03 09:15:12/);
     await confirm.click();
     await waitStatus(page,'公開を予約しました。');
     const first=await get(tip);
@@ -321,20 +326,22 @@ test('W09: first schedule, partial input, leave cancellation and re-publication 
     assert.deepEqual(first.published.value,first.draft);
     await reader(tip,404);
     const incomplete=async input=>{
-      await input.focus();
-      await input.press('Backspace');
-      assert.equal(await input.evaluate(el=>el.validity.badInput),true);
+      const text=input.locator('xpath=ancestor::span[contains(@class,"jst-field")]').locator('input[type=text]');
+      await text.fill('2099-02-03 09:');
+      assert.equal(await text.getAttribute('aria-invalid'),'true');
+      assert.equal(await text.inputValue(),'2099-02-03 09:');
       assert.equal(await input.inputValue(),'');
     };
     await incomplete(date);
-    await editor.getByRole('button',{name:'日時を設定',exact:true}).click();
+    assert.equal(await editor.getByRole('button',{name:'日時を設定',exact:true}).count(),0);
     await editor.getByText('公開開始日時の形式を確認してください。',{exact:true}).waitFor();
-    await editor.getByRole('button',{name:'公開に反映する',exact:true}).click();
+    assert.ok(await editor.getByRole('button',{name:'今すぐ公開',exact:true}).isDisabled());
     assert.equal(await dialog.count(),0);
     assert.equal(writes.length,1);
     await date.fill('2099-02-03T09:15:12');
     await page.goto(root+'/publication');
     const row=page.locator('.publication-row').filter({has:page.locator('input[value="'+tip+'"]')});
+    await row.locator('.publication-date summary').click();
     const input=row.locator('input[type=datetime-local]');
     await incomplete(input);
     await row.getByRole('button',{name:'日時を保存',exact:true}).click();
@@ -357,8 +364,8 @@ test('W09: first schedule, partial input, leave cancellation and re-publication 
     await waitStatus(page,'非公開にしました。');
     assert.equal((await get(tip)).publicSince,first.publicSince);
     assert.equal(await input.inputValue(),next);
-    await row.getByRole('button',{name:'公開する',exact:true}).click();
-    assert.ok((await dialog.innerText()).includes(next));
+    await row.getByRole('button',{name:'公開に戻す',exact:true}).click();
+    assert.ok((await dialog.innerText()).includes(next.replace('T',' ')+':00'));
     await confirm.click();
     await waitStatus(page,'公開を予約しました。');
     const saved=await get(tip);
@@ -381,16 +388,17 @@ test('W09: an incomplete first date with no native input event cannot turn into 
     page.setDefaultTimeout(6000);
     await page.goto(base+'/admin/series/'+series+'/publication');
     const row=page.locator('.publication-row').filter({has:page.locator('input[value="'+category+'"]')});
+    await row.locator('.publication-date summary').click();
     const field=row.locator('input[type=datetime-local]');
     await field.press('ArrowUp');
     assert.equal(await field.evaluate(el=>el.validity.badInput),true);
-    await row.getByRole('button',{name:'公開する',exact:true}).click();
+    await row.getByRole('button',{name:'原稿を公開',exact:true}).click();
     assert.equal(await page.locator('dialog[open]').count(),0);
     await row.getByRole('alert').filter({hasText:'形式を確認'}).waitFor();
     assert.equal((await get(category)).published,null);
     await reader(category,404);
     await field.fill('2099-05-06T01:02');
-    await row.getByRole('button',{name:'公開する',exact:true}).click();
+    await row.getByRole('button',{name:'原稿を公開',exact:true}).click();
     await page.locator('dialog[open] button.dialog-confirm').click();
     await waitStatus(page,'公開を予約しました。');
     assert.equal((await get(category)).publicSince,Date.parse('2099-05-05T16:02:00Z'));
@@ -407,7 +415,7 @@ test('W09: a newer chapter saved between publish and readback is not overwritten
     await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const page=await ctx.newPage();
     await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+chapter+'/edit');
-    const publish=page.locator('.publication-editor').getByRole('button',{name:'公開する',exact:true});
+    const publish=page.locator('.publication-editor').getByRole('button',{name:'今すぐ公開',exact:true});
     await publish.waitFor();
     let external, patches=0;
     page.on('request',r=>{if(r.method()==='PATCH'&&r.url()===base+path)patches++;});
@@ -431,7 +439,7 @@ test('W09: a newer chapter saved between publish and readback is not overwritten
   } finally {await browser.close();}
 });
 
-test('W09: a start time already passed at readback is not reported as a future reservation', async()=>{
+test('W09: a reservation that expires before commit must not become an immediate publication', async()=>{
   const browser=await chromium.launch({headless:true});
   try {
     const chapter=await create('chapter',fixture.part);
@@ -451,12 +459,12 @@ test('W09: a start time already passed at readback is not reported as a future r
     assert.ok(sampled>0);
     const value=new Date(sampled-60000+9*3600000).toISOString().slice(0,16);
     await editor.locator('input[type=datetime-local]').fill(value);
-    await editor.getByRole('button',{name:'公開する',exact:true}).click();
+    await editor.getByRole('button',{name:'公開予約',exact:true}).click();
+    const rejected=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/'+chapter+'/publish'));
     await page.locator('dialog[open] .dialog-confirm').click();
-    await page.getByText(/^(公開しました。|公開を予約しました。)$/).waitFor({timeout:6000});
-    assert.equal(await page.getByText('公開しました。',{exact:true}).count(),1);
-    assert.equal((await get(chapter)).publicSince,Date.parse(value+'+09:00'));
-    await reader(chapter,200,(await get(chapter)).draft.title);
+    assert.equal((await rejected).status(),400);
+    assert.equal((await get(chapter)).published,null);
+    await reader(chapter,404);
   } finally {await browser.close();}
 });
 
@@ -486,5 +494,48 @@ test('W09: normalized chapter titles do not cause a repeating autosave', async()
     assert.doesNotMatch(await page.locator('.chapter-autosave').innerText(),/自動保存しています/);
     assert.equal(writes,1);
     assert.equal(node.revision,2);
+  } finally {await browser.close();}
+});
+
+test('C18/21/22: explicit future date returns to the caller and never publishes partial text',async()=>{
+  const browser=await chromium.launch();
+  try {
+    const ctx=await browser.newContext({timezoneId:'America/Los_Angeles',viewport:{width:390,height:844}});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();page.setDefaultTimeout(9000);
+    const id=await create('chapter',fixture.part), path='/admin/series/'+fixture.seriesA+'/stories/chapters';
+    await page.goto(base+path);
+    await page.locator('[data-editor="'+id+'"]').click();
+    const panel=page.locator('.publication-editor');
+    const field=panel.locator('.jst-field input[type=text]');
+    const reserve=panel.getByRole('button',{name:'公開予約',exact:true});
+    const now=panel.getByRole('button',{name:'今すぐ公開',exact:true});
+    await field.waitFor();
+    assert.equal(await panel.getByText('日時を設定',{exact:true}).count(),0);
+    for(const v of ['','2028-','2028-02-31 23:59:00','2000-03-18 00:00:00']){
+      await field.fill(v);
+      assert.ok(await reserve.isDisabled(),v);
+      if(v)assert.ok(await now.isDisabled(),v);
+    }
+    assert.equal((await get(id)).published,null);
+    await field.fill('2099-02-03 09:15:21');
+    assert.ok(await reserve.isEnabled());
+    await reserve.click();
+    const dialog=page.locator('dialog[open]');
+    assert.match(await dialog.innerText(),/2099-02-03 09:15:21/);
+    await dialog.locator('.dialog-confirm').click();
+    await page.waitForURL(u=>u.pathname===path);
+    const item=await get(id);
+    assert.equal(item.publicSince,Date.parse('2099-02-03T00:15:21Z'));
+    await reader(id,404);
+    await page.locator('[data-editor="'+id+'"]').click();
+    await field.fill('2099-02-04 10:00:00');
+    await panel.getByRole('button',{name:'日付をリセット'}).click();
+    assert.equal(await field.inputValue(),'2099-02-03 09:15:21');
+    assert.equal((await get(id)).publicSince,item.publicSince);
+    const rejected=await ctx.request.post(base+'/api/admin/nodes/'+id+'/publish',{headers:{Origin:base},
+      data:{expectedRevision:item.revision,publicSince:Date.now()-60000,reservation:true}});
+    assert.equal(rejected.status(),400);
+    assert.equal((await get(id)).revision,item.revision);
   } finally {await browser.close();}
 });

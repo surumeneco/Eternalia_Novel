@@ -42,7 +42,7 @@ function config(type: string) {
 }
 function validString(value: unknown, field:'name'|'group'|'kind'): string {
   if (typeof value !== 'string' || !value.trim()) {
-    if (field==='group') throw invalidInput('invalid-tag-group','タググループを文字列で指定してください。');
+    if (field==='group') throw invalidInput('invalid-tag-group','用途は設定かメモを選択してください。');
     if (field==='kind') throw invalidInput('invalid-division-kind','区分種別を入力してください。');
     throw invalidInput('master-name-required','名称を入力してください。');
   }
@@ -75,8 +75,10 @@ function body(raw: unknown): Record<string, unknown> {
 function parse(type: MasterType, raw: unknown) {
   const data = body(raw);
   const scope = type === 'classifications' ? validString(data.kind, 'kind')
-    : data.group == null || (typeof data.group === 'string' && !data.group.trim())
-      ? null : validString(data.group, 'group');
+    : validString(data.group, 'group');
+  if (type==='tags' && scope!=='tip' && scope!=='memo') {
+    throw invalidInput('invalid-tag-group','用途は設定かメモを選択してください。');
+  }
   const name = validString(data.name, 'name');
   const order = validOrder(data.order);
   const value = type === 'classifications'
@@ -96,7 +98,7 @@ function present(type: MasterType, row: StorageRow): MasterRow {
 function translateSql(error: unknown): never {
   const {code,constraint} = (error ?? {}) as { code?:string; constraint?:string };
   if (code === '23P01' && constraint === 'common_master_tags_series_name_idx') {
-    throw inputConflict('duplicate-tag-name','このシリーズには同名のタグがあります。');
+    throw inputConflict('duplicate-tag-name','同じ用途に同名のタグがあります。');
   }
   if (code === '23P01' && constraint === 'common_master_divisions_kind_name_key') {
     throw inputConflict('duplicate-master-name','同じ区分種別に同名の項目があります。');
@@ -165,8 +167,8 @@ export class CommonMastersService implements OnModuleDestroy {
     return result.rows[0];
   }
   /** All references to a tag ID, including held public snapshots and private memos. */
-  private async referenced(client: PoolClient, tagId: string): Promise<boolean> {
-    const result = await client.query<{ exists: boolean }>(`
+  private async usage(client: PoolClient, tagId: string) {
+    const result = await client.query<{ tip:boolean; memo:boolean }>(`
       SELECT (
         EXISTS (
           SELECT 1 FROM content_nodes n WHERE n.kind='tip' AND n.deleted_at IS NULL
@@ -176,12 +178,51 @@ export class CommonMastersService implements OnModuleDestroy {
           WHERE n.kind='tip' AND n.deleted_at IS NULL
             AND (COALESCE((p.snapshot #>> '{details,tagIds}')::jsonb, '[]'::jsonb) ? $1
               OR (n.public_since > now() AND (p.previous_publication #>> '{snapshot,value,details,tagIds}')::jsonb ? $1))
-        ) OR EXISTS (
+        )) AS tip, EXISTS (
           SELECT 1 FROM author_memos m WHERE m.deleted_at IS NULL AND m.tags ? $1
-        )
-      ) AS exists`, [tagId],
+        ) AS memo`, [tagId],
     );
-    return Boolean(result.rows[0]?.exists);
+    return result.rows[0]!;
+  }
+  private async referenced(client: PoolClient, tagId: string) {
+    const used=await this.usage(client,tagId);
+    return used.tip || used.memo;
+  }
+  // The ordinary revision guard and transaction lock cover both halves. A
+  // duplicate name aborts the entire operation before any references escape.
+  private async assign(client:PoolClient, prior:StorageRow, purpose:string) {
+    if(prior.group_name===purpose)return;
+    const used=await this.usage(client,prior.id);
+    const other=purpose==='tip'?'memo':'tip';
+    if(!used[other])return;
+    if(prior.group_name || !used.tip || !used.memo)
+      throw invalidInput('invalid-tag-group','使用先と一致する用途を選択してください。');
+    const otherId=randomUUID();
+    await client.query(`INSERT INTO common_master_tags(id,series_id,group_name,name,sort_order)
+      VALUES($1,$2,$3,$4,$5)`,[otherId,prior.series_id,other,prior.name,prior.sort_order]);
+    const args=[prior.id,otherId,prior.series_id];
+    if(other==='memo'){
+      await client.query(`UPDATE author_memos SET
+        tags=replace(tags::text, to_jsonb($1::text)::text, to_jsonb($2::text)::text)::jsonb,
+        revision=revision+1,updated_at=now()
+        WHERE series_id=$3 AND tags ? $1::text`,args);
+      return;
+    }
+    await client.query(`UPDATE content_nodes t SET
+      draft_content=replace_tip_tag(t.draft_content,$1,$2),draft_revision=t.draft_revision+1
+      FROM content_nodes c WHERE t.kind='tip' AND t.parent_id=c.id AND c.parent_id=$3
+      AND (t.draft_content #>> '{details,tagIds}')::jsonb ? $1`,args);
+    // Do not refresh publication text, tag names, dates or ordering.
+    await client.query(`UPDATE published_snapshots p SET
+      snapshot=replace_tip_tag(p.snapshot,$1,$2),
+      previous_publication=CASE WHEN (p.previous_publication #>> '{snapshot,value,details,tagIds}')::jsonb ? $1
+        THEN jsonb_set(p.previous_publication,'{snapshot,value}',
+             replace_tip_tag(p.previous_publication #> '{snapshot,value}',$1,$2))
+        ELSE p.previous_publication END
+      FROM content_nodes t JOIN content_nodes c ON t.parent_id=c.id
+      WHERE p.node_id=t.id AND t.kind='tip' AND c.parent_id=$3
+      AND ((p.snapshot #>> '{details,tagIds}')::jsonb ? $1 OR
+           (p.previous_publication #>> '{snapshot,value,details,tagIds}')::jsonb ? $1)`,args);
   }
   async edit(type: MasterType, id: string, raw: unknown,seriesId?: string): Promise<MasterRow> {
     const cfg = config(type), data = body(raw), entry = parse(type, data);
@@ -192,11 +233,12 @@ export class CommonMastersService implements OnModuleDestroy {
       if (type === 'tags' && prior.name !== entry.name && await this.referenced(client,prior.id)) {
         throw inputConflict('tag-rename-blocked','使用中のタグは改名できません。');
       }
+      if(type==='tags')await this.assign(client,prior,entry.scope);
       const result = await client.query<StorageRow>(
         `UPDATE ${cfg.table} SET ${cfg.scope}=$2,name=$3,sort_order=$4,
-          ${type === 'tags' ? '' : 'value=$5,'} revision=revision+1,updated_at=NOW()
+          ${type === 'tags' ? 'legacy_unassigned=false,' : 'value=$5,'} revision=revision+1,updated_at=NOW()
          WHERE id=$1 RETURNING *`,
-        type === 'tags' ? [id,Object.hasOwn(data,'group') ? entry.scope : prior.group_name,entry.name,entry.order]
+        type === 'tags' ? [id,entry.scope,entry.name,entry.order]
           : [id,entry.scope,entry.name,entry.order,entry.value],
       );
       return present(type, result.rows[0]!);

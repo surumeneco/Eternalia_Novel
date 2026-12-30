@@ -17,7 +17,8 @@ export async function observePresetLimitFeedback(){
         await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'},{name:'eternalia-ui-language',value:variant.locale,url:base}]);
         const {rows, fields, add, editor, request, original, category} = await editorFixture(ctx, base, variant, 30);
         const limit=await add.isEnabled();
-        await rows.nth(14).locator('.preset-actions button').last().click();await rows.nth(29).waitFor({state:'detached'});
+        await rows.nth(14).locator('.preset-actions button').last().click();
+        await editor.page().locator('dialog[open] .dialog-confirm').click();await rows.nth(29).waitFor({state:'detached'});
         assert.equal(await rows.count(),29);
         const removed=await add.isEnabled()&&await editor.getByText(variant.msg,{exact:true}).count()===0;
         const retained=original.filter((_,i)=>i!==14);const retainedOk=JSON.stringify(await fields())===JSON.stringify(retained);
@@ -48,7 +49,7 @@ async function editorFixture(ctx, base, variant, size) {
   const page=await ctx.newPage();await page.goto(base+'/admin/series/'+series+'/settings/categories/'+category+'/edit');
   await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
   await page.locator('html[lang="'+variant.locale+'"]').waitFor({state:'attached'});
-  const editor=page.locator('.presets-editor'),rows=editor.locator('.preset-item'),add=editor.locator(':scope > button');
+  const editor=page.locator('.presets-editor'),rows=editor.locator('.preset-item'),add=editor.locator(':scope > legend button');
   await add.waitFor();assert.equal(await rows.count(),size);assert.equal(await add.count(),1);
   const fields=()=>rows.evaluateAll(es=>es.map(e=>({title:e.querySelector('input').value,body:e.querySelector('textarea').value})));
   assert.deepEqual(await fields(),original);
@@ -83,6 +84,7 @@ export async function openPresetEdit(size) {
             if (size) {
               const index = Math.floor((size - 1) / 2);
               await rows.nth(index).locator('.preset-actions button').last().click();
+        await editor.page().locator('dialog[open] .dialog-confirm').click();
               retained.splice(index,1);
             } else assert.equal(await rows.count(),0);
           } else throw new Error('Unknown preset operation');

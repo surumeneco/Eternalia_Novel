@@ -1,7 +1,7 @@
 <script setup lang="ts">
+const {readerRoot}=useReaderScope();
 import type { ReaderScreenNode, ReaderKind } from '~/types/reader';
 import { parseTipTags, publicChildSummaries } from '@eternalia/contracts';
-import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
 import { publicAreaRoute, publicNodeRoute, belongsToPublicSeries } from '~/utils/public-node-route';
@@ -11,19 +11,19 @@ const route=useRoute();
 const settingsRoot=computed(()=>props.area==='settings'&&!props.parentId);
 const across=computed(()=>settingsRoot.value&&route.query.scope==='tips');
 const view=computed(()=>across.value?'setting-tags':props.area);
-const { data:tree,pending,error,refresh,clear }=await useFetch<ReaderScreenNode[]>(
-  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/screen/'+view.value+'/'+encodeURIComponent(props.parentId??props.seriesId));
+const { data:tree,pending,error,refresh,clear }=await useReaderFetch<ReaderScreenNode[]>('listing',
+  ()=>readerRoot.value+'/series/'+encodeURIComponent(props.seriesId)+'/screen/'+view.value+'/'+encodeURIComponent(props.parentId??props.seriesId));
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>tree.value?.find(n=>n.kind==='series'&&n.id===props.seriesId));
 const summaries=computed(()=>publicChildSummaries(tree.value??[]));
 function latestRows(id:string){
   const summary=summaries.value.get(id);
   if(!summary?.latestPublication||!summary.latestUpdate)return [];
-  const publication={kind:'publication' as const,label:'readerLatestPublication' as const,at:summary.latestPublication.publicSince};
-  const update={kind:'update' as const,label:'readerLatestUpdate' as const,at:summary.latestUpdate.publishedAt};
-  return summary.latestPublication.id===summary.latestUpdate.id
-    ? [{node:summary.latestPublication,dates:[publication,update]}]
-    : [{node:summary.latestPublication,dates:[publication]},{node:summary.latestUpdate,dates:[update]}];
+  const same = summary.latestPublication.id === summary.latestUpdate.id;
+  return [
+    { node:summary.latestUpdate, label:t('readerLatestUpdate'), highlight:same ? 'both' as const : 'update' as const },
+    ...(!same ? [{ node:summary.latestPublication, label:t('readerLatestPublication'), highlight:'publication' as const }] : []),
+  ];
 }
 const byId=computed(()=>new Map((tree.value??[]).map(n=>[n.id,n])));
 const current=computed(()=>props.parentId?byId.value.get(props.parentId):series.value);
@@ -148,15 +148,14 @@ function itemSummary(node:ReaderScreenNode){
   if(node.kind==='word'){
     const all=matchingMeanings(node,query.value.trim().toLocaleLowerCase());
     if(!all.length)return t('readerMeaningUnregistered');
-    const summaries=all.slice(0,3).map(m=>[m.partOfSpeech,richContentExcerpt(m.definition??'',65)].filter(Boolean).join('：'));
+    const summaries=all.slice(0,3).map(m=>(m.partOfSpeech?'['+m.partOfSpeech+'] ':'')+richContentExcerpt(m.definition??''));
     if(all.length>3)summaries.push(t('readerMoreMeanings')+' '+(all.length-3));
     return summaries.join('\n');
   }
   const description=richContentExcerpt(node.content.body??'');
-  const itemTags=node.kind==='tip'?tipTags(node):[];
   const usagePeriod=node.kind==='language'?node.content.details.usagePeriod:'';
   const category=across.value&&node.parentId?categories.value.get(node.parentId):'';
-  return [category,usagePeriod?t('languageUsagePeriod')+'：'+usagePeriod:'',description,itemTags.length?t('readerTags')+'：'+itemTags.join('、'):''].filter(Boolean).join('\n');
+  return [category,usagePeriod?t('languageUsagePeriod')+'：'+usagePeriod:'',description].filter(Boolean).join('\n');
 }
 const hasFilters=computed(()=>!!query.value.trim()||!!speech.value||!!selectedTag.value||nameOnly.value||tipOrder.value!==defaultOrder);
 const showsFilters=computed(()=>childKind.value==='word'||childKind.value==='tip');
@@ -218,6 +217,8 @@ const breadcrumbItems=computed(()=>{
 const title=computed(()=>!props.parentId?(props.area==='stories'?t('stories'):props.area==='settings'?t('tips'):t('dictionaries')):current.value?.content.title??'');
 const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
   (tree.value??[]).filter(n=>n.kind==='grammar'&&n.parentId===props.parentId):[]);
+const dictionary = computed(() => props.area==='dictionaries' && !!props.parentId);
+const showGrammar = computed(() => dictionary.value && grammar.value.length>0 && route.query.view==='grammar');
 </script>
 <template>
   <div>
@@ -226,24 +227,30 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
       <ReadingSkeleton v-if="revalidating||pending" :label="t('loading')" />
       <div v-else-if="error||!valid" role="alert">
         <PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
-        <button v-if="!unavailable" type="button" class="inline-action" @click="refresh()">{{ t('retry') }}</button>
+        <button v-if="!unavailable" type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button>
       </div>
       <template v-else>
         <PageTitle :title="title">
           <template #actions>
-            <AuthorEditLink v-if="current" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" :area="parentId?undefined:area" />
-            <AuthorCreateLink v-if="parentId && childCreateLabel" :kind="childKind" :parent-id="parentId" :series-id="seriesId" :label="childCreateLabel" />
+            <AuthorEditLink v-if="parentId && current" :title="current.content.title" :item-id="current.id" :item-kind="current.kind" :series-id="seriesId" />
+            <AuthorCreateLink v-if="parentId && childCreateLabel" :kind="childKind" :parent-id="parentId" :series-id="seriesId" :label="title+' - '+childCreateLabel" />
             <AuthorCreateLink v-if="!parentId" :kind="expectedKind" :parent-id="seriesId" :series-id="seriesId" :label="rootCreateLabel" />
-            <AuthorCreateLink v-else-if="area==='settings'" kind="tip" :parent-id="parentId" :series-id="seriesId" :label="t('tipAddInCategory')" />
+            <AuthorCreateLink v-else-if="area==='settings'" kind="tip" :parent-id="parentId" :series-id="seriesId" :label="title+' - '+t('tipAddInCategory')" />
           </template>
         </PageTitle>
         <NuxtLink v-if="settingsRoot" class="inline-action settings-scope"
           :to="{path:route.path,query:across?{}:{scope:'tips'}}">{{ t(across?'readerCategoryIndex':'readerSettingsAcross') }}</NuxtLink>
-        <RichContent v-if="parentId&&current?.content.body" :source="current.content.body" />
-        <NuxtLink v-if="area==='dictionaries'&&parentId" :to="publicAreaRoute(seriesId,'dictionaries')+'/'+encodeURIComponent(parentId)+'/details'">
-          {{ t('readerKindLanguage') }} — {{ t('readerDetails') }}
-        </NuxtLink>
-        <div v-if="area==='dictionaries'&&parentId" class="domain-filters">
+        <RecentUpdateDates :author-status="current.authorStatus" v-if="parentId&&current" :public-since="current.publicSince" :published-at="current.publishedAt" />
+        <RichContent v-if="parentId&&area!=='dictionaries'&&current?.content.body" :source="current.content.body" />
+        <nav v-if="dictionary" class="dictionary-views" :aria-label="t('dictionaries')">
+          <NuxtLink class="inline-action" :to="route.path+'/details'">{{ t('readerKindLanguage') }} - {{ t('readerDetails') }}</NuxtLink>
+          <NuxtLink v-if="grammar.length" class="inline-action" :aria-current="showGrammar?'page':undefined"
+            :to="{path:route.path,query:{...route.query,view:'grammar'}}">{{ t('readerKindGrammar') }}</NuxtLink>
+          <NuxtLink class="inline-action" :aria-current="!showGrammar?'page':undefined"
+            :to="{path:route.path,query:{...route.query,view:undefined}}">{{ t('readerKindWord') }}</NuxtLink>
+        </nav>
+        <template v-if="!showGrammar">
+        <div v-if="dictionary" class="domain-filters">
           <label>{{ t('readerWordSearch') }}<input v-model="query" type="search" /></label>
           <label>{{ t('readerPartOfSpeechFilter') }}<select v-model="speech">
             <option value="">{{ t('readerAllPartsOfSpeech') }}</option>
@@ -269,31 +276,33 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
         </div>
         <ul v-if="filtered.length" class="reader-list domain-list card-grid row row-cols-1"
           :class="{ 'row-cols-md-2': !parentId }">
-          <li v-for="item in filtered" :key="item.id" class="col"
-            :class="{ 'with-publication-summary': summaries.has(item.id) || item.kind==='chapter' }">
+          <li v-for="item in filtered" :key="item.id" class="col reader-record"
+            :class="{ 'with-publication-summary': summaries.has(item.id) }">
             <CardLink :to="publicNodeRoute(tree??[],item.id)??'#'" :title="item.content.title"
-              :description="itemSummary(item)" />
+              :description="itemSummary(item)">
+              <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt"
+                :tags="item.kind==='tip'?tipTags(item):undefined" />
+            </CardLink>
             <div v-if="summaries.has(item.id) && (item.kind==='category'||latestRows(item.id).length)"
               class="public-child-summary" :data-reader-summary="item.id">
               <p v-if="item.kind==='category'" data-public-setting-count>{{ t('readerPublishedSettingCount') }}：{{ summaries.get(item.id)?.count }}</p>
               <ul v-if="latestRows(item.id).length">
                 <li v-for="row in latestRows(item.id)" :key="row.node.id">
-                  <NuxtLink :to="publicNodeRoute(tree??[],row.node.id)??'#'">{{ row.node.content.title }}</NuxtLink>
-                  <span v-for="date in row.dates" :key="date.kind">{{ t(date.label) }}：<time
-                    :data-summary-date="date.kind" :datetime="new Date(date.at).toISOString()">{{ formatJstDisplay(date.at,language) }}</time></span>
+                  <span>{{ row.label }}: <NuxtLink :to="publicNodeRoute(tree??[],row.node.id)??'#'">{{ row.node.content.title }}</NuxtLink></span>
+                  <RecentUpdateDates :author-status="row.node.authorStatus" :public-since="row.node.publicSince" :published-at="row.node.publishedAt" :highlight="row.highlight" />
                 </li>
               </ul>
-            </div>
-            <div v-else-if="item.kind==='chapter'" class="public-child-summary">
-              <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt" />
             </div>
           </li>
         </ul>
         <p v-else class="note">{{ t(emptyMessage) }}</p>
-        <section v-if="grammar.length">
+        </template>
+        <section v-else>
           <h2 class="section-heading">{{ t('readerKindGrammar') }}</h2>
           <ul class="reader-list"><li v-for="g in grammar" :key="g.id">
-            <NuxtLink :to="publicNodeRoute(tree??[],g.id)??'#'">{{ g.content.title }}</NuxtLink>
+            <CardLink :to="publicNodeRoute(tree??[],g.id)??'#'" :title="g.content.title" :description="richContentExcerpt(g.content.body??'')">
+              <RecentUpdateDates :author-status="g.authorStatus" :public-since="g.publicSince" :published-at="g.publishedAt" />
+            </CardLink>
           </li></ul>
         </section>
       </template>
@@ -302,8 +311,12 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
 </template>
 <style scoped>
 .domain-list { margin-top:1rem; }
-.domain-list > li.with-publication-summary { display:flex;flex-direction:column;gap:.35rem;min-width:0; }
-.with-publication-summary > .card-link { height:auto;flex:1 1 auto; }
+.dictionary-views { display:flex; flex-wrap:wrap; gap:var(--space-action-gap); margin-block:1rem; }
+.dictionary-views [aria-current] { box-shadow:inset 0 -4px var(--color-concept-main); }
+.reader-record { display:flex; flex-direction:column; min-width:0; }
+.with-publication-summary:has(.public-child-summary) .card-link { height:auto; flex:1; border-bottom-left-radius:0; border-bottom-right-radius:0; }
+.public-child-summary { background:var(--color-background-soft); border:1px solid var(--color-border-base); border-top:0; border-radius:0 0 var(--radius-input) var(--radius-input); }
+.public-child-summary a { display:inline; padding:0; border:0; text-decoration:underline; }
 .public-child-summary { padding:.5rem var(--space-card-padding);color:var(--color-text-note);font-size:var(--font-size-s);overflow-wrap:anywhere; }
 .public-child-summary p { margin:0; }
 .public-child-summary ul { display:grid;gap:.5rem;list-style:none;margin:0;padding:0; }

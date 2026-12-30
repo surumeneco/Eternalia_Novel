@@ -152,10 +152,15 @@ test('LG-07: each public language displays spelling ascending, independent of cr
     await openLanguage(languageD,languageDName);
     assert.deepEqual(await words(),oldOrder,'draft character order cannot leak');
     const authorPage=await author.newPage();
+    const refreshed=authorPage.waitForResponse(r=>r.url()===base+'/api/admin/grid/word?seriesId='+series);
     await authorPage.goto(base+'/admin/series/'+series+'/dictionaries/words');
+    const grid=await refreshed;
+    assert.equal(grid.status(),200);
+    await grid.finished();
     await authorPage.locator('[data-parent-filter="language"]').selectOption(languageD);
     const authorRows=authorPage.locator('.admin-node-grid tbody th[scope="row"]');
     await authorRows.first().waitFor();
+    await authorPage.waitForFunction(n=>document.querySelectorAll('.admin-node-grid tbody th[scope="row"]').length===n,newOrder.length);
     assert.deepEqual(await authorRows.allTextContents(),newOrder,'author list uses the selected language draft order');
     assert.equal(await authorPage.getByRole('columnheader',{name:'表示順',exact:true}).count(),0);
     await publish(languageD);

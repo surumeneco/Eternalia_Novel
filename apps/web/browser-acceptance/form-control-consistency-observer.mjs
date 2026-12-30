@@ -46,14 +46,19 @@ export async function observeFormControlConsistency(action) {
         const response=await page.goto(base+path);assert.equal(response.status(),200,path);
         await page.locator('main '+scope).first().waitFor();
         await settle();
-        const details=page.locator('main details.author-reference:not([open]) > summary');
-        if(await details.count())await details.first().click();
+        const trigger=page.locator('main .reference-trigger');
+        if(await trigger.isVisible()){
+          await trigger.click();
+          await page.locator('dialog.reference-pane[open] input[type=search]').waitFor();
+        }
+        const advanced=page.locator('main details.advanced-filters:not([open]) > summary');
+        if(await advanced.count())await advanced.first().click();
         if(path.endsWith('/memos')){
           const button=page.locator('main .memo-actions button').first();
           await button.click();await page.locator('main .memo-editor textarea').waitFor();
         }
         const r=await page.locator('main '+scope).first().evaluate((el,selector)=>{
-          return [...el.querySelectorAll(selector)].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0&&!e.matches('.manuscript-body')).map(e=>{
+          return [...el.querySelectorAll(selector)].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0&&!e.matches('.manuscript-body')&&getComputedStyle(e).opacity!=='0').map(e=>{
             const s=getComputedStyle(e),label=e.parentElement?.matches('label')?e.parentElement:null;
             const rect=e.getBoundingClientRect(),p=label?.getBoundingClientRect();
             return {tag:e.tagName,type:e.type,appearance:[s.backgroundColor,s.color,s.borderTopWidth,s.borderTopStyle,s.borderTopColor,s.borderRadius,s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],

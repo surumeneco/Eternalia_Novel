@@ -1,8 +1,8 @@
 <script setup lang="ts">
+const {readerRoot,checkReaderResponse}=useReaderScope();
 import type { ReaderKind, ReaderNode } from '~/types/reader';
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import { publicNodeRoute } from '~/utils/public-node-route';
-import { formatJstDisplay } from '~/utils/jst-publication-time';
 import { isPublicUnavailable } from '~/composables/usePublicReaderRevalidation';
 
 type Domain = 'all' | 'stories' | 'tips' | 'dictionaries' | 'timeline';
@@ -67,13 +67,15 @@ const kindLabels = computed<Record<ReaderKind, string>>(() => ({
 }));
 const { data: series, pending: seriesPending, error: seriesError, refresh: refreshSeries,
   clear: clearSeries } =
-  await useFetch<ReaderNode[]>('/api/public/series');
+  await useReaderFetch<ReaderNode[]>('search',()=>readerRoot.value+'/series');
 const { data: tree, pending: treePending, error: treeError, refresh: refreshTree,
   clear: clearTree } =
   await useAsyncData<ReaderNode[]>(
-    computed(() => 'search-public-series-tree:' + selectedSeriesId.value),
+    computed(() => 'search-series-tree:' + readerRoot.value + ':' + selectedSeriesId.value),
     async () => selectedSeriesId.value
-      ? await $fetch<ReaderNode[]>('/api/public/series/' + encodeURIComponent(selectedSeriesId.value) + '/tree')
+      ? await $fetch<ReaderNode[]>(readerRoot.value+'/series/' + encodeURIComponent(selectedSeriesId.value) + '/tree',{
+          onResponseError({response}){checkReaderResponse(response.status);},
+        })
       : [],
     { default: () => [] },
   );
@@ -139,7 +141,10 @@ function itemLink(node: ReaderNode): string {
 }
 const summaries = computed(() => new Map(results.value.map(node => [node.id, richContentExcerpt(node.content.body ?? '')])));
 function parentName(node: ReaderNode): string {
-  return node.parentId ? byId.value.get(node.parentId)?.content.title ?? '' : '';
+  const parent = node.parentId ? byId.value.get(node.parentId) : null;
+  if (!parent || parent.kind === 'series') return '';
+  const volume = parent.kind === 'part' && parent.parentId ? byId.value.get(parent.parentId) : null;
+  return [volume?.content.title, parent.content.title].filter(Boolean).join(' - ');
 }
 </script>
 
@@ -151,7 +156,7 @@ function parentName(node: ReaderNode): string {
       <ReadingSkeleton v-if="revalidationPending || seriesPending" :label="t('loading')" />
       <div v-else-if="seriesError" role="alert">
         <p class="error-text">{{ t('seriesLoadError') }}</p>
-        <button type="button" class="inline-action" @click="refreshSeries()">{{ t('retry') }}</button>
+        <button type="button" class="inline-action action-primary" @click="refreshSeries()">{{ t('retry') }}</button>
       </div>
       <template v-else-if="!selectedSeriesId">
         <p v-if="!series?.length" class="note">{{ t('seriesEmpty') }}</p>
@@ -191,20 +196,18 @@ function parentName(node: ReaderNode): string {
         <ReadingSkeleton v-if="treePending" :label="t('searchLoading')" />
         <div v-else-if="treeError" role="alert">
           <p class="error-text">{{ t('searchLoadError') }}</p>
-          <button type="button" class="inline-action" @click="refreshTree()">{{ t('retry') }}</button>
+          <button type="button" class="inline-action action-primary" @click="refreshTree()">{{ t('retry') }}</button>
         </div>
         <template v-else>
           <p role="status" class="note">{{ selectedSeries.content.title }}：{{ results.length }} {{ t('searchResultsUnit') }}</p>
           <ul v-if="results.length" class="reader-list">
             <li v-for="item in results" :key="item.id" class="search-result">
               <NuxtLink :to="itemLink(item)" :aria-describedby="'result-context-' + item.id">{{ item.content.title }}</NuxtLink>
-              <span :id="'result-context-' + item.id" class="note"> · {{ kindLabels[item.kind] }}
-                <template v-if="parentName(item)"> · {{ parentName(item) }}</template>
+              <span :id="'result-context-' + item.id" class="note"> - {{ kindLabels[item.kind] }}
+                <template v-if="parentName(item)"> - {{ parentName(item) }}</template>
               </span>
               <p v-if="summaries.get(item.id)" class="result-summary">{{ summaries.get(item.id) }}</p>
-              <small class="note">{{ t('searchPublishedUpdated') }}
-                <time :datetime="new Date(item.publishedAt).toISOString()">{{ formatJstDisplay(item.publishedAt, language) }}</time>
-              </small>
+              <RecentUpdateDates :author-status="item.authorStatus" :published-at="item.publishedAt" />
             </li>
           </ul>
           <template v-else>
@@ -228,7 +231,7 @@ function parentName(node: ReaderNode): string {
 /* Only the title is announced as the link name. There is one destination per result. */
 .search-result > a::after { content:""; position:absolute; inset:0; z-index:1; border-radius:var(--radius-input); }
 .search-result:hover, .search-result:has(> a:focus-visible) { background:var(--color-background-input); }
-.search-result:has(> a:focus-visible) { outline:3px solid #e9ff7f; outline-offset:3px; }
+.search-result:has(> a:focus-visible) { outline:3px solid var(--color-focus-ring); outline-offset:3px; }
 .search-result > a:focus-visible { outline:none; }
 .search-result > a:hover, .search-result > a:focus-visible { text-decoration:underline; background:none; }
 .search-result:active { background:var(--color-background-bold); }

@@ -69,24 +69,24 @@ export async function observeAdminSeriesContextRead(requestKind){
     const root='/admin/series/'+a;
     const settle=async()=>{await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));await page.waitForLoadState('networkidle');};
     for(const suffix of ['/stories','/settings','/masters/tags','/memos']){
-      const requests=[];const capture=r=>{if(r.url().startsWith(base+'/api/admin/'))requests.push(new URL(r.url()).pathname);};
+      const requests=[];const capture=r=>{if(r.url().startsWith(base+'/api/admin/'))requests.push(new URL(r.url()).pathname+new URL(r.url()).search);};
       page.on('request',capture);
       const response=await page.goto(base+root+suffix+'?series='+b);assert.equal(response.status(),200);
       await settle();page.off('request',capture);
       const html=await page.locator('main nav.topic-path').innerText();
-      observations.push({suffix,scope:html.includes(name)&&!html.includes(other),contextReads:requests.filter(p=>p===contextPath(a)).length,fullReads:requests.filter(p=>p==='/api/admin/nodes').length});
+      observations.push({suffix,scope:html.includes(name)&&!html.includes(other),contextReads:requests.filter(p=>p===(suffix==='/stories'?'/api/admin/grid/volume?seriesId='+a:suffix==='/settings'?'/api/admin/grid/category?seriesId='+a:contextPath(a))).length,fullReads:requests.filter(p=>p==='/api/admin/nodes').length});
     }
     // Series home has its own loading/empty/error contract, but consumes the
     // same small endpoint. Verify rendered SSR body as well as client result.
     const response=await page.goto(base+root);assert.equal(response.status(),200);await settle();
     const home=(await page.locator('main h1').innerText())===name&&await page.locator('main .admin-areas a').count()===7;
-    const failPath=supported?'**'+contextPath(a):'**/api/admin/nodes';
+    const failPath='**/api/admin/grid/volume?seriesId='+a;
     let failures=0;
     await page.route(failPath,r=>{failures++;return r.fulfill({status:503,contentType:'application/json',body:'{"statusCode":503}'});});
     await page.goto(base+root+'/stories');await settle();
-    const hidden=failures>0&&!(await page.locator('main nav.topic-path').innerText()).includes(name)&&await page.locator('main .reader-list a').count()===0;
+    const hidden=failures>0&&!(await page.locator('main nav.topic-path').innerText()).includes(name)&&await page.locator('main .grid-controls').count()===0;
     const retry=page.locator('main [role=alert] button').filter({hasText:'再試行'});
-    await page.unroute(failPath);await retry.click();await page.locator('main .reader-list a').first().waitFor();await settle();
+    await page.unroute(failPath);await retry.click();await page.locator('main .grid-controls').first().waitFor();await settle();
     const recovered=(await page.locator('main nav.topic-path').innerText()).includes(name);
     const after=await ctx.request.get(base+'/api/admin/nodes');assert.equal(after.status(),200);
     const unchanged=eq((await after.json()).filter(n=>[a,b,v].includes(n.id)),old.filter(n=>[a,b,v].includes(n.id)));

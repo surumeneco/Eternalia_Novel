@@ -14,13 +14,13 @@ export async function observeCatalog(condition) {
   const memos=new AuthorMemosService(), tags=new CommonMastersService(), library=new PostgresLibraryService();
   const [a,b,dead,category,tip]=Array.from({length:5},()=>randomUUID());
   const prefix='cat-scope-'+randomUUID();
-  const group=prefix;
+  const group='memo';
   const content=(title)=>({title,body:'',details:{}});
   const tag=(name)=>({group,name,order:0});
   const memo=(suffix,ids=[])=>({title:prefix+'-'+suffix,body:'private text',tags:ids});
   const status=async(fn)=>{try{await fn();return 200;}catch(e){if(typeof e?.getStatus==='function')return e.getStatus();throw e;}};
   const rows=async()=> (await db.query('SELECT to_jsonb(m) AS v FROM author_memos m WHERE title LIKE $1 ORDER BY id',[prefix+'-%'])).rows.map(x=>x.v);
-  const tagRows=async()=> (await db.query('SELECT to_jsonb(t) AS v FROM common_master_tags t WHERE group_name=$1 ORDER BY id',[group])).rows.map(x=>x.v);
+  const tagRows=async()=> (await db.query('SELECT to_jsonb(t) AS v FROM common_master_tags t WHERE series_id=ANY($1::uuid[]) ORDER BY id',[[a,b,dead]])).rows.map(x=>x.v);
   const scoped=(list,id)=>list.filter(x=>x.id===id).length===1;
   let response=false,persisted=false;
   try {
@@ -62,7 +62,7 @@ export async function observeCatalog(condition) {
     return {'出力.応答一致':response,'出力.永続状態一致':persisted};
   } finally {
     await db.query('DELETE FROM author_memos WHERE title LIKE $1',[prefix+'-%']);
-    await db.query('DELETE FROM common_master_tags WHERE group_name=$1',[group]);
+    await db.query('DELETE FROM common_master_tags WHERE series_id=ANY($1::uuid[])',[[a,b,dead]]);
     await db.query('DELETE FROM content_nodes WHERE id=ANY($1::uuid[])',[[tip,category,a,b,dead]]);
     await Promise.all([db.end(),memos.onModuleDestroy(),tags.onModuleDestroy(),library.onModuleDestroy()]);
   }

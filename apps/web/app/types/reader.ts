@@ -3,6 +3,7 @@ export type ReaderKind = 'series' | 'volume' | 'part' | 'chapter' | 'category' |
   'tip' | 'tipSection' | 'language' | 'word' | 'grammar' | 'periodization' | 'event';
 
 export interface ReaderNode {
+  authorStatus?: 'private'|'unpublished';
   id: string;
   kind: ReaderKind;
   parentId: string | null;

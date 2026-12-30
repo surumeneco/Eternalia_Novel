@@ -33,7 +33,7 @@ export async function observeDictionaryFilterHistory(action){
    await q.fill('sea');await waitTitles(expected);
    await pos.selectOption('名詞');const composite=await waitTitles(['alpha']);
    const summary=await link().locator('.card-link-summary').textContent();
-   const summaryCorrect=summary==='名詞：sea blue';
+   const summaryCorrect=summary==='[名詞] sea blue';
    await pos.selectOption('動詞');const sameSense=await waitTitles(['beta']);
    await q.fill('alpha');const spelling=await waitTitles(['alpha']);
    await q.fill('sea');await pos.selectOption('名詞');const settled=await waitTitles(['alpha']);

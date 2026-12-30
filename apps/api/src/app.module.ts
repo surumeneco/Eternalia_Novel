@@ -1,3 +1,4 @@
+import { AuthorReaderController } from './author-reader.controller';
 import { Module } from '@nestjs/common';
 import { HealthController } from './health.controller';
 import { AuthController } from './auth.controller';
@@ -18,7 +19,7 @@ import { PublicClock } from './public-clock.service';
 @Module({
   controllers: [
     ...(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB==='1' && process.env.NODE_ENV!=='production' ? [AcceptanceNodesController] : []),
-    HealthController, PublicSeriesController, PublicPathController, AuthController, AdminNodesController, AuthorOrderController, CommonMastersController, SeriesAuthorMemosController, SeriesTagsController],
+    HealthController, AuthorReaderController, PublicSeriesController, PublicPathController, AuthController, AdminNodesController, AuthorOrderController, CommonMastersController, SeriesAuthorMemosController, SeriesTagsController],
   providers: [
     PostgresLibraryService, LibraryStorageService,
     DiscordAuthService, AuthorGuard, AuthorMemosService, CommonMastersService, PublicClock,

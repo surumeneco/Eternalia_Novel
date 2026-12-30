@@ -1,3 +1,4 @@
+import { openCandidates, chooseCandidate, candidateIds } from './candidate-search.mjs';
 /** U27: canonical series management, real browser CRUD and DB scope. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,14 +19,14 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
   const token=randomUUID(),ownTag='own-'+token,otherTag='other-'+token,title='memo-'+token;
   const a=fixture.seriesA,b=fixture.seriesB;
   try{
-    const other=await context.request.post(api(b)+'/masters/tags',{headers,data:{group:'Scope',name:otherTag,order:0}});
+    const other=await context.request.post(api(b)+'/masters/tags',{headers,data:{group:'memo',name:otherTag,order:0}});
     assert.equal(other.status(),201,await other.text());
     const otherMemo=await context.request.post(api(b)+'/memos',{headers,data:{title:'other-'+title,body:'other-series',tags:[]}});
     assert.equal(otherMemo.status(),201,await otherMemo.text());
     const page=await context.newPage();await page.goto(base+root(a));
     await page.locator('main a[href="'+root(a)+'/masters/tags"]').click();
     await page.waitForURL(url=>url.pathname===root(a)+'/masters/tags');
-    await page.getByRole('textbox',{name:'新規タググループ'}).fill('Scope');
+    await page.getByLabel('新規タグ用途').selectOption('memo');
     await page.getByRole('textbox',{name:'新規名称'}).fill(ownTag);
     await page.getByRole('button',{name:'追加',exact:true}).click();
     await page.getByText('項目を追加しました。',{exact:true}).waitFor();
@@ -41,17 +42,16 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
     const editor=page.locator('.memo-editor');
     await editor.locator('input[data-field="title"]').fill(title);
     await editor.locator('textarea').fill('scoped original');
-    const select=editor.locator('select');
-    assert.ok(!(await select.locator('option').allTextContents()).some(x=>x.includes(otherTag)));
-    await select.selectOption(own.id);
-    await editor.getByRole('button',{name:'タグを追加',exact:true}).click();
+    const select=editor.locator('.tag-add');
+    assert.ok(!(await (await openCandidates(select)).allTextContents()).some(x=>x.includes(otherTag)));
+    await chooseCandidate(select,own.id);
     // U23/AC-58: the actual shared master manager opens without leaving this draft.
     const manage=editor.getByRole('link',{name:'タグ管理',exact:true});
     await manage.scrollIntoViewIfNeeded();
     const scrollBefore=await page.evaluate(()=>window.scrollY);
     await manage.click();
     const manager=page.locator('dialog.tag-management-dialog[open]');
-    await manager.getByRole('textbox',{name:'新規タググループ'}).fill('Scope');
+    assert.ok(await manager.getByLabel('新規タグ用途').isDisabled());
     await manager.getByRole('textbox',{name:'新規名称'}).fill('from-memo-'+token);
     await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
     await page.locator('dialog.eternalia-dialog[open]').getByRole('button',{name:'編集を続ける',exact:true}).click();
@@ -60,7 +60,6 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
     await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
     await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();
     await manager.waitFor({state:'hidden'});
-    await select.locator('option').filter({hasText:'from-memo-'+token}).waitFor({state:'attached'});
     assert.equal(new URL(page.url()).pathname,root(a)+'/memos');
     assert.equal(await editor.locator('input[data-field="title"]').inputValue(),title);
     assert.equal(await editor.locator('textarea').inputValue(),'scoped original');
@@ -69,8 +68,8 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
     assert.ok(!(await (await context.request.get(api(a)+'/memos')).json()).some(m=>m.title===title),'management did not save the draft');
     const added=(await (await context.request.get(api(a)+'/masters/tags')).json()).find(tag=>tag.name==='from-memo-'+token);
     assert.ok(added);
-    await select.selectOption(added.id);
-    await editor.getByRole('button',{name:'タグを追加',exact:true}).click();
+    assert.ok((await candidateIds(select)).includes(added.id));
+    await chooseCandidate(select,added.id);
     await editor.getByRole('button',{name:'保存',exact:true}).click();
     await page.getByText('メモを保存しました。',{exact:true}).waitFor();
     const memos=await (await context.request.get(api(a)+'/memos')).json();
@@ -78,11 +77,11 @@ test('U27: series management entry, scoped tag creation, memo save and direct lo
     await editor.locator('textarea').fill('scoped updated');
     await editor.getByRole('button',{name:'保存',exact:true}).click();
     await page.getByText('メモを保存しました。',{exact:true}).waitFor();
-    await editor.getByRole('button',{name:'メモを削除',exact:true}).click();
+    await editor.getByRole('button',{name:/メモを削除$/}).click();
     await page.locator('dialog[open]').getByRole('button',{name:'キャンセル',exact:true}).click();
     assert.equal(await editor.locator('textarea').inputValue(),'scoped updated');
-    await editor.getByRole('button',{name:'メモを削除',exact:true}).click();
-    await page.locator('dialog[open]').getByRole('button',{name:'実行',exact:true}).click();
+    await editor.getByRole('button',{name:/メモを削除$/}).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'削除',exact:true}).click();
     await page.getByText('メモを削除しました。',{exact:true}).waitFor();
     assert.equal((await context.request.get(api(a)+'/memos/'+memo.id)).status(),404);
     assert.equal((await context.request.get(api(b)+'/memos/'+(await otherMemo.json()).id)).status(),200);
@@ -105,7 +104,7 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     const root='/admin/series/'+series+'/memos',memoApi='/api'+root,tagApi='/api/admin/series/'+series+'/masters/tags';
     const tags=[];
     for(const name of ['甲','乙','丙','丁']){
-      tags.push(await request('POST',tagApi,{group:mark,name,order:tags.length}));
+      tags.push(await request('POST',tagApi,{group:'memo',name,order:tags.length}));
     }
     const memo=await request('POST',memoApi,{title:mark,body:'保存済み本文',tags:tags.slice(0,3).map(t=>t.id)});
     const before=await request('GET',memoApi+'/'+memo.id);
@@ -115,14 +114,13 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     await page.locator('.memo-list button').filter({hasText:mark}).click();
     const editor=page.locator('.memo-editor'),picker=editor.locator('.tag-picker');
     const title=editor.locator('input[data-field="title"]'),body=editor.locator('textarea');
-    const select=picker.locator('select'),options=()=>select.locator('option').evaluateAll(xs=>xs.filter(x=>x.value).map(x=>x.value));
+    const select=picker.locator('.tag-add'),options=()=>candidateIds(select);
     const selected=()=>picker.locator('.tag-list li span').allTextContents();
-    await select.locator('option[value="'+tags[3].id+'"]').waitFor({state:'attached'});
+    assert.ok((await candidateIds(select)).includes(tags[3].id));
     assert.deepEqual(await selected(),['甲','乙','丙']);
     await title.fill(mark+'-edited');await body.fill('未保存の本文');
     await picker.getByRole('button',{name:'乙を削除',exact:true}).click();
-    await select.selectOption(tags[1].id);
-    await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+    await chooseCandidate(select,tags[1].id);
     assert.deepEqual(await selected(),['甲','丙','乙']);
     const candidateBefore=await options();
     const manage=picker.getByRole('link',{name:'タグ管理',exact:true});
@@ -130,7 +128,7 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     const scrollBefore=await page.evaluate(()=>window.scrollY);
     await manage.click();
     const dialog=page.locator('dialog.tag-management-dialog[open]');
-    await dialog.getByRole('textbox',{name:'新規タググループ'}).fill(mark);
+    assert.ok(await dialog.getByLabel('新規タグ用途').isDisabled());
     await dialog.getByRole('textbox',{name:'新規名称'}).fill('戊');
     await dialog.getByRole('button',{name:'追加',exact:true}).click();
     await dialog.getByText('項目を追加しました。',{exact:true}).waitFor();
@@ -149,14 +147,14 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     assert.equal(await title.inputValue(),mark+'-edited');
     assert.equal(await body.inputValue(),'未保存の本文');
     assert.deepEqual(await selected(),['甲','丙','乙']);
-    assert.deepEqual(await options(),candidateBefore);
     const scrollAfter=await page.evaluate(()=>window.scrollY);
     console.log('MT06 narrow memo return',JSON.stringify({before:scrollBefore,after:scrollAfter,width:320,reads}));
     assert.ok(Math.abs(scrollAfter-scrollBefore)<=2,'parent scroll is retained');
+    assert.deepEqual(await options(),candidateBefore);
     assert.deepEqual(await request('GET',memoApi+'/'+memo.id),before);
     await page.unrouteAll({behavior:'wait'});
     await picker.getByRole('button',{name:'再読込',exact:true}).click();
-    await select.locator('option[value="'+created.id+'"]').waitFor({state:'attached'});
+    assert.ok((await candidateIds(select)).includes(created.id));
     assert.deepEqual(await selected(),['甲','丙','乙']);
     assert.equal(await picker.getByText('タグマスタを取得できません。',{exact:true}).count(),0);
     assert.equal(await title.inputValue(),mark+'-edited');
@@ -183,8 +181,8 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
     const other=await create('series',null,mark+'-foreign');
     const tagApi='/api/admin/series/'+series+'/masters/tags';
     const tags=[];
-    for(const name of ['甲','乙','丙','丁'])tags.push(await request('POST',tagApi,{group:mark,name,order:tags.length}));
-    const foreign=await request('POST','/api/admin/series/'+other+'/masters/tags',{group:mark,name:'別シリーズ',order:0});
+    for(const name of ['甲','乙','丙','丁'])tags.push(await request('POST',tagApi,{group:'tip',name,order:tags.length}));
+    const foreign=await request('POST','/api/admin/series/'+other+'/masters/tags',{group:'tip',name:'別シリーズ',order:0});
     const related=await create('tip',category,mark+'-related');
     const tip=await create('tip',category,mark+'-saved','保存済み本文',{tagIds:JSON.stringify(tags.slice(0,3).map(t=>t.id)),relatedTipIds:'[]'});
     for(const id of [series,category,tip])await publish(id);
@@ -204,22 +202,20 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
         const title=form.locator('input[data-field="title"]');
         const body=form.locator('textarea[data-field="body"]');
         const picker=form.locator('.tag-picker');
-        const select=picker.getByRole('combobox',{name:'タグを選択'});
-        const options=()=>select.locator('option').evaluateAll(xs=>xs.filter(x=>x.value).map(x=>x.value));
+        const select=picker.locator('.tag-add');
+        const options=()=>candidateIds(select);
         const selected=()=>picker.locator('.tag-list li span').allTextContents();
-        await select.locator('option[value="'+tags[3].id+'"]').waitFor({state:'attached'});
+        assert.ok((await candidateIds(select)).includes(tags[3].id));
         assert.ok(!(await options()).includes(foreign.id));
         await title.fill(mark+'-'+mode);await body.fill('未保存の本文 '+mode);
         if(creating){
-          for(const t of tags.slice(0,3)){await select.selectOption(t.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();}
+          for(const t of tags.slice(0,3)){await chooseCandidate(select,t.id);}
         }
         assert.deepEqual(await selected(),['甲','乙','丙']);
         await picker.getByRole('button',{name:'乙を削除',exact:true}).click();
-        await select.selectOption(tags[1].id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        await chooseCandidate(select,tags[1].id);
         assert.deepEqual(await selected(),['甲','丙','乙']);
-        const relation=form.locator('.related-add select');
-        await relation.selectOption(related);
-        await form.locator('.related-add button').click();
+        await chooseCandidate(form.locator('.related-add'),related);
         const retained=async()=>{
           assert.equal(new URL(page.url()).pathname,path);
           assert.equal(await title.inputValue(),mark+'-'+mode);
@@ -238,7 +234,7 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
         await manage.click();
         const dialog=page.locator('dialog.tag-management-dialog[open]');
         const newName='追加-'+mode;
-        await dialog.getByRole('textbox',{name:'新規タググループ'}).fill(mark);
+        assert.ok(await dialog.getByLabel('新規タグ用途').isDisabled());
         await dialog.getByRole('textbox',{name:'新規名称'}).fill(newName);
         await dialog.getByRole('button',{name:'追加',exact:true}).click();
         await dialog.getByText('項目を追加しました。',{exact:true}).waitFor();
@@ -253,17 +249,18 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
         await dialog.waitFor({state:'hidden'});
         await picker.getByText('タグマスタを取得できません。',{exact:true}).waitFor();
         assert.ok(reads>0);
-        await retained();assert.deepEqual(await options(),candidates);
+        await retained();
         assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-scrollBefore)<=2,'parent scroll retained: '+mode);
+        assert.deepEqual(await options(),candidates);
         assert.deepEqual(parentWrites,[]);
         assert.deepEqual(await get(tip),before);
         if(creating)assert.ok(!(await request('GET','/api/admin/nodes')).some(n=>n.draft.title===mark+'-create'));
         await page.unrouteAll({behavior:'wait'});
         await picker.getByRole('button',{name:'再読込',exact:true}).click();
-        await select.locator('option[value="'+added.id+'"]').waitFor({state:'attached'});
+        assert.ok((await candidateIds(select)).includes(added.id));
         assert.equal(await picker.getByText('タグマスタを取得できません。',{exact:true}).count(),0);
         await retained();
-        await select.selectOption(added.id);await picker.getByRole('button',{name:'タグを追加',exact:true}).click();
+        await chooseCandidate(select,added.id);
         const savedTitle=mark+'-'+mode;
         const mutation=page.waitForResponse(r=>r.request().method()===(creating?'POST':'PATCH')&&new URL(r.url()).pathname==='/api/admin/nodes'+(creating?'':'/'+tip));
         await form.getByRole('button',{name:creating?'作成':'下書きを保存',exact:true}).click();
@@ -289,12 +286,13 @@ test('W09 MT06: tag catalog failure never exposes internal identifiers or loses 
   try {
     const series=await create('series',null,'tags-'+randomUUID()),category=await create('category',series,'人物');
     const root='/admin/series/'+series,tagApi='/api'+root+'/masters/tags';
-    const tags=[];
-    for(const name of ['先頭','末尾'])tags.push(await request('POST',tagApi,{group:'分類',name,order:tags.length}));
-    const ids=tags.map(t=>t.id);
-    const memo=await request('POST','/api'+root+'/memos',{title:'手元のメモ',body:'記録',tags:ids});
-    const tip=await create('tip',category,'設定','概要',{tagIds:JSON.stringify(ids)});
+    const memoTags=[];
+    for(const name of ['先頭','末尾'])memoTags.push(await request('POST',tagApi,{group:'memo',name,order:memoTags.length}));
+    const tipTags=await Promise.all(memoTags.map(({name,order})=>request('POST',tagApi,{group:'tip',name,order})));
+    const memo=await request('POST','/api'+root+'/memos',{title:'手元のメモ',body:'記録',tags:memoTags.map(t=>t.id)});
+    const tip=await create('tip',category,'設定','概要',{tagIds:JSON.stringify(tipTags.map(t=>t.id))});
     for(const isMemo of [true,false]){
+      const tags=isMemo?memoTags:tipTags, ids=tags.map(t=>t.id);
       const page=await author.newPage();
       page.setDefaultTimeout(6000);
       let state='offline';
@@ -352,7 +350,7 @@ test('W09 MT06: the return action stays reachable above a scrolling tag table', 
   const {browser,author,create,request,ready}=await openFixture();
   try {
     const series=await create('series',null,'long-'+randomUUID()),root='/admin/series/'+series;
-    for(let i=0;i<32;i++)await request('POST','/api'+root+'/masters/tags',{group:'分類',name:'タグ'+i,order:i});
+    for(let i=0;i<32;i++)await request('POST','/api'+root+'/masters/tags',{group:'memo',name:'タグ'+i,order:i});
     for(const width of [320,1280]){
       const page=await author.newPage();page.setDefaultTimeout(6000);
       await page.setViewportSize({width,height:620});

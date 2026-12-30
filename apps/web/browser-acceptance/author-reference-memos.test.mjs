@@ -1,3 +1,4 @@
+import { chooseCandidate,candidateIds } from './candidate-search.mjs';
 /** Series-scoped private references on all four actual author editors (G12). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,12 +37,12 @@ test('G12: private same-series memo reference works in chapter, Tip, word and ev
         const response = await page.goto(base+'/admin/series/'+fixture.seriesA+'/'+group+'/'+id+'/edit');
         assert.equal(response.status(),200,group);
         const panel=page.locator('.author-reference');
-        await panel.waitFor();
+        await panel.waitFor({state:'attached'});
         const title=page.locator('.studio-editor form input[data-field="title"]').first();
         const original=await title.inputValue();
         const expected=group==='stories/chapters'?original:original+' ref';
         if(expected!==original) await title.fill(expected);
-        await panel.locator('summary').click();
+        if(await panel.locator('.reference-trigger').isVisible())await panel.locator('.reference-trigger').click();
         await panel.locator('select').selectOption('memo');
         await panel.locator('input[type="search"]').fill(body);
         const button=panel.getByRole('button').filter({hasText:own.title});
@@ -52,6 +53,7 @@ test('G12: private same-series memo reference works in chapter, Tip, word and ev
         assert.equal(await panel.getByText('作者専用の保存済みメモ（非公開）',{exact:true}).count(),1);
         assert.equal(await title.inputValue(),expected,group+' input retained');
         assert.deepEqual(writes,[],group+' must not write when referencing');
+        if(await panel.locator('.reference-close').isVisible())await panel.locator('.reference-close').click();
         if(expected!==original) await title.fill(original);
       } finally {await page.close();}
     }
@@ -102,19 +104,19 @@ test('W09: category and Tip keep the right parent, references preserve input and
       await page.setViewportSize({width,height:820});
       await page.goto(base+root+'/settings/sections/'+section+'/edit');await ready(page);
       const panel=page.locator('.author-reference'),field=page.locator('.studio-editor > form textarea').first();
-      await panel.waitFor();
-      assert.equal(await panel.locator('details').evaluate(el=>el.open),false);
+      await panel.waitFor({state:'attached'});
+      await panel.locator(width>960?'aside.reference-pane':'.reference-trigger').waitFor();
       await field.fill('未保存の原稿');
-      await panel.locator('summary').click();
+      if(await panel.locator('.reference-trigger').isVisible())await panel.locator('.reference-trigger').click();
       await panel.locator('select').selectOption('word');
       await panel.getByRole('button',{name:/traveller/}).click();
       await panel.locator('.meaning-definition ruby rt').waitFor();
       assert.equal(await panel.locator('.meaning-definition ruby rt').innerText(),'たびびと');
-      const a=await panel.boundingBox(),b=await field.boundingBox();
+      const a=await panel.locator('.reference-pane').boundingBox(),b=await field.boundingBox();
       if(width>1000)assert.ok(a.x>=b.x+b.width-1);
-      else assert.ok(a.height<=410);
+      else assert.ok(a.width<width&&a.x>0&&a.height<=820);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-      await panel.locator('summary').click();
+      if(width<=960)await panel.locator('.reference-close').click();
       assert.equal(await field.inputValue(),'未保存の原稿');
       assert.deepEqual(await get(section),original);
       await field.fill(original.draft.body);
@@ -141,12 +143,12 @@ test('W09 ST-02/PB-14: inline section drafts save independently of the parent an
     const parent=form.locator('textarea[data-field="body"]').first();
     await parent.fill('親の未保存の概要');
     const sections=form.locator('.tip-section-list');
-    await sections.locator('li').filter({hasText:'生涯'}).getByRole('button',{name:/ここで編集/}).click();
+    await sections.locator('li').filter({hasText:'生涯'}).locator('.child-name').click();
     const draft=sections.locator('.section-draft');
     const body=draft.locator('textarea'),save=draft.getByRole('button',{name:'この項目を保存',exact:true});
     assert.equal(await body.inputValue(),initial.draft.body);
     await body.fill('項目の未保存の本文');
-    await sections.locator('li').filter({hasText:'持ち物'}).getByRole('button').click();
+    await sections.locator('li').filter({hasText:'持ち物'}).locator('.child-name').click();
     await page.locator('dialog[open]').getByRole('button',{name:'キャンセル',exact:true}).click();
     assert.equal(await body.inputValue(),'項目の未保存の本文');
     await save.click();await draft.getByRole('status').filter({hasText:'項目を保存しました'}).waitFor();
@@ -171,10 +173,10 @@ test('W09 ST-02/PB-14: inline section drafts save independently of the parent an
     await page.locator('.add-category-tip').click();
     await page.locator('dialog[open]').getByRole('button',{name:'キャンセル',exact:true}).click();
     assert.equal(await body.inputValue(),'項目はまだ保存しない');
-    await sections.getByRole('button',{name:'ここで項目を追加'}).click();
+    await sections.getByRole('button',{name:'設定項目を追加',exact:true}).click();
     await page.locator('dialog[open] button.dialog-confirm').click();
     await draft.locator('input').fill('出会い');await body.fill('新規の本文');
-    await save.click();await sections.getByRole('link',{name:'出会い',exact:true}).waitFor();
+    await save.click();await sections.getByRole('button',{name:'出会い',exact:true}).waitFor();
     const added=(await request('GET','/api/admin/nodes')).filter(n=>n.parentId===tip&&n.draft.title==='出会い');
     assert.equal(added.length,1);
     assert.equal(added[0].published,null);
@@ -218,7 +220,7 @@ test('W09: reference results after the first hundred stay reachable, scoped and 
     const body=page.locator('.studio-editor form textarea[rows="14"]');
     await body.fill('執筆中');
     const panel=page.locator('.author-reference');
-    await panel.locator('summary').click();
+    if(await panel.locator('.reference-trigger').isVisible())await panel.locator('.reference-trigger').click();
     const input=panel.locator('input[type=search]');
     await input.fill(title);
     await panel.locator('.reference-count').getByText('200 / 202',{exact:true}).waitFor();
@@ -228,6 +230,7 @@ test('W09: reference results after the first hundred stay reachable, scoped and 
     assert.equal(await rows.count(),202);
     await rows.last().click();
     await panel.locator('.reference-body').filter({hasText:'秘密の本文'}).waitFor();
+    await panel.locator('.reference-back').click();
     await input.fill('秘密の本文 100');
     await panel.locator('.reference-count').getByText('2 / 2',{exact:true}).waitFor();
     assert.equal(await rows.count(),2);
@@ -245,20 +248,130 @@ test('W09: filter related settings by category or title without losing link orde
     const source=await create('tip',region,'村'),town=await create('tip',region,'Harbor'),person=await create('tip',people,'旅人');
     const page=await author.newPage();page.setDefaultTimeout(5000);
     await page.goto(base+'/admin/series/'+series+'/settings/tips/'+source+'/edit');await ready(page);
-    const form=page.locator('.studio-editor > form'),select=form.locator('.related-add select');
-    const search=form.locator('.related-search input'),add=form.locator('.related-add button');
-    const options=()=>select.locator('option').evaluateAll(rows=>rows.map(row=>row.value));
-    await select.selectOption(town);
+    const form=page.locator('.studio-editor > form'),field=form.locator('.related-add');
+    const search=field.getByRole('combobox');
     await search.fill('　人物　');await search.press('Enter');
-    assert.deepEqual(await options(),['',person]);assert.ok(await add.isDisabled());
+    assert.deepEqual(await candidateIds(field),[person]);
     assert.equal((await get(source)).revision,1);
-    await select.selectOption(person);await add.click();
-    await search.fill('HARB');assert.deepEqual(await options(),['',town]);
-    await select.selectOption(town);await add.click();
-    await search.clear();assert.deepEqual(await options(),['']);
+    assert.equal(await form.locator('.related-list li').count(),0);
+    await chooseCandidate(field,person);
+    await search.fill('HARB');assert.deepEqual(await candidateIds(field),[town]);
+    await chooseCandidate(field,town);
+    assert.deepEqual(await candidateIds(field),[]);
+    await form.locator('.related-list li').first().getByRole('button',{name:/を削除$/}).click();
+    assert.deepEqual(await candidateIds(field),[person]);
+    await chooseCandidate(field,person);
+    assert.deepEqual(await form.locator('.related-label span').allTextContents(),['Harbor','旅人']);
+    await form.locator('.related-list li').last().getByRole('button',{name:/を上へ$/}).click();
     await form.getByRole('button',{name:'下書きを保存',exact:true}).click();
     await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
     assert.deepEqual(JSON.parse((await get(source)).draft.details.relatedTipIds),[person,town]);
     assert.equal((await get(person)).revision,1);
+  }finally{await browser.close();}
+});
+test('C29/34: nested settings and grammar save, order, schedule, hide and delete without replacing parent input',{timeout:115000},async()=>{
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  const browser=await chromium.launch({headless:true});
+  try{
+    const ctx=await browser.newContext({viewport:{width:390,height:844}});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();page.setDefaultTimeout(12000);
+    const name=randomUUID().slice(0,6);
+    async function create(kind,parentId,title){
+      const r=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{kind,parentId,content:{title,body:'original',details:{}}}});
+      assert.ok(r.ok(),await r.text());return (await r.json()).id;
+    }
+    const nodes=async()=>await (await ctx.request.get(base+'/api/admin/nodes')).json();
+    const s=await create('series',null,'series-'+name),cat=await create('category',s,'category-'+name);
+    const confirm=()=>page.locator('dialog[open] .dialog-confirm').click();
+    for(const kind of ['tip','language']){
+      const parent=await create(kind,kind==='tip'?cat:s,kind+'-'+name);
+      const first=await create(kind==='tip'?'tipSection':'grammar',parent,'first');
+      const path=base+'/admin/series/'+s+(kind==='tip'?'/settings/tips/':'/dictionaries/languages/')+parent+'/edit';
+      await page.goto(path);
+      const list=page.locator(kind==='tip'?'.tip-section-list':'.language-grammar-list');
+      const input=page.locator('.studio-editor form input[data-field=title]').first();
+      await input.fill('keep-'+name);
+      await list.locator('.child-end').click();
+      const editor=list.locator('.section-draft');
+      await editor.locator('[data-field=title]').fill('second');
+      await editor.locator('textarea').fill('child-body');
+      await editor.locator('.action-primary').click();
+      const row=list.locator('li').filter({has:page.locator('.child-name',{hasText:'second'})});
+      await row.waitFor();
+      const id=await row.getAttribute('data-child');
+      const read=async()=> (await nodes()).find(n=>n.id===id);
+      assert.equal((await read()).draft.body,'child-body');
+      await row.locator('.adjacent-order-actions button').first().click();await confirm();
+      await list.getByText('順序を反映しました。').waitFor();
+      assert.equal(await list.locator('li').first().getAttribute('data-child'),id);
+      assert.ok((await read()).order<(await nodes()).find(n=>n.id===first).order);
+      await editor.locator('.jst-field input[type=text]').fill('2099-03-05 08:10:11');
+      await editor.getByRole('button',{name:'公開予約'}).click();await confirm();
+      await list.getByText('公開を予約しました。').waitFor();
+      assert.equal((await read()).publicSince,Date.parse('2099-03-05T08:10:11+09:00'));
+      await editor.getByRole('button',{name:'非公開にする'}).click();await confirm();
+      await list.getByText('非公開にしました。').waitFor();
+      await editor.locator('.action-danger').click();await confirm();
+      await row.waitFor({state:'detached'});
+      assert.equal(await read(),undefined);
+      assert.equal(await input.inputValue(),'keep-'+name);
+      assert.equal((await nodes()).find(n=>n.id===parent).draft.title,kind+'-'+name);
+      assert.equal(page.url(),path);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await input.fill(kind+'-'+name);
+    }
+  }finally{await browser.close();}
+});
+
+test('C25/27: mobile chapter reference restores selection, scroll and query after all dismissal paths', { timeout:90000 }, async()=>{
+  const browser=await chromium.launch();
+  try{
+    const ctx=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+fixture.chapter+'/edit');
+    const text=page.locator('textarea.manuscript-body');
+    const trigger=page.locator('.reference-trigger'), dialog=page.locator('dialog.reference-pane');
+    const query=dialog.locator('input[type=search]');
+    await text.waitFor();
+    const swipe=async(a,b)=>page.evaluate(([a,b])=>{
+      const send=(type,x)=>{
+        const target=document.querySelector('dialog[open]')??document.body;
+        const contact=new Touch({identifier:1,target,clientX:x,clientY:160});
+        target.dispatchEvent(new TouchEvent(type,{bubbles:true,touches:type==='touchstart'?[contact]:[],changedTouches:[contact]}));
+      };
+      send('touchstart',a);send('touchend',b);
+    },[a,b]);
+    for(const width of [390,320]){
+      await page.setViewportSize({width,height:844});
+      await trigger.waitFor();
+      const title=page.locator('.studio-editor form input[data-field=title]');
+      const gap=(await text.boundingBox()).y-(await title.boundingBox()).y-(await title.boundingBox()).height;
+      assert.ok(gap>=0&&gap<260,'only the chapter controls separate title and body: '+gap);
+      assert.equal(await trigger.evaluate(el=>getComputedStyle(el).position),'fixed');
+      await text.evaluate(el=>{el.focus();el.setSelectionRange(1,4);el.scrollIntoView({block:'center',behavior:'instant'});});
+      const state=()=>text.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd,window.scrollY,document.activeElement===el]);
+      const prior=await state();
+      assert.ok(prior[4]);
+      for(const method of ['escape','button','backdrop','swipe']){
+        if(method==='swipe')await swipe(width-8,40);else await trigger.tap();
+        await dialog.waitFor();
+        if(method==='escape')await query.fill('visible-setting');
+        assert.equal(await query.inputValue(),'visible-setting');
+        if(method==='escape'){
+          const result=dialog.locator('.reference-list button').first();
+          await result.click();
+          await dialog.locator('.reference-detail').waitFor();
+          await dialog.locator('.reference-back').click();
+          assert.ok(await result.evaluate(el=>document.activeElement===el));
+          await page.keyboard.press('Escape');
+        }else if(method==='button')await dialog.locator('.reference-close').tap();
+        else if(method==='backdrop')await page.touchscreen.tap(3,200);
+        else await swipe(55,width-12);
+        await dialog.waitFor({state:'hidden'});
+        assert.deepEqual(await state(),prior,width+'px '+method);
+      }
+    }
   }finally{await browser.close();}
 });
