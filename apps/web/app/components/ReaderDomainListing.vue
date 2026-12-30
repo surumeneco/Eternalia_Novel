@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const {readerRoot}=useReaderScope();
 import type { ReaderScreenNode, ReaderKind } from '~/types/reader';
 import { parseTipTags, publicChildSummaries } from '@eternalia/contracts';
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
@@ -11,7 +12,7 @@ const settingsRoot=computed(()=>props.area==='settings'&&!props.parentId);
 const across=computed(()=>settingsRoot.value&&route.query.scope==='tips');
 const view=computed(()=>across.value?'setting-tags':props.area);
 const { data:tree,pending,error,refresh,clear }=await useFetch<ReaderScreenNode[]>(
-  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/screen/'+view.value+'/'+encodeURIComponent(props.parentId??props.seriesId));
+  ()=>readerRoot.value+'/series/'+encodeURIComponent(props.seriesId)+'/screen/'+view.value+'/'+encodeURIComponent(props.parentId??props.seriesId));
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>tree.value?.find(n=>n.kind==='series'&&n.id===props.seriesId));
 const summaries=computed(()=>publicChildSummaries(tree.value??[]));
@@ -239,7 +240,7 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
         </PageTitle>
         <NuxtLink v-if="settingsRoot" class="inline-action settings-scope"
           :to="{path:route.path,query:across?{}:{scope:'tips'}}">{{ t(across?'readerCategoryIndex':'readerSettingsAcross') }}</NuxtLink>
-        <RecentUpdateDates v-if="parentId&&current" :public-since="current.publicSince" :published-at="current.publishedAt" />
+        <RecentUpdateDates :author-status="current.authorStatus" v-if="parentId&&current" :public-since="current.publicSince" :published-at="current.publishedAt" />
         <RichContent v-if="parentId&&area!=='dictionaries'&&current?.content.body" :source="current.content.body" />
         <nav v-if="dictionary" class="dictionary-views" :aria-label="t('dictionaries')">
           <NuxtLink class="inline-action" :to="route.path+'/details'">{{ t('readerKindLanguage') }} - {{ t('readerDetails') }}</NuxtLink>
@@ -279,7 +280,7 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
             :class="{ 'with-publication-summary': summaries.has(item.id) }">
             <CardLink :to="publicNodeRoute(tree??[],item.id)??'#'" :title="item.content.title"
               :description="itemSummary(item)">
-              <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt"
+              <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt"
                 :tags="item.kind==='tip'?tipTags(item):undefined" />
             </CardLink>
             <div v-if="summaries.has(item.id) && (item.kind==='category'||latestRows(item.id).length)"
@@ -288,7 +289,7 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
               <ul v-if="latestRows(item.id).length">
                 <li v-for="row in latestRows(item.id)" :key="row.node.id">
                   <span>{{ row.label }}: <NuxtLink :to="publicNodeRoute(tree??[],row.node.id)??'#'">{{ row.node.content.title }}</NuxtLink></span>
-                  <RecentUpdateDates :public-since="row.node.publicSince" :published-at="row.node.publishedAt" :highlight="row.highlight" />
+                  <RecentUpdateDates :author-status="row.node.authorStatus" :public-since="row.node.publicSince" :published-at="row.node.publishedAt" :highlight="row.highlight" />
                 </li>
               </ul>
             </div>
@@ -300,7 +301,7 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
           <h2 class="section-heading">{{ t('readerKindGrammar') }}</h2>
           <ul class="reader-list"><li v-for="g in grammar" :key="g.id">
             <CardLink :to="publicNodeRoute(tree??[],g.id)??'#'" :title="g.content.title" :description="richContentExcerpt(g.content.body??'')">
-              <RecentUpdateDates :public-since="g.publicSince" :published-at="g.publishedAt" />
+              <RecentUpdateDates :author-status="g.authorStatus" :public-since="g.publicSince" :published-at="g.publishedAt" />
             </CardLink>
           </li></ul>
         </section>

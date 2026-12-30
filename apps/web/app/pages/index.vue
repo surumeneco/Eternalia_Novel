@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const {readerRoot}=useReaderScope();
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import type { ReaderNode, RecentReaderNode } from '~/types/reader';
 const { t } = useUiLocale();
-const { data: series, pending, error, refresh, clear: clearSeries } = await useFetch<ReaderNode[]>('/api/public/series');
+const { data: series, pending, error, refresh, clear: clearSeries } = await useFetch<ReaderNode[]>(()=>readerRoot.value+'/series');
 const { data: recent, pending: recentPending, error: recentError, refresh: refreshRecent, clear: clearRecent } =
-  await useFetch<RecentReaderNode[]>('/api/public/recent');
+  await useFetch<RecentReaderNode[]>(()=>readerRoot.value+'/recent');
 const { revalidating } = usePublicReaderRevalidation([
   { clear: clearSeries, refresh },
   { clear: clearRecent, refresh: refreshRecent },
@@ -32,7 +33,7 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
       <ul v-else-if="series?.length" class="reader-list card-grid row row-cols-1 row-cols-md-2">
         <li v-for="item in series" :key="item.id" class="col">
           <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="richContentExcerpt(item.content.body??'')">
-            <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt" />
+            <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt" />
           </CardLink>
         </li>
       </ul>
@@ -51,7 +52,7 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
           <span class="note">
             <NuxtLink class="recent-series-link" :to="'/series/' + item.seriesId">{{ item.seriesTitle }}</NuxtLink>
             - {{ kindNames[item.kind] ?? item.kind }}
-            <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt" />
+            <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt" />
           </span>
         </li>
       </ol>

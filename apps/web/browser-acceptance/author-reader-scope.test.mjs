@@ -1,0 +1,66 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {chromium} from 'playwright';
+
+test('C05: author scope changes readers and search without exposing private content or memos', {timeout:95000},async()=>{
+  const base=process.env.HTTP_BASE_URL;
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  const fixture=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
+  const browser=await chromium.launch({headless:true});
+  try{
+    const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const anon=await browser.newContext();
+    const prefix='private-'+randomUUID();
+    async function create(kind,parentId,details={}){
+      const res=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{kind,parentId,content:{title:prefix+kind,body:'text-'+kind,details}}});
+      assert.ok(res.ok(),await res.text());return (await res.json()).id;
+    }
+    const s=await create('series',null),cat=await create('category',s,{presets:'[]'}),tip=await create('tip',cat);
+    const vol=await create('volume',s),part=await create('part',vol),ch=await create('chapter',part);
+    const lang=await create('language',s),grammar=await create('grammar',lang);
+    const period=await create('periodization',s,{relativeYears:'0'}),event=await create('event',period,{year:'20'});
+    const memo=await ctx.request.post(base+'/api/admin/series/'+s+'/memos',{headers:{Origin:base},data:{title:prefix+'memo',body:'memo-secret',tags:[]}});
+    assert.ok(memo.ok(),await memo.text());
+    for(const path of ['/series','/recent','/series/'+s+'/tree','/items/'+ch,'/items/'+event+'/path','/series/'+s+'/screen/detail/'+tip]){
+      const url=base+'/api/admin/reader'+path;
+      assert.equal((await anon.request.get(url)).status(),401);
+      const response=await ctx.request.get(url);
+      assert.equal(response.status(),200,await response.text());
+      assert.match(response.headers()['cache-control'],/no-store/);
+      const body=await response.text();
+      assert.ok(body.includes(prefix),path);
+      assert.doesNotMatch(body,/memo-secret|"presets"|"draft"|"revision"/);
+      if(path.endsWith('/tree'))for(const id of [s,cat,tip,vol,part,ch,lang,grammar,period,event])assert.ok(body.includes(id),id);
+      const normal=await ctx.request.get(base+'/api/public'+path);
+      assert.ok(!(await normal.text()).includes(prefix));
+    }
+    const page=await ctx.newPage(); page.setDefaultTimeout(13000);
+    await page.goto(base+'/series');
+    const toggle=page.locator('.author-reader-switch input');
+    await toggle.waitFor();
+    assert.ok(!await toggle.isChecked());
+    const seriesLink=page.locator('main a[href="/series/'+s+'"]');
+    assert.equal(await seriesLink.count(),0);
+    await toggle.check();await seriesLink.first().waitFor();
+    await seriesLink.first().click();
+    await page.locator('main a[href="/series/'+s+'/settings"]').first().waitFor();
+    await page.locator('main a[href="/series/'+s+'/settings"]').first().click();
+    await page.locator('main').getByText(prefix+'category',{exact:true}).first().waitFor();
+    await toggle.uncheck();await page.locator('main [role=alert]').waitFor();
+    assert.ok(!(await page.locator('main').innerText()).includes(prefix));
+    await page.goto(base+'/search?series='+s);
+    await toggle.check();
+    await page.locator('main').getByText(prefix+'series',{exact:true}).first().waitFor();
+    await ctx.clearCookies();
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await toggle.waitFor({state:'detached'});
+    await page.waitForURL(base+'/search');
+    assert.ok(!(await page.locator('body').innerText()).includes(prefix));
+    const visitor=await anon.newPage();await visitor.goto(base+'/series');
+    assert.equal(await visitor.locator('.author-reader-switch').count(),0);
+  }finally{await browser.close();}
+});

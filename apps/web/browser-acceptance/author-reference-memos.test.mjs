@@ -37,12 +37,12 @@ test('G12: private same-series memo reference works in chapter, Tip, word and ev
         const response = await page.goto(base+'/admin/series/'+fixture.seriesA+'/'+group+'/'+id+'/edit');
         assert.equal(response.status(),200,group);
         const panel=page.locator('.author-reference');
-        await panel.waitFor();
+        await panel.waitFor({state:'attached'});
         const title=page.locator('.studio-editor form input[data-field="title"]').first();
         const original=await title.inputValue();
         const expected=group==='stories/chapters'?original:original+' ref';
         if(expected!==original) await title.fill(expected);
-        await panel.locator('summary').click();
+        if(await panel.locator('.reference-trigger').isVisible())await panel.locator('.reference-trigger').click();
         await panel.locator('select').selectOption('memo');
         await panel.locator('input[type="search"]').fill(body);
         const button=panel.getByRole('button').filter({hasText:own.title});
@@ -53,6 +53,7 @@ test('G12: private same-series memo reference works in chapter, Tip, word and ev
         assert.equal(await panel.getByText('作者専用の保存済みメモ（非公開）',{exact:true}).count(),1);
         assert.equal(await title.inputValue(),expected,group+' input retained');
         assert.deepEqual(writes,[],group+' must not write when referencing');
+        if(await panel.locator('.reference-close').isVisible())await panel.locator('.reference-close').click();
         if(expected!==original) await title.fill(original);
       } finally {await page.close();}
     }
@@ -103,19 +104,19 @@ test('W09: category and Tip keep the right parent, references preserve input and
       await page.setViewportSize({width,height:820});
       await page.goto(base+root+'/settings/sections/'+section+'/edit');await ready(page);
       const panel=page.locator('.author-reference'),field=page.locator('.studio-editor > form textarea').first();
-      await panel.waitFor();
-      assert.equal(await panel.locator('details').evaluate(el=>el.open),false);
+      await panel.waitFor({state:'attached'});
+      await panel.locator(width>960?'aside.reference-pane':'.reference-trigger').waitFor();
       await field.fill('未保存の原稿');
-      await panel.locator('summary').click();
+      if(await panel.locator('.reference-trigger').isVisible())await panel.locator('.reference-trigger').click();
       await panel.locator('select').selectOption('word');
       await panel.getByRole('button',{name:/traveller/}).click();
       await panel.locator('.meaning-definition ruby rt').waitFor();
       assert.equal(await panel.locator('.meaning-definition ruby rt').innerText(),'たびびと');
-      const a=await panel.boundingBox(),b=await field.boundingBox();
+      const a=await panel.locator('.reference-pane').boundingBox(),b=await field.boundingBox();
       if(width>1000)assert.ok(a.x>=b.x+b.width-1);
-      else assert.ok(a.height<=410);
+      else assert.ok(a.width<width&&a.x>0&&a.height<=820);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-      await panel.locator('summary').click();
+      if(width<=960)await panel.locator('.reference-close').click();
       assert.equal(await field.inputValue(),'未保存の原稿');
       assert.deepEqual(await get(section),original);
       await field.fill(original.draft.body);
@@ -219,7 +220,7 @@ test('W09: reference results after the first hundred stay reachable, scoped and 
     const body=page.locator('.studio-editor form textarea[rows="14"]');
     await body.fill('執筆中');
     const panel=page.locator('.author-reference');
-    await panel.locator('summary').click();
+    if(await panel.locator('.reference-trigger').isVisible())await panel.locator('.reference-trigger').click();
     const input=panel.locator('input[type=search]');
     await input.fill(title);
     await panel.locator('.reference-count').getByText('200 / 202',{exact:true}).waitFor();
@@ -229,6 +230,7 @@ test('W09: reference results after the first hundred stay reachable, scoped and 
     assert.equal(await rows.count(),202);
     await rows.last().click();
     await panel.locator('.reference-body').filter({hasText:'秘密の本文'}).waitFor();
+    await panel.locator('.reference-back').click();
     await input.fill('秘密の本文 100');
     await panel.locator('.reference-count').getByText('2 / 2',{exact:true}).waitFor();
     assert.equal(await rows.count(),2);

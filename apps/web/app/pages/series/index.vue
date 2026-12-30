@@ -1,8 +1,9 @@
 <script setup lang="ts">
+const {readerRoot}=useReaderScope();
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import type { ReaderNode } from '~/types/reader';
 const {t}=useUiLocale();
-const {data:series,pending,error,refresh,clear}=await useFetch<ReaderNode[]>('/api/public/series');
+const {data:series,pending,error,refresh,clear}=await useFetch<ReaderNode[]>(()=>readerRoot.value+'/series');
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 </script>
 <template><div><TopicPath :items="[{label:t('home'),to:'/'},{label:t('publishedSeries')}]" />
@@ -14,7 +15,7 @@ const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
     <ul v-else-if="series?.length" class="reader-list card-grid row row-cols-1 row-cols-md-2">
       <li v-for="item in series??[]" :key="item.id" class="col">
         <CardLink :to="'/series/'+item.id" :title="item.content.title" :description="richContentExcerpt(item.content.body??'')">
-          <RecentUpdateDates :public-since="item.publicSince" :published-at="item.publishedAt" />
+          <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt" />
         </CardLink>
       </li>
     </ul>

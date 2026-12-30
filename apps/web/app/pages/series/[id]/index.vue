@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const {readerRoot}=useReaderScope();
 import type { ReaderNode } from '~/types/reader';
 const {t}=useUiLocale();
 const route=useRoute();
 const id=computed(()=>String(route.params.id));
 const {data:item,pending,error,refresh,clear}=await useFetch<ReaderNode>(
-  ()=>'/api/public/items/'+encodeURIComponent(id.value));
+  ()=>readerRoot.value+'/items/'+encodeURIComponent(id.value));
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>item.value?.kind==='series'&&item.value.id===id.value?item.value:undefined);
 const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&!series.value));
@@ -26,7 +27,7 @@ const areas=computed(()=>[
         <PageTitle :title="series.content.title">
           <template #actions><AuthorEditLink :title="series.content.title" :item-id="series.id" item-kind="series" :series-id="id" /></template>
         </PageTitle>
-        <RecentUpdateDates :public-since="series.publicSince" :published-at="series.publishedAt" />
+        <RecentUpdateDates :author-status="series.authorStatus" :public-since="series.publicSince" :published-at="series.publishedAt" />
         <RichContent v-if="series.content.body" :source="series.content.body" />
         <nav class="series-areas card-grid row row-cols-1 row-cols-md-2" :aria-label="t('readerSeriesAreas')">
           <div v-for="area in areas" :key="area.to" class="col"><CardLink :to="area.to" :title="area.label" /></div>

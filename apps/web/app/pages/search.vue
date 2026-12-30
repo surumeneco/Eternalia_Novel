@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const {readerRoot}=useReaderScope();
 import type { ReaderKind, ReaderNode } from '~/types/reader';
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import { publicNodeRoute } from '~/utils/public-node-route';
@@ -66,13 +67,13 @@ const kindLabels = computed<Record<ReaderKind, string>>(() => ({
 }));
 const { data: series, pending: seriesPending, error: seriesError, refresh: refreshSeries,
   clear: clearSeries } =
-  await useFetch<ReaderNode[]>('/api/public/series');
+  await useFetch<ReaderNode[]>(()=>readerRoot.value+'/series');
 const { data: tree, pending: treePending, error: treeError, refresh: refreshTree,
   clear: clearTree } =
   await useAsyncData<ReaderNode[]>(
-    computed(() => 'search-public-series-tree:' + selectedSeriesId.value),
+    computed(() => 'search-series-tree:' + readerRoot.value + ':' + selectedSeriesId.value),
     async () => selectedSeriesId.value
-      ? await $fetch<ReaderNode[]>('/api/public/series/' + encodeURIComponent(selectedSeriesId.value) + '/tree')
+      ? await $fetch<ReaderNode[]>(readerRoot.value+'/series/' + encodeURIComponent(selectedSeriesId.value) + '/tree')
       : [],
     { default: () => [] },
   );
@@ -204,7 +205,7 @@ function parentName(node: ReaderNode): string {
                 <template v-if="parentName(item)"> - {{ parentName(item) }}</template>
               </span>
               <p v-if="summaries.get(item.id)" class="result-summary">{{ summaries.get(item.id) }}</p>
-              <RecentUpdateDates :published-at="item.publishedAt" />
+              <RecentUpdateDates :author-status="item.authorStatus" :published-at="item.publishedAt" />
             </li>
           </ul>
           <template v-else>

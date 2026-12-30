@@ -150,6 +150,29 @@ export class PostgresLibraryService implements OnModuleDestroy {
     return readFrom(this.requirePool());
   }
 
+  // Private reader requests use a single consistent statement. Scope document
+  // reads to the requested series, including ancestry and cross-item references.
+  async readAuthorReader(read:PublicRead):Promise<Library>{
+    const id='id' in read ? read.id : null;
+    if(id!==null&&!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))return {nodes:[]};
+    const scope=id===null?'':`WITH RECURSIVE chain(id,parent_id) AS (
+      SELECT id,parent_id FROM content_nodes WHERE id=$1 AND deleted_at IS NULL
+      UNION SELECT n.id,n.parent_id FROM content_nodes n JOIN chain c ON n.id=c.parent_id WHERE n.deleted_at IS NULL
+    ), scope(id) AS (
+      SELECT id FROM chain WHERE parent_id IS NULL
+      UNION SELECT n.id FROM content_nodes n JOIN scope s ON n.parent_id=s.id WHERE n.deleted_at IS NULL
+    ) `;
+    const predicate=read.mode==='series'?" AND n.kind='series'":id===null?'':' AND n.id IN (SELECT id FROM scope)';
+    const sql=selectNodes.replace('n.draft_content,',`CASE WHEN n.kind='tip' AND n.draft_content->'details'?'tagIds'
+      THEN jsonb_set(n.draft_content,'{details,tags}',to_jsonb(COALESCE((
+        SELECT jsonb_agg(t.name ORDER BY k.ord) FROM jsonb_array_elements_text((n.draft_content->'details'->>'tagIds')::jsonb)
+        WITH ORDINALITY k(id,ord) JOIN common_master_tags t ON t.id::text=k.id
+      ),'[]'::jsonb)::text)) ELSE n.draft_content END AS draft_content,`)
+      .replace('ORDER BY n.sort_order','WHERE n.deleted_at IS NULL'+predicate+' ORDER BY n.sort_order');
+    const result=await this.requirePool().query<StorageRow>(scope+sql,id===null?[]:[id]);
+    return {nodes:result.rows.map(toNode)};
+  }
+
   async readPublic(read:PublicRead,now:number):Promise<PublicReadLibrary> {
     if(!Number.isFinite(now)||('id' in read&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(read.id)))return {nodes:[]};
     const instant=new Date(now);

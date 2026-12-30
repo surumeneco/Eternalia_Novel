@@ -143,6 +143,22 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
           if(width===320)assert.ok(dimensions.scroll>dimensions.client,'narrow view uses table-local horizontal scroll');
         }
         await page.setViewportSize({width:390,height:844});
+        assert.equal(await all.isChecked(),false);
+        const opener=table.getByRole('link',{name:earlierTitle,exact:true});
+        for(const how of ['button','Escape','back']){
+          await opener.focus();await opener.press('Enter');
+          const dialog=page.locator('.timeline-modal[open]');
+          await dialog.getByRole('heading',{name:earlierTitle,exact:true}).waitFor();
+          if(how==='button')await dialog.getByRole('button',{name:'閉じる'}).click();
+          else if(how==='Escape')await page.keyboard.press('Escape');
+          else await page.goBack();
+          await dialog.waitFor({state:'hidden'});
+          await page.waitForFunction(()=>document.activeElement?.matches('.timeline-comparison td a'));
+          assert.ok(await opener.evaluate(el=>el===document.activeElement));
+          assert.equal(await combo.inputValue(),baseTitle);
+          assert.equal(await filter.locator('.period-options input:checked').count(),2);
+          assert.equal(await all.isChecked(),false);
+        }
         // R20/R21: published detail pages expose semantic year labels and
         // preserve the local/common-year distinction, including missing R.
         const detail=await reader.newPage();

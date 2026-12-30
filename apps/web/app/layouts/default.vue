@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const {readerRoot,includePrivate}=useReaderScope();
 import type { RecentReaderNode } from '~/types/reader';
 import { authorRecoveryPrefix, clearAuthorInput } from '~/composables/useAuthorRecovery';
 import { chapterRecoveryPrefix } from '~/utils/chapter-autosave';
@@ -84,11 +85,21 @@ function followMobileLink() {
 const { data: auth, error: authError, clear: clearAuth, refresh: refreshAuth } =
   await useFetch<{ authenticated: boolean }>('/api/auth/me', { key: 'eternalia-author-menu-auth' });
 watch(()=>auth.value?.authenticated,authenticated=>{
-  if(authenticated===false || authError.value)clearNuxtState(['author-grid-state','editor-return']);
+  if(authenticated===false || authError.value){
+    clearNuxtState(['author-grid-state','editor-return']);
+    if(includePrivate.value){
+      includePrivate.value=false;
+      if(route.path==='/search'||route.path.startsWith('/series/'))void router.replace(route.path==='/search'?'/search':'/series');
+    }
+  }
 });
+watch(includePrivate,enabled=>{
+  if(!enabled)clearNuxtData(key=>key.includes('/api/admin/reader'));
+  if(overlayOpen.value)void closeMobileMenu();
+},{flush:'sync'});
 async function recheckMenuAuth() {
   await refreshAuth();
-  if (authError.value) clearAuth();
+  if (authError.value) {includePrivate.value=false; clearAuth();}
 }
 usePublicReaderRevalidation([{clear:clearAuth,refresh:recheckMenuAuth}]);
 async function signOut() {
@@ -122,7 +133,7 @@ function onAuthFocus() {
   if (document.visibilityState === 'visible') void recheckMenuAuth();
 }
 const { data: recent, pending: recentPending, error: recentError, clear: clearRecent, refresh: refreshRecent } =
-  await useFetch<RecentReaderNode[]>('/api/public/recent');
+  await useFetch<RecentReaderNode[]>(()=>readerRoot.value+'/recent');
 const { revalidating: recentRevalidating } = usePublicReaderRevalidation([
   { clear: clearRecent, refresh: refreshRecent },
 ]);
@@ -230,7 +241,11 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
             <NuxtLink v-if="link.to" :to="link.to" @click="followMobileLink()">{{ link.label }}</NuxtLink>
             <span v-else role="link" aria-disabled="true" class="nav-disabled">{{ link.label }}</span>
           </template>
-          <NuxtLink v-if="!auth?.authenticated" class="login-link" to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
+          <label v-if="auth?.authenticated" class="author-reader-switch">
+            <input type="checkbox" role="switch" v-model="includePrivate" :disabled="!clientReady" />
+            {{ language==='en'?'Include unpublished and private':'未公開・非公開も表示' }}
+          </label>
+          <NuxtLink v-if="!auth?.authenticated" class="login-link"  to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
           <button v-else type="button" data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</button>
         </nav>
         <div class="header-actions">
@@ -271,7 +286,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
                 <span :id="'recent-aside-title-' + node.id" class="recent-aside-title">{{ node.content.title }}</span>
                 <span :id="'recent-aside-meta-' + node.id" class="recent-aside-meta note">
                   <span><span class="recent-series-name">{{ node.seriesTitle }}</span> - <span class="recent-kind">{{ recentKindNames[node.kind] ?? node.kind }}</span></span>
-                  <RecentUpdateDates :public-since="node.publicSince" :published-at="node.publishedAt" />
+                  <RecentUpdateDates :author-status="node.authorStatus" :public-since="node.publicSince" :published-at="node.publishedAt" />
                 </span>
               </NuxtLink>
             </li>
@@ -295,6 +310,8 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .header-actions { margin-left:auto; display:flex; align-items:center; gap:.5rem; }
 .icon-button { display:grid;place-items:center;width:var(--size-action-min);height:var(--size-action-min); border:1px solid currentColor;
   background:transparent;color:var(--color-action-bright-outline);flex:none; font-size:1.35rem; }
+.author-reader-switch {display:flex;align-items:center;gap:.35rem;min-height:44px;cursor:pointer;font-size:var(--font-size-s);}
+.author-reader-switch input {width:1.25rem;height:1.25rem;flex:none;}
 .nav-toggle.icon-button,.aside-toggle.icon-button { display:none; }
 .locale-container { position:relative; }
 .icon-button:hover { box-shadow:inset 0 0 0 1px currentColor; }
@@ -317,7 +334,9 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .mobile-menu-backdrop { position:fixed;inset:0;z-index:60;background:var(--color-backdrop);touch-action:none; }
 :global(body:has(.mobile-menu-backdrop)) { overflow:hidden; }
 @media(max-width:1100px) {
-  .nav-toggle.icon-button,.aside-toggle.icon-button {
+  .author-reader-switch {display:flex;align-items:center;gap:.35rem;min-height:44px;cursor:pointer;font-size:var(--font-size-s);}
+.author-reader-switch input {width:1.25rem;height:1.25rem;flex:none;}
+.nav-toggle.icon-button,.aside-toggle.icon-button {
     display:grid;min-width:44px;min-height:44px;padding:0;margin:0;line-height:1;
     touch-action:manipulation;
   }

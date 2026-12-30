@@ -1933,12 +1933,13 @@ test('author references unpublished settings and words without losing unsaved ma
     const unsaved = prefix + '-まだ保存していない原稿';
     await manuscript.fill(unsaved);
     const reference = page.locator('.author-reference');
-    await reference.locator('summary').click();
+    if(await reference.locator('.reference-trigger').isVisible())await reference.locator('.reference-trigger').click();
     await reference.getByLabel('検索').fill(prefix + '-tip');
     await reference.getByRole('button', { name: '設定：' + prefix + '-tip', exact: true }).click();
     assert.ok((await reference.locator('.reference-detail').innerText()).includes('作者限定の設定本文'));
     assert.equal(await manuscript.inputValue(), unsaved, 'setting lookup must not replace manuscript buffer');
 
+    await reference.locator('.reference-back').click();
     await reference.getByLabel('種類').selectOption('word');
     await reference.getByLabel('検索').fill(prefix + '-word');
     await reference.getByRole('button', { name: '単語：' + prefix + '-word', exact: true }).click();

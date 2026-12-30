@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const {readerRoot}=useReaderScope();
 import type { ReaderScreenNode,ReaderKind } from '~/types/reader';
 import { publicAreaRoute,publicNodeRoute } from '~/utils/public-node-route';
 import { publishedChapterSequence } from '~/utils/chapter-navigation';
@@ -7,7 +8,7 @@ const props=defineProps<{ seriesId:string; nodeId:string; kind:ReaderKind; langu
 const {t,language}=useUiLocale();
 const route=useRoute();
 const {data:tree,pending,error,refresh,clear}=await useFetch<ReaderScreenNode[]>(
-  ()=>'/api/public/series/'+encodeURIComponent(props.seriesId)+'/screen/detail/'+encodeURIComponent(props.nodeId));
+  ()=>readerRoot.value+'/series/'+encodeURIComponent(props.seriesId)+'/screen/detail/'+encodeURIComponent(props.nodeId));
 const item=computed(()=>tree.value?.find(n=>n.id===props.nodeId));
 const tags = computed(() => {
   if (item.value?.kind !== 'tip') return [];
@@ -94,7 +95,7 @@ const languageHome=computed(()=>{
             <AuthorEditLink :title="item.content.title" :item-id="item.id" :item-kind="kind" :series-id="seriesId" />
           </template>
         </PageTitle>
-        <RecentUpdateDates :published-at="item.publishedAt" :public-since="item.publicSince" :tags="tags" />
+        <RecentUpdateDates :author-status="item.authorStatus" :published-at="item.publishedAt" :public-since="item.publicSince" :tags="tags" />
         <div v-if="kind==='periodization'||kind==='event'" class="timeline-detail">
           <p v-if="kind==='event'&&timelinePeriod" class="timeline-detail-period">
             {{ t('readerKindPeriodization') }}：<NuxtLink :to="publicNodeRoute(tree??[],timelinePeriod.id)??'#'">{{ timelinePeriod.content.title }}</NuxtLink>
