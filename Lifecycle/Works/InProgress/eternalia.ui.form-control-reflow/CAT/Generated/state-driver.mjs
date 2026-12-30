@@ -34,16 +34,23 @@ async function enlargedFields() {
         const form = page.locator('main ' + selector).first();
         await form.waitFor();
         await page.evaluate(() => document.fonts.ready);
-        const geometry = await form.evaluate(box => {
+        // C30 uses one search combobox with a reload button in the same group.
+        // Measure both controls, including the label, at the enlarged font size.
+        if (scene !== 'search') {
+          assert.equal(await form.getByRole('combobox').count(), 1);
+          assert.equal(await form.locator('input[type=search][aria-controls]').count(), 1);
+          assert.equal(await form.getByRole('button').count(), 1);
+        }
+        const geometry = await form.evaluate((box, fieldsSelector) => {
           const scope = box.getBoundingClientRect();
-          const fields = [...box.querySelectorAll('label, input, select')].map(el => {
+          const fields = [...box.querySelectorAll(fieldsSelector)].map(el => {
             const rect = el.getBoundingClientRect();
             return { tag: el.tagName, left: rect.left, right: rect.right, height: rect.height };
           });
           return { size: getComputedStyle(document.documentElement).fontSize,
             lang: document.documentElement.lang, left: scope.left, right: scope.right,
             scroll: document.documentElement.scrollWidth, fields };
-        });
+        }, scene === 'search' ? 'label, input, select' : 'label, input, select, button');
         assert.equal(geometry.size, '32px');
         assert.equal(geometry.lang, locale);
         assert.equal(geometry.fields.filter(i => i.tag !== 'LABEL').length, count);

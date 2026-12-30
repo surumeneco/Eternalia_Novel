@@ -8,7 +8,7 @@ import { compareEventsWithinPeriod, timelineYearIn, parseRelativeYear } from '@e
 
 const route = useRoute();
 const seriesId = computed(() => String(route.params.id));
-const { data: tree, pending, error, refresh, clear } = await useFetch<ReaderScreenNode[]>(
+const { data: tree, pending, error, refresh, clear } = await useReaderFetch<ReaderScreenNode[]>('timeline',
   () => readerRoot.value+'/series/' + encodeURIComponent(seriesId.value) + '/screen/timeline/' + encodeURIComponent(seriesId.value),
 );
 const { revalidating } = usePublicReaderRevalidation([{ clear, refresh }]);

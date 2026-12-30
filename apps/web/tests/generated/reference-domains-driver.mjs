@@ -33,8 +33,9 @@ export async function observeReferenceDomains(){
    const writes=[];page.on('request',r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith('/api/admin/')&&!['GET','HEAD','OPTIONS'].includes(r.method()))writes.push(r.method()+' '+u.pathname)});
    try{
     await page.goto(base+'/admin/series/'+f.seriesA+'/'+route+'/'+id+'/edit');await ready(page);
-    const panel=page.locator('.author-reference');await panel.waitFor();
-    if(!await panel.locator('details').evaluate(el=>el.open))await panel.locator('summary').click();
+    const panel=page.locator('.author-reference');await panel.waitFor({state:'attached'});
+    const trigger=panel.locator('.reference-trigger');
+    const mobile=await trigger.isVisible();
     const title=page.locator('.studio-editor form input[data-field="title"]').first(),body=page.locator(screen==='word'?'.word-meaning textarea[data-field="description"]':'.studio-editor form textarea[rows="14"]').first();
     await body.waitFor();const originalTitle=await title.inputValue(),originalBody=await body.inputValue();
     const pending=originalBody+'\n'+Array.from({length:30},(_,i)=>'未保存 '+i+' '+mark).join('\n');
@@ -45,9 +46,12 @@ export async function observeReferenceDomains(){
     await body.evaluate(el=>{el.setSelectionRange(3,9);el.scrollTop=100});
     const position=await body.evaluate(el=>({start:el.selectionStart,end:el.selectionEnd,scroll:el.scrollTop}));
     const checkBuffer=async()=>await body.inputValue()===pending&&await title.inputValue()===(screen==='chapter'?originalTitle:originalTitle+' pending')&&JSON.stringify(await body.evaluate(el=>({start:el.selectionStart,end:el.selectionEnd,scroll:el.scrollTop})))===JSON.stringify(position)&&writes.length===0;
+    if(mobile)await trigger.click();
+    await panel.locator('.reference-pane').waitFor();
     const select=panel.locator('select'),query=panel.locator('input[type=search]'),article=panel.locator('.reference-detail');
     const rows=[];
     const search=async(kind,q,name,foreignName)=>{
+     if(await panel.locator('.reference-back').isVisible())await panel.locator('.reference-back').click();
      await select.selectOption(kind);await query.fill(q);
      const button=panel.locator('.reference-list button').filter({hasText:name});await button.waitFor();
      const scoped=await panel.locator('.reference-list button').filter({hasText:foreignName}).count()===0;
@@ -68,7 +72,15 @@ export async function observeReferenceDomains(){
     merge('語義品詞検索',word.includes('meaning '+mark));merge('所属表示',word.includes(mark+'-language')&&word.includes(mark+'-noun'));
     const posResult=await search('word',mark+'-noun',mark+'-word',mark+'-foreign-word');
     merge('語義品詞検索',posResult.includes(mark+'-noun')&&posResult.includes('meaning '+mark));
-    await panel.locator('summary').click();await panel.locator('summary').click();merge('入力保持',await checkBuffer());
+    if(mobile){
+      await panel.locator('.reference-close').click();
+      merge('入力保持',await checkBuffer());
+      await trigger.click();await article.waitFor();
+    }else{
+      await panel.locator('.reference-back').click();
+      await query.waitFor();
+    }
+    merge('入力保持',await checkBuffer());
     observations.push({screen,rows,writes,position});
    }finally{await page.close()}
   }

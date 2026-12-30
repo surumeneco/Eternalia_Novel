@@ -11,7 +11,7 @@ const route=useRoute();
 const settingsRoot=computed(()=>props.area==='settings'&&!props.parentId);
 const across=computed(()=>settingsRoot.value&&route.query.scope==='tips');
 const view=computed(()=>across.value?'setting-tags':props.area);
-const { data:tree,pending,error,refresh,clear }=await useFetch<ReaderScreenNode[]>(
+const { data:tree,pending,error,refresh,clear }=await useReaderFetch<ReaderScreenNode[]>('listing',
   ()=>readerRoot.value+'/series/'+encodeURIComponent(props.seriesId)+'/screen/'+view.value+'/'+encodeURIComponent(props.parentId??props.seriesId));
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>tree.value?.find(n=>n.kind==='series'&&n.id===props.seriesId));

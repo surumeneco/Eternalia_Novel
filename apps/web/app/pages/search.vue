@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const {readerRoot}=useReaderScope();
+const {readerRoot,checkReaderResponse}=useReaderScope();
 import type { ReaderKind, ReaderNode } from '~/types/reader';
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import { publicNodeRoute } from '~/utils/public-node-route';
@@ -67,13 +67,15 @@ const kindLabels = computed<Record<ReaderKind, string>>(() => ({
 }));
 const { data: series, pending: seriesPending, error: seriesError, refresh: refreshSeries,
   clear: clearSeries } =
-  await useFetch<ReaderNode[]>(()=>readerRoot.value+'/series');
+  await useReaderFetch<ReaderNode[]>('search',()=>readerRoot.value+'/series');
 const { data: tree, pending: treePending, error: treeError, refresh: refreshTree,
   clear: clearTree } =
   await useAsyncData<ReaderNode[]>(
     computed(() => 'search-series-tree:' + readerRoot.value + ':' + selectedSeriesId.value),
     async () => selectedSeriesId.value
-      ? await $fetch<ReaderNode[]>(readerRoot.value+'/series/' + encodeURIComponent(selectedSeriesId.value) + '/tree')
+      ? await $fetch<ReaderNode[]>(readerRoot.value+'/series/' + encodeURIComponent(selectedSeriesId.value) + '/tree',{
+          onResponseError({response}){checkReaderResponse(response.status);},
+        })
       : [],
     { default: () => [] },
   );

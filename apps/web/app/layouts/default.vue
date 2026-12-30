@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const {readerRoot,includePrivate}=useReaderScope();
+const {readerRoot,includePrivate,denied}=useReaderScope();
 import type { RecentReaderNode } from '~/types/reader';
 import { authorRecoveryPrefix, clearAuthorInput } from '~/composables/useAuthorRecovery';
 import { chapterRecoveryPrefix } from '~/utils/chapter-autosave';
@@ -84,14 +84,22 @@ function followMobileLink() {
 // stale controls must not clear the editor's authentication/data refs.
 const { data: auth, error: authError, clear: clearAuth, refresh: refreshAuth } =
   await useFetch<{ authenticated: boolean }>('/api/auth/me', { key: 'eternalia-author-menu-auth' });
+function leaveAuthorScope(){
+  clearNuxtState(['author-grid-state','author-publication-state','editor-return']);
+  if(!includePrivate.value)return;
+  includePrivate.value=false;
+  const path=router.currentRoute.value.path;
+  if(path==='/search')void router.replace('/search');
+  else if(path.startsWith('/series/')||path.startsWith('/jump/'))void router.replace('/series');
+}
 watch(()=>auth.value?.authenticated,authenticated=>{
-  if(authenticated===false || authError.value){
-    clearNuxtState(['author-grid-state','author-publication-state','editor-return']);
-    if(includePrivate.value){
-      includePrivate.value=false;
-      if(route.path==='/search'||route.path.startsWith('/series/'))void router.replace(route.path==='/search'?'/search':'/series');
-    }
-  }
+  if(authenticated===false)leaveAuthorScope();
+});
+watch(denied,lost=>{
+  if(!lost)return;
+  denied.value=false;
+  leaveAuthorScope();
+  clearAuth();
 });
 watch(includePrivate,enabled=>{
   if(!enabled)clearNuxtData(key=>key.includes('/api/admin/reader'));
@@ -99,7 +107,7 @@ watch(includePrivate,enabled=>{
 },{flush:'sync'});
 async function recheckMenuAuth() {
   await refreshAuth();
-  if (authError.value) {includePrivate.value=false; clearAuth();}
+  if (authError.value) {leaveAuthorScope(); clearAuth();}
 }
 usePublicReaderRevalidation([{clear:clearAuth,refresh:recheckMenuAuth}]);
 async function signOut() {
@@ -133,7 +141,7 @@ function onAuthFocus() {
   if (document.visibilityState === 'visible') void recheckMenuAuth();
 }
 const { data: recent, pending: recentPending, error: recentError, clear: clearRecent, refresh: refreshRecent } =
-  await useFetch<RecentReaderNode[]>(()=>readerRoot.value+'/recent');
+  await useReaderFetch<RecentReaderNode[]>('sidebar',()=>readerRoot.value+'/recent');
 const { revalidating: recentRevalidating } = usePublicReaderRevalidation([
   { clear: clearRecent, refresh: refreshRecent },
 ]);

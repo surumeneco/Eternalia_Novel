@@ -469,7 +469,13 @@ const hasUnsavedChanges = computed(() => !!createdWordBuffer.value || editorDirt
   !!sectionDrafts.value?.dirty || !!sectionDrafts.value?.working);
 async function confirmDiscard(): Promise<boolean> {
   if (sectionDrafts.value?.working) return false;
-  return !hasUnsavedChanges.value || await showConfirmation(t('studioUnsavedDiscard'), undefined, 'discard');
+  if (!hasUnsavedChanges.value) return true;
+  // An autosave must not commit the very changes the author is deciding to discard.
+  const pending = autosaveTimer !== null;
+  if (pending) cancelAutosaveTimer();
+  const discard = await showConfirmation(t('studioUnsavedDiscard'), undefined, 'discard');
+  if (!discard && pending) scheduleChapterAutosave();
+  return discard;
 }
 function restoreEditor() {
   titleValidationRequested.value = false;

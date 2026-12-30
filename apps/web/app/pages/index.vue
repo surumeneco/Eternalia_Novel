@@ -3,9 +3,9 @@ const {readerRoot}=useReaderScope();
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import type { ReaderNode, RecentReaderNode } from '~/types/reader';
 const { t } = useUiLocale();
-const { data: series, pending, error, refresh, clear: clearSeries } = await useFetch<ReaderNode[]>(()=>readerRoot.value+'/series');
+const { data: series, pending, error, refresh, clear: clearSeries } = await useReaderFetch<ReaderNode[]>('home',()=>readerRoot.value+'/series');
 const { data: recent, pending: recentPending, error: recentError, refresh: refreshRecent, clear: clearRecent } =
-  await useFetch<RecentReaderNode[]>(()=>readerRoot.value+'/recent');
+  await useReaderFetch<RecentReaderNode[]>('home',()=>readerRoot.value+'/recent');
 const { revalidating } = usePublicReaderRevalidation([
   { clear: clearSeries, refresh },
   { clear: clearRecent, refresh: refreshRecent },

@@ -276,7 +276,7 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
 
       const tipResponse = await page.goto(await adminEditorUrl(page, base, fixture.tip));
       assert.equal(tipResponse?.status(), 200);
-      await page.locator('.studio-editor .author-reference').waitFor();
+      await page.locator('.studio-editor .author-reference .reference-trigger').waitFor();
       const editorStructure = await page.evaluate(() => {
         const main = document.querySelector('main.site-main');
         const nav = main?.querySelector('nav.topic-path');

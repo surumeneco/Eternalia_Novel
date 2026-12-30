@@ -94,8 +94,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
       ['dictionaries', '辞書'], ['timeline', '年表'],
     ]) {
       await readerPage.goto(base + '/series/' + fixture.seriesA + '/' + area);
-      const heading = area === 'timeline' ? fixture.prefix + '-world-A — ' + title : title;
-      await readerPage.locator('.site-main').getByRole('heading', { name: heading, exact: true }).waitFor();
+      await readerPage.locator('.site-main').getByRole('heading', { name: title, exact: true }).waitFor();
       if (area === 'timeline') {
         const periodChoice = readerPage.locator('.period-filter').getByRole('checkbox', {
           name: fixture.prefix + '-visible-period', exact: true,
@@ -219,7 +218,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     assert.equal((await reader.request.get(base+'/api/public/items/'+childId)).status(),404);
     const publicationManagement = await author.newPage();
     await publicationManagement.goto(base + '/admin/series/' + created.id + '/publication');
-    const visibilityFilter = publicationManagement.getByLabel('公開状態');
+    const visibilityFilter = publicationManagement.getByRole('combobox',{name:'公開状態'});
     const managedRow = publicationManagement.locator('.publication-row').filter({
       has: publicationManagement.getByRole('heading', { name: childTitle, exact: true }),
     });
@@ -735,8 +734,15 @@ test('unsaved manuscript survives cancelled navigation and is discarded only aft
     await editor.waitFor();
     const persisted = await editor.inputValue();
     const unsaved = persisted + '\n未保存の移動保護確認';
+    const patches=[];
+    page.on('request',req=>{
+      if(req.method()==='PATCH' && new URL(req.url()).pathname==='/api/admin/nodes/'+fixture.chapter)patches.push(req.url());
+    });
     await editor.fill(unsaved);
     await page.locator('main nav.topic-path a[href="/admin/series/' + fixture.seriesA + '/stories/chapters"]').click();
+    await page.locator('dialog.eternalia-dialog[open]').waitFor();
+    await page.waitForTimeout(1800); // Cross the chapter autosave deadline while the decision is pending.
+    assert.deepEqual(patches,[]);
     await respondToAppDialog(page, false);
     assert.equal(new URL(page.url()).pathname, '/admin/series/' + fixture.seriesA + '/stories/chapters/' + fixture.chapter + '/edit',
       'cancelled navigation must stay in the manuscript editor');
@@ -2166,7 +2172,9 @@ test('AC-01: author creates series, volume, part and chapter through canonical r
       await page.goto(base + '/admin/series/' + createdSeriesId + '/create/' + child.kind + '/' + createParent);
       await page.locator('form.create-form').waitFor();
       assert.equal(await page.locator('.create-kind').innerText(), '種類：' + child.label);
-      assert.equal(await page.getByRole('combobox', { name: '種類',exact:true }).count(),0);
+      assert.equal(await page.locator('form.create-form').getByRole('combobox', { name: '種類',exact:true }).count(),0);
+      assert.equal(await page.locator('main').getByRole('combobox',{name:'種類',exact:true}).evaluateAll(
+        controls=>controls.every(el=>el.closest('.author-reference')!==null)),true,'only the reference filter has a type selector');
       await page.getByRole('textbox', { name: {volume:'編の題名',part:'部の題名',chapter:'章の題名'}[child.kind], exact: true }).fill(child.title);
       await page.getByRole('button', { name: '作成', exact: true }).click();
       await page.getByRole('heading', { name: child.label + '：' + child.title }).waitFor();

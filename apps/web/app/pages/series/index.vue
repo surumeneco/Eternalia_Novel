@@ -3,7 +3,7 @@ const {readerRoot}=useReaderScope();
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
 import type { ReaderNode } from '~/types/reader';
 const {t}=useUiLocale();
-const {data:series,pending,error,refresh,clear}=await useFetch<ReaderNode[]>(()=>readerRoot.value+'/series');
+const {data:series,pending,error,refresh,clear}=await useReaderFetch<ReaderNode[]>('series',()=>readerRoot.value+'/series');
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 </script>
 <template><div><TopicPath :items="[{label:t('home'),to:'/'},{label:t('publishedSeries')}]" />

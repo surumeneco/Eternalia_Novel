@@ -4,7 +4,7 @@ import type { ReaderNode } from '~/types/reader';
 const {t}=useUiLocale();
 const route=useRoute();
 const id=computed(()=>String(route.params.id));
-const {data:item,pending,error,refresh,clear}=await useFetch<ReaderNode>(
+const {data:item,pending,error,refresh,clear}=await useReaderFetch<ReaderNode>('series-detail',
   ()=>readerRoot.value+'/items/'+encodeURIComponent(id.value));
 const {revalidating}=usePublicReaderRevalidation([{clear,refresh}]);
 const series=computed(()=>item.value?.kind==='series'&&item.value.id===id.value?item.value:undefined);

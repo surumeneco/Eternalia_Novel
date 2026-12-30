@@ -55,7 +55,19 @@ test('C05: author scope changes readers and search without exposing private cont
     await page.goto(base+'/search?series='+s);
     await toggle.check();
     await page.locator('main').getByText(prefix+'series',{exact:true}).first().waitFor();
+    // Losing the session during navigation must also clear a previously loaded private
+    // page, without relying on the next tab-focus event.
+    const revoked=await ctx.newPage();
+    await revoked.goto(base+'/series');
+    const revokedToggle=revoked.locator('.author-reader-switch input');
+    await revokedToggle.check();
+    const secret=revoked.locator('main a[href="/series/'+s+'"]').first();
+    await secret.waitFor();
     await ctx.clearCookies();
+    await secret.click();
+    await revokedToggle.waitFor({state:'detached'});
+    await revoked.waitForURL(base+'/series');
+    assert.ok(!(await revoked.locator('body').innerText()).includes(prefix));
     await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await toggle.waitFor({state:'detached'});
     await page.waitForURL(base+'/search');
