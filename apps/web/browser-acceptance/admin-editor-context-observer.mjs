@@ -54,6 +54,7 @@ export async function observeEditorContext() {
     const parent=c.mode==='create'?c.id:all.get(c.id)?.parentId;
     if((c.kind==='periodization'||c.kind==='event')&&n.kind==='periodization'&&n.parentId===s)return ['relativeYears','timelineBase'];
     if(n.id!==parent)return [];
+    if(c.kind==='tip'&&c.mode==='create')return ['presets'];
     if(c.kind==='word')return c.mode==='edit'?['characters','wordClasses']:['wordClasses'];
     return [];
   };
@@ -71,7 +72,7 @@ export async function observeEditorContext() {
   try{
     const author=await browser.newContext();await author.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const page=await author.newPage();page.on('request',r=>{if(r.method()==='GET'&&new URL(r.url()).pathname==='/api/admin/nodes')fullGets++;});
-    await page.goto(base+'/admin/series/'+s+'/stories/chapters/'+chapter+'/edit');await page.getByRole('heading',{name:'章：'+stamp+'-draft-chapter',exact:true}).waitFor();
+    await page.goto(base+'/admin/series/'+s+'/stories/chapters/'+chapter+'/edit');await page.getByRole('heading',{name:stamp+'-draft-chapter'+'を編集',exact:true}).waitFor();
     const firstPage=await page.locator('textarea.manuscript-body').inputValue();
     await page.goto(base+'/admin/series/'+s+'/create/word/'+language);await page.locator('form.create-form').waitFor();
     const pos=await page.getByRole('combobox',{name:'新しい意味の品詞'}).locator('option').allTextContents();

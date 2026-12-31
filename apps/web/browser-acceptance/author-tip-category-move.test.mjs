@@ -39,7 +39,7 @@ test('AC-46: author category move preserves published tree until explicit public
   const snapshot=(await readItem()).content;
   const page=await author.newPage();
   await page.goto(await adminEditorUrl(page, base, tip));
-  await page.getByRole('heading',{name:'設定：'+prefix+'-entry'}).waitFor();
+  await page.getByRole('heading',{name:prefix+'-entry'+'を編集'}).waitFor();
   await page.getByRole('combobox',{name:'移動先カテゴリ'}).selectOption(newCategory);
   await page.getByRole('button',{name:'カテゴリを変更'}).click();
   await page.getByText('下書きのカテゴリを移動しました。',{exact:false}).waitFor();

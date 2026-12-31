@@ -69,7 +69,7 @@ test('LG-05: POS master starts in creation order, supports adjacent moves, and p
 
     const page = await author.newPage();
     await page.goto(await adminEditorUrl(page, base, languageId));
-    await page.getByRole('heading', { name: '言語：' + langName }).waitFor();
+    await page.getByRole('heading', { name: langName+'を編集' }).waitFor();
     const master = page.locator('.language-structure > fieldset').nth(1);
     const names = () => master.locator('.symbol-entry input[data-field="class-name"]').evaluateAll(inputs => inputs.map(input => input.value));
     assert.deepEqual(await names(), ['名詞', '動詞', '形容詞']);
@@ -92,7 +92,7 @@ test('LG-05: POS master starts in creation order, supports adjacent moves, and p
     assert.deepEqual(await publicClasses(languageId), entries,
       'draft save alone must not change published master');
     await page.reload();
-    await page.getByRole('heading', { name: '言語：' + langName }).waitFor();
+    await page.getByRole('heading', { name: langName+'を編集' }).waitFor();
     assert.deepEqual(await names(), ['動詞', '名詞', '形容詞'], 'manual order must survive reload');
 
     await publish(languageId);

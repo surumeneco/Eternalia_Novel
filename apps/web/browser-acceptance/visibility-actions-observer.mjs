@@ -36,7 +36,7 @@ export async function observeVisibilityActions() {
     const outcome=Promise.race([dialog.waitFor().then(()=> 'dialog'),page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/'+a+'/visibility')).then(()=> 'request')]);
     await hide.click();if(await outcome==='request'){console.log('visibility action observed',JSON.stringify(out));return out;}
     const info=await dialog.innerText();
-    out['出力.個別確認']=info.includes(before.get(a).draft.title)&&info.includes(before.get(p).draft.title)&&info.includes('2099')&&info.includes('公開版')&&info.includes('保持')&&info.includes('子孫')&&(await dialog.locator('button.dialog-confirm').innerText())==='非公開にする';
+    out['出力.個別確認']=info.includes(before.get(a).draft.title)&&info.includes(before.get(p).draft.title)&&info.includes('2099')&&info.includes('原稿と公開日時')&&info.includes('保持')&&info.includes('配下')&&(await dialog.locator('button.dialog-confirm').innerText())==='非公開にする';
     await dialog.getByRole('button',{name:'キャンセル',exact:true}).click();await dialog.waitFor({state:'hidden'});
     out['出力.取消保持']=sent.length===0&&eq(await get(a),before.get(a));
     await hide.click();await dialog.locator('button.dialog-confirm').click();await page.getByText('非公開にしました。',{exact:true}).waitFor();
@@ -48,16 +48,16 @@ export async function observeVisibilityActions() {
     await row(a).waitFor();
     const show=row(a).getByRole('button',{name:/^公開に戻す - .+/});
     await show.click();await dialog.waitFor();const showInfo=await dialog.innerText();
-    out['出力.個別確認']&&=showInfo.includes(before.get(a).draft.title)&&showInfo.includes(before.get(p).draft.title)&&showInfo.includes('2099')&&showInfo.includes('保存済みの下書き')&&showInfo.includes('祖先の公開条件')&&(await dialog.locator('button.dialog-confirm').innerText())==='公開に戻す';
+    out['出力.個別確認']&&=showInfo.includes(before.get(a).draft.title)&&showInfo.includes(before.get(p).draft.title)&&showInfo.includes('2099')&&showInfo.includes('保存済みの原稿')&&showInfo.includes('親の公開条件')&&(await dialog.locator('button.dialog-confirm').innerText())==='公開に戻す';
     await dialog.locator('button.dialog-confirm').click();await page.getByText('公開を予約しました。',{exact:true}).waitFor();
     const republished=await get(a);
     out['出力.再公開下書き反映']=republished.isPublic&&republished.publicSince===future&&eq(republished.published.value,republished.draft);
     for(const id of [b,c,u])await check(id).check();
-    const batch=page.locator('.batch-toolbar').getByRole('button',{name:'選択項目の公開設定を公開にする',exact:true});
+    const batch=page.locator('.batch-toolbar').getByRole('button',{name:'公開に戻す',exact:true});
     await row(a).locator('.publication-date summary').click();
     const dirty='2031-04-05T07:30';const date=row(a).locator('input[type=datetime-local]');await date.fill(dirty);
     await batch.click();await dialog.waitFor();const entries=await dialog.locator('.dialog-targets li').allInnerTexts();
-    out['出力.一括対象別確認']=entries.length===3&&entries.some(x=>x.includes(before.get(b).draft.title)&&x.includes('保存済みの下書き')&&x.includes('2099'))&&entries.some(x=>x.includes(before.get(c).draft.title)&&x.includes('公開版は更新しません'))&&entries.some(x=>x.includes(before.get(u).draft.title)&&x.includes('公開版がない'))&&(await dialog.locator('button.dialog-confirm').innerText()).includes('公開設定を公開にする');
+    out['出力.一括対象別確認']=entries.length===3&&entries.some(x=>x.includes(before.get(b).draft.title)&&x.includes('保存済みの原稿')&&x.includes('2099'))&&entries.some(x=>x.includes(before.get(c).draft.title)&&x.includes('内容は差し替えません'))&&entries.some(x=>x.includes(before.get(u).draft.title)&&x.includes('先に原稿を公開'))&&(await dialog.locator('button.dialog-confirm').innerText()).includes('公開に戻す');
     await dialog.getByRole('button',{name:'キャンセル',exact:true}).click();await dialog.waitFor({state:'hidden'});
     out['出力.取消保持']&&=sent.length===2&&(await Promise.all([b,c,u].map(id=>check(id).isChecked()))).every(Boolean)&&await date.inputValue()===dirty&&eq(await get(b),before.get(b));
     await batch.click();await dialog.locator('button.dialog-confirm').click();

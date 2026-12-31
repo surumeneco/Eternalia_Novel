@@ -85,6 +85,7 @@ test('C01/36: equal names in different purposes remain distinct with persistent 
   assert.equal(new Set(labels).size,2);
   for(const purpose of ['設定','メモ'])assert.ok(labels.some(l=>l.includes(purpose)&&l.includes(name)));
   await rows.first().locator('.master-toggle').click();
+  await page.getByRole('button',{name:/新規入力$/}).click();
   for(const group of [page.locator('.master-table tbody tr').first(),rows.first()]){
     for(const input of await group.locator('input,select').all()){
       assert.ok(await input.evaluate(e=>[...e.labels].some(l=>l.querySelector('.master-field-name')?.getBoundingClientRect().width>0)));
@@ -121,6 +122,7 @@ test('C01/19/29/34: empty, expanded and populated child collections', {timeout:6
     assert.equal(await style(box,'backgroundColor'),'rgb(38, 38, 38)');
     assert.equal(await style(box,'borderLeftWidth'),'1px');
     assert.notEqual(await style(box,'boxShadow'),'none');
+    await box.locator('button:has(.bi-calendar-plus)').click();
     await box.locator('input[placeholder="YYYY-MM-DD HH:mm:ss"]').fill('2099-01-01 12:00:00');
     assert.ok(await box.getByRole('button',{name:'公開予約'}).evaluate(b=>b.classList.contains('action-primary')));
   }
@@ -151,6 +153,7 @@ test('C01/02/08/19/27/35/36: native action surfaces, memo icons and an embedded 
   await goto('/settings/tips/'+f.tip+'/edit');
   await page.locator('.tag-picker a[aria-haspopup="dialog"]').first().click();
   const manager=page.locator('.tag-management-dialog[open]');
+  await manager.getByRole('button',{name:/新規入力$/}).click();
   await manager.locator('.master-table tbody tr').first().waitFor();
   for(const name of ['用途','名称','表示順']){
     const label=manager.locator('tbody tr:first-child .master-field-name').filter({hasText:name});
@@ -166,6 +169,7 @@ test('C01/02/08/19/27/35/36: native action surfaces, memo icons and an embedded 
   assert.equal(await style(trigger,'color'),'rgb(0, 28, 38)');
   assert.equal(await style(page.locator('.topic-path .bi-chevron-right').first(),'paddingRight'),'6px');
   await page.goto(base+'/admin/masters/classifications');
+  await page.getByRole('button',{name:/新規入力$/}).click();
   const create=page.locator('.master-table tbody tr:first-child');
   await create.waitFor();
   assert.deepEqual(await create.locator('.master-field-name:visible').allTextContents(),['種別','名称','値','表示順']);

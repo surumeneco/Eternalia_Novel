@@ -9,7 +9,7 @@ type OrderDraft = { parentId:string|null; ids:string[]; baseline:AdminManagement
 type OrderBackup = Pick<OrderDraft,'parentId'|'ids'> & { revisions:Record<string,number> };
 
 export function useGridOrder(
-  scope: {kind:ReaderKind; seriesId?:string; tipId?:string},
+  scope: {kind:ReaderKind; seriesId?:string},
   nodes: ComputedRef<AdminGridNode[]>,
   filtered: ComputedRef<AdminGridNode[]>,
   ready: ComputedRef<boolean>,
@@ -17,6 +17,7 @@ export function useGridOrder(
 ) {
   const { t,language } = useUiLocale();
   const { confirm } = useAppDialog();
+  const {displayTitle}=useAdminTitles(computed(()=>new Map(nodes.value.map(n=>[n.id,n]))));
   const draft=shallowRef<OrderDraft|null>(null);
   const busy=ref(false), failure=ref(''), success=ref('');
   const awaitingCheck=ref(false);
@@ -104,7 +105,7 @@ export function useGridOrder(
       return true;
     }finally{busy.value=false;}
   });
-  const recoveryScope=computed(()=>['grid-order',scope.kind,scope.seriesId,scope.tipId].join(':'));
+  const recoveryScope=computed(()=>['grid-order',scope.kind,scope.seriesId,''].join(':'));
   watch([ready,recoveryScope],([loaded,key])=>{
     if(loaded&&supported.value)void recovery.start(key);
   });
@@ -146,7 +147,7 @@ export function useGridOrder(
     const {parentId,baseline,ids}=change;
     const published=baseline.some(n=>n.published &&
       (n.published.parentId!==undefined?n.published.parentId:n.parentId)===parentId);
-    const names=new Map(baseline.map(n=>[n.id,n.draft.title]));
+    const names=new Map(baseline.map(n=>[n.id,displayTitle(n)]));
     if(!await confirm(t(published?'orderConfirmPublished':'orderConfirmPrivate'),
       [context,...ids.map((id,i)=>(i+1)+'. '+names.get(id))],
       {cancel:t('dialogCancel'),accept:t('orderApply')}) || draft.value!==change)return;

@@ -2,5 +2,5 @@
 const route = useRoute();
 </script>
 <template>
-  <ReaderDomainDetail :series-id="String(route.params.id)" :node-id="String(route.params.eventId)" kind="event" />
+  <ReaderTimeline :event-id="String(route.params.eventId)" />
 </template>

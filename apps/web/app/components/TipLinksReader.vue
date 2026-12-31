@@ -35,5 +35,5 @@ const related = computed(() => {
 .tip-links { margin-block:1.5rem; }
 .tip-links h2 { font-size:var(--font-size-l); }
 .tag-list { list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.45rem; }
-.tag-list li { border:1px solid var(--color-border-base);border-radius:var(--radius-input);padding:.2rem .65rem; }
+.tag-list li { border:1px solid var(--color-border-base);border-radius:var(--radius-input);padding:.2rem .325rem; }
 </style>

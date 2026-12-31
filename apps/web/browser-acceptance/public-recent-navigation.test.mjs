@@ -116,8 +116,13 @@ test('AC-55: home recent links navigate for all six published item types',
             await page.goto(base+'/jump/'+id);
           }
           await page.waitForURL(url => url.pathname === path);
-          await page.getByRole('heading', { name: title, exact: true }).waitFor();
-          await page.getByText('published:' + title, { exact: true }).waitFor();
+          const detail=id===eventId?page.locator('main dialog:modal'):page.locator('main article');
+          await detail.getByRole('heading', { name: title, exact: true }).waitFor();
+          await detail.getByText('published:' + title, { exact: true }).waitFor();
+          if(id===eventId){
+            assert.equal(await detail.locator('time').count(),2);
+            assert.equal(await page.locator('.timeline-unplaced a[href="'+path+'"]').count(),1);
+          }
           assert.equal(await page.locator('main [role="alert"]').count(), 0);
         }
         await page.close();

@@ -30,7 +30,7 @@ export async function observeDocumentTitle(){
     if(path===createChapter){
      await ap.goto(base+path);await ready(ap);
      // The create admission resolves asynchronously after hydration. Observe the admitted screen, not its initial generic heading.
-     const name=locale==='ja'?'章：作成':'Chapter：Create';
+     const name=locale==='ja'?'章を追加':'Add Chapter';
      await ap.getByRole('heading',{level:1,name,exact:true}).waitFor();
      await ap.waitForFunction(title=>document.title===title,expected(name),{timeout:5000});
      authorRows.push({path,...await read(ap)});
@@ -38,7 +38,7 @@ export async function observeDocumentTitle(){
      // The authenticated editor loads its scoped draft after hydration.
      // A generic initial Edit heading is not the admitted editing screen.
      await ap.goto(base+path);await ready(ap);
-     const name=(locale==='ja'?'章':'Chapter')+'：'+f.prefix+'-unpublished-draft-title';
+     const name=(locale==='ja'?'':'Edit ')+f.prefix+'-unpublished-draft-title'+(locale==='ja'?'を編集':'');
      await ap.getByRole('heading',{level:1,name,exact:true}).waitFor({timeout:15000});
      await ap.waitForFunction(title=>document.title===title,expected(name),{timeout:15000});
      authorRows.push({path,...await read(ap)});

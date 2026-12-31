@@ -15,6 +15,8 @@ const rows = [
     group: 'stories/chapters', kind: '章', draftTitle: fixture.prefix + '-unpublished-draft-title' },
   { id: fixture.tip, publicPath: '/series/' + fixture.seriesA + '/settings/' + fixture.category + '/', publishedTitle: fixture.prefix + '-visible-setting',
     group: 'settings/tips', kind: '設定', draftTitle: fixture.prefix + '-visible-setting' },
+  { id: fixture.section, publicPath: '/series/' + fixture.seriesA + '/settings/' + fixture.category + '/' + fixture.tip + '/sections/',
+    publishedTitle: fixture.prefix + '-visible-section', group:'settings/tips', kind:'設定項目', draftTitle: fixture.prefix + '-visible-setting' },
   { id: fixture.word, publicPath: '/series/' + fixture.seriesA + '/dictionaries/' + fixture.language + '/words/', publishedTitle: fixture.prefix + '-visible-word',
     group: 'dictionaries/words', kind: '単語', draftTitle: fixture.prefix + '-visible-word' },
   { id: fixture.grammar, publicPath: '/series/' + fixture.seriesA + '/dictionaries/' + fixture.language + '/grammar/', publishedTitle: fixture.prefix + '-visible-grammar',
@@ -55,14 +57,30 @@ test('AC-56: reader item links reach the exact authorized Studio editor without 
         const href = await editLink.getAttribute('href');
         assert.ok(href, 'missing deep-link URL');
         const url = new URL(href, base);
-        const expected = '/admin/series/' + fixture.seriesA + '/' + row.group + '/' + row.id + '/edit';
+        const section=row.id===fixture.section;
+        const expected = '/admin/series/' + fixture.seriesA + '/' + row.group + '/' + (section?fixture.tip:row.id) + '/edit';
         assert.equal(url.pathname, expected);
-        assert.equal(url.search, '');
+        assert.equal(url.search, section?'?section='+fixture.section:'');
+        if(row.id===fixture.event)assert.equal(await page.locator('dialog:modal .author-edit-link').count(),1);
         await editLink.click();
-        await page.waitForURL(url => url.pathname === expected);
-        await page.getByRole('heading', { name: row.kind + '：' + row.draftTitle }).waitFor();
+        await page.waitForURL(url.href);
+        await page.getByRole('heading', { name: row.draftTitle + 'を編集',exact:true }).waitFor();
+        if(section){
+          const child=page.locator('[data-child="'+fixture.section+'"]');
+          await child.locator('.section-draft').waitFor();
+          assert.equal(await child.locator('[data-field="title"]').inputValue(),row.publishedTitle);
+          assert.equal(await page.locator('a[href*="/settings/sections/"]').count(),0);
+        }
         assert.equal(await page.locator('.studio-editor form input[data-field="title"]').first().inputValue(),
           row.draftTitle, 'Studio must select the requested ID, not the public title');
+        if(section||row.id===fixture.event){
+          const back=page.locator('main .page-title').getByRole('link',{name:'戻る',exact:true});
+          assert.equal(await back.getAttribute('href'),row.publicPath+row.id);
+          await back.click();
+          await page.waitForURL(base+row.publicPath+row.id);
+          const target=row.id===fixture.event?page.locator('main dialog:modal'):page.locator('main article');
+          await target.getByRole('heading',{name:row.publishedTitle,exact:true}).waitFor();
+        }
       }
       await author.close();
     } finally {

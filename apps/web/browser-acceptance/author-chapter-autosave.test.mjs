@@ -155,6 +155,7 @@ test('AC-11: recover initial, structured, nested and private input without commi
     await recover();
     assert.equal(await memo.inputValue(),'非公開の入力');
     await visit('/masters/tags');
+    await page.getByRole('button',{name:/新規入力$/}).click();
     const name=page.getByLabel('新規名称',{exact:true});
     await name.fill('作成前のタグ');
     await recover();

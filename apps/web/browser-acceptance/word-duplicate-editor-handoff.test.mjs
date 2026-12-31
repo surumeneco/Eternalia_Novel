@@ -56,7 +56,7 @@ test('LG-08: rename collision transfers all meanings without saving either word;
     const path=id=>'/admin/series/'+series+'/dictionaries/words/'+id+'/edit';
     const page=await author.newPage();
     await page.goto(base+path(source));
-    await page.getByRole('heading',{name:'単語：'+prefix+'-source'}).waitFor();
+    await page.getByRole('heading',{name:prefix+'-source'+'を編集'}).waitFor();
     await page.getByRole('textbox',{name:'綴り',exact:true}).fill(prefix+'-X');
     await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'意味・説明'}).fill('未保存の動詞');
     await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'語源の説明'}).fill('未保存の語源');
@@ -86,7 +86,7 @@ test('LG-08: rename collision transfers all meanings without saving either word;
     assert.deepEqual(await node(source),sourceBefore);assert.deepEqual(await publicContent(target),targetPublic);
     // Both entry paths can append to an existing list of 30.
     await page.goto(base+path(source));
-    await page.getByRole('heading',{name:'単語：'+prefix+'-source'}).waitFor();
+    await page.getByRole('heading',{name:prefix+'-source'+'を編集'}).waitFor();
     await page.getByRole('textbox',{name:'綴り',exact:true}).fill(prefix+'-full');
     await page.locator('.word-meaning').nth(0).getByRole('textbox',{name:'意味・説明'}).fill('31件目以降の入力');
     await page.getByRole('button',{name:'下書きを保存'}).click();

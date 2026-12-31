@@ -20,7 +20,7 @@ test('LABEL-01/02/03/04: writer canonical context/kind labels and public fixed d
     const title=fixture.prefix+'-visible-setting';
     await page.goto(await adminEditorUrl(page, base, fixture.tip));
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-    await page.getByRole('heading',{name:'設定：'+title}).waitFor();
+    await page.getByRole('heading',{name:title+'を編集'}).waitFor();
     const contextPath='/admin/series/'+fixture.seriesA+'/settings';
     const breadcrumb=page.locator('main nav.topic-path');
     await breadcrumb.getByRole('link',{name:'設定集',exact:true}).waitFor();
@@ -46,11 +46,11 @@ test('LABEL-01/02/03/04: writer canonical context/kind labels and public fixed d
     assert.equal(await message.count(),0);
     await breadcrumb.getByRole('link',{name:'Worldbuilding',exact:true}).waitFor();
     assert.equal(await breadcrumb.getByRole('link',{name:'Worldbuilding',exact:true}).getAttribute('href'),contextPath);
-    await page.getByRole('heading',{name:'Setting：'+title}).waitFor();
+    await page.getByRole('heading',{name:'Edit '+title}).waitFor();
     assert.equal(await page.getByRole('textbox',{name:'Setting name'}).inputValue(),
       title+'-local-unsaved','language switch must preserve unsaved author input');
     await selectUiLanguage(page, 'ja');
-    await page.getByRole('heading',{name:'設定：'+title}).waitFor();
+    await page.getByRole('heading',{name:title+'を編集'}).waitFor();
     assert.equal(await input.inputValue(),title+'-local-unsaved');
 
     // Do not navigate away without dismissing the intentional unsaved buffer.

@@ -91,7 +91,7 @@ test('AC-09: published X/draft Y conflict redirects to Y editor without saving o
     await page.getByRole('button', { name: '作成', exact: true }).click();
 
     await page.getByRole('alert').getByText('同じ言語に同じスペルが登録済みのため、新規登録できません。既存単語の編集に移りました。追記内容は未保存です。').waitFor();
-    await page.getByRole('heading', { name: '単語：' + draftY }).waitFor();
+    await page.getByRole('heading', { name: draftY+'を編集' }).waitFor();
     await page.waitForURL(url=>url.pathname==='/admin/series/'+series+'/dictionaries/words/'+existingId+'/edit');
     assert.equal(new URL(page.url()).search,'','unsaved meaning must not be serialized in URL');
     const editorMeanings = page.locator('.word-meaning');

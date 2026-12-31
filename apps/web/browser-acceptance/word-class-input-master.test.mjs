@@ -61,7 +61,7 @@ test('LG-05: author creation and meaning editor never offer unregistered POS fre
       await registeredCreate.selectOption(''); // avoid unsaved-input navigation prompt
 
       await page.goto(await adminEditorUrl(page, base, emptyWord));
-      await page.getByRole('heading', { name: '単語：' + prefix + '-word' }).waitFor();
+      await page.getByRole('heading', { name: prefix + '-word'+'を編集' }).waitFor();
       await page.getByRole('button', { name: '意味を追加' }).first().click();
       const meaningEditor = page.locator('fieldset.word-meanings section.word-meaning');
       await meaningEditor.waitFor();
@@ -167,9 +167,9 @@ test('LG-05/D09: a draft-only POS can be saved but blocks word publication until
     const check=id=>batch.locator('.publication-row input[type="checkbox"][value="'+id+'"]');
     await check(word).check();
     await check(control).check();
-    await batch.locator('.batch-toolbar').getByRole('button',{name:'公開する',exact:true}).click();
-    await batch.locator('dialog[open]').getByRole('button',{name:'公開する',exact:true}).click();
-    await batch.getByRole('alert').filter({hasText:'単語で使用している品詞が言語の公開版にありません。先に言語の公開版を更新してください。'}).waitFor();
+    await batch.locator('.batch-toolbar').getByRole('button',{name:'原稿を公開',exact:true}).click();
+    await batch.locator('dialog[open]').getByRole('button',{name:'原稿を公開',exact:true}).click();
+    await batch.getByRole('alert').filter({hasText:'この単語の品詞はまだ公開されていません。先に言語の変更を公開してください。'}).waitFor();
     // The row error can render before later requests and the final readback finish.
     await batch.getByRole('status').filter({hasText:'失敗 1件、結果未確認 0件'}).waitFor();
     assert.equal(await check(word).isChecked(),true);
@@ -187,7 +187,7 @@ test('LG-05/D09: a draft-only POS can be saved but blocks word publication until
 
     const editor = await author.newPage();
     await editor.goto(await adminEditorUrl(editor, base, word));
-    await editor.getByRole('heading', { name: '単語：' + wordName }).waitFor();
+    await editor.getByRole('heading', { name: wordName+'を編集' }).waitFor();
     const selected = editor.locator('fieldset.word-meanings section.word-meaning select').first();
     assert.equal(await selected.inputValue(), pendingClassId,
       'author must retain the stable draft POS reference');
@@ -201,7 +201,7 @@ test('LG-05/D09: a draft-only POS can be saved but blocks word publication until
     };
     const rejection=await publishInEditor();
     assert.equal(rejection.status(),400);
-    await editor.getByText('単語で使用している品詞が言語の公開版にありません。先に言語の公開版を更新してください。',{exact:true}).waitFor();
+    await editor.getByText('この単語の品詞はまだ公開されていません。先に言語の変更を公開してください。',{exact:true}).waitFor();
     assert.equal(await selected.inputValue(),pendingClassId);
     await expectPrivate();
 

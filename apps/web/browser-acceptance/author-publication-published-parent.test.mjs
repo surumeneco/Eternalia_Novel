@@ -46,7 +46,7 @@ test('MOVE-07: published ancestor, not moved draft ancestor, governs author visi
     assert.equal(item.published.parentId,oldCategory);
     const read=()=>anonymous.request.get(base+'/api/public/items/'+tip);
     const page=await author.newPage();
-    const visibility=page.getByRole('combobox',{name:'公開状態'});
+    const visibility=page.getByRole('combobox',{name:'閲覧可否'});
     const row=page.locator('.publication-list tr.publication-row').filter({has:page.getByRole('heading',{name:prefix+'-tip'})});
     async function inspect(visible,statusText){
       await page.goto(base+'/admin/series/'+series+'/publication');

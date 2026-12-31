@@ -4,19 +4,10 @@ import { adminGridPath, adminKindLabel } from '~/utils/admin-node-route';
 
 const props=defineProps<{seriesId:string;kind:ReaderKind}>();
 const {t}=useUiLocale();
-const route=useRoute();
-function tabLabel(tab:ReaderKind){
-  if(tab==='tipSection'&&route.query.tip!==undefined&&route.path===adminGridPath(props.seriesId,tab)){
-    return t('tipSections')+' ('+t('studioFilterAll')+')';
-  }
-  return t(adminKindLabel[tab]);
-}
 const area=computed(()=>{
-  // Sections are normally reached in the setting editor. Keep the current
-  // type visible when an existing bookmark opens a section directly.
   const groups:Array<{label:string;kinds:ReaderKind[]}>= [
     {label:t('stories'),kinds:['volume','part','chapter']},
-    {label:t('tips'),kinds:props.kind==='tipSection'?['category','tip','tipSection']:['category','tip']},
+    {label:t('tips'),kinds:['category','tip']},
     {label:t('dictionaries'),kinds:['language','word','grammar']},
     {label:t('timeline'),kinds:['periodization','event']},
   ];
@@ -27,7 +18,7 @@ const area=computed(()=>{
 <template>
   <nav v-if="area" class="kind-navigation" :aria-label="area.label">
     <ActionButton v-for="tab in area.kinds" :key="tab" :to="adminGridPath(seriesId,tab)"
-      :aria-current="tab===kind?'page':undefined">{{ tabLabel(tab) }}</ActionButton>
+      :aria-current="tab===kind?'page':undefined">{{ t(adminKindLabel[tab]) }}</ActionButton>
   </nav>
 </template>
 

@@ -27,6 +27,6 @@ export function useEditorReturn() {
   function advance(from:string,to:string) {
     if(origin.value?.editor===from)origin.value={...origin.value,editor:to};
   }
-  const current=computed(()=>origin.value?.editor===route.path?origin.value:null);
+  const current=computed(()=>origin.value?.editor===route.path || origin.value?.editor===route.fullPath ? origin.value : null);
   return {remember,rememberFromEditor,resumeCaller,advance,current};
 }

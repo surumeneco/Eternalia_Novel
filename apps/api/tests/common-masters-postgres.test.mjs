@@ -42,8 +42,17 @@ test('Series Tag and site-wide Div masters support stable IDs, ordering, guarded
     await db.query('INSERT INTO author_memos(id,title,tags,series_id) VALUES($1,$2,$3::jsonb,$4)',[
       memoId,'master-catalog-test-'+suffix,JSON.stringify([tag.id]),seriesId,
     ]);
-    await assert.rejects(svc.remove('tags',tag.id,tag.revision,seriesId),e=>e.status===409,'in-use tag deletion refused');
-    await assert.rejects(svc.edit('tags',tag.id,{group:tag.group,name:'改名',order:3,expectedRevision:tag.revision},seriesId),e=>e.status===409,'in-use tag rename refused');
+    const blocked = code => error => {
+      assert.equal(error.status, 409);
+      const body = error.getResponse();
+      assert.equal(body.code, code);
+      assert.deepEqual(body.references, [{
+        kind:'memo', title:'master-catalog-test-'+suffix, category:null, draft:false, published:false,
+      }]);
+      return true;
+    };
+    await assert.rejects(svc.remove('tags',tag.id,tag.revision,seriesId),blocked('tag-delete-blocked'));
+    await assert.rejects(svc.edit('tags',tag.id,{group:tag.group,name:'改名',order:3,expectedRevision:tag.revision},seriesId),blocked('tag-rename-blocked'));
     // PostgreSQL accepts upper-case UUID spelling as the same row identity.
     // JSONB reference membership must use that row's canonical ID.
     await assert.rejects(svc.edit('tags',tag.id.toUpperCase(),{

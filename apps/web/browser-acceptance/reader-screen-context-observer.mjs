@@ -134,12 +134,15 @@ export async function observeReaderScreenContext(requestKind){
         await page.goto(base+url);await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
         const marker=title(expected);await page.waitForFunction(v=>document.querySelector('main')?.innerText.includes(v),marker);
         const observed=[];const listener=r=>{const u=new URL(r.url());if(u.pathname.startsWith('/api/public/'))observed.push(u.pathname);};page.on('request',listener);
-        const responded=page.waitForResponse(r=>{const p=new URL(r.url()).pathname;return p===path||p==='/api/public/series/'+world+'/tree';});
+        // Direct event links render the timeline and its event document from a single projection.
+        const screenPath=name==='event'?api('timeline','world'):path;
+        const responded=page.waitForResponse(r=>{const p=new URL(r.url()).pathname;return p===screenPath||p==='/api/public/series/'+world+'/tree';});
         await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});document.dispatchEvent(new Event('visibilitychange'));});
         await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});document.dispatchEvent(new Event('visibilitychange'));});
         await responded;await page.waitForFunction(v=>document.querySelector('main')?.innerText.includes(v),marker);
         contents&&=(await page.locator('main').innerText()).includes(marker);
-        noTree&&=observed.includes(path)&&!observed.includes('/api/public/series/'+world+'/tree');
+        if(name==='event')await page.locator('main .timeline-modal:modal').getByText(marker,{exact:true}).waitFor();
+        noTree&&=observed.includes(screenPath)&&!observed.includes('/api/public/series/'+world+'/tree');
         if(name==='chapter')contents&&=(await page.locator('.chapter-next').innerText()).includes(title('chapter2'));
         if(name==='category'){await page.locator('main').getByRole('searchbox').fill(title('section')+'-BODY');contents&&=(await page.locator('main').innerText()).includes(title('tip'));}
         if(name==='word')contents&&=(await page.locator('main').innerText()).includes('reader-meaning');

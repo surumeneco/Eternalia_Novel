@@ -42,7 +42,7 @@ test('PB-05: LA/UTC browsers input JST in the publication screen across author t
 
     const studio=await author.newPage();
     await studio.goto(await adminEditorUrl(studio, base, fixture.scheduled));
-    await studio.getByRole('heading',{name:'章：'+title}).waitFor();
+    await studio.getByRole('heading',{name:title+'を編集'}).waitFor();
     assert.equal(await studio.locator('.publication-editor input[type="datetime-local"]').count(),1,
       'publication date must be editable in every individual editor as well as the bulk grid');
     await row.locator('input[type="datetime-local"]').fill('2032-03-04T21:30');

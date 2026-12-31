@@ -15,7 +15,7 @@ const root='/admin/series/'+fixture.seriesA;
 const groups=[
   ['stories/volumes',fixture.volume],['stories/parts',fixture.part],
   ['stories/chapters',fixture.chapter],['settings/categories',fixture.category],
-  ['settings/tips',fixture.tip],['settings/sections',fixture.section],
+  ['settings/tips',fixture.tip],
   ['dictionaries/languages',fixture.language],['dictionaries/words',fixture.word],
   ['dictionaries/grammar',fixture.grammar],['timeline/periods',fixture.period],
   ['timeline/events',fixture.event],
@@ -56,13 +56,13 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
       assert.equal(await page.locator('main .admin-node-grid a[href*="'+fixture.languageB+'"]').count(),0,grid);
       if(group==='stories/chapters'){
         const headers=await page.locator('main .admin-node-grid thead th').allTextContents();
-        const draftIndex=headers.indexOf('下書き更新日時'), publishedIndex=headers.indexOf('公開版更新日時');
+        const draftIndex=headers.indexOf('下書き更新日時'), publishedIndex=headers.indexOf('更新日');
         assert.ok(draftIndex>0&&publishedIndex>draftIndex);
         const node=byId.get(id);
         const format=stamp=>new Date(stamp+9*60*60*1000).toISOString().slice(0,19).replace('T',' ');
         assert.ok(Object.hasOwn(node,'draftUpdatedAt'));
         assert.equal(await row.locator('th,td').nth(draftIndex).innerText(),node.draftUpdatedAt===null?'記録なし':format(node.draftUpdatedAt));
-        assert.equal(await row.locator('th,td').nth(publishedIndex).innerText(),node.published?format(node.published.publishedAt):'公開版なし');
+        assert.equal(await row.locator('th,td').nth(publishedIndex).innerText(),node.published?format(node.published.publishedAt):'未公開');
       }
       if(group==='settings/categories'){
         const table=page.locator('main .admin-node-grid');
@@ -108,14 +108,14 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
       await row.locator('a[href="'+edit+'"]').click();
       await page.waitForURL(url=>url.pathname===edit);
       // The page route may mount before the asynchronous author data/selection settles.
-      const heading=page.locator('main .page-title h1').filter({hasText:'：'+byId.get(id).draft.title});
+      const heading=page.locator('main .page-title h1').filter({hasText:byId.get(id).draft.title+'を編集'});
       await heading.waitFor({timeout:10000});
-      assert.ok((await heading.innerText()).endsWith('：'+byId.get(id).draft.title),edit);
+      assert.ok((await heading.innerText()).endsWith(byId.get(id).draft.title+'を編集'),edit);
       assert.equal(await page.locator('.studio-editor .create-form').count(),0,edit);
       await page.locator('.studio-editor .publication-editor').waitFor();
       const crumbs=page.locator('main nav.topic-path');
-      assert.equal(await crumbs.locator('[aria-current="page"]').innerText(),await heading.innerText(),edit);
-      const returnPath=group==='settings/sections'?root+'/settings/tips/'+byId.get(id).parentId+'/edit':grid;
+      assert.ok(!(await crumbs.innerText()).includes(await heading.innerText()),edit);
+      const returnPath=grid;
       assert.equal(await crumbs.locator('a').last().getAttribute('href'),returnPath,edit);
       assert.equal(await page.locator('main a[href^="/studio"],main .studio-title').count(),0,edit);
     }
@@ -532,9 +532,8 @@ test('C14–18: inline sibling changes stay in one parent and restore the callin
     const path='/admin/series/'+series+'/stories/chapters';
     await page.goto(base+path);
     await ready(page);
-    await page.waitForFunction(()=>document.querySelectorAll('tr [data-editor]').length===3 &&
-      !document.querySelector('.admin-node-grid').textContent.includes('実効公開状態未取得'));
-    const names=()=>page.locator('.record-name > span').allTextContents();
+    await page.waitForFunction(()=>document.querySelectorAll('.admin-node-grid[data-ready="true"] tr [data-editor]').length===3);
+    const names=()=>orderTitles(page).allTextContents();
     const order=page.locator('.grid-tools .action-primary');
     const group=page.locator('[data-parent-filter="part"]');
     const search=page.locator('.grid-filters input[type=search]');
@@ -596,8 +595,14 @@ test('C16-4: phone layouts keep names, attributes, reordering and editing on scr
         assert.ok(size.scroll<=size.width+1, JSON.stringify({group,width,size}));
         const layout=await row.evaluate(tr=>{
           const box=tr.getBoundingClientRect(),name=tr.querySelector('th').getBoundingClientRect();
-          const labels=Array.from(tr.querySelectorAll('td'),td=>td.dataset.label);
-          const columns=Array.from(tr.closest('table').querySelectorAll('thead th'),h=>h.textContent.trim()).slice(1);
+          const headers=Array.from(tr.closest('table').querySelectorAll('thead th')).slice(1);
+          const columns=headers.map(h=>h.textContent.trim());
+          const labels=Array.from(tr.querySelectorAll('td'),(td,index)=>{
+            if(!td.classList.contains('grid-publication'))return td.dataset.label;
+            // Status labels remain accessible without visible headings on each row.
+            if(td.hasAttribute('data-label') || !headers[index].querySelector('.visually-hidden'))return null;
+            return td.getAttribute('aria-label')?.startsWith(columns[index]+' ')?columns[index]:null;
+          });
           const visible=[...tr.querySelectorAll('a, button')].every(control=>{
             const r=control.getBoundingClientRect();
             return r.width>=44 && r.left>=box.left-1 && r.right<=box.right+1;

@@ -51,7 +51,7 @@ defineExpose({focus:()=>input.value?.focus()});
       <ActionButton icon :disabled="disabled"
         :aria-label="(label??'')+(language==='en'?' Calendar':' カレンダー')" @click="calendar"><i class="bi bi-calendar3" aria-hidden="true" /></ActionButton>
       <input ref="picker" type="datetime-local" step="1" :disabled="disabled" :value="invalid?'':modelValue"
-        :aria-label="language==='en'?'Date picker':'日付と時刻の選択'" tabindex="-1"
+        :aria-label="(label??'')+(language==='en'?' Date picker':' 日付と時刻の選択')" tabindex="-1"
         @input="picked" @change="picked" @keyup="check" @blur="check" />
     </span>
     <small :id="id" class="visually-hidden">{{ language==='en'?'Japan time, 24 hours, year-month-day hours:minutes:seconds':'日本時間、24時間制、年月日 時分秒' }}</small>

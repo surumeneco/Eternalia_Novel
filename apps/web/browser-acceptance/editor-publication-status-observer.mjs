@@ -35,12 +35,13 @@ export async function observeEditorPublicationStatus() {
     if(await state.count()!==1){console.log('editor status observed',JSON.stringify(out));return out;}
     const editor=page.locator('.publication-editor');
     const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+    const values=()=>state.locator('.publication-status').allInnerTexts();
     const before=new Map((await nodes()).map(n=>[n.id,n]));
-    out['出力.公開版設定分離']=(await state.textContent()).includes('公開版なし')&&await editor.getByRole('button',{name:'今すぐ公開',exact:true}).count()===1&&await editor.getByRole('button',{name:'非公開にする',exact:true}).count()===0;
+    out['出力.公開版設定分離']=eq(await values(),['未公開','不可'])&&await editor.getByRole('button',{name:'今すぐ公開',exact:true}).count()===1&&await editor.getByRole('button',{name:'非公開にする',exact:true}).count()===0;
     await open(priv);
-    out['出力.自身非公開']=(await state.textContent()).includes('自身が非公開')&&await editor.locator('a[href*="/publication?target="]').count()===1&&(await anonymous.request.get(base+'/api/public/items/'+priv)).status()===404;
+    out['出力.自身非公開']=eq(await values(),['非公開','不可'])&&await editor.locator('a[href*="/publication?target="]').count()===1&&(await anonymous.request.get(base+'/api/public/items/'+priv)).status()===404;
     await open(tip);
-    out['出力.公開版祖先判定']=(await state.textContent()).includes('閲覧可能')&&(await anonymous.request.get(base+'/api/public/items/'+tip)).status()===200;
+    out['出力.公開版祖先判定']=eq(await values(),['公開','可'])&&(await anonymous.request.get(base+'/api/public/items/'+tip)).status()===200;
     await mutate(a,'visibility',{isPublic:false,publicSince:null});
     await open(tip);
     const blocked=await state.textContent();
@@ -57,9 +58,9 @@ export async function observeEditorPublicationStatus() {
     const early=(await anonymous.request.get(base+'/api/public/items/'+pending)).status();
     const same=await row.innerText()==='不可'&&(await row.getAttribute('aria-label')).includes('公開待ち')&&
       (await row.locator('..').locator('.publication-own').innerText()).includes('初回予約');
-    await page.waitForFunction(()=>document.querySelector('.publication-editor .publication-effective-status')?.textContent.includes('閲覧可能'),null,{timeout:18000}).catch(()=>{});
+    await page.waitForFunction(()=>!!document.querySelector('.publication-editor [data-state=readable]'),null,{timeout:18000}).catch(()=>{});
     await grid.waitForFunction(id=>Array.from(document.querySelectorAll('.publication-row')).some(r=>r.querySelector('input[type=checkbox]')?.value===id&&r.querySelector('.publication-effective-status')?.getAttribute('aria-label')?.includes('閲覧可能')),pending,{timeout:4000}).catch(()=>{});
-    out['出力.予約期限再評価']=initial.includes('公開待ち')&&same&&early===404&&(await state.textContent()).includes('閲覧可能')&&(await row.innerText())==='可'&&(await anonymous.request.get(base+'/api/public/items/'+pending)).status()===200;
+    out['出力.予約期限再評価']=initial.includes('初回予約')&&same&&early===404&&eq(await values(),['公開','可'])&&(await row.innerText())==='可'&&(await anonymous.request.get(base+'/api/public/items/'+pending)).status()===200;
     await page.route(/\/api\/admin\/editor-context(?:\?|$)/,async route=>{const response=await route.fetch();const headers=response.headers();delete headers['x-eternalia-server-time'];await route.fulfill({response,headers});});
     await open(pending);
     out['出力.権威時刻欠落']=(await state.textContent()).includes('実効公開状態未取得');

@@ -1,22 +1,28 @@
 import type { ReaderKind } from '../types/reader';
 
-const groups: Record<Exclude<ReaderKind,'series'>,string> = {
+const groups: Record<Exclude<ReaderKind,'series'|'tipSection'>,string> = {
   volume:'stories/volumes',part:'stories/parts',chapter:'stories/chapters',
-  category:'settings/categories',tip:'settings/tips',tipSection:'settings/sections',
+  category:'settings/categories',tip:'settings/tips',
   language:'dictionaries/languages',word:'dictionaries/words',grammar:'dictionaries/grammar',
   periodization:'timeline/periods',event:'timeline/events',
 };
 export function adminGridPath(seriesId: string|null, kind:ReaderKind):string {
   if(kind==='series')return '/admin/series';
+  if(kind==='tipSection')throw new Error('Sections belong to the setting editor');
   if(!seriesId)throw new Error('series required');
   return '/admin/series/'+encodeURIComponent(seriesId)+'/'+(kind==='language'?'dictionaries':groups[kind]);
 }
-export function adminEditPath(seriesId:string,kind:ReaderKind,id:string):string {
+export function adminEditPath(seriesId:string,kind:ReaderKind,id:string,parentId?:string|null):string {
+  if(kind==='tipSection'){
+    if(!parentId)throw new Error('A setting is required for a section');
+    return adminEditPath(seriesId,'tip',parentId)+'?section='+encodeURIComponent(id);
+  }
   if(kind==='series')return '/admin/series/'+encodeURIComponent(id)+'/edit';
   return '/admin/series/'+encodeURIComponent(seriesId)+'/'+groups[kind]+'/'+encodeURIComponent(id)+'/edit';
 }
 export function adminCreatePath(seriesId:string|null,kind:ReaderKind,parentId:string|null):string {
   if(kind==='series')return '/admin/series/create';
+  if(kind==='tipSection')throw new Error('Create sections in the setting editor');
   if(!seriesId||!parentId)throw new Error('parent and series required');
   return '/admin/series/'+encodeURIComponent(seriesId)+'/create/'+encodeURIComponent(kind)+'/'+encodeURIComponent(parentId);
 }

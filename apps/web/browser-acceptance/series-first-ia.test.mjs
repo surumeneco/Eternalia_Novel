@@ -38,41 +38,32 @@ test('IA-05: setting sections open in place and grammar keeps its independent gr
         await children.locator('[data-child="'+fixture.section+'"] .child-name').click();
         await children.locator('.section-draft').waitFor();
         assert.equal(new URL(page.url()).pathname,tipEdit);
-        // A bookmarked legacy scoped URL remains guarded.
-        await page.goto(base+target+'?tip='+fixture.tip);
-      } else {
-        await page.locator('main a[href="' + target + '"]').click();
-      }
-      // The dictionary home is itself a grid; the old grid can still be mounted during navigation.
-      await page.waitForURL(url=>url.pathname===target);
-      const nodeId = group === 'sections' ? fixture.section : fixture.grammar;
-      await page.locator('main .admin-node-grid a[href="' + target + '/' + nodeId + '/edit"]').waitFor();
-      assert.equal(new URL(page.url()).pathname, target);
-      if (group === 'sections') {
-        const gridLink = path => page.locator('main a[href="' + root + path + '"]');
-        assert.equal(new URL(page.url()).searchParams.get('tip'), fixture.tip);
-        await gridLink('/settings/tips/' + fixture.tip + '/edit').waitFor();
-        await gridLink('/create/tipSection/' + fixture.tip).waitFor();
-        assert.equal(await gridLink('/order/tipSection/' + fixture.tip).count(),0);
-        await page.locator('.admin-node-grid .adjacent-order-actions').first().waitFor();
-        await page.reload();
-        await gridLink('/create/tipSection/' + fixture.tip).waitFor();
-        await page.goto(base + target + '?tip=' + fixture.unpublishedTip);
-        await gridLink('/create/tipSection/' + fixture.unpublishedTip).waitFor();
-        assert.equal(await gridLink('/settings/sections/' + fixture.section + '/edit').count(), 0);
-        for (const invalid of [
-          '/admin/series/' + fixture.seriesB + '/settings/sections?tip=' + fixture.tip,
-          target + '?tip=' + fixture.category,
-          target + '?tip=',
-          target + '?tip=' + fixture.tip + '&tip=' + fixture.unpublishedTip,
-        ]) {
-          await page.goto(base + invalid);
-          await page.locator('main [role="alert"]').waitFor();
-          assert.equal(await page.locator('main .admin-node-grid, main .grid-create a').count(), 0);
+        const selected=tipEdit+'?section='+fixture.section;
+        for(const origin of [root+'/publication?target='+fixture.section,
+          '/series/'+fixture.seriesA+'/settings/'+fixture.category+'/'+fixture.tip+'/sections/'+fixture.section]){
+          await page.goto(base+origin);
+          await page.locator('main a[href="'+selected+'"]').click();
+          await page.waitForURL(base+selected);
+          const active=children.locator('[data-child="'+fixture.section+'"]');
+          await active.locator('.section-draft textarea').waitFor();
+          assert.equal(await active.locator('.child-name').getAttribute('aria-expanded'),'true');
+          assert.ok(await active.locator('input[data-field=title]').evaluate(el=>el.getBoundingClientRect().top>=0&&el.getBoundingClientRect().bottom<=innerHeight));
+          assert.equal(await page.locator('main a[href*="/settings/sections"],main a[href*="/create/tipSection"]').count(),0);
+          await page.locator('.page-title a[href="'+origin+'"]').click();
+          await page.waitForURL(base+origin);
         }
-        await gridLink('/settings/sections').click();
-        await page.locator('select[data-parent-filter="tip"]').waitFor();
-        await gridLink('/settings/sections/' + fixture.section + '/edit').waitFor();
+        for(const path of [target,target+'?tip='+fixture.tip,target+'/'+fixture.section+'/edit',root+'/create/tipSection/'+fixture.tip]){
+          const result=await page.goto(base+path);
+          assert.equal(result.status(),404,path);
+          assert.equal(await page.locator('.studio-editor,.admin-node-grid').count(),0);
+        }
+        await page.goto(base+tips+'/'+fixture.unpublishedTip+'/edit?section='+fixture.section);
+        await page.locator('.tip-section-list [role=alert]').waitFor();
+        assert.equal(await page.locator('.section-draft').count(),0);
+      }else{
+        await page.locator('main a[href="' + target + '"]').click();
+        await page.waitForURL(url=>url.pathname===target);
+        await page.locator('main .admin-node-grid a[href="' + target + '/' + fixture.grammar + '/edit"]').waitFor();
       }
     }
     await context.close();
@@ -165,12 +156,12 @@ test('IA-05/06/07: author editing and publication each require their own series/
     await page.goto(base+root+'/settings/categories');
     await page.locator('main a[href="'+root+'/create/category/'+fixture.seriesA+'"]').click();
     await page.locator('form.create-form').waitFor();
-    assert.equal(await page.locator('.create-kind').innerText(),'種類：カテゴリ');
+    assert.equal(await page.locator('.page-title h1').innerText(),'カテゴリを追加');
     assert.equal(await page.getByRole('combobox',{name:'種類',exact:true}).count(),0);
     await page.getByRole('button', { name: 'キャンセル', exact: true }).click();
     await page.waitForURL(u=>u.pathname===root+'/settings/categories');
     await page.goto(base+root+'/stories/chapters/'+fixture.chapter+'/edit');
-    const heading=page.locator('.page-title h1').filter({hasText:/^章：/});
+    const heading=page.locator('.page-title h1').filter({hasText:/を編集$/});
     await heading.waitFor();
     const chapterHeadingText=await heading.innerText();
     await page.locator('main nav.topic-path a[href="'+root+'"]').click();
@@ -275,7 +266,7 @@ test('UI-3: cancellation in the shared in-document dialog does not publish an au
     await page.locator('dialog[open]').waitFor();
     await page.locator('dialog[open]').getByRole('button', { name: 'キャンセル' }).click();
     await page.locator('dialog[open]').waitFor({ state: 'hidden' });
-    assert.equal(await page.locator('.status-success').filter({ hasText: '公開に反映しました。' }).count(), 0);
+    assert.equal(await page.locator('.status-success').filter({ hasText: '公開内容を更新しました。' }).count(), 0);
     await context.close();
   } finally { await browser.close(); }
 });
@@ -355,8 +346,8 @@ test('AC-94: bulk visibility is scoped to one series and reports conflicts and u
         await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"readback failed"}' });
       } else await route.continue();
     });
-    await page.getByRole('button', { name: '選択項目の公開設定を公開にする', exact: true }).click();
-    await page.locator('dialog[open]').getByRole('button',{name:'選択項目の公開設定を公開にする',exact:true}).click();
+    await page.getByRole('button', { name: '公開に戻す', exact: true }).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'公開に戻す',exact:true}).click();
     await page.getByText('公開管理データを取得できません。', { exact: true }).waitFor();
     assert.equal(await page.getByText('1件：公開しました。', { exact: true }).count(), 0);
     assert.equal(await publicStatus(first), 200, 'write did succeed despite failed readback');
@@ -407,11 +398,11 @@ test('IA-05: chapter editor can reach its independent saved-draft preview and re
   await withCanonicalAuthor(async (page, nodes) => {
     const title = nodes.find(n => n.id === fixture.chapter).draft.title;
     await page.goto(base + chapterEdit);
-    await page.locator('.page-title').getByRole('heading', {name:'章：' + title, exact:true}).waitFor();
+    await page.locator('.page-title').getByRole('heading', {name:title+'を編集', exact:true}).waitFor();
     await page.locator('main a[href="' + chapterPreview + '"]').click({ timeout:5000 });
     await page.getByRole('heading', {name:title, exact:true}).waitFor();
     await page.getByRole('link',{name:'編集に戻る',exact:true}).click();
-    await page.locator('.page-title').getByRole('heading', {name:'章：' + title, exact:true}).waitFor();
+    await page.locator('.page-title').getByRole('heading', {name:title+'を編集', exact:true}).waitFor();
   });
 });
 
@@ -420,7 +411,7 @@ test('IA-06: legacy item query must not replace the validated canonical edit ide
     const title = nodes.find(n => n.id === fixture.chapter).draft.title;
     const foreignTitle = nodes.find(n => n.id === fixture.languageB).draft.title;
     await page.goto(base + chapterEdit + '?item=' + encodeURIComponent(fixture.languageB));
-    await page.locator('.page-title').getByRole('heading', {name:'章：' + title, exact:true}).waitFor({timeout:5000});
+    await page.locator('.page-title').getByRole('heading', {name:title+'を編集', exact:true}).waitFor({timeout:5000});
     assert.equal(await page.locator('.page-title h1').filter({hasText:foreignTitle}).count(),0);
   });
 });
@@ -429,7 +420,7 @@ test('IA-06: legacy create query must not replace a canonical edit with a create
   await withCanonicalAuthor(async (page, nodes) => {
     const title = nodes.find(n => n.id === fixture.chapter).draft.title;
     await page.goto(base + chapterEdit + '?create=language&parent=' + encodeURIComponent(fixture.seriesB));
-    await page.locator('.page-title').getByRole('heading', {name:'章：' + title, exact:true}).waitFor({timeout:5000});
+    await page.locator('.page-title').getByRole('heading', {name:title+'を編集', exact:true}).waitFor({timeout:5000});
     assert.equal(await page.locator('form.create-form').count(),0);
   });
 });

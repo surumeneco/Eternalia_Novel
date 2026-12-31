@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import pg from 'pg';
 
-const paths={series:'',volume:'stories/volumes',part:'stories/parts',chapter:'stories/chapters',category:'settings/categories',tip:'settings/tips',tipSection:'settings/sections',language:'dictionaries',word:'dictionaries/words',grammar:'dictionaries/grammar',periodization:'timeline/periods',event:'timeline/events'};
+const paths={series:'',volume:'stories/volumes',part:'stories/parts',chapter:'stories/chapters',category:'settings/categories',tip:'settings/tips',language:'dictionaries',word:'dictionaries/words',grammar:'dictionaries/grammar',periodization:'timeline/periods',event:'timeline/events'};
 export async function observeGridFilters(filter){
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   assert.notEqual(process.env.NODE_ENV,'production');
@@ -20,7 +20,7 @@ export async function observeGridFilters(filter){
     const prefix='filter-'+randomUUID();
     const ids={},names={},noise={};
     const add=async(kind,parent,suffix,details={})=>(await post('/api/admin/nodes',{kind,parentId:parent,content:{title:prefix+'-'+kind+'-'+suffix,body:'',details}},201)).id;
-    const parentKind={series:null,volume:'series',part:'volume',chapter:'part',category:'series',tip:'category',tipSection:'tip',language:'series',word:'language',grammar:'language',periodization:'series',event:'periodization'};
+    const parentKind={series:null,volume:'series',part:'volume',chapter:'part',category:'series',tip:'category',language:'series',word:'language',grammar:'language',periodization:'series',event:'periodization'};
     for(const kind of Object.keys(paths)){
       const parent=parentKind[kind]===null?null:ids[parentKind[kind]];
       const details=kind==='category'?{presets:'[]'}:kind==='periodization'?{relativeYears:'0'}:kind==='event'?{year:'3'}:{};

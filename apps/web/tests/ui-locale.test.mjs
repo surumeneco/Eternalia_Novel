@@ -28,8 +28,8 @@ test('studio editing and publication fixed messages have Japanese fallback keys'
     studioCreateTitleRequired: 'タイトルを入力してください。',
     studioCreated: '項目を作成しました。',
     studioDraftSaved: '下書きを保存しました。',
-    studioPublishConfirm: '保存済みの下書きを公開版へ反映します。未保存の変更は含みません。続行しますか？',
-    studioPublished: '公開スナップショットを更新しました。',
+    studioPublishConfirm: "保存済みの原稿を公開しますか？ 未保存の変更は含みません。",
+    studioPublished: "公開内容を更新しました。",
     studioVisibilityChanged: '公開条件を変更しました。',
     studioInvalidDate: '日時が不正です。',
     studioLoggedOut: 'ログアウトしました。',
@@ -66,7 +66,7 @@ test('remaining author studio labels have typed Japanese fallback entries', () =
     "studioReorder": "並べ替え",
     "studioMemos": "メモ",
     "studioLogout": "ログアウト",
-    "studioDraftVsPublication": "下書き保存と公開スナップショットの反映は別操作です。",
+    "studioDraftVsPublication": "下書きの保存と公開は別の操作です。",
     "studioAuthChecking": "認証状態を確認しています。",
     "studioAuthNotConfigured": "現在、作者としての操作を利用できません。",
     "studioAnonymousReadable": "匿名閲覧は認証なしで利用できます。",
@@ -85,7 +85,8 @@ test('remaining author studio labels have typed Japanese fallback entries', () =
     "studioCreate": "作成",
     "studioCancel": "キャンセル",
     "studioDraftRevision": "下書き改訂",
-    "studioPublishedSnapshot": "公開スナップショットあり",
+    "studioSoftDeleteConfirm": "この項目を削除しますか？",
+    "studioDeleteEffect": "この画面からは復元できません。",
     "studioUnpublished": "未公開",
     "studioPublishedState": "公開済",
     "studioPrivateState": "非公開",
@@ -107,8 +108,7 @@ test('remaining author studio labels have typed Japanese fallback entries', () =
     "studioRelativeYear": "相対年",
     "studioSaveDraft": "下書きを保存",
     "studioPublicationSettings": "公開設定",
-    "studioPublicationNote": "下書きの保存では公開版は変わりません。祖先の非公開や予約公開の条件により読者から見えない場合があります。",
-    "studioApplyPublishedDraft": "保存済み下書きを公開版へ反映",
+    "studioApplyPublishedDraft": "原稿を公開",
     "studioHide": "非公開にする",
     "studioShow": "公開に戻す",
     "studioPublicStartDate": "公開開始日時",
@@ -126,7 +126,7 @@ test('remaining author studio labels have typed Japanese fallback entries', () =
 
 test('publication management fixed text uses typed Japanese fallback keys', () => {
   const labels = {
-    "pubNoSnapshot": "公開版なし",
+    "pubNoSnapshot": "未公開",
     "pubSelfPrivate": "自身が非公開",
     "pubDateUnset": "公開日時未設定",
     "pubPending": "公開待ち",
@@ -136,8 +136,8 @@ test('publication management fixed text uses typed Japanese fallback keys', () =
     "pubDateRequired": "公開開始日時を入力してください。",
     "pubDateSaved": "公開開始日時を更新しました。",
     "pubDateSaveFailed": "日時を変更できませんでした。",
-    "pubPublishConfirm": "保存済みの下書きを公開版に反映し、公開設定を有効にします。よろしいですか？",
-    "pubPublishFirst": "公開版がない項目は、先に公開版を作成してください。",
+    "pubPublishConfirm": "保存済みの原稿を公開しますか？",
+    "pubPublishFirst": "先に原稿を公開してください。",
     "pubUpdated": "公開設定を更新しました。",
     "pubUpdateFailed": "更新できませんでした。",
     "pubBackToEdit": "執筆・編集へ戻る",
@@ -156,12 +156,12 @@ test('publication management fixed text uses typed Japanese fallback keys', () =
     "pubSelfLabel": "自身：",
     "pubPublic": "公開",
     "pubPrivate": "非公開",
-    "pubSnapshotLabel": "公開版：",
+    "pubSnapshotLabel": "公開状況",
     "pubYes": "あり",
     "pubNo": "なし",
     "pubDateLabel": "公開日時：",
     "pubUnset": "未設定",
-    "pubUpdateSnapshot": "公開版を更新",
+    "pubUpdateSnapshot": "公開内容を更新",
     "pubMakePublic": "公開にする",
     "pubSaveDate": "日時を保存",
     "pubEdit": "編集"
@@ -202,7 +202,7 @@ test('author ordering UI fixed text uses typed Japanese fallback keys', () => {
   const labels = {
     "orderAllSeries": "全シリーズ",
     "orderLoadError": "項目を取得できませんでした。",
-    "orderConfirmPublished": "この操作は公開版の表示順にも反映されます。並べ替えますか？",
+    "orderConfirmPublished": "読者に見える順序も変わります。並べ替えますか？",
     "orderConfirmPrivate": "指定した順序を反映しますか？",
     "orderSaved": "順序を反映しました。",
     "orderReloadFailed": "順序変更の送信後、最新状態を取得できませんでした。再読込して確認してください。",
@@ -315,13 +315,13 @@ test('public search UI fixed text uses typed Japanese fallback keys', () => {
     "searchQueryLabel": "検索語",
     "searchPlaceholder": "名称・カテゴリ・タグ・語義",
     "searchSortLabel": "並び順",
-    "searchRecent": "公開版の更新が新しい順",
+    "searchRecent": "更新日の新しい順",
     "searchTitleSort": "名称順",
     "searchChooseSeries": "検索対象のシリーズを選択してください。",
     "searchLoading": "公開資料を読み込んでいます。",
     "searchLoadError": "公開資料を取得できませんでした。",
     "searchResultsUnit": "件の公開資料",
-    "searchPublishedUpdated": "公開版更新：",
+    "searchPublishedUpdated": "更新日",
     "searchEmpty": "条件に一致する公開資料はありません。",
     "searchInitialEmpty": "公開中の資料はありません。"
 };
@@ -344,4 +344,12 @@ test('management grid feedback is localized without conjecturing a failure cause
     assert.equal(translateUiMessage(key, 'en').replace('{target}', 'Setting'), en);
   }
   assert.equal(translateUiMessage('studioLibraryLoadError', 'en'), 'Unable to load the library.');
+});
+
+test('author and reader text avoids internal edition and soft-deletion terminology', () => {
+  for (const key of Object.keys(uiMessages.ja)) {
+    assert.doesNotMatch(translateUiMessage(key,'ja'),/公開版|論理削除|スナップショット/);
+  }
+  assert.equal('pubStartHelp' in uiMessages.ja, false);
+  assert.equal('studioPublicationNote' in uiMessages.ja, false);
 });

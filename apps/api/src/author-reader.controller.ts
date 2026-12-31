@@ -19,7 +19,7 @@ export class AuthorReaderController {
     const now=this.clock.now();
     const library=await this.storage.readAuthorReader(read);
     const index=new Map(library.nodes.map(n=>[n.id,n]));
-    const hidden=new Map<string,string>();
+    const hidden=new Map<string,'private'|'unpublished'>();
     function available(id:string,seen=new Set<string>()):boolean {
       const n=index.get(id);
       if(!n||seen.has(id)||!n.isPublic||!n.published||n.publicSince===null)return false;
@@ -33,11 +33,16 @@ export class AuthorReaderController {
       if(available(n.id))return n;
       hidden.set(n.id,n.published?'private':'unpublished');
       const edited=Math.min(n.draftUpdatedAt??n.updatedAt,now);
-      return {id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,isPublic:true,publicSince:edited,
+      return {id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,isPublic:true,publicSince:now,
         published:{value:n.draft,publishedAt:edited}};
     });
     const view={nodes};
-    const mark=<T extends {id:string}>(n:T)=>hidden.has(n.id)?{...n,authorStatus:hidden.get(n.id)}:n;
+    // The projection needs a readable snapshot and an ordering timestamp.
+    // Never expose those stand-ins as either date of a public edition.
+    const mark=<T extends {id:string;publishedAt:number}>(node:T)=>{
+      const authorStatus=hidden.get(node.id);
+      return authorStatus?{...node,authorStatus,draftUpdatedAt:node.publishedAt,publicSince:null,publishedAt:null}:node;
+    };
     if(read.mode==='series')return publicSeries(view,now).map(mark);
     if(read.mode==='recent')return publicRecent(view,now,12).map(mark);
     if(read.mode==='item'){

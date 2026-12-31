@@ -41,6 +41,11 @@ test('READER-JST-01/02/03: reader detail and chapters keep JST instant across cl
               await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
               const time = page.locator('main .recent-public-update time[datetime]').first();
               await time.waitFor();
+              for(const [selector,label] of [['.recent-public-start','公開日'],['.recent-public-update','更新日']]){
+                const date=page.locator('main '+selector).first();
+                assert.equal(await date.getAttribute('title'),label);
+                assert.equal(await date.locator('.visually-hidden').textContent(),label);
+              }
               const iso = new Date(instant).toISOString();
               assert.equal(await time.getAttribute('datetime'), iso);
               assert.equal(await time.innerText(), expectedDate(instant, 'ja'),
@@ -50,6 +55,8 @@ test('READER-JST-01/02/03: reader detail and chapters keep JST instant across cl
               await page.locator('html[lang="en"]').waitFor();
               assert.equal(await time.getAttribute('datetime'), iso,
                 'locale switch must not shift the publication instant');
+              assert.equal(await page.locator('main .recent-public-start').first().getAttribute('title'),'Published');
+              assert.equal(await page.locator('main .recent-public-update').first().getAttribute('title'),'Updated');
               assert.equal(await time.innerText(), expectedDate(instant, 'en'),
                 'English reader display must still use JST');
               assert.equal(await page.getByRole('heading', { name: title, exact: true }).count(), 1,

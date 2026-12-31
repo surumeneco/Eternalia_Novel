@@ -26,8 +26,9 @@ export async function observeMasterFixedCreate() {
       const table = page.locator('.master-table'); await table.waitFor();
       const row=table.locator('tr[data-master="'+original.id+'"]');
       await row.locator('.master-toggle').click();
+      await page.getByRole('button',{name:/新規入力$/}).click();
       const name = table.getByLabel('新規名称',{exact:true});
-      const add = table.getByRole('button',{name:'追加',exact:true});
+      const add = table.getByRole('button',{name:'保存',exact:true});
       const position = () => name.evaluate(el=>el.closest('tr') === el.closest('tbody').firstElementChild);
       const before = await position(); unique &&= await name.count() === 1 && await add.count() === 1;
       const originalName = table.getByLabel('名称',{exact:true});
@@ -38,6 +39,7 @@ export async function observeMasterFixedCreate() {
       if (!tag) await table.getByLabel('新規区分値',{exact:true}).fill('新規の値');
       await table.getByLabel('新規表示順',{exact:true}).fill('2');
       await add.click(); await page.getByText('項目を追加しました。',{exact:true}).waitFor();
+      await page.getByRole('button',{name:/新規入力$/}).click();
       const after = await position(); unique &&= await name.count() === 1 && await add.count() === 1;
       preserved &&= await originalName.evaluateAll(nodes=>nodes.some(el=>el.value==='未保存の変更'));
       const response = await context.request.get(api); assert.equal(response.status(),200);

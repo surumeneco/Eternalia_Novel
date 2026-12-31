@@ -101,6 +101,10 @@ test('U11/AC-33: both page controls stay synchronized, large and stable across v
           await page.waitForFunction(n => document.querySelector('.rich-body')?.textContent?.trim().startsWith(`Pager body ${n}:`), n);
           assert.deepEqual((await page.locator('.reading-page-position').allTextContents()).map(s => s.trim()), [`${n} / 3`, `${n} / 3`]);
           for (const nav of [top, bottom]) {
+            assert.equal((await prev(nav).innerText()).trim(),'');
+            assert.equal((await next(nav).innerText()).trim(),'');
+            assert.equal(await prev(nav).locator('.bi-chevron-left[aria-hidden="true"]').count(),1);
+            assert.equal(await next(nav).locator('.bi-chevron-right[aria-hidden="true"]').count(),1);
             assert.equal(await prev(nav).isDisabled(), n === 1);
             assert.equal(await next(nav).isDisabled(), n === 3);
           }

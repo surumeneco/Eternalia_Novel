@@ -8,7 +8,7 @@ import { timelineYearIn, parseRelativeYear, parseTipTagIds, parseWordMeanings, p
 import { tokenizeRichContent } from '~/utils/rich-content-tokenizer';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
 import { formatJstSeconds, parseJstLocalDateTime, parseJstRangeEnd } from '~/utils/jst-publication-time';
-const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string; tipId?:string; editRoot?:string }>();
+const props=defineProps<{ seriesId?:string; kind:ReaderKind; title:string }>();
 const {t,language}=useUiLocale();
 const upperFilter=ref('');
 const parentFilter=ref('');
@@ -28,7 +28,7 @@ const dateRange=computed(()=>{
 });
 function clearDates(){dateField.value='';rangeStart.value='';rangeEnd.value='';}
 watch(dateField,field=>{if(!field){rangeStart.value='';rangeEnd.value='';}});
-watch(()=>[props.seriesId,props.kind,props.tipId],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';clearDates();});
+watch(()=>[props.seriesId,props.kind],()=>{upperFilter.value='';parentFilter.value='';query.value='';speech.value='';clearDates();});
 function dateValue(node:AdminGridNode,field:DateField):number|null{
   switch(field){
     case 'created':return node.createdAt;
@@ -128,7 +128,7 @@ const breadcrumbs=computed<Array<{label:string;to?:string}>>(()=>{
       items.push({label:series.draft.title,to:root});
       if(props.kind==='volume'||props.kind==='part'||props.kind==='chapter')
         items.push({label:t('stories'),to:root+'/stories'});
-      else if(props.kind==='category'||props.kind==='tip'||props.kind==='tipSection')
+      else if(props.kind==='category'||props.kind==='tip')
         items.push({label:t('tips'),to:root+'/settings'});
       else if(props.kind==='word'||props.kind==='grammar')
         items.push({label:t('dictionaries'),to:adminGridPath(series.id,'language')});
@@ -152,9 +152,8 @@ const inSeries=(n:AdminGridNode)=>!props.seriesId||ancestry(n)[0]?.id===props.se
 const directKind=computed(()=>parentKind[props.kind]);
 const upperParents=computed(()=>groupOrder((nodes.value??[]).filter(n=>n.kind==='volume'&&inSeries(n)),byId.value));
 const availableParents=computed(()=>groupOrder((nodes.value??[]).filter(n=>n.kind===directKind.value&&inSeries(n)),byId.value));
-const scopedSections=computed(()=>props.kind==='tipSection'&&props.tipId!==undefined);
 const eligibleParents=computed(()=>availableParents.value.filter(n=>
-  scopedSections.value?n.id===props.tipId:props.kind!=='chapter'||!upperFilter.value||n.parentId===upperFilter.value));
+  props.kind!=='chapter'||!upperFilter.value||n.parentId===upperFilter.value));
 const selectedParent=computed(()=>eligibleParents.value.find(n=>n.id===parentFilter.value)??
   (eligibleParents.value.length===1?eligibleParents.value[0]:undefined));
 watch(eligibleParents,parents=>{
@@ -250,7 +249,6 @@ function matchesSearch(node:AdminGridNode):boolean{
   return !needle||includesText(node.draft.title,needle);
 }
 const filtered=computed(()=>{
-  if(scopedSections.value&&!selectedParent.value)return [];
   const rows=(nodes.value??[]).filter(node=>node.kind===props.kind&&inSeries(node)&&
     (props.kind!=='chapter'||!upperFilter.value||ancestry(node).some(n=>n.kind==='volume'&&n.id===upperFilter.value))&&
     (!selectedParent.value||node.parentId===selectedParent.value.id)&&matchesSearch(node)&&matchesDate(node));
@@ -276,17 +274,15 @@ const {
   partial, locked, move, reset:undoOrder, apply:applyOrder, reload:reloadOrder, recovery,
   awaitingCheck,orderLocked,recheck,
 }=useGridOrder(props,nodes,filtered,gridReady,refresh);
-function rowLabel(node:AdminGridNode) {
-  return ancestry(node).filter(n=>n.kind!=='series'||n.id===node.id).map(n=>n.draft.title).join(' › ');
-}
+const {rowLabel,displayTitle}=useAdminTitles(byId);
 function optionTitle(node:AdminGridNode) {
-  return node.kind==='part' && !upperFilter.value ? rowLabel(node) : node.draft.title;
+  return node.kind==='part' && !upperFilter.value ? rowLabel(node) : displayTitle(node);
 }
 const orderContext=computed(()=>{
   const first=orderDraft.value?.baseline[0];
   const parent=first?.parentId ? byId.value.get(first.parentId) : undefined;
   if(!parent)return t('orderAllSeries');
-  return {path:ancestry(parent).slice(0,-1).map(n=>n.draft.title),text:parent.draft.title+' - '+props.title};
+  return {path:ancestry(parent).slice(0,-1).map(n=>displayTitle(n)),text:displayTitle(parent)+' - '+props.title};
 });
 const createTo=computed(()=>props.kind==='series'?adminCreatePath(null,'series',null):
   selectedParent.value&&props.seriesId ? adminCreatePath(props.seriesId,props.kind,selectedParent.value.id) : null);
@@ -300,7 +296,8 @@ const parentColumns=computed<ReaderKind[]>(()=>{
 const wording=(ja:string,en:string)=>language.value==='en'?en:ja;
 function parentHeading(kind:ReaderKind){return t(adminKindLabel[kind]);}
 function parentTitle(node:AdminGridNode,kind:ReaderKind):string{
-  return ancestry(node).find(n=>n.id!==node.id&&n.kind===kind)?.draft.title??'—';
+  const parent=ancestry(node).find(n=>n.id!==node.id&&n.kind===kind);
+  return parent?displayTitle(parent):'—';
 }
 const draftTimelineBase=computed(()=>nodes.value?.find(n=>n.kind==='periodization'&&n.parentId===props.seriesId&&n.draft.details.timelineBase==='true'));
 const draftTimelineLabel=computed(()=>draftTimelineBase.value?draftTimelineBase.value.draft.title+' - '+t('readerTimelineBaseYear'):t('readerRefYearUnavailable'));
@@ -312,7 +309,7 @@ function draftCommonYear(node:AdminGridNode):string|null{
 }
 const {publication,ownColumn,readerColumn}=usePublicationLabels(byId,authorityNow);
 function editorPath(node:AdminGridNode):string{
-  return adminEditPath(props.seriesId??node.id,node.kind,node.id);
+  return adminEditPath(props.seriesId??node.id,node.kind,node.id,node.parentId);
 }
 const {remember}=useEditorReturn();
 const route=useRoute();
@@ -357,7 +354,7 @@ watch(snapshotStatus,async status=>{
 <template>
   <PageFrame :items="breadcrumbs"><PageTitle :title="title">
       <template #actions>
-        <div v-if="auth?.authenticated&&!pending&&!error&&(!scopedSections||selectedParent)" class="grid-create">
+        <div v-if="auth?.authenticated&&!pending&&!error" class="grid-create">
           <ActionButton v-if="createTo" data-grid-create :to="createTo" variant="solid" icon
             :aria-label="createLabel" :title="createLabel" @click="remember(createTo)">
             <i class="bi bi-plus-square" aria-hidden="true" />
@@ -372,34 +369,29 @@ watch(snapshotStatus,async status=>{
     <div v-else-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</div>
     <template v-else>
       <AdminKindNavigation v-if="seriesId" :series-id="seriesId" :kind="kind" />
-      <p v-if="scopedSections&&seriesId&&selectedParent&&!pending&&!error" class="section-scope">
-        <NuxtLink :to="adminEditPath(seriesId,'tip',selectedParent.id)">
-          {{ t('tipSectionBack') }}：{{ selectedParent.draft.title }}
-        </NuxtLink>
-      </p>
-      <div v-if="!pending&&!error&&(!scopedSections||selectedParent)" class="grid-controls">
+      <div v-if="!pending&&!error" class="grid-controls">
         <AuthorRecoveryNotice v-if="sortable&&gridReady&&records.length" :recovery="recovery" :disabled="orderLocked" />
         <fieldset class="grid-filters" :disabled="!gridReady || ordering || !!orderDraft">
-          <label v-if="kind==='chapter'">{{ parentHeading('volume') }}
+          <label v-if="kind==='chapter'"><i class="bi bi-folder2-open filter-icon" aria-hidden="true" />{{ parentHeading('volume') }}
             <select v-model="upperFilter" data-parent-filter="volume">
               <option value="">{{ t('studioFilterAll') }}</option>
               <option v-for="parent in upperParents" :key="parent.id" :value="parent.id">{{ optionTitle(parent) }}</option>
             </select>
           </label>
-          <label v-if="hasParentFilter&&directKind&&!scopedSections">{{ parentHeading(directKind) }}
+          <label v-if="hasParentFilter&&directKind"><i class="bi bi-folder2-open filter-icon" aria-hidden="true" />{{ parentHeading(directKind) }}
             <select v-model="parentFilter" :data-parent-filter="directKind">
               <option value="" :disabled="eligibleParents.length===1">{{ t('studioFilterAll') }}</option>
               <option v-for="parent in eligibleParents" :key="parent.id" :value="parent.id">{{ optionTitle(parent) }}</option>
             </select>
           </label>
-          <label v-if="kind!=='tip'&&kind!=='word'">{{ t('gridNameSearch') }}
+          <label v-if="kind!=='tip'&&kind!=='word'"><i class="bi bi-search filter-icon" aria-hidden="true" />{{ t('gridNameSearch').replace('{target}',parentHeading(kind)) }}
             <input v-model="query" type="search" />
           </label>
-          <label v-if="kind==='tip'">{{ t('readerTipSearch') }}
+          <label v-if="kind==='tip'"><i class="bi bi-search filter-icon" aria-hidden="true" />{{ t('readerTipSearch') }}
             <input v-model="query" type="search" :aria-label="t('readerTipSearch')" :placeholder="t('gridTipSearchPlaceholder')" />
           </label>
           <template v-if="kind==='word'">
-            <label>{{ t('readerWordSearch') }}
+            <label><i class="bi bi-search filter-icon" aria-hidden="true" />{{ t('readerWordSearch') }}
               <input v-model="query" type="search" :aria-label="t('readerWordSearch')" :placeholder="t('readerWordSearchPlaceholder')" />
             </label>
             <label>{{ t('readerPartOfSpeechFilter') }}
@@ -410,7 +402,7 @@ watch(snapshotStatus,async status=>{
             </label>
           </template>
           <details ref="dates" class="advanced-filters" :inert="!gridReady">
-            <summary>{{ wording('詳細条件','More filters') }}<span v-if="dateField"> - {{ t(dateLabels[dateField]) }} {{ formatJstSeconds(rangeStart) }} – {{ formatJstSeconds(rangeEnd) }} JST</span></summary>
+            <summary><i class="bi bi-sliders filter-icon" aria-hidden="true" />{{ wording('詳細条件','More filters') }}<span v-if="dateField"> - {{ t(dateLabels[dateField]) }} {{ formatJstSeconds(rangeStart) }} – {{ formatJstSeconds(rangeEnd) }} JST</span></summary>
             <div class="date-fields">
           <label>{{ t('gridDateField') }}
             <select v-model="dateField" data-grid-date-field>
@@ -464,7 +456,6 @@ watch(snapshotStatus,async status=>{
         </template>
       </div>
       <ReadingSkeleton v-else-if="pending" :label="t('loading')" />
-      <p v-else-if="scopedSections&&!selectedParent" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
       <div v-else-if="!records.length && !missingParent" class="note">
         <p v-if="!tagSearchIncomplete" role="status">{{ t(hasFilters?'gridNoMatches':'gridInitialEmpty').replace('{target}',parentHeading(kind)) }}</p>
         <ActionButton v-if="hasFilters" @click="clearFilters()">{{ t('readerClearFilters') }}</ActionButton>
@@ -487,13 +478,13 @@ watch(snapshotStatus,async status=>{
             <th scope="col">{{ t('gridDraftUpdated') }}</th><th scope="col">{{ t('gridPublishedUpdated') }}</th>
           </template>
           <th v-if="extraDateColumn" scope="col">{{ t(dateLabels[extraDateColumn]) }} (JST)</th>
-          <th scope="col">{{ ownColumn }}</th>
-          <th scope="col">{{ readerColumn }}</th><th v-if="sortable" class="order-column" scope="col">{{ t('studioReorder') }}</th></tr></thead>
+          <th scope="col"><span class="visually-hidden">{{ ownColumn }}</span></th>
+          <th scope="col"><span class="visually-hidden">{{ readerColumn }}</span></th><th v-if="sortable" class="order-column" scope="col">{{ t('studioReorder') }}</th></tr></thead>
           <tbody><tr v-for="node in records" :key="node.id">
-            <th scope="row" :aria-label="node.draft.title">
+            <th scope="row" :aria-label="displayTitle(node)">
               <div class="record-name">
-                <NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ node.draft.title }}</NuxtLink>
-                <span v-else>{{ node.draft.title }}</span>
+                <NuxtLink v-if="kind==='series'" :to="'/admin/series/'+encodeURIComponent(node.id)">{{ displayTitle(node) }}</NuxtLink>
+                <span v-else>{{ displayTitle(node) }}</span>
                 <ActionButton :to="editorPath(node)" tone="accent" icon
                   :data-editor="node.id" :aria-label="rowLabel(node)+' - '+t('pubEdit')" :title="t('pubEdit')"
                   @click="remember(editorPath(node))"><i class="bi bi-pencil-square" aria-hidden="true" /></ActionButton>
@@ -518,10 +509,10 @@ watch(snapshotStatus,async status=>{
               <td :data-label="t('gridPublishedUpdated')">{{ dateDisplay(node,'published') }}</td>
             </template>
             <td :data-label="t(dateLabels[extraDateColumn]) + ' (JST)'" v-if="extraDateColumn">{{ dateDisplay(node,extraDateColumn) }}</td>
-            <td :data-label="ownColumn"><PublicationStatus :value="publication(node).ownState">{{ publication(node).own }}</PublicationStatus>
+            <td class="grid-publication" :aria-label="ownColumn+' '+publication(node).own"><PublicationStatus :value="publication(node).ownState">{{ publication(node).own }}</PublicationStatus>
               <small v-if="publication(node).timing" class="publication-timing">{{ publication(node).timing }}</small>
             </td>
-            <td :data-label="readerColumn" :aria-label="publication(node).name">
+            <td class="grid-publication" :aria-label="publication(node).name">
               <PublicationStatus :value="publication(node).readState">{{ publication(node).value }}</PublicationStatus>
               <small v-if="publication(node).reason" class="publication-timing">{{ publication(node).reason }}</small>
             </td>
@@ -537,7 +528,6 @@ watch(snapshotStatus,async status=>{
 </template>
 <style scoped>
 .publication-timing {display:block;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
-.section-scope { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); overflow-wrap:anywhere; }
 .grid-filters { margin:0; padding:0; min-width:0; border:0; display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }
 .grid-filters label { flex:1 1 12rem; min-width:0; }
 .grid-filter-summary { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-action-gap); margin-top:var(--space-field-group-gap); }
@@ -576,7 +566,8 @@ watch(snapshotStatus,async status=>{
     align-items:baseline; column-gap:var(--space-action-gap); min-width:0;
     border:0; padding:.2rem 0;
   }
-  .admin-node-grid td::before {
+  .admin-node-grid td.grid-publication { display:flex; gap:var(--space-action-gap); flex-wrap:wrap; }
+  .admin-node-grid td[data-label]::before {
     content:attr(data-label);
     content:attr(data-label) / "";
     color:var(--color-text-note); font-size:.875rem; white-space:normal;

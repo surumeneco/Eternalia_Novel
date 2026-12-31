@@ -88,7 +88,7 @@ export async function observeMutationFeedback() {
     await memoSearch.fill(tagName);await p.waitForFunction(()=>document.querySelectorAll('.memo-list li').length===0);
     const tagAlert=sidebar.locator('[role="alert"]').filter({hasText:'タグマスタを取得できません'});
     const retry=tagAlert.getByRole('button',{name:'再試行',exact:true});
-    const initialTagFailure=await retry.count()===1&&await sidebar.getByText('タグ名による検索結果は未確認です。',{exact:true}).count()===1&&await sidebar.getByText('該当するメモはありません。',{exact:true}).count()===0;
+    const initialTagFailure=await retry.count()===1&&await sidebar.getByText('タグ名による検索結果は未確認です。',{exact:true}).count()===1&&await sidebar.getByText('条件に一致するメモはありません。',{exact:true}).count()===0;
     await memoSearch.fill('');await memoRow.click();
     await body(p).fill('unsaved tag recovery');await memoSearch.fill(tagName);
     const beforeTagRetry=await list();

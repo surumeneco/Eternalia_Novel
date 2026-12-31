@@ -118,8 +118,9 @@ test('W09 D01: a purpose is required and a memo tag is selectable by ID', async 
     await page.goto(base + root + '/masters/tags');
     await page.locator('.master-table-wrap').waitFor();
     await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    await page.getByRole('button',{name:/新規入力$/}).click();
     await page.getByLabel('新規名称', { exact: true }).fill(name);
-    const add = page.getByRole('button', { name: '追加', exact: true });
+    const add = page.getByRole('button', { name: '保存', exact: true });
     assert.equal(await add.isDisabled(),true);
     await page.getByLabel('新規タグ用途').selectOption('memo');
     assert.equal(await add.isEnabled(), true);

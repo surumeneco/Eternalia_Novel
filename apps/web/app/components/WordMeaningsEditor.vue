@@ -6,7 +6,7 @@ import { moveLanguageClass as moveAdjacent } from '~/utils/language-class-order'
 import AdjacentOrderButtons from './AdjacentOrderButtons.vue';
 const { t } = useUiLocale();
 
-type Choice = { id: string; title: string; parentId?: string | null };
+type Choice = { id: string; title: string; parentId?: string | null; definition?: string };
 const props = defineProps<{
   modelValue: string;
   creating?: boolean;

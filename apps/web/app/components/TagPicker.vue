@@ -59,7 +59,7 @@ async function requestClose() {
 <template>
   <div class="tag-picker">
     <div class="tag-add">
-      <CandidateSearch :key="seriesId + '-' + resetKey" :choices="availableTags" :disabled="loading || !seriesId"
+      <CandidateSearch continuous :key="seriesId + '-' + resetKey" :choices="availableTags" :disabled="loading || !seriesId"
         :label="text('タグを検索','Search tags')" @choose="addTag" />
       <ActionButton :disabled="!seriesId || loading" @click="refreshCatalog()">{{ t('studioReload') }}</ActionButton>
     </div>
@@ -71,8 +71,10 @@ async function requestClose() {
     </p>
     <ul v-if="modelValue.length" class="tag-list">
       <li v-for="(id, index) in modelValue" :key="id">
-        <span>{{ selectedName(id, index) }}</span>
-        <ActionButton :aria-label="selectedName(id, index) + t('tipRemoveSuffix')" @click="removeTag(id)">{{ t('tipRemove') }}</ActionButton>
+        <span><i class="bi bi-tag" aria-hidden="true" />{{ selectedName(id, index) }}</span>
+        <ActionButton icon :aria-label="selectedName(id, index) + text('を解除',' - Remove tag')" :title="t('tipRemove')" @click="removeTag(id)">
+          <i class="bi bi-x-lg" aria-hidden="true" />
+        </ActionButton>
       </li>
     </ul>
     <Teleport v-if="managerOpen" to="body">
@@ -95,7 +97,8 @@ async function requestClose() {
 .tag-add { display:flex;align-items:start;gap:.5rem;flex-wrap:wrap; }
 .tag-add .candidate-search { display:block;flex:1;min-width:min(8rem, 100%); }
 .tag-list { list-style:none;padding:0;display:flex;gap:.5rem;flex-wrap:wrap; }
-.tag-list li { display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;overflow-wrap:anywhere; }
+.tag-list li { display:flex;align-items:center;gap:var(--space-action-gap);flex-wrap:wrap;overflow-wrap:anywhere; }
+.tag-list .bi-tag { margin-inline-end:var(--space-action-gap); }
 .tag-management-dialog { width:min(56rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:hidden;padding:1rem;border:1px solid var(--color-border-base);border-radius:var(--radius-panel);background:var(--color-background-base);color:var(--color-text-base); }
 .tag-management-dialog[open] { display:grid;grid-template-rows:auto minmax(0,1fr); }
 .tag-management-content { min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain; }

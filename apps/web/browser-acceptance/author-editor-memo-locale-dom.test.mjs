@@ -63,7 +63,7 @@ test('AUTHOR-MEMO-01/02: stale author memo save localizes 409 in en and ja, pres
       await page.getByRole('heading', { name: 'Notes' }).waitFor();
       await editor.getByRole('button', { name: 'Save', exact: true }).click();
       await page.getByRole('alert').getByText(
-        'Another edit has changed this item. Reload the latest revision before trying again.',
+        'Could not save note “'+title+'”. Another edit has changed this item.',
         { exact: true },
       ).waitFor();
       assert.equal(await draftBody.inputValue(), unsaved,
@@ -73,7 +73,7 @@ test('AUTHOR-MEMO-01/02: stale author memo save localizes 409 in en and ja, pres
       await selectUiLanguage(page, 'ja');
       await page.getByRole('heading', { name: 'メモ', exact: true }).waitFor();
       await editor.getByRole('button', { name: '保存', exact: true }).click();
-      await page.getByRole('alert').getByText('メモが他の編集により更新されました。', { exact: true }).waitFor();
+      await page.getByRole('alert').getByText('別の編集でメモ「'+title+'」が更新されたため、保存できませんでした。', { exact: true }).waitFor();
       assert.equal(await draftBody.inputValue(), unsaved,
         'Japanese conflict must not replace author-written unsaved body');
 
@@ -121,8 +121,8 @@ test('AUTHOR-MEMO-03: note and chapter/Tip author screens compose shell, panel a
       const page = await context.newPage();
       for (const [path, selector, hasReference] of [
         [('/admin/series/'+fixture.seriesA+'/memos'), '.memo-grid', false],
-        ['/admin/series/' + fixture.seriesA + '/settings/tips/' + fixture.tip + '/edit', '.studio-editor .author-reference', true],
-        ['/admin/series/' + fixture.seriesA + '/stories/chapters/' + fixture.chapter + '/edit', '.studio-editor .author-reference', true],
+        ['/admin/series/' + fixture.seriesA + '/settings/tips/' + fixture.tip + '/edit', '.editor-layout > .author-reference', true],
+        ['/admin/series/' + fixture.seriesA + '/stories/chapters/' + fixture.chapter + '/edit', '.editor-layout > .author-reference', true],
       ]) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200, path);
@@ -136,10 +136,10 @@ test('AUTHOR-MEMO-03: note and chapter/Tip author screens compose shell, panel a
               document.querySelector('aside.site-aside') &&
               document.querySelector('footer.site-footer') && main),
             breadcrumb: Boolean(nav?.getAttribute('aria-label')) &&
-              nav?.nextElementSibling === panel,
+              nav?.nextElementSibling === (panel?.closest('.editor-layout')??panel),
             panels: main?.querySelectorAll('section.stone-panel').length,
             headings: panel?.querySelectorAll('h1').length,
-            referenceCount: panel?.querySelectorAll('section.author-reference').length,
+            referenceCount: main?.querySelectorAll('.editor-layout > section.author-reference').length,
           };
         });
         assert.equal(dom.shell, true, path + ' shell');

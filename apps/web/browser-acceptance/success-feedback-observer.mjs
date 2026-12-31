@@ -43,7 +43,12 @@ export async function observeSuccessFeedback() {
       await memo.locator('input[data-field="title"]').fill(prefix+'-memo');await memo.locator('textarea').fill('saved body');await memo.getByRole('button',{name:'保存',exact:true}).click();
       let savedMemo;
       await record('memo','メモを保存しました。',async()=>{savedMemo=(await request('GET',memoApi)).find(n=>n.title===prefix+'-memo');return savedMemo?.body==='saved body';});
-      const master=page.locator('.master-table tbody tr').first();await open('/admin/masters/classifications',master.getByRole('button',{name:'追加',exact:true}));await master.locator('input').first().fill(prefix);await master.locator('input').nth(1).fill(prefix+'-entry');await master.getByRole('button',{name:'追加',exact:true}).click();
+      const addEntry=page.getByRole('button',{name:/新規入力$/});
+      await open('/admin/masters/classifications',addEntry);
+      await addEntry.click();
+      const master=page.locator('.master-table tbody tr').first();
+      await master.locator('input').first().fill(prefix);await master.locator('input').nth(1).fill(prefix+'-entry');
+      await master.getByRole('button',{name:'保存',exact:true}).click();
       await record('master','項目を追加しました。',async()=>(await request('GET','/api/admin/masters/classifications')).some(n=>n.name===prefix+'-entry'&&n.kind===prefix));
       const row=page.locator('.publication-row').filter({has:page.locator('input[type=checkbox][value="'+a+'"]')});
       await open(root+'/publication',row.getByRole('button',{name:/^原稿を公開 - .+/}));

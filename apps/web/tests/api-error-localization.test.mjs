@@ -53,7 +53,7 @@ test('N29: only known author reasons and matching statuses select a translated r
   assert.equal(translate(400,'master-name-required'),'Enter a name.');
   assert.equal(translate(400,'preset-title-required'),'Enter a section name for each preset.');
   assert.match(translate(400,'word-class-invalid'),/part of speech/);
-  assert.equal(translate(400,'word-class-unpublished'),'A part of speech used by this word is missing from the published language. Publish the language changes first.');
+  assert.equal(translate(400,'word-class-unpublished'),'This part of speech is not public yet. Publish the language changes first.');
   assert.match(translate(409,'tag-delete-blocked'),/deleting/);
   for(const code of ['constructor','__proto__','not-a-known-code','tag-delete-blocked']){
     assert.equal(translate(400,code),tr('en')('apiErrorInvalid'));

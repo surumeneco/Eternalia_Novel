@@ -159,6 +159,7 @@ export function adminEditorAnchorKinds(read: AdminEditorRead): Kind[] {
   return result;
 }
 export function adminEditorContextDetailKeys(read: AdminEditorRead): readonly string[] {
+  if (read.mode==='create' && read.kind==='tip') return ['presets'];
   if (read.kind==='word') return read.mode==='edit' ? ['characters','wordClasses'] : ['wordClasses'];
   if (read.kind==='event'||read.kind==='periodization') return ['relativeYears','timelineBase'];
   return [];
@@ -200,11 +201,16 @@ export function projectAdminEditorContext(library: Library, read: AdminEditorRea
   const timelineContext=read.kind==='periodization'||read.kind==='event';
   if(timelineContext) for(const n of active) if(n.kind==='periodization'&&n.parentId===read.seriesId)scope.add(n.id);
   const detailId = read.mode==='create'?read.id:anchor.parentId;
+  function originDetails(word:NovelNode):Record<string, string> {
+    const definition = parseWordMeanings(word.draft.details.meanings ?? '[]').find(m=>m.definition.trim())?.definition;
+    return definition ? {definition} : {};
+  }
   return active.filter(n=>scope.has(n.id)).map(n=>({
     id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,isPublic:n.isPublic,publicSince:n.publicSince,
     ...(n.previous ? {live:{parentId:n.previous.snapshot.parentId ?? null,since:n.previous.since,title:n.previous.snapshot.value.title}} : {}),
     ...(read.mode==='edit'&&n.id===read.id?{editable:true as const}:{}),
-    draft:read.mode==='edit'&&n.id===read.id?n.draft:{title:n.draft.title,details:Object.fromEntries(
+    draft:read.mode==='edit'&&n.id===read.id?n.draft:{title:n.draft.title,details:
+      read.kind==='word' && n.kind==='word' ? originDetails(n) : Object.fromEntries(
       (n.id===detailId||(timelineContext&&n.kind==='periodization'&&n.parentId===read.seriesId)?adminEditorContextDetailKeys(read):[]).flatMap(key=>n.draft.details[key]===undefined?[]:[[key,n.draft.details[key]] as const]))},
     published:n.published?{value:{title:n.published.value.title},parentId:n.published.parentId,publishedAt:n.published.publishedAt}:null,
   }));
@@ -1181,13 +1187,19 @@ export function publicScreen(library: PublicReadLibrary, read: PublicScreenRead,
   }
   return result.sort((a,b)=>a.order-b.order||a.content.title.localeCompare(b.content.title));
 }
-export interface PublicChildSummary<T extends ReaderScreenNode = ReaderNode> {
+type SummaryNode = Pick<ReaderScreenNode,'id'|'kind'|'parentId'> & {
+  authorStatus?: 'private'|'unpublished';
+  publicSince: number | null;
+  publishedAt: number | null;
+};
+export interface PublicChildSummary<T extends SummaryNode = ReaderNode> {
   count: number;
   latestPublication: T | null;
   latestUpdate: T | null;
 }
-/** Aggregate one already-filtered public series tree, never author data. */
-export function publicChildSummaries<T extends ReaderScreenNode>(tree: readonly T[]): Map<string, PublicChildSummary<T>> {
+/** Count children visible in this reader scope. Only live publications can
+ * supply either latest link, even when an author can see additional drafts. */
+export function publicChildSummaries<T extends SummaryNode>(tree: readonly T[]): Map<string, PublicChildSummary<T>> {
   const byId = new Map(tree.map(node => [node.id, node]));
   const summaries = new Map<string, PublicChildSummary<T>>();
   for (const node of tree) {
@@ -1198,11 +1210,12 @@ export function publicChildSummaries<T extends ReaderScreenNode>(tree: readonly 
   function add(parent: T, node: T) {
     const summary = summaries.get(parent.id)!;
     summary.count++;
+    if (node.authorStatus || node.publicSince == null || node.publishedAt == null) return;
     const publication = summary.latestPublication;
     const update = summary.latestUpdate;
-    if (!publication || node.publicSince > publication.publicSince ||
+    if (publication?.publicSince == null || node.publicSince > publication.publicSince ||
         (node.publicSince === publication.publicSince && node.id < publication.id)) summary.latestPublication = node;
-    if (!update || node.publishedAt > update.publishedAt ||
+    if (update?.publishedAt == null || node.publishedAt > update.publishedAt ||
         (node.publishedAt === update.publishedAt && node.id < update.id)) summary.latestUpdate = node;
   }
   for (const node of tree) {

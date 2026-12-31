@@ -70,7 +70,7 @@ export async function observeCanonicalOrder(){
     const changed=new Map((await nodes()).map(n=>[n.id,n]));
     const req=writes[0];
     await page.reload();await selectSiblings(page,p);
-    output['出力.反映と再取得']=writes.length===1&&req.parentId===p&&req.kind==='chapter'&&eq(req.orderedIds,[b,a])&&req.expectedRevisions[a]===initial.get(a).revision&&req.expectedRevisions[b]===initial.get(b).revision&&changed.get(a).order>changed.get(b).order&&eq(await list.allInnerTexts(),afterNames)&&confirmation.includes('公開')&&confirmation.includes(prefix+'-part')&&confirmation.includes(prefix+'-A')&&confirmation.includes(prefix+'-B');
+    output['出力.反映と再取得']=writes.length===1&&req.parentId===p&&req.kind==='chapter'&&eq(req.orderedIds,[b,a])&&req.expectedRevisions[a]===initial.get(a).revision&&req.expectedRevisions[b]===initial.get(b).revision&&changed.get(a).order>changed.get(b).order&&eq(await list.allInnerTexts(),afterNames)&&confirmation.includes('読者に見える順序も変わります。')&&confirmation.includes(prefix+'-part')&&confirmation.includes(prefix+'-A')&&confirmation.includes(prefix+'-B');
     const pub=await ctx.request.get(base+'/api/public/series/'+s+'/tree');assert.equal(pub.status(),200);const pubTree=await pub.json();
     const entries=Array.isArray(pubTree)?pubTree:pubTree.nodes;
     const pubSiblings=entries.filter(n=>n.kind==='chapter'&&n.parentId===p).sort((x,y)=>x.order-y.order).map(n=>n.id);

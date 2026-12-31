@@ -30,7 +30,7 @@ a.card-link {
   width: 100%;
   height: 100%;
   min-height: 48px;
-  padding: var(--space-card-padding);
+  padding: var(--space-card-padding) calc(var(--space-card-padding) / 2);
   border: 1px solid var(--color-border-base);
   border-radius: var(--radius-input);
   background: var(--color-background-soft);

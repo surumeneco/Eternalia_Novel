@@ -29,7 +29,6 @@ export async function observeAdminGridContext(){
         ['stories/chapters','章','ストーリー','stories',f.chapter],
         ['settings/categories','カテゴリ','設定集','settings',f.category],
         ['settings/tips','設定','設定集','settings',f.tip],
-        ['settings/sections','設定項目','設定集','settings',f.section],
         ['dictionaries','辞書',null,null,f.language],
         ['dictionaries/words','単語','辞書','dictionaries',f.word],
         ['dictionaries/grammar','文法','辞書','dictionaries',f.grammar],

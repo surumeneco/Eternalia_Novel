@@ -33,7 +33,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   for(const id of [period,event])await publish(id);
   const page=await author.newPage();
   await page.goto(await adminEditorUrl(page, base, period));
-  await page.getByRole('heading',{name:'年代区分：'+prefix+'-period'}).waitFor();
+  await page.getByRole('heading',{name:prefix+'-period'+'を編集'}).waitFor();
   const offset=page.getByRole('textbox',{name:'年代区分の相対年数（整数・年0・負年を使用可）'});
   await offset.fill('-200');
   assert.equal(await page.locator('.timeline-year-editor output').innerText(),'-200');
@@ -49,7 +49,7 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   assert.equal(invalid.status(),400,'fractional years must be rejected at the API');
   assert.equal((await get(event)).draft.details.year,'0');
   await page.goto(await adminEditorUrl(page, base, event));
-  await page.getByRole('heading',{name:'出来事：'+prefix+'-event'}).waitFor();
+  await page.getByRole('heading',{name:prefix+'-event'+'を編集'}).waitFor();
   await page.getByRole('textbox',{name:'区分内年',exact:true}).fill('-1');
   assert.equal(await page.locator('.timeline-year-editor output').innerText(),'-201');
   await page.getByRole('button',{name:'下書きを保存'}).click();
@@ -91,14 +91,17 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   assert.equal(await page.locator('.timeline-year-editor output').innerText(),'100');
   await page.locator('form.create-form textarea').fill('period description');
   await page.getByRole('button',{name:'作成',exact:true}).click();
-  await page.getByRole('heading',{name:'年代区分：'+newPeriodTitle,exact:true}).waitFor();
+  await page.getByRole('heading',{name:newPeriodTitle+'を編集',exact:true}).waitFor();
   const uiPeriod=(await list()).find(n=>n.draft.title===newPeriodTitle);
   assert.ok(uiPeriod);assert.equal(uiPeriod.draft.details.relativeYears,'100');
   assert.equal(uiPeriod.draft.body,'period description');assert.equal(uiPeriod.published,null);
   await page.goto(adminRoot+'/create/event/'+uiPeriod.id);
   await page.locator('form.create-form input[data-field="title"]').fill(newEventTitle);
-  assert.ok((await page.locator('.timeline-year-editor').innerText()).includes(newPeriodTitle));
+  assert.ok((await page.locator('main .topic-path').innerText()).includes(newPeriodTitle));
   const uiYear=page.locator('.timeline-year-editor input');
+  const eventOrder=async()=>page.locator('.studio-editor form').evaluate(form=>
+    [...form.querySelectorAll('.timeline-year-editor input, [data-field], .year-information output')].map(el=>el.dataset.field??el.tagName));
+  assert.deepEqual(await eventOrder(),['INPUT','title','body','OUTPUT']);
   await uiYear.fill('');
   assert.equal(await page.locator('.timeline-year-editor output').innerText(),'未配置');
   await uiYear.fill('1.5');
@@ -111,7 +114,8 @@ test('TL-03: author edits integer RelativeYears and negative Event.Year without 
   assert.equal(await page.locator('.timeline-year-editor output').innerText(),'100');
   await page.locator('form.create-form textarea').fill('event description');
   await page.getByRole('button',{name:'作成',exact:true}).click();
-  await page.getByRole('heading',{name:'出来事：'+newEventTitle,exact:true}).waitFor();
+  await page.getByRole('heading',{name:newEventTitle+'を編集',exact:true}).waitFor();
+  assert.deepEqual(await eventOrder(),['INPUT','title','body','OUTPUT']);
   const uiEvent=(await list()).find(n=>n.draft.title===newEventTitle);
   assert.ok(uiEvent);assert.equal(uiEvent.parentId,uiPeriod.id);
   assert.equal(uiEvent.draft.details.year,'0');assert.equal(uiEvent.draft.body,'event description');

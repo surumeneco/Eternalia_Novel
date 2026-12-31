@@ -82,10 +82,13 @@ export async function observeAdminManagementRead(){
         (await row.locator('.publication-effective-status').getAttribute('aria-label')).includes('閲覧可能');
     });
     for(const [kind,sid,parent] of scopes){
-      const path=gridPath(sid,kind), gridApi='/api/admin/grid/'+kind+(sid?'?seriesId='+sid:'');
+      const path=gridPath(sid,kind,parent), gridApi=kind==='tipSection'
+        ? '/api/admin/editor-context?mode=edit&seriesId='+sid+'&kind=tip&id='+parent
+        : '/api/admin/grid/'+kind+(sid?'?seriesId='+sid:'');
       const titles=before.filter(n=>n.kind===kind&&n.parentId===parent).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id)).map(n=>n.draft.title);
       const list=orderTitles(page);
       await visit(kind,path,gridApi,list.first(),async()=>{
+        if(kind==='tipSection')return eq(await list.allInnerTexts(),titles);
         await selectSiblings(page,parent);
         if(!eq(await list.allInnerTexts(),titles))return false;
         if(titles.length>1){
