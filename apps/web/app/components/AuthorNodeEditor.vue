@@ -1495,14 +1495,14 @@ async function softDeleteSelected() {
                   :selected-id="selected.id" :nodes="nodes">
                   <template #sections>
                     <TipSectionDrafts v-if="selectedSeriesId" ref="sectionDrafts" :key="selected.id"
-                      :series-id="selectedSeriesId" kind="tipSection" :now="authorityNow" :owner-id="selected.id" :sections="currentTipSections" @refreshed="refreshChildren"
+                      :series-id="selectedSeriesId" kind="tipSection" :now="authorityNow" :owner-id="selected.id" :owner-title="selected.draft.title" :sections="currentTipSections" @refreshed="refreshChildren"
                       :status-for="statusFor" :tone-for="toneFor" :disabled="busy" @saved="refreshSection" />
                   </template>
                 </TipLinksEditor>
                 <LanguageStructureEditor ref="languageStructureField" v-if="selected.kind === 'language'"
                   v-model:characters="languageCharacters" v-model:word-classes="languageWordClasses" />
                 <TipSectionDrafts v-if="selected.kind==='language'&&selectedSeriesId" ref="sectionDrafts" :key="'grammar-'+selected.id"
-                  :series-id="selectedSeriesId" kind="grammar" :now="authorityNow" :owner-id="selected.id" :sections="currentLanguageGrammar"
+                  :series-id="selectedSeriesId" kind="grammar" :now="authorityNow" :owner-id="selected.id" :owner-title="selected.draft.title" :sections="currentLanguageGrammar"
                   :status-for="statusFor" :tone-for="toneFor" :disabled="busy" @saved="refreshSection" @refreshed="refreshChildren" />
                 <WordMeaningsEditor ref="wordMeaningsField" v-if="selected.kind === 'word'" v-model="wordMeanings"
                   :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses">

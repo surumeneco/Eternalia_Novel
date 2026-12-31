@@ -308,12 +308,22 @@ test('C29/34: nested settings and grammar save, order, schedule, hide and delete
       assert.equal(await list.locator('li').first().getAttribute('data-child'),id);
       assert.ok((await read()).order<(await nodes()).find(n=>n.id===first).order);
       await editor.locator('.jst-field input[type=text]').fill('2099-03-05 08:10:11');
-      await editor.getByRole('button',{name:'公開予約'}).click();await confirm();
+      const checkTarget=async()=>{
+        const details=page.locator('dialog[open] .dialog-targets');
+        const text=await details.innerText();
+        assert.ok(text.includes(kind+'-'+name)&&text.includes(kind==='tip'?'設定項目':'文法')&&text.includes('second'),text);
+        assert.equal(await details.locator('.bi-chevron-right').count(),1);
+        return text;
+      };
+      await editor.getByRole('button',{name:'公開予約'}).click();
+      assert.ok((await checkTarget()).includes('2099-03-05 08:10:11 JST'));
+      await confirm();
       await list.getByText('公開を予約しました。').waitFor();
       assert.equal((await read()).publicSince,Date.parse('2099-03-05T08:10:11+09:00'));
       await editor.getByRole('button',{name:'非公開にする'}).click();await confirm();
       await list.getByText('非公開にしました。').waitFor();
-      await editor.locator('.action-danger').click();await confirm();
+      await editor.locator('.action-danger').click();
+      await checkTarget();await confirm();
       await row.waitFor({state:'detached'});
       assert.equal(await read(),undefined);
       assert.equal(await input.inputValue(),'keep-'+name);

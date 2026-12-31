@@ -173,7 +173,11 @@ test('C01/02/08/19/27/35/36: native action surfaces, memo icons and an embedded 
 
 test('C17: embedded settings and grammar resolve uncertain order by reading, without resending or losing parent edits', {timeout:80000},()=>author(async({page,goto,post})=>{
   // The acceptance job shares one seed across suites. Own both sibling sets.
-  const add=(kind,parentId)=>post('nodes',{kind,parentId,content:{title:randomUUID(),body:'',details:{}}});
+  const add=async(kind,parentId)=>{
+    const title=randomUUID();
+    const {id}=await post('nodes',{kind,parentId,content:{title,body:'',details:{}}});
+    return {id,title};
+  };
   const series=await add('series',null);
   const category=await add('category',series.id);
   for(const [kind,owner,path,selector] of [
@@ -209,6 +213,10 @@ test('C17: embedded settings and grammar resolve uncertain order by reading, wit
       assert.ok(await buttons.evaluateAll(bs=>bs.length===4&&bs.every(b=>b.disabled)));
     };
     await row.locator('.adjacent-order-actions button').first().click();
+    const targets=page.locator('dialog[open] .dialog-targets');
+    await targets.waitFor();
+    assert.ok((await targets.innerText()).includes(owner.title));
+    assert.ok((await targets.innerText()).includes(kind==='grammar'?'文法':'設定項目'));
     await page.keyboard.press('Escape');
     await page.locator('dialog[open]').waitFor({state:'hidden'});
     assert.equal(posts,0);

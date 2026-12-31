@@ -8,7 +8,7 @@ import { adjacentMove } from '~/utils/grid-order';
 import { isMutationOutcomeUnknown, localizeMutationError } from '~/utils/api-error-localization';
 
 const props = defineProps<{
-  seriesId:string; ownerId:string; kind:'tipSection'|'grammar'; now:number|null; sections:AdminEditorNode[];
+  seriesId:string; ownerId:string; ownerTitle:string; kind:'tipSection'|'grammar'; now:number|null; sections:AdminEditorNode[];
   disabled:boolean; statusFor:(section:AdminEditorNode)=>string;
   toneFor:(section:AdminEditorNode)=>ReturnType<typeof publicationTone>;
 }>();
@@ -17,6 +17,10 @@ const { t, language } = useUiLocale();
 const { confirm } = useAppDialog();
 const field=ref<HTMLInputElement|null>(null);
 const grammar=computed(()=>props.kind==='grammar');
+const childKind=computed(()=>t(grammar.value?'readerKindGrammar':'tipSection'));
+function childTarget(node:AdminEditorNode,when=''){
+  return {path:[props.ownerTitle],text:childKind.value+' '+node.draft.title+(when?' - '+formatJstSeconds(when)+' JST':'')};
+}
 const label=(ja:string,en:string)=>language.value==='en'?en:ja;
 const addLabel=computed(()=>t(grammar.value?'languageGrammarAdd':'tipSectionAdd'));
 const calendar=ref(''),invalid=ref(false),notice=ref('');
@@ -203,7 +207,8 @@ async function move(item:AdminEditorNode,delta:-1|1){
   const siblings=props.sections;
   const ids=adjacentMove(siblings.map(n=>n.id),item.id,delta);
   if(!ids||!await confirm(t(siblings.some(n=>n.published)?'orderConfirmPublished':'orderConfirmPrivate'),
-    ids.map((id,i)=>(i+1)+'. '+siblings.find(n=>n.id===id)!.draft.title),{cancel:t('dialogCancel'),accept:t('orderApply')}))return;
+    [props.ownerTitle+' - '+childKind.value,
+      ...ids.map((id,i)=>(i+1)+'. '+siblings.find(n=>n.id===id)!.draft.title)],{cancel:t('dialogCancel'),accept:t('orderApply')}))return;
   if(locked.value||dirty.value||changedElsewhere.value)return;
   working.value=true;error.value='';notice.value='';saved.value=false;
   try{
@@ -219,7 +224,7 @@ async function move(item:AdminEditorNode,delta:-1|1){
 async function remove(){
   const node=source.value;
   if(!node||locked.value||dirty.value||changedElsewhere.value||!canSoftDeleteOwnState(node)||
-    !await confirm(t('studioSoftDeleteConfirm'),[node.draft.title],'delete'))return;
+    !await confirm(t('studioSoftDeleteConfirm'),[childTarget(node)],'delete'))return;
   await run(async()=>{
     await $fetch('/api/admin/nodes/'+node.id+'/soft-delete',{method:'POST',body:{expectedRevision:node.revision}});
     if((await refreshChildren()).some(n=>n.id===node.id)){error.value=t('studioPostUpdateRefreshError');return;}
@@ -234,8 +239,7 @@ async function publish(action:'immediate'|'reserve'|'hide'){
   const plan=planPublication(node,hide?'hide':node.published&&!node.isPublic?'show':'publish',hide||reserve?calendar.value:'',invalid.value);
   if(!plan)return;
   const acceptCaption=hide?t('studioHide'):reserve?label('公開予約','Schedule publication'):label('今すぐ公開','Publish now');
-  const targets=[node.draft.title];
-  if(reserve)targets.push(calendar.value.replace('T',' ').padEnd(19,':00')+' JST');
+  const targets=[childTarget(node,reserve?calendar.value:'')];
   if(!await confirm(t(hide?'pubConfirmHide':node.published?'pubConfirmApply':'pubConfirmPublish'),targets,
     {cancel:t('dialogCancel'),accept:acceptCaption,danger:hide}))return;
   await run(async()=>{
