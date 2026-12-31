@@ -1566,8 +1566,10 @@ test('dictionary browser keeps identical spellings separate by language filter',
       await page.getByLabel('単語を検索').fill(wordTitle);
       await words.first().waitFor();
       assert.equal(await words.count(), 1, 'a language list contains only its own spelling');
-      assert.equal(await words.first().getAttribute('href'),
-        '/series/' + series + '/dictionaries/' + language + '/words/' + word);
+      const link = new URL(await words.first().getAttribute('href'), base);
+      assert.equal(link.origin, base);
+      assert.equal(link.pathname, '/series/' + series + '/dictionaries/' + language + '/words/' + word);
+      assert.deepEqual([...link.searchParams], [['q', wordTitle]]);
       const text = await page.locator('main').innerText();
       assert.ok(text.includes(prefix + '-' + meaning));
       assert.ok(!text.includes(prefix + '-' + otherMeaning));
@@ -2256,6 +2258,7 @@ test('AC-02: author reorders sibling volumes and renames one without changing id
     assert.equal(firstNode.parentId, series);
     assert.equal(secondNode.parentId, series);
     await page.reload();
+    await selectSiblings(page,series);
     await page.getByRole('button', { name: secondTitle + 'を下へ移動' }).waitFor();
     assert.deepEqual(await orderTitles(page).allInnerTexts(), [secondTitle, firstTitle]);
 
@@ -2864,6 +2867,7 @@ test('AC-02: part ordering and part/chapter renames preserve identity and ancest
     await respondToAppDialog(page, true);
     await page.getByRole('status').filter({hasText:'順序を反映しました。'}).waitFor();
     await page.reload();
+    await selectSiblings(page,volume);
     await page.getByRole('button', { name: prefix + '-part-Bを下へ移動' }).waitFor();
     assert.deepEqual(await list.allInnerTexts(), [prefix + '-part-B', prefix + '-part-A']);
 

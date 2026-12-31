@@ -5,7 +5,7 @@ import { matchesPublication, planPublication, publicationSuccess, savedSchedule,
 import type { publicationTone } from '~/utils/author-publication-status';
 import { parseJstLocalDateTime, formatJstSeconds } from '~/utils/jst-publication-time';
 import { adjacentMove } from '~/utils/grid-order';
-import { localizeMutationError } from '~/utils/api-error-localization';
+import { isMutationOutcomeUnknown, localizeMutationError } from '~/utils/api-error-localization';
 
 const props = defineProps<{
   seriesId:string; ownerId:string; kind:'tipSection'|'grammar'; now:number|null; sections:AdminEditorNode[];
@@ -45,7 +45,10 @@ const contentDirty=computed(()=>opened.value && (title.value!==(source.value?.dr
   body.value!==(source.value?.draft.body??'') || unconfirmed.value));
 const timeDirty=computed(()=>!!source.value&&(calendar.value!==savedSchedule(source.value)||invalid.value));
 const dirty=computed(()=>contentDirty.value||timeDirty.value);
-const locked=computed(()=>props.disabled || working.value);
+// A missing order receipt is not an unsaved child body. Resolve it by GET
+// before allowing another move, even when every child is collapsed.
+const pendingOrder=shallowRef<readonly string[]|null>(null);
+const locked=computed(()=>props.disabled || working.value || !!pendingOrder.value);
 const changedElsewhere=computed(()=>!!source.value &&
   props.sections.find(s=>s.id===source.value?.id)?.revision!==source.value.revision);
 function preventSubmit(event:KeyboardEvent) {
@@ -63,6 +66,7 @@ const recovery=useAuthorRecovery(()=>dirty.value?{base:source.value?.revision,id
 onMounted(()=>recovery.start((grammar.value?'grammar:':'sections:')+props.seriesId+':'+props.ownerId));
 function reset() {
   recovery.clearCurrent();
+  pendingOrder.value=null;
   opened.value=false;calendar.value='';invalid.value=false;notice.value='';
   source.value=null;
   title.value=''; body.value=''; validateTitle.value=false;
@@ -173,20 +177,44 @@ async function run(work:()=>Promise<void>){
     if(error.value===t('apiMutationResultUnknown'))unconfirmed.value=true;
   }finally{working.value=false;}
 }
+async function verifyOrder(explicit:boolean){
+  const ids=pendingOrder.value;
+  if(!ids)return;
+  try{
+    const actual=await refreshChildren();
+    const matches=ids.length===actual.length&&actual.every((n,i)=>n.id===ids[i]);
+    if(!matches&&!explicit){error.value=t('orderReloadFailed');return;}
+    if(source.value&&actual.some(n=>n.id===source.value?.id)){
+      accept(await readSection(source.value.id));
+    }
+    pendingOrder.value=null;
+    if(matches)notice.value=t(explicit?'orderVerified':'orderSaved');
+    else error.value=label('指定した順序とは異なります。現在の表示順を確認してください。',
+      'The current order differs from your selection. Review the refreshed list.');
+  }catch{error.value=t('orderReloadFailed');}
+}
+async function checkOrder(){
+  if(working.value||props.disabled||!pendingOrder.value)return;
+  working.value=true;error.value='';
+  try{await verifyOrder(true);}finally{working.value=false;}
+}
 async function move(item:AdminEditorNode,delta:-1|1){
   if(locked.value||dirty.value||changedElsewhere.value)return;
   const siblings=props.sections;
   const ids=adjacentMove(siblings.map(n=>n.id),item.id,delta);
   if(!ids||!await confirm(t(siblings.some(n=>n.published)?'orderConfirmPublished':'orderConfirmPrivate'),
     ids.map((id,i)=>(i+1)+'. '+siblings.find(n=>n.id===id)!.draft.title),{cancel:t('dialogCancel'),accept:t('orderApply')}))return;
-  await run(async()=>{
+  if(locked.value||dirty.value||changedElsewhere.value)return;
+  working.value=true;error.value='';notice.value='';saved.value=false;
+  try{
     await $fetch('/api/admin/order',{method:'POST',body:{kind:props.kind,parentId:props.ownerId,orderedIds:ids,
       expectedRevisions:Object.fromEntries(siblings.map(n=>[n.id,n.revision]))}});
-    const actual=await refreshChildren();
-    if(ids.length!==actual.length||!actual.every((n,i)=>n.id===ids[i])){error.value=t('orderReloadFailed');return;}
-    if(source.value)accept(await readSection(source.value.id));
-    notice.value=t('orderSaved');
-  });
+    pendingOrder.value=ids;
+    await verifyOrder(false);
+  }catch(cause){
+    if(isMutationOutcomeUnknown(cause))pendingOrder.value=ids;
+    error.value=localizeMutationError(cause,language.value,t,t('orderSaveFailed'),t('apiMutationResultUnknown'));
+  }finally{working.value=false;}
 }
 async function remove(){
   const node=source.value;
@@ -230,7 +258,8 @@ async function publish(action:'immediate'|'reserve'|'hide'){
       <CollectionAddButton class="child-add" :label="addLabel" :disabled="locked||newItem" @click="open($event)" />
     </div>
     <AuthorRecoveryNotice :recovery="recovery" :disabled="locked" />
-    <p v-if="!opened&&error" class="error-text" role="alert">{{ error }}</p>
+    <p v-if="(!opened||pendingOrder)&&error" class="error-text" role="alert">{{ error }}</p>
+    <ActionButton v-if="pendingOrder" :disabled="working||disabled" @click="checkOrder">{{ t('orderCheck') }}</ActionButton>
     <p v-if="notice" role="status" class="status-success">{{ notice }}</p>
     <p v-if="!rows.length" class="note">{{ t('studioEmpty') }}</p>
     <ol v-else>
@@ -252,7 +281,7 @@ async function publish(action:'immediate'|'reserve'|'hide'){
           <label>{{ grammar?label('文法解説','Grammar description'):t('sectionBody') }}
             <textarea v-model="body" data-field="body" rows="7" @input="saved=false" />
           </label>
-          <p v-if="error||changedElsewhere" class="error-text" role="alert">{{ error||t('apiErrorConflict') }}</p>
+          <p v-if="!pendingOrder&&(error||changedElsewhere)" class="error-text" role="alert">{{ error||t('apiErrorConflict') }}</p>
           <p v-else-if="saved" role="status">{{ grammar?label('文法を保存しました。','Grammar saved.'):t('sectionSaved') }}</p>
           <div class="section-actions">
             <ActionButton @click="close">{{ t('sectionClose') }}</ActionButton>

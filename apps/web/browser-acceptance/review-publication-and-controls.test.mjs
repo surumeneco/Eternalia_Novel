@@ -15,8 +15,8 @@ async function author(run){
     await ctx.addCookies([{name:'eternalia_author',value:f.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const page=await ctx.newPage();
     page.setDefaultTimeout(12000);
-    const goto=async path=>{
-      await page.goto(base+'/admin/series/'+f.seriesA+path);
+    const goto=async(path,series=f.seriesA)=>{
+      await page.goto(base+'/admin/series/'+series+path);
       await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
     };
     const post=async(path,data)=>{
@@ -38,7 +38,9 @@ test('C01/16/23/24: names, status colours, visible controls and date summaries',
     await row.waitFor();
     await page.evaluate(()=>document.fonts.ready);
     const overflows=()=>table.evaluate(e=>{
-      const {left,right}=e.getBoundingClientRect();
+      const box=e.getBoundingClientRect();
+      const left=Math.max(box.left,0),right=Math.min(box.right,document.documentElement.clientWidth);
+      if(e.scrollLeft!==0)return ['initial scrollLeft='+e.scrollLeft];
       return [...e.querySelectorAll('a,button,summary,input')].filter(b=>{
         const r=b.getBoundingClientRect();
         return r.width>0&&(r.left<left-1||r.right>right+1);
@@ -71,7 +73,7 @@ test('C01/16/23/24: names, status colours, visible controls and date summaries',
   }
 }));
 
-test('C04/36: equal names in different purposes remain distinct with persistent visible labels', {timeout:40000},()=>author(async({page,goto,f,post})=>{
+test('C01/36: equal names in different purposes remain distinct with persistent visible labels', {timeout:40000},()=>author(async({page,goto,f,post})=>{
   const name='海-'+randomUUID();
   for(const group of ['tip','memo'])await post('series/'+f.seriesA+'/masters/tags',{group,name,order:0});
   await page.setViewportSize({width:320,height:760});
@@ -167,4 +169,77 @@ test('C01/02/08/19/27/35/36: native action surfaces, memo icons and an embedded 
   const create=page.locator('.master-table tbody tr:first-child');
   await create.waitFor();
   assert.deepEqual(await create.locator('.master-field-name:visible').allTextContents(),['種別','名称','値','表示順']);
+}));
+
+test('C17: embedded settings and grammar resolve uncertain order by reading, without resending or losing parent edits', {timeout:80000},()=>author(async({page,goto,post})=>{
+  // The acceptance job shares one seed across suites. Own both sibling sets.
+  const add=(kind,parentId)=>post('nodes',{kind,parentId,content:{title:randomUUID(),body:'',details:{}}});
+  const series=await add('series',null);
+  const category=await add('category',series.id);
+  for(const [kind,owner,path,selector] of [
+    ['tipSection',await add('tip',category.id),'settings/tips','.tip-section-list'],
+    ['grammar',await add('language',series.id),'dictionaries/languages','.language-grammar-list'],
+  ]){
+    await add(kind,owner.id);
+    const created=await add(kind,owner.id);
+    await goto('/'+path+'/'+owner.id+'/edit',series.id);
+    const group=page.locator(selector);
+    const row=group.locator('[data-child="'+created.id+'"]');
+    await row.waitFor();
+    const parent=page.locator('.studio-editor form input[data-field=title]').first();
+    await parent.fill('unsaved '+kind);
+    const titles=()=>group.locator('.child-name').allTextContents();
+    const original=await titles();
+    assert.equal(original.length,2);
+    if(kind==='grammar')await row.locator('.child-name').click();
+    if(kind==='grammar')await row.locator('.section-draft input[data-field=title]').waitFor();
+    const buttons=group.locator('.adjacent-order-actions button');
+    const check=group.getByRole('button',{name:'サーバーの表示順を確認',exact:true});
+    let posts=0;
+    await page.route('**/api/admin/order',async route=>{
+      assert.equal(route.request().method(),'POST');
+      posts++;
+      if(posts===1)await route.abort('failed');
+      else await route.continue();
+    });
+    const move=async()=>{
+      await row.locator('.adjacent-order-actions button').first().click();
+      await page.locator('dialog[open] .dialog-confirm').click();
+      await group.getByRole('alert').waitFor();
+      assert.ok(await buttons.evaluateAll(bs=>bs.length===4&&bs.every(b=>b.disabled)));
+    };
+    await row.locator('.adjacent-order-actions button').first().click();
+    await page.keyboard.press('Escape');
+    await page.locator('dialog[open]').waitFor({state:'hidden'});
+    assert.equal(posts,0);
+    assert.deepEqual(await titles(),original);
+    await move();
+    const read=page.waitForResponse(r=>{
+      const url=new URL(r.url());
+      return r.request().method()==='GET'&&url.pathname==='/api/admin/editor-context'&&url.searchParams.get('id')===owner.id;
+    });
+    await check.click();
+    assert.equal((await read).status(),200);
+    await check.waitFor({state:'hidden'});
+    assert.equal(posts,1);
+    assert.deepEqual(await titles(),original);
+    assert.equal(await parent.inputValue(),'unsaved '+kind);
+    // A confirmed write whose response cannot be checked must also lock retry.
+    const context='**/api/admin/editor-context?*';
+    await page.route(context,route=>route.fulfill({status:503,json:{}}));
+    await move();
+    await check.click();
+    await group.getByRole('alert').waitFor();
+    assert.equal(posts,2);
+    assert.ok(await buttons.evaluateAll(bs=>bs.length===4&&bs.every(b=>b.disabled)));
+    await page.unroute(context);
+    await check.click();
+    await check.waitFor({state:'hidden'});
+    assert.equal(posts,2);
+    assert.deepEqual(await titles(),original.slice().reverse());
+    assert.equal(await parent.inputValue(),'unsaved '+kind);
+    assert.ok(await group.locator('.status-success').isVisible());
+    if(kind==='grammar')assert.ok(await row.locator('.section-draft input[data-field=title]').isEnabled());
+    await page.unroute('**/api/admin/order');
+  }
 }));
