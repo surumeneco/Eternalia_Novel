@@ -26,7 +26,7 @@ async function withAuthor(fn) {
       await button.click();
       assert.ok((await response).ok(),'write failed');
       assert.ok((await reload).ok(),'readback failed');
-      await page.locator('button:not([disabled])').filter({hasText:'再読込'}).waitFor();
+      await page.getByRole('button',{name:'再読込',exact:true,disabled:false}).waitFor();
     }
     return await fn({fixture,base,page,request,clickAndReload});
   } finally { await browser.close(); }
@@ -53,7 +53,7 @@ export async function observeMaster() {
       await rowB.getByLabel('名称',{exact:true}).fill('未保存B');
       await rowB.getByLabel('表示順',{exact:true}).fill('7');
       if(type==='classifications')await rowB.getByLabel('値',{exact:true}).fill('未保存値B');
-      await clickAndReload(rowA.getByRole('button',{name:'保存',exact:true}),path+'/'+a.id,'PATCH',path);
+      await clickAndReload(rowA.getByRole('button',{name:/^.+ - .+ - 保存$/}),path+'/'+a.id,'PATCH',path);
       const nextB=await masterRow(page,b.id);
       const kept=await nextB.getByLabel('名称',{exact:true}).inputValue()==='未保存B'&&await nextB.getByLabel('表示順',{exact:true}).inputValue()==='7'&&(type==='tags'||await nextB.getByLabel('値',{exact:true}).inputValue()==='未保存値B');
       const rows=await request('GET',path);const latestA=rows.find(x=>x.id===a.id),latestB=rows.find(x=>x.id===b.id);
@@ -83,7 +83,7 @@ export async function observePublication(target) {
     await date(b).waitFor();
     await date(a).fill('2031-02-03T09:15');await date(b).fill('2032-03-04T21:30');
     const subject = target === '後続' ? b : a;
-    await clickAndReload(row(subject).getByRole('button',{name:'日時を保存',exact:true}),path+'/'+subject.id+'/visibility','POST','/api/admin/series/'+fixture.seriesA+'/publication');
+    await clickAndReload(row(subject).getByRole('button',{name:/^日時を保存 - .+/}),path+'/'+subject.id+'/visibility','POST','/api/admin/series/'+fixture.seriesA+'/publication');
     if (target) {
       const one = await read(a.id), two = await read(b.id);
       const changedA = one.revision === beforeA.revision+1, changedB = two.revision === beforeB.revision+1;

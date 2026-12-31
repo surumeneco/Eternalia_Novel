@@ -3,7 +3,7 @@ import { snapshotActionLabel, snapshotActionMessages, visibilityActionMessages, 
 import { adminEditPath } from '~/utils/admin-node-route';
 import { localizeApiError, localizeMutationError } from '~/utils/api-error-localization';
 import { matchesPublication, publicationSuccess, planPublication, savedSchedule, type PublicationPlan, type PublicationResult } from '~/utils/publication-update';
-import { parseJstLocalDateTime, formatJstDisplay, parseJstRangeEnd } from '~/utils/jst-publication-time';
+import { parseJstLocalDateTime, formatJstSeconds, parseJstRangeEnd } from '~/utils/jst-publication-time';
 import type { AdminManagementNode } from '@eternalia/contracts';
 import type { ReaderKind } from '~/types/reader';
 import { authorPublicationStatus, useAuthorPublicationClock } from '~/utils/author-publication-status';
@@ -39,7 +39,15 @@ const dateRange = computed(() => {
 const statusFilter = ref('all');
 const search = ref('');
 const scheduled = reactive<Record<string, string>>({});
-const scheduleBaseline = reactive<Record<string, {value:string; revision:number; title:string}>>({});
+type ScheduleBaseline={value:string; revision:number; title:string; path?:string[]; kind?:ReaderKind};
+const scheduleBaseline = reactive<Record<string,ScheduleBaseline>>({});
+function captureSchedule(node:AdminManagementNode, value:string):ScheduleBaseline {
+  return {value,revision:node.revision,title:node.draft.title,path:parentTitles(node),kind:node.kind};
+}
+function savedDescription(saved:ScheduleBaseline) {
+  const label=saved.kind?types.value[saved.kind]+' '+saved.title:saved.title;
+  return [...(saved.path??[]),label].join(' - ');
+}
 const pendingWrites = new Map<string, {plan:PublicationPlan; result:PublicationResult}>();
 const invalidDate = reactive<Record<string,boolean>>({});
 const dateKeys = reactive<Record<string,number>>({});
@@ -95,7 +103,7 @@ function reconcileSchedule(incoming:AdminManagementNode[]) {
     const applied = verified && pending.plan.submitted !== undefined && !invalidDate[id] && scheduled[id] === pending.plan.submitted;
     if (!scheduleDirty(id) || (verified && scheduleBaseline[id]?.revision === pending.plan.node.revision)) {
       if (!scheduleDirty(id) || applied) scheduled[id] = value;
-      scheduleBaseline[id] = {value, revision:node.revision, title:node.draft.title};
+      scheduleBaseline[id] = captureSchedule(node,value);
     }
     pendingWrites.delete(id);
   }
@@ -107,7 +115,10 @@ function reconcileSchedule(incoming:AdminManagementNode[]) {
 }
 const missingSchedules = computed(() => Object.entries(scheduleBaseline).filter(([id]) => !nodes.value.some(node => node.id === id) && scheduleDirty(id)));
 async function discardSchedule(id:string) {
-  if (busyId.value || loading.value || !await showConfirmation(wording('この行の未保存日時を破棄しますか？','Discard unsaved date in this row?'), [nodes.value.find(node=>node.id===id)?.draft.title ?? ''], 'discard')) return;
+  const current=byId.value.get(id), saved=scheduleBaseline[id];
+  if(!saved)return;
+  const target=current?selectionDescription(current):savedDescription(saved);
+  if (busyId.value || loading.value || !await showConfirmation(wording('この行の未保存日時を破棄しますか？','Discard unsaved date in this row?'), [target], 'discard')) return;
   if (busyId.value || loading.value) return;
   const node = nodes.value.find(item => item.id === id);
   pendingWrites.delete(id);
@@ -116,7 +127,7 @@ async function discardSchedule(id:string) {
   if (node) {
     const value = savedSchedule(node);
     scheduled[id] = value;
-    scheduleBaseline[id] = {value, revision:node.revision, title:node.draft.title};
+    scheduleBaseline[id] = captureSchedule(node,value);
   } else { delete scheduled[id]; delete scheduleBaseline[id]; }
 }
 const batchSelection=ref<string[]>([]);
@@ -261,8 +272,8 @@ async function load(): Promise<boolean> {
     const sampled = Number(response.headers.get('X-Eternalia-Server-Time'));
     if (!Array.isArray(incoming) || !Number.isSafeInteger(sampled) || sampled <= 0) throw new Error('Missing server time');
     if (isDisposed()) return false;
-    reconcileSchedule(incoming);
     nodes.value = incoming;
+    reconcileSchedule(incoming);
     setServerTime(sampled);
     loadedOnce.value = true;
     lastLoadSucceeded.value = true;
@@ -290,7 +301,7 @@ onMounted(async () => {
     window.scrollTo({top:stored.y,behavior:'instant'});
     const rows=Array.from(document.querySelectorAll<HTMLElement>('[data-publication]'));
     const row=rows.find(el=>el.dataset.publication===stored.focus)??rows[Math.min(stored.index,rows.length-1)];
-    row?.querySelector<HTMLElement>('.publication-actions a')?.focus({preventScroll:true});
+    row?.querySelector<HTMLElement>('.publication-summary a')?.focus({preventScroll:true});
     row?.scrollIntoView({block:'nearest',behavior:'instant'});
     return;
   }
@@ -351,13 +362,15 @@ function operationSuccessSummary(ids: readonly string[]) {
 function selectionDescription(node:AdminManagementNode) {
   return [...parentTitles(node),types.value[node.kind]+' '+node.draft.title].join(' - ');
 }
-function displaySchedule(text:string){return text.includes('T')?text.replace('T',' ').padEnd(19,':00'):text;}
+function rowAction(node:AdminManagementNode,action:string) {
+  return action+' - '+selectionDescription(node);
+}
 function targetDetail(node:AdminManagementNode,text:string){
   return {path:parentTitles(node),text:types.value[node.kind]+' '+node.draft.title+' - '+text};
 }
 function targetDescription(node:AdminManagementNode, plan:PublicationPlan | null) {
   const start = plan?.serverTime ? t('pubNow') : (plan?.submitted ?? savedSchedule(node)) || t('pubUnset');
-  return t('pubDateLabel')+displaySchedule(start)+' (JST)';
+  return t('pubDateLabel')+formatJstSeconds(start)+' (JST)';
 }
 function planFor(node:AdminManagementNode, kind:'publish'|'show'|'hide'|'schedule') {
   const plan=planPublication(node,kind,scheduled[node.id] ?? savedSchedule(node),!!invalidDate[node.id]);
@@ -396,8 +409,8 @@ async function updateBatch(kind:'publish'|'show'|'hide'|'schedule') {
       return;
     }
     const details=operations.map(({node,messages,plan})=>targetDetail(node,dates
-      ?wording('変更前：','Before: ')+(displaySchedule(savedSchedule(node))||t('pubUnset'))+
-        ' → '+wording('変更後：','After: ')+(displaySchedule(plan?.submitted??'')|| (node.isPublic?wording('サーバー現在時刻','Current server time'):t('pubUnset')))+
+      ?wording('変更前：','Before: ')+(formatJstSeconds(savedSchedule(node))||t('pubUnset'))+
+        ' → '+wording('変更後：','After: ')+(formatJstSeconds(plan?.submitted??'')|| (node.isPublic?wording('サーバー現在時刻','Current server time'):t('pubUnset')))+
         ' (JST) - '+wording('公開設定維持：','Keep visibility: ')+(node.isPublic?t('pubPublic'):t('pubPrivate'))
       :targetDescription(node,plan)+' - '+t(messages.label)+' - '+t(messages.confirmation)));
     if(!await showConfirmation(verb+' ('+chosen.length+' '+t('pubResultsUnit')+') - '+impact,details,
@@ -546,8 +559,8 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
               </div>
             </details>
             <div v-if="rangeStart || rangeEnd" class="active-range">
-              <span>{{ wording('公開日時','Publication date') }} (JST) {{ rangeStart.replace('T',' ') || '…' }} – {{ rangeEnd.replace('T',' ') || '…' }}</span>
-              <button type="button" class="inline-action" :disabled="!!busyId" @click="rangeStart='';rangeEnd=''">{{ wording('日時条件を解除','Clear date range') }}</button>
+              <span>{{ wording('公開日時','Publication date') }} (JST) {{ formatJstSeconds(rangeStart) || '…' }} – {{ formatJstSeconds(rangeEnd) || '…' }}</span>
+              <ActionButton :disabled="!!busyId" @click="rangeStart='';rangeEnd=''">{{ wording('日時条件を解除','Clear date range') }}</ActionButton>
             </div>
           </div>
         </div>
@@ -559,21 +572,21 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
             <label><input type="checkbox" :checked="allVisibleSelected" :indeterminate="visibleSelected.length>0&&!allVisibleSelected" :disabled="!!busyId||loading||!filtered.length" @change="toggleVisible" /> {{ t('pubBatchSelectAll') }}</label>
             <template v-if="batchSelection.length">
               <span role="status">{{ wording('選択','Selected') }} {{ batchSelection.length }} - {{ wording('表示中','Visible') }} {{ visibleSelected.length }} - {{ wording('日時変更','Dates changed') }} {{ changedSelectionCount }}</span>
-              <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('publish')">{{ batchSnapshotLabel(visibleSelected) }}</button>
-              <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('show')">{{ t('pubBatchShow') }}</button>
-              <button type="button" class="inline-action" :disabled="batchDisabled" @click="updateBatch('hide')">{{ t('pubBatchHide') }}</button>
-              <button type="button" class="inline-action" :disabled="scheduleBatchDisabled" @click="updateBatch('schedule')">{{ batchDateLabel }}</button>
+              <ActionButton :disabled="batchDisabled" @click="updateBatch('publish')">{{ batchSnapshotLabel(visibleSelected) }}</ActionButton>
+              <ActionButton :disabled="batchDisabled" @click="updateBatch('show')">{{ t('pubBatchShow') }}</ActionButton>
+              <ActionButton tone="danger" :disabled="batchDisabled" @click="updateBatch('hide')">{{ t('pubBatchHide') }}</ActionButton>
+              <ActionButton :disabled="scheduleBatchDisabled" @click="updateBatch('schedule')">{{ batchDateLabel }}</ActionButton>
               <details v-if="scheduleProblems.length && !hiddenSelected.length" class="batch-date-problems">
                 <summary>{{ wording('日時を保存できない項目','Dates that cannot be saved') }} ({{ scheduleProblems.length }})</summary>
                 <ul><li v-for="problem in scheduleProblems" :key="problem.id">{{ problem.description }} - {{ problem.reason }}</li></ul>
               </details>
             </template>
           </div>
-          <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="load">{{ t('studioReload') }}</button>
+          <ActionButton :disabled="loading || !!busyId" @click="load">{{ t('studioReload') }}</ActionButton>
         </div>
         <div v-if="hiddenSelected.length" role="status">
           {{ wording('非表示の選択：','Hidden selection: ') }}{{ hiddenSelected.map(id=>byId.has(id)?selectionDescription(byId.get(id)!):selectionTitles[id]??id).join('、') }}
-          <button type="button" class="inline-action" :disabled="!!busyId" @click="releaseHidden">{{ wording('非表示の選択を解除','Clear hidden selection') }}</button>
+          <ActionButton :disabled="!!busyId" @click="releaseHidden">{{ wording('非表示の選択を解除','Clear hidden selection') }}</ActionButton>
         </div>
         <p v-if="successText" class="status-success" role="status">{{ successText }}</p>
         <p v-if="batchSummary && (batchSummary.failed || batchSummary.unknown)" role="status">{{ wording('失敗 '+batchSummary.failed+'件、結果未確認 '+batchSummary.unknown+'件', 'Failed: '+batchSummary.failed+', unverified: '+batchSummary.unknown) }}</p>
@@ -581,8 +594,8 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
         <AuthorRecoveryNotice :recovery="recovery" :disabled="mutationDisabled" />
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
         <div v-for="[id, saved] in missingSchedules" :key="id" role="alert">
-          {{ wording('削除された行の未保存日時：','Unsaved date for deleted row: ') }}{{ saved.title }} - {{ displaySchedule(scheduled[id]??'') }}
-          <button type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
+          {{ wording('削除された行の未保存日時：','Unsaved date for deleted row: ') }}{{ savedDescription(saved) }} - {{ formatJstSeconds(scheduled[id]??'') }}
+          <ActionButton tone="danger" :aria-label="wording('未保存入力を破棄','Discard edits')+' - '+savedDescription(saved)" :disabled="loading || !!busyId" @click="discardSchedule(id)">{{ wording('未保存入力を破棄','Discard edits') }}</ActionButton>
         </div>
         <ReadingSkeleton v-if="loading || (!loadedOnce && !errorText)" :label="t('pubLoading')" />
         <p v-else-if="loadedOnce && !selectedSeriesId" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
@@ -603,46 +616,51 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
             <tr v-for="node in filtered" :key="node.id" class="publication-row" :data-publication="node.id">
               <td><label class="batch-check"><input v-model="batchSelection" type="checkbox" :value="node.id" :disabled="!!busyId" :aria-label="selectionDescription(node)" /></label></td>
               <th scope="row" class="publication-summary">
-                <h2>{{ node.draft.title }}</h2>
+                <div class="publication-name">
+                  <h2>{{ node.draft.title }}</h2>
+                  <ActionButton :to="editorPath(node)" tone="accent" icon @click="remember(editorPath(node))"
+                    :aria-label="rowAction(node,t('pubEdit'))" :title="t('pubEdit')"><i class="bi bi-pencil-square" aria-hidden="true" /></ActionButton>
+                </div>
                 <p v-if="batchResults[node.id]" :data-batch-result="batchResults[node.id]" role="status">{{ resultLabel(node.id,batchResults[node.id]!) }}</p>
                 <p v-if="batchReasons[node.id]" class="error-text" role="alert">{{ node.draft.title }}：{{ batchReasons[node.id] }}</p>
-                <button v-if="batchResults[node.id]==='unknown'" data-ack-unknown type="button" class="inline-action" :disabled="mutationDisabled" @click="acknowledgeUnknown(node.id)">{{ wording('確認済みとして選択解除','Acknowledge and clear selection') }}</button>
+                <ActionButton v-if="batchResults[node.id]==='unknown'" data-ack-unknown :aria-label="rowAction(node,wording('確認済みとして選択解除','Acknowledge and clear selection'))" :disabled="mutationDisabled" @click="acknowledgeUnknown(node.id)">{{ wording('確認済みとして選択解除','Acknowledge and clear selection') }}</ActionButton>
               </th>
               <td class="publication-kind">{{ types[node.kind] }}</td>
               <td class="publication-path">
                 <span v-if="!parentTitles(node).length">—</span>
-                <span v-for="(part,i) in parentTitles(node)" :key="i"><i v-if="i" class="bi bi-chevron-right" aria-hidden="true" /> {{ part }}</span>
+                <span v-for="(part,i) in parentTitles(node)" :key="i"><i v-if="i" class="bi bi-chevron-right" aria-hidden="true" />{{ part }}</span>
               </td>
               <td class="publication-own" :data-label="ownColumn" :aria-label="ownColumn+' '+publication(node).own">
-                <span :class="publication(node).live?'status-success':'error-text'">{{ publication(node).own }}</span>
+                <PublicationStatus :value="publication(node).ownState">{{ publication(node).own }}</PublicationStatus>
                 <small v-if="publication(node).timing">{{ publication(node).timing }}</small>
               </td>
               <td class="publication-date">
                 <details :open="dateRows.has(node.id)" @toggle="toggleDate(node.id,$event)">
-                <summary>{{ wording('公開日時','Publication date') }} (JST){{ scheduleDirty(node.id)?' *':'' }}</summary>
+                <summary :aria-label="rowAction(node,wording('公開日時','Publication date')+' (JST)'+(scheduleDirty(node.id)?' *':''))">{{ wording('公開日時','Publication date') }} (JST){{ scheduleDirty(node.id)?' *':'' }}</summary>
                 <div class="schedule-field">
                   <JstDateTimeField :key="dateKeys[node.id]" v-model="scheduled[node.id]"
-                    :label="node.draft.title+' '+t('studioPublicStartDate')+' JST'" :disabled="rowMutationDisabled(node.id)"
+                    :label="rowAction(node,t('studioPublicStartDate')+' JST')" :disabled="rowMutationDisabled(node.id)"
                     @invalid="invalidDate[node.id]=$event;successText=''" />
                 </div>
-                <button type="button" class="inline-action action-primary" :disabled="rowMutationDisabled(node.id) || !node.published || !scheduleDirty(node.id) || scheduleConflict(node)" @click="action(node,'schedule')">{{ t('pubSaveDate') }}</button>
+                <ActionButton variant="solid" :aria-label="rowAction(node,t('pubSaveDate'))"
+                  :disabled="rowMutationDisabled(node.id) || invalidDate[node.id] || !node.published || !scheduleDirty(node.id) || scheduleConflict(node)" @click="action(node,'schedule')">{{ t('pubSaveDate') }}</ActionButton>
                 <span v-if="invalidDate[node.id]" role="alert">{{ t('studioPublicationDateFormat') }}</span>
                 <span v-else-if="node.isPublic && scheduleDirty(node.id) && !scheduled[node.id]">{{ t('pubClearHelp') }}</span>
                 <span v-if="scheduleConflict(node)" role="alert">{{ wording('保存版が変更されました。未保存日時を保持しています。','Saved version changed. Unsaved date retained.') }}</span>
                 <span v-else-if="scheduleDirty(node.id)">{{ wording('未保存','Unsaved') }}</span>
-                <button v-if="scheduleDirty(node.id)" type="button" class="inline-action" :disabled="loading || !!busyId" @click="discardSchedule(node.id)">{{ wording('未保存入力を破棄','Discard edits') }}</button>
+                <ActionButton v-if="scheduleDirty(node.id)" tone="danger"
+                  :aria-label="rowAction(node,wording('未保存入力を破棄','Discard edits'))" :disabled="loading || !!busyId" @click="discardSchedule(node.id)">{{ wording('未保存入力を破棄','Discard edits') }}</ActionButton>
                 </details>
               </td>
               <td class="publication-effective-status" :data-label="readerColumn" :aria-label="publication(node).name">
-                <span :class="publication(node).visible?'status-success':'error-text'">{{ publication(node).value }}</span>
+                <PublicationStatus :value="publication(node).readState">{{ publication(node).value }}</PublicationStatus>
                 <small v-if="publication(node).reason">{{ publication(node).reason }}</small>
               </td>
               <td><div class="publication-actions">
-                <button v-if="individualPublicationActions(node).snapshot" type="button" class="inline-action action-icon" :disabled="rowMutationDisabled(node.id)"
-                  :aria-label="snapshotName(node)" :title="snapshotName(node)" @click="action(node,'publish')"><i class="bi bi-broadcast" aria-hidden="true" /></button>
-                <button v-if="individualPublicationActions(node).visibility" type="button" class="inline-action action-icon" :disabled="rowMutationDisabled(node.id)"
-                  :aria-label="visibilityName(node)" :title="visibilityName(node)" @click="action(node,'visibility')"><i :class="node.isPublic?'bi bi-ban':'bi bi-broadcast'" aria-hidden="true" /></button>
-                <NuxtLink :to="editorPath(node)" class="inline-action action-icon" @click="remember(editorPath(node))" :aria-label="t('pubEdit')" :title="t('pubEdit')"><i class="bi bi-pencil-square" aria-hidden="true" /></NuxtLink>
+                <ActionButton v-if="individualPublicationActions(node).snapshot" icon :disabled="rowMutationDisabled(node.id)"
+                  :aria-label="rowAction(node,snapshotName(node))" :title="snapshotName(node)" @click="action(node,'publish')"><i class="bi bi-broadcast" aria-hidden="true" /></ActionButton>
+                <ActionButton v-if="individualPublicationActions(node).visibility" icon :disabled="rowMutationDisabled(node.id)"
+                  :aria-label="rowAction(node,visibilityName(node))" :tone="node.isPublic ? 'danger' : undefined" :title="visibilityName(node)" @click="action(node,'visibility')"><i :class="node.isPublic?'bi bi-ban':'bi bi-broadcast'" aria-hidden="true" /></ActionButton>
               </div></td>
             </tr>
             </tbody>
@@ -664,18 +682,19 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
 .range-fields,.active-range {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-field-group-gap);overflow-wrap:anywhere;}
 .date-filter,.publication-filters label { flex:1 1 11rem;min-width:0; }
 .publication-summary { min-width:10rem;max-width:14rem;font-weight:normal;overflow-wrap:anywhere; }
-.publication-summary h2 { font-size:1.15rem;margin:.3rem 0;overflow-wrap:anywhere; }
+.publication-name { display:flex; align-items:center; gap:var(--space-action-gap); min-width:0; }
+.publication-summary h2 { min-width:0; font-size:1.15rem;margin:.3rem 0;overflow-wrap:anywhere; }
 .publication-path,.publication-effective-status { min-width:9rem;max-width:14rem;overflow-wrap:anywhere; }
-.publication-path i {margin-inline:.3em;}
+.publication-path i {margin-inline:var(--space-action-gap);}
 .publication-date { min-width:7rem; }
 .publication-date summary {cursor:pointer;min-height:44px;display:list-item;padding-block:.6rem;}
-.publication-date details[open] {min-width:min(16rem,100%);}
+.publication-date details[open] {min-width:0;max-width:100%;}
 .publication-row small {display:block;overflow-wrap:anywhere;}
 .publication-row {scroll-margin-top:calc(var(--header-height,5rem) + 1rem);}
 .schedule-field { display:block;font-size:.8rem; }
 .schedule-field input { display:block;margin:.25rem 0;width:auto;max-width:100%; }
-.publication-actions { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);align-items:center;min-width:11rem; }
-@media (max-width:82rem) {
+.publication-actions { display:flex;flex-wrap:wrap;gap:var(--space-action-gap);align-items:center;min-width:calc(2 * var(--size-action-min) + var(--space-action-gap)); }
+@container (max-width:78rem) {
   .publication-list,.publication-list tbody {display:block;min-width:0;width:100%;}
   .publication-list thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .publication-list .publication-row {display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto auto auto;border-block-end:1px solid var(--color-border-base);padding:.5rem 0;align-items:center;}
@@ -683,15 +702,15 @@ async function action(node: AdminManagementNode, kind: 'publish' | 'visibility' 
   .publication-row>td:first-child {grid-column:1;grid-row:1;}
   .publication-row>.publication-summary {grid-row:1;grid-column:2;}
   .publication-row>td:last-child {grid-column:3;grid-row:1;}
-  .publication-actions {min-width:0;gap:.35rem;}
+  .publication-actions {min-width:0;}
   .publication-row>.publication-kind {grid-column:2;grid-row:2;}
   .publication-row>.publication-path {grid-column:2/-1;grid-row:3;}
   .publication-row>.publication-effective-status {grid-column:3;grid-row:4;}
   .publication-row>[data-label]::before {content:attr(data-label) ' ';font-size:.875rem;}
   .publication-row>.publication-own {grid-column:2;grid-row:4;}
-  .publication-row>.publication-date {grid-row:5;}
+  .publication-row>.publication-date {grid-row:5;grid-column:2/-1;}
 }
-@media (max-width:35rem){
+@container (max-width:35rem){
   .publication-list .publication-row {grid-template-columns:auto minmax(0,1fr);}
   .publication-row>.publication-summary {grid-column:2;}
   .publication-row>td:last-child {grid-column:2;grid-row:2;}

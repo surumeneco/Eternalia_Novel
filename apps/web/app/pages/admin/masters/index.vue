@@ -18,7 +18,7 @@ const items = computed(() => [{label:t('home'),to:'/'},{label:t('adminHome'),to:
       <p v-if="pending" role="status">{{ t('loading') }}</p>
       <div v-else-if="error" role="alert" class="error-text">
         {{ t('studioLibraryLoadError') }}
-        <button type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button>
+        <ActionButton variant="solid" @click="refresh()">{{ t('retry') }}</ActionButton>
       </div>
       <p v-else-if="!series.length">{{ wording('登録されたシリーズがありません。','No series has been registered.') }} <NuxtLink to="/admin/series">{{ t('studioKindSeries') }}</NuxtLink></p>
       <ul v-else class="reader-list">

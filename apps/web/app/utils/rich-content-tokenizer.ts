@@ -13,10 +13,15 @@ export function tokenizeRichContent(source: string): RichToken[] {
   return result;
 }
 
-/** Plain, bounded list excerpt; detailed rendering retains the original markup. */
-export function richContentExcerpt(source: string, limit = 150): string {
-  const plain = tokenizeRichContent(source).map(token => token.base).join('')
+/** Cards clamp rendered lines, including when more than 150 graphemes fit. */
+export function richContentPlainText(source: string): string {
+  return tokenizeRichContent(source).map(token => token.base).join('')
     .replace(/\[\[page\]\]/g, ' ').replace(/\s+/gu, ' ').trim();
+}
+
+/** Search and timeline previews also have a grapheme limit. */
+export function richContentExcerpt(source: string, limit = 150): string {
+  const plain = richContentPlainText(source);
   let excerpt = '', count = 0;
   for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(plain)) {
     if (count++ === limit) return excerpt + '…';

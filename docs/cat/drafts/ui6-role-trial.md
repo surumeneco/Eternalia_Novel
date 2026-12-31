@@ -38,11 +38,14 @@ language: ja
 | AuthorNodeEditor | room | 12種の作成・編集・公開操作、入力保持、資料参照を統合。ルートの子ページoutletは所有しない |
 | AdminMasterIndex, AdminMasterCatalog | room | マスタメンテナンスの機能別ナビゲーション・行編集を構成 |
 | AuthorMemoEditor | room | 作者専用メモ一覧・検索・選択・編集とシリーズ別タグ候補・論理削除を統合 |
-| AdminNodeGrid | room | 一つの資料種別の管理グリッド・編集遷移・親選択を構成 |
-| AdminSiblingOrder | room | 同一親・種別の兄弟集合の順序編集・反映・競合保持を構成 |
+| AdminNodeGrid | room | 種別別の管理一覧・編集遷移・親選択と、同じ親・種別の全行を対象とする順序変更・反映・競合時の入力保持を構成 |
 | AdminPublicationPage | room | 作者の公開管理画面を管理ルート内に配置 |
 | ReaderDomainDetail | room | シリーズ内の詳細・パンくず・章前後移動等を構成 |
 | ReaderDomainListing | room | シリーズ内の一覧・親子遷移・辞書検索を構成 |
+| ActionButton | equipment | ボタン、内部・外部リンクの外観と操作の意味を指定し、ネイティブ操作を維持する |
+| PublicationStatus | furniture | 公開と閲覧の状態を色と文言で表示する |
+| AdminKindNavigation | furniture | 一覧と編集・作成に共通する管理内リンクを組み合わせる |
+| ReaderEventDialog | partition | 出来事の詳細表示、閉じる操作、フォーカス復帰の境界を扱う |
 | AppDialogHost | partition | ダイアログの開閉、確認/取消、フォーカス境界を扱う |
 | ReaderPanel | structure | 装飾ではなく、slotを受ける石板型コンテンツ領域の骨格 |
 | PageFrame | structure | パンくずと石板領域の順序・slot受口を共通化。ページ固有の取得や権限判定を持たない |
@@ -71,7 +74,7 @@ language: ja
 | WordMeaningsEditor | furniture | 意味・品詞・語源の複数行編集 |
 | WordMeaningsReader | furniture | 意味と語源の複合公開表示 |
 
-`partition`候補は追加した`AppDialogHost`の1件である。**六分類すべてが存在すること自体は要求しない**。各ページ単位のレイアウトやNuxt内部部品はこの35件の対象外。とくに`RichContent`の表示とページ遷移を単純に`equipment`へ再分類せず、主責務は読書体験の合成として試用する。
+`partition`候補は`AppDialogHost`と`ReaderEventDialog`の2件である。**六分類すべてが存在すること自体は要求しない**。各ページ単位のレイアウトやNuxt内部部品はこの35件の対象外。とくに`RichContent`の表示とページ遷移を単純に`equipment`へ再分類せず、主責務は読書体験の合成として試用する。
 
 ## 規則
 

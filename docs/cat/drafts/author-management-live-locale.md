@@ -18,14 +18,14 @@ language: ja
 
 CM-08（日本語・英語の基幹UIに対応し、ユーザーの作成した文章を翻訳しない）と、既存`useUiLocale`のNuxt共通リアクティブ言語状態を根拠とする。
 
-`/studio/publication` と `/studio/order` の種別ラベルは、現在コンポーネント初期化時の固定辞書に`t(...)`を適用している。UI言語変更後も辞書オブジェクト自体が更新されず、同一画面の種別・親項目の分類ラベルのみ旧言語に残る。共通見出しや操作ボタンは既に反応するため、表示のみを現行言語へ揃える。
+公開管理（`/admin/series/{id}/publication`）と、一覧で順序を変更する編の管理（`/admin/series/{id}/stories/volumes`）で、UI言語の切替時に種類と操作名の表示を更新する。作者が入力した名称、選択中の親、表示順を保持する。
 
 ## 対象
 
 | Ref | Aspect |
 | --- | --- |
 | eternalia.ui.author-management.publication-kind | 公開管理リストの種別ラベルは言語切替の直後に更新される |
-| eternalia.ui.author-management.order-kind | 並べ替え画面の親種別・子種別選択肢は言語切替の直後に更新される |
+| eternalia.ui.author-management.order-kind | 編一覧のパンくず・種類切替・上下移動の操作名は言語切替の直後に更新される |
 | eternalia.ui.author-management.security | 匿名・非作者には公開管理と並べ替え操作が表示されず、作者データを取得できない |
 
 ## 規則
@@ -33,8 +33,8 @@ CM-08（日本語・英語の基幹UIに対応し、ユーザーの作成した�
 | ID | 条件 | 要求 | 検証 |
 | --- | --- | --- | --- |
 | AUTHOR-L10N-01 | 作者が公開管理のTip/Seriesを表示し、同一ページでja→en→jaを切替 | `種類 · 公開状態`の種類が`設定`→`Setting`→`設定`と切替わり、作者作成のTip名は変化しない | AUTHOR-L10N-01 |
-| AUTHOR-L10N-02 | 作者が並べ替えのシリーズ親を選び、同一ページでja→en→jaを切替 | 親の種別`シリーズ`↔`Series`、子の`編`↔`Arc`が即時更新され、選択IDは保持する | AUTHOR-L10N-02 |
-| AUTHOR-DOM-01 | 匿名で両管理URLへ直接移動 | 同じReaderPanel/パンくず/認証説明を表示し、管理フィルタ・並べ替えフォーム・内部項目名を出さない | AUTHOR-DOM-01 |
+| AUTHOR-L10N-02 | 作者がシリーズの編一覧を開き、同一ページでja→en→jaを切替 | 親の種別`シリーズ`↔`Series`、子の`編`↔`Arc`が即時更新され、選択IDは保持する | AUTHOR-L10N-02 |
+| AUTHOR-DOM-01 | 匿名で両管理URLへ直接移動 | 同じReaderPanel/パンくず/認証説明を表示し、管理フィルタ・並べ替え操作・内部項目名を出さない | AUTHOR-DOM-01 |
 | AUTHOR-DOM-02 | 作者が幅320/390/768/1280pxで両管理画面を開く | Shell、TopicPath、ReaderPanelの順序を維持し、横方向の文書全体オーバーフローがない | AUTHOR-DOM-02 |
 
 ## 権威・試験範囲

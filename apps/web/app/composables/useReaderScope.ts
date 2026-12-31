@@ -17,3 +17,18 @@ export function useReaderFetch<T>(view:string,url:()=>string){
     onResponseError({response}){checkReaderResponse(response.status);},
   });
 }
+
+/** Only a direct return from this dictionary can reuse its list position. */
+export function useWordPosition(){
+  const position=useState<{path:string;q:string;pos:string;top:number}|null>('reader-word-position',()=>null);
+  const {readerRoot}=useReaderScope();
+  function clear(){position.value=null;}
+  function leave(to:{path:string}){
+    const path=position.value?.path;
+    if(path && to.path!==path && !to.path.startsWith(path+'/'))clear();
+  }
+  watch(readerRoot,clear,{flush:'sync'});
+  onBeforeRouteLeave(leave);
+  onBeforeRouteUpdate(leave);
+  return position;
+}

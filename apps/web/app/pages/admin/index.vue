@@ -2,7 +2,7 @@
 const {t}=useUiLocale();
 const {data:auth}=await useFetch<{authenticated:boolean}>('/api/auth/me');
 const areas=computed(()=>[
-  {to:'/admin/series',label:t('studioKindSeries')},
+  {to:'/admin/series',label:t('studioSeriesManagement')},
   {to:'/admin/masters',label:t('masterMaintenance')},
 ]);
 </script>

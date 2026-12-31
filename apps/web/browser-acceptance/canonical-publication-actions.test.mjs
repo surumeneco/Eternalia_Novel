@@ -84,7 +84,7 @@ test('AC-93: all canonical editor kinds change their own snapshot, visibility an
       await reader(id,200,initial.draft.title);
       if(id!==series)await editor.locator('a[href*="/publication?target="]').click();
       const owner=id===series?editor:page.locator('.publication-row').filter({has:page.locator('input[value="'+id+'"]')});
-      const saveDate=id===series?dateButton:owner.getByRole('button',{name:'日時を保存',exact:true});
+      const saveDate=id===series?dateButton:owner.getByRole('button',{name:/^日時を保存 - .+/});
       const calendar=owner.locator('input[type="datetime-local"]');
       await calendar.fill('2099-02-03T09:15');
       await saveDate.click();
@@ -344,7 +344,7 @@ test('W09: first schedule, partial input, leave cancellation and re-publication 
     await row.locator('.publication-date summary').click();
     const input=row.locator('input[type=datetime-local]');
     await incomplete(input);
-    await row.getByRole('button',{name:'日時を保存',exact:true}).click();
+    assert.ok(await row.getByRole('button',{name:/^日時を保存 - .+/}).isDisabled());
     await row.getByText('公開開始日時の形式を確認してください。',{exact:true}).waitFor();
     await row.locator('input[type=checkbox]').check();
     await page.getByRole('button',{name:'選択行の日時を保存',exact:true}).click();
@@ -356,15 +356,15 @@ test('W09: first schedule, partial input, leave cancellation and re-publication 
     await reader(tip,404);
     const next='2099-02-04T03:21';
     await input.fill(next);
-    await row.locator('.publication-actions a').click();
+    await row.locator('.publication-summary a').click();
     await dialog.getByRole('button',{name:'キャンセル',exact:true}).click();
     assert.equal(await input.inputValue(),next);
-    await row.getByRole('button',{name:'非公開にする',exact:true}).click();
+    await row.getByRole('button',{name:/^非公開にする - .+/}).click();
     await confirm.click();
     await waitStatus(page,'非公開にしました。');
     assert.equal((await get(tip)).publicSince,first.publicSince);
     assert.equal(await input.inputValue(),next);
-    await row.getByRole('button',{name:'公開に戻す',exact:true}).click();
+    await row.getByRole('button',{name:/^公開に戻す - .+/}).click();
     assert.ok((await dialog.innerText()).includes(next.replace('T',' ')+':00'));
     await confirm.click();
     await waitStatus(page,'公開を予約しました。');
@@ -392,13 +392,13 @@ test('W09: an incomplete first date with no native input event cannot turn into 
     const field=row.locator('input[type=datetime-local]');
     await field.press('ArrowUp');
     assert.equal(await field.evaluate(el=>el.validity.badInput),true);
-    await row.getByRole('button',{name:'原稿を公開',exact:true}).click();
+    await row.getByRole('button',{name:/^原稿を公開 - .+/}).click();
     assert.equal(await page.locator('dialog[open]').count(),0);
     await row.getByRole('alert').filter({hasText:'形式を確認'}).waitFor();
     assert.equal((await get(category)).published,null);
     await reader(category,404);
     await field.fill('2099-05-06T01:02');
-    await row.getByRole('button',{name:'原稿を公開',exact:true}).click();
+    await row.getByRole('button',{name:/^原稿を公開 - .+/}).click();
     await page.locator('dialog[open] button.dialog-confirm').click();
     await waitStatus(page,'公開を予約しました。');
     assert.equal((await get(category)).publicSince,Date.parse('2099-05-05T16:02:00Z'));
@@ -538,4 +538,116 @@ test('C18/21/22: explicit future date returns to the caller and never publishes 
     assert.equal(rejected.status(),400);
     assert.equal((await get(id)).revision,item.revision);
   } finally {await browser.close();}
+});
+
+test('UI review 02/21: reopening a first or next scheduled draft shows one timestamp and one primary publication action',async()=>{
+  const browser=await chromium.launch();
+  try{
+    const ctx=await browser.newContext({timezoneId:'America/Los_Angeles'});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    const series=await create('series',null),volume=await create('volume',series),part=await create('part',volume),
+      chapter=await create('chapter',part),category=await create('category',series),tip=await create('tip',category);
+    for(const id of [series,volume,part,category,tip])await action(id,'publish');
+    const root=base+'/admin/series/'+series;
+    await page.goto(root+'/edit');
+    const panel=page.locator('.publication-editor');
+    await panel.waitFor();
+    assert.ok(await panel.getByRole('button',{name:'日時を設定'}).evaluate(b=>b.classList.contains('action-primary')));
+    const at='2091-12-01 14:21:00';
+    for(const [id,path,caption] of [[chapter,'/stories/chapters/','初回予約'],[tip,'/settings/tips/','次稿予約']]){
+      await action(id,'publish',{publicSince:Date.parse('2091-12-01T14:21:00+09:00')});
+      await page.goto(root+path+id+'/edit');
+      await panel.locator('.scheduled-edition').waitFor();
+      const content=await panel.innerText();
+      assert.equal(content.split(at).length-1,1,content);
+      assert.ok(content.includes(caption+' '+at));
+      if(id===tip)assert.match(content,/前回の公開日時[：:]/);
+      const immediate=panel.getByRole('button',{name:'今すぐ公開',exact:true});
+      const reserve=panel.getByRole('button',{name:'公開予約',exact:true});
+      assert.ok(await immediate.isEnabled()&&await reserve.isEnabled());
+      const marked=()=>panel.locator('.publication-actions .action-primary').allTextContents();
+      assert.deepEqual(await marked(),['公開予約']);
+      const input=panel.locator('input[type=datetime-local]');
+      await input.fill('');
+      assert.deepEqual(await marked(),['今すぐ公開']);
+      assert.ok(await reserve.isDisabled()&&await immediate.isEnabled());
+      await input.fill('2001-12-01T14:21');
+      assert.deepEqual(await marked(),['今すぐ公開']);
+      assert.ok(await reserve.isDisabled()&&await immediate.isDisabled());
+      await panel.locator('.reset-date').click();
+      assert.deepEqual(await marked(),['公開予約']);
+    }
+  }finally{await browser.close();}
+});
+
+test('UI review 06/12: cancel new setting restores its caller and focus, retaining management switches and discard guards',async()=>{
+  const browser=await chromium.launch();
+  try{
+    const ctx=await browser.newContext({viewport:{width:320,height:780}});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    const root=base+'/admin/series/'+fixture.seriesA;
+    const destination=root+'/create/tip/'+fixture.category;
+    const cancel=page.locator('.create-form').getByRole('button',{name:'キャンセル',exact:true});
+    for(const source of ['/settings/categories/'+fixture.category+'/edit','/settings/tips/'+fixture.tip+'/edit']){
+      const from=root+source+'?source=edit';
+      await page.goto(from);
+      const link=page.locator('.add-category-tip');
+      await link.click();
+      await page.waitForURL(destination);
+      await cancel.click();
+      await page.waitForURL(from);
+      await page.locator('.add-category-tip:focus').waitFor();
+      await link.click();
+      await page.locator('.create-form [data-field=title]').fill('移動前の確認');
+      const navigation=page.locator('.kind-navigation');
+      assert.match(await navigation.locator('[aria-current=page]').innerText(),/設定/);
+      await navigation.getByRole('link',{name:'カテゴリ',exact:true}).click();
+      await page.locator('dialog[open]').getByRole('button',{name:'キャンセル'}).click();
+      assert.equal(await page.locator('.create-form [data-field=title]').inputValue(),'移動前の確認');
+      await cancel.click();
+      await page.locator('dialog[open]').getByRole('button',{name:'破棄'}).click();
+      await page.waitForURL(from);
+      await navigation.locator('[aria-current=page]').waitFor();
+    }
+    // A query entered before hydration would disappear when the client refreshes the grid.
+    const list=root+'/settings/tips';
+    const ssr=await ctx.request.get(list);
+    assert.equal(ssr.status(),200);
+    assert.deepEqual(await page.evaluate(html=>{
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      return [doc.querySelector('.grid-filters input[type=search]')?.matches(':disabled'),
+        doc.querySelector('.grid-filters .advanced-filters')?.inert];
+    },await ssr.text()),[true,true]);
+    // The second return must still reach the original, filtered grid.
+    await page.goto(list);
+    await page.locator('.admin-node-grid[data-ready="true"]').waitFor();
+    const search=page.locator('.grid-filters input[type=search]');
+    const edit=page.locator('[data-editor="'+fixture.tip+'"]');
+    await page.locator('.advanced-filters summary').click();
+    await page.locator('.advanced-filters[open]').waitFor();
+    await search.fill('visible-setting');
+    assert.equal(await search.inputValue(),'visible-setting');
+    await edit.click();
+    await page.locator('.add-category-tip').click();
+    await cancel.click();
+    await page.locator('.add-category-tip:focus').waitFor();
+    await page.getByRole('link',{name:'戻る',exact:true}).click();
+    await page.waitForURL(root+'/settings/tips');
+    await page.locator('[data-editor="'+fixture.tip+'"]:focus').waitFor();
+    assert.equal(await search.inputValue(),'visible-setting');
+    assert.equal(await page.locator('.advanced-filters[open]').count(),1);
+    await page.goto(destination);
+    await cancel.click();
+    await page.waitForURL(root+'/settings/tips');
+    await page.goto(root+'/dictionaries/words/'+fixture.word+'/edit');
+    const layout=await page.locator('.studio-editor').evaluate(el=>{
+      const style=getComputedStyle(el);
+      return [style.paddingLeft,style.paddingRight,document.documentElement.scrollWidth<=innerWidth+1];
+    });
+    assert.deepEqual(layout,['8px','8px',true]);
+  }finally{await browser.close();}
 });

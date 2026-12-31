@@ -8,6 +8,18 @@ export type AuthorPublicationStatus<T extends PublicationNode = PublicationNode>
   | { label: 'pubAncestorPrivate'; ancestor: T }
   | { label: 'pubPending'; startsAt: number };
 
+export function publicationTone(label:AuthorPublicationStatus['label']) {
+  switch (label) {
+    case 'pubVisible': return 'readable';
+    case 'pubSelfPrivate': return 'private';
+    case 'pubNoSnapshot':
+    case 'pubPending': return 'unpublished';
+    case 'pubDateUnset':
+    case 'pubAncestorPrivate': return 'restricted';
+    case 'gridStatusUnavailable': return undefined;
+  }
+}
+
 export function authorPublicationStatus<T extends PublicationNode>(node: T, byId: ReadonlyMap<string, T>, now: number | null): AuthorPublicationStatus<T> {
   if (!node.published) return { label: 'pubNoSnapshot' };
   if (!node.isPublic) return { label: 'pubSelfPrivate' };

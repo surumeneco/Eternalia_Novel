@@ -19,7 +19,7 @@ else if (import.meta.server) usePublicDocumentStatus(unavailable.value,error.val
   <ReadingSkeleton v-if="pending" :label="t('loading')" />
   <div v-else role="alert">
     <h1>{{ t(unavailable?'readerErrorNotPublic':'readerLoadFailure') }}</h1>
-    <button v-if="!unavailable" type="button" class="inline-action action-primary" @click="retry">{{ t('retry') }}</button>
+    <ActionButton v-if="!unavailable" variant="solid" @click="retry">{{ t('retry') }}</ActionButton>
     <NuxtLink to="/">{{ t('home') }}</NuxtLink>
   </div>
 </ReaderPanel></div></template>

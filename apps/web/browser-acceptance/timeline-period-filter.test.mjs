@@ -171,7 +171,29 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['100']);
         assert.deepEqual(await detail.locator('.timeline-detail-events li a').allTextContents(),[earlierTitle,laterTitle]);
         assert.deepEqual(await detail.locator('.timeline-detail-events .event-year-value').allTextContents(),['-4','96','18','118']);
-        await detail.getByRole('link',{name:earlierTitle,exact:true}).click();
+        const openFrom=async(link,close)=>{
+          const before=detail.url();
+          const top=await link.evaluate(el=>{el.scrollIntoView({block:'center',behavior:'instant'});return scrollY;});
+          await link.click();
+          const dialog=detail.locator('.timeline-modal[open]');
+          await dialog.getByRole('heading',{name:earlierTitle,exact:true}).waitFor({timeout:5000});
+          assert.deepEqual(await dialog.locator('article > p').allTextContents(),[secondPeriodTitle+' - -4',baseTitle+' - 96']);
+          assert.equal(detail.url(),before);
+          await close();
+          await dialog.waitFor({state:'hidden'});
+          await detail.waitForFunction(()=>document.activeElement?.tagName==='A');
+          assert.ok(await link.evaluate(el=>el===document.activeElement));
+          await detail.waitForFunction(y=>Math.abs(scrollY-y)<=1,top,{timeout:5000});
+          assert.equal(detail.url(),before);
+        };
+        await openFrom(detail.locator('.timeline-detail-events').getByRole('link',{name:earlierTitle,exact:true}),()=>detail.keyboard.press('Escape'));
+        await detail.goto(base+'/search?series='+fixture.seriesA+'&q='+encodeURIComponent(earlierTitle));
+        await openFrom(detail.locator('.search-result').getByRole('link',{name:earlierTitle,exact:true}),()=>detail.goBack());
+        assert.equal(await detail.getByRole('searchbox').inputValue(),earlierTitle);
+        await detail.goto(base+'/');
+        await openFrom(detail.locator('main a[href="/jump/'+earlier+'"]'),()=>detail.getByRole('button',{name:'閉じる'}).click());
+        await detail.goto(base+'/jump/'+earlier);
+        await detail.waitForURL(periodUrl+secondPeriod+'/events/'+earlier);
         await detail.getByRole('heading',{name:earlierTitle,exact:true}).waitFor();
         assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),['区分内年',baseTitle+' - 基準年']);
         assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['-4','96']);
@@ -184,7 +206,10 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         await detail.goto(periodUrl+referencePeriod+'/events/'+earlier);
         await detail.locator('main [role=alert]').waitFor();
         assert.equal(await detail.locator('main article').count(),0,'incorrect period route cannot display event');
-        await detail.close();
+        // Keep an old search result mounted when the author revokes its parent.
+        await detail.goto(base+'/search?series='+fixture.seriesA+'&q='+encodeURIComponent(earlierTitle));
+        const stale=detail.locator('.search-result').getByRole('link',{name:earlierTitle,exact:true});
+        await stale.waitFor();
         await all.check();
         assert.equal(await choice(fixture.period).isChecked(),true);
         // An unpublished period draft edit must not affect the anonymous chronology.
@@ -204,6 +229,14 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
           data: { expectedRevision: 2, isPublic: false, publicSince: null },
         });
         assert.equal(hide.status(), 200, await hide.text());
+        await stale.click();
+        const revoked=detail.locator('.timeline-modal[open]');
+        await revoked.getByRole('alert').waitFor();
+        assert.ok(!(await revoked.innerText()).includes(earlierTitle));
+        assert.equal(await revoked.locator('.rich-content').count(),0);
+        await detail.keyboard.press('Escape');
+        await revoked.waitFor({state:'hidden'});
+        await detail.close();
         await page.reload();
         assert.equal(await choice(secondPeriod).count(), 0,
           'hidden parent must no longer be a filter option');

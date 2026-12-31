@@ -65,16 +65,18 @@ async function keydown(event: KeyboardEvent) {
   <div class="candidate-search">
     <label :for="listId + '-input'">{{ label }}</label>
     <div class="candidate-field">
+      <!-- Leave composing keydown to the IME. Chromium can still emit a keypress
+           that would submit the surrounding form instead of confirming text. -->
       <input ref="input" :id="listId + '-input'" type="search" autocomplete="off" role="combobox"
         :aria-label="label" :aria-expanded="expanded" :aria-controls="listId" aria-autocomplete="list"
         :aria-activedescendant="expanded && current ? listId + '-' + active : undefined"
         :disabled="disabled" :data-selected-id="selectedId || undefined" :value="expanded ? query : selected?.title ?? ''"
         @focus="input?.select()" @click="expanded = true" @input="onInput" @blur="dismiss"
-        @compositionstart="composing = true" @compositionend="composing = false" @keydown="keydown" />
-      <button v-if="selectedId" type="button" class="inline-action action-icon" :disabled="disabled"
+        @compositionstart="composing = true" @compositionend="composing = false" @keydown="keydown" @keypress.enter.prevent />
+      <ActionButton v-if="selectedId" icon :disabled="disabled"
         :aria-label="label + (language === 'en' ? ' - Clear' : 'を解除')" @click="emit('clear'); dismiss(); input?.focus()">
         <i class="bi bi-x-lg" aria-hidden="true" />
-      </button>
+      </ActionButton>
     </div>
     <ul v-show="expanded" :id="listId" role="listbox" :aria-label="label + (language === 'en' ? ' - Choices' : 'の候補')">
       <li v-for="(choice, index) in expanded ? matches : []" :key="choice.id"

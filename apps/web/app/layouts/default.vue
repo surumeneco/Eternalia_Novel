@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ReaderEventDialog from '~/components/ReaderEventDialog.vue';
+const eventDialog=ref<InstanceType<typeof ReaderEventDialog>|null>(null);
 const {readerRoot,includePrivate,denied}=useReaderScope();
 import type { RecentReaderNode } from '~/types/reader';
 import { authorRecoveryPrefix, clearAuthorInput } from '~/composables/useAuthorRecovery';
@@ -258,7 +260,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
             {{ language==='en'?'Include unpublished and private':'未公開・非公開も表示' }}
           </label>
           <NuxtLink v-if="!auth?.authenticated" class="login-link"  to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
-          <button v-else type="button" data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</button>
+          <ActionButton v-else data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</ActionButton>
         </nav>
         <div class="header-actions">
           <div ref="localeContainer" class="locale-container">
@@ -288,13 +290,14 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
           <ReadingSkeleton v-if="recentRevalidating || recentPending" :label="t('readerLoadingRecent')" :lines="2" />
           <div v-else-if="recentError" role="alert">
             <p class="error-text">{{ t('recentLoadError') }}</p>
-            <button type="button" class="inline-action action-primary" @click="refreshRecent()">{{ t('retry') }}</button>
+            <ActionButton variant="solid" @click="refreshRecent()">{{ t('retry') }}</ActionButton>
           </div>
           <ol v-else-if="recent?.length" class="recent-aside-list">
             <li v-for="node in recent.slice(0, 10)" :key="node.id">
               <NuxtLink class="recent-aside-item" :to="recentLink(node)"
                 :aria-labelledby="'recent-aside-title-' + node.id" :aria-describedby="'recent-aside-meta-' + node.id"
-                @click="followMobileLink()">
+                :aria-haspopup="node.kind==='event'?'dialog':undefined"
+                @click.capture="node.kind==='event'?eventDialog?.show($event,node,node.seriesId,asidePanel):followMobileLink()">
                 <span :id="'recent-aside-title-' + node.id" class="recent-aside-title">{{ node.content.title }}</span>
                 <span :id="'recent-aside-meta-' + node.id" class="recent-aside-meta note">
                   <span><span class="recent-series-name">{{ node.seriesTitle }}</span> - <span class="recent-kind">{{ recentKindNames[node.kind] ?? node.kind }}</span></span>
@@ -304,12 +307,13 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
             </li>
           </ol>
           <p v-else>{{ t('noRecent') }}</p>
+          <ReaderEventDialog v-if="!recentRevalidating && recent?.length" ref="eventDialog" />
         </section>
       </aside>
       <main ref="mainContent" id="main-content" :inert="overlayOpen" class="site-main" tabindex="-1">
         <p v-if="logoutFailed" role="alert" class="error-text">{{ t('shellLogoutFailed') }}</p>
         <slot />
-        <div class="page-top-panel"><a href="#top" @click="backToTop"><i class="bi bi-arrow-up-circle" aria-hidden="true" /> {{ t('backToTop') }}</a></div>
+        <div class="page-top-panel"><ActionButton href="#top" @click="backToTop"><i class="bi bi-arrow-up-circle" aria-hidden="true" /> {{ t('backToTop') }}</ActionButton></div>
       </main>
     </div>
     <footer class="site-footer" :inert="overlayOpen">

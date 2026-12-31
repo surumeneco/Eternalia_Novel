@@ -8,18 +8,28 @@ const expanded=ref(false);
 const panel=ref<HTMLDialogElement|null>(null),pane=ref<HTMLElement|null>(null);
 const narrow=ref(true);
 let viewport:MediaQueryList|undefined;
+type EditorPosition = {
+  field: HTMLInputElement | HTMLTextAreaElement;
+  start:number|null; end:number|null; direction:'forward'|'backward'|'none'|null;
+  top:number; left:number;
+};
 let origin:HTMLElement|null=null;
 let scroll=0, resultOffset=0, lastChosen:string|null=null;
-let start:{x:number;y:number}|null=null;
-let editing:HTMLInputElement | HTMLTextAreaElement | null=null;
-function captureEditor(){
-  const el=document.activeElement;
-  editing=(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.closest('.studio-editor') ? el : null;
+let start:{x:number;y:number;position:EditorPosition|null}|null=null;
+let pointerPosition:EditorPosition|null=null;
+let restorePosition:EditorPosition|null=null;
+let composing=false;
+function captureEditor():EditorPosition|null {
+  const field=document.activeElement;
+  if(!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || !field.closest('.studio-editor'))return null;
+  return {field,start:field.selectionStart,end:field.selectionEnd,direction:field.selectionDirection,
+    top:field.scrollTop,left:field.scrollLeft};
 }
-async function openPanel(event?:MouseEvent) {
+async function openPanel(position:EditorPosition|null) {
   if(!narrow.value||expanded.value)return;
-  origin=event?.detail && editing?.isConnected ? editing : document.activeElement as HTMLElement;
-  editing=null;
+  restorePosition=position?.field.isConnected ? position : null;
+  origin=restorePosition?.field ?? document.activeElement as HTMLElement;
+  pointerPosition=null;
   scroll=window.scrollY;
   expanded.value=true;
   await nextTick();
@@ -30,12 +40,27 @@ async function openPanel(event?:MouseEvent) {
 function closePanel(){
   if(!expanded.value||!narrow.value)return;
   panel.value?.close?.();expanded.value=false;
-  origin?.focus({preventScroll:true});
+  if(origin?.isConnected)origin.focus({preventScroll:true});
+  const saved=restorePosition;
+  origin=null;restorePosition=null;
+  if(saved?.field.isConnected){
+    const {field,start,end,direction,top,left}=saved;
+    if(start!==null && end!==null && field.selectionStart!==null)field.setSelectionRange(start,end,direction??'none');
+    field.scrollTop=top;
+    field.scrollLeft=left;
+  }
   window.scrollTo({top:scroll,behavior:'instant'});
+}
+function escapeSearch(event:KeyboardEvent) {
+  if(!narrow.value || !expanded.value || composing || event.isComposing || event.keyCode===229)return;
+  // The native search control otherwise clears its value on the first Escape.
+  event.preventDefault();
+  event.stopPropagation();
+  closePanel();
 }
 function layout(){
   const compact=viewport?.matches??true;
-  editing=null;start=null;
+  pointerPosition=null;restorePosition=null;start=null;origin=null;composing=false;
   if(panel.value?.open)panel.value.close();
   narrow.value=compact;expanded.value=!compact;
   if(!compact){if(!entries.value.length)scheduleSearch();}
@@ -44,14 +69,15 @@ function begin(e:TouchEvent){
   const t=e.touches[0];
   start=null;
   if(!t||!narrow.value||e.touches.length!==1||(!expanded.value&&t.clientX<window.innerWidth-42))return;
-  start={x:t.clientX,y:t.clientY};
+  start={x:t.clientX,y:t.clientY,position:expanded.value?null:captureEditor()};
 }
+function cancelTouch(){start=null;pointerPosition=null;}
 function end(e:TouchEvent){
   const t=e.changedTouches[0],from=start;start=null;
   if(!from||!t||e.touches.length)return;
   const dx=t.clientX-from.x,dy=t.clientY-from.y;
   if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.6)return;
-  if(dx<0)void openPanel();else closePanel();
+  if(dx<0)void openPanel(from.position);else closePanel();
 }
 function backdrop(e:MouseEvent){
   const r=panel.value?.getBoundingClientRect();
@@ -151,30 +177,34 @@ onMounted(()=>{
   viewport.addEventListener('change',layout);layout();
   window.addEventListener('touchstart',begin,{passive:true});
   window.addEventListener('touchend',end,{passive:true});
+  window.addEventListener('touchcancel',cancelTouch);
 });
 onBeforeUnmount(()=>{
   viewport?.removeEventListener('change',layout);
   window.removeEventListener('touchstart',begin);window.removeEventListener('touchend',end);
+  window.removeEventListener('touchcancel',cancelTouch);
   panel.value?.close?.();
 });
 onBeforeUnmount(()=>{mounted=false;clearTimeout(timer);generation++;detailGeneration++});
+const privateMemo=computed(()=>t('readerRefPrivateMemo').split('{state}'));
 const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKindTip'),language:t('readerKindLanguage'),word:t('readerKindWord'),grammar:t('readerKindGrammar'),periodization:t('readerKindPeriodization'),event:t('readerKindEvent'),memo:t('studioMemos')}));
 </script>
 
 <template>
   <section class="author-reference" :aria-label="t('readerRefAria')">
-    <button v-if="narrow" class="reference-trigger inline-action action-primary action-icon" type="button"
-      :aria-label="t('readerRefTitle')" aria-haspopup="dialog" @pointerdown="captureEditor" @click="openPanel"><i class="bi bi-search" aria-hidden="true" /></button>
-    <component :is="narrow?'dialog':'aside'" ref="panel" class="reference-pane"  :aria-label="t('readerRefTitle')" @cancel.prevent="closePanel" @click="backdrop">
+    <ActionButton v-if="narrow" variant="solid" tone="bright" icon class="reference-trigger"
+      :aria-label="t('readerRefTitle')" aria-haspopup="dialog" @pointerdown="pointerPosition=captureEditor()" @click="openPanel($event.detail ? pointerPosition : null)"><i class="bi bi-search" aria-hidden="true" /></ActionButton>
+    <component :is="narrow?'dialog':'aside'" ref="panel" class="reference-pane"  :aria-label="t('readerRefTitle')" @cancel.prevent="!composing && closePanel()" @click="backdrop">
       <header><h3>{{ t('readerRefTitle') }}</h3>
-        <button v-if="narrow" class="inline-action action-icon reference-close" type="button" @click="closePanel" :aria-label="language==='en'?'Close':'閉じる'"><i class="bi bi-x-lg" aria-hidden="true" /></button>
+        <ActionButton v-if="narrow" icon class="reference-close" @click="closePanel" :aria-label="language==='en'?'Close':'閉じる'"><i class="bi bi-x-lg" aria-hidden="true" /></ActionButton>
       </header>
     <div class="reference-content" ref="pane">
-    <button v-if="active" type="button" class="inline-action reference-back" @click="backToResults">{{ language==='en'?'Back to results':'候補に戻る' }}</button>
+    <ActionButton v-if="active" class="reference-back" @click="backToResults">{{ language==='en'?'Back to results':'候補に戻る' }}</ActionButton>
     <div v-show="!active">
     <div class="reference-filters">
       <label>{{ t('searchQueryLabel') }}
-        <input v-model="query" type="search" :placeholder="t('readerRefSearchPlaceholder')" />
+        <input v-model="query" type="search" :placeholder="t('readerRefSearchPlaceholder')"
+          @compositionstart="composing=true" @compositionend="composing=false" @keydown.esc="escapeSearch" />
       </label>
       <label>{{ t('readerRefKind') }}
         <select v-model="kindFilter">
@@ -185,34 +215,36 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
     </div>
     <p v-if="materialStatus==='loading'||memoStatus==='loading'" role="status">{{ t('loading') }}</p>
     <p v-if="materialStatus==='failed'" class="error-text" role="alert">
-      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action action-primary" @click="fetchGroup('materials',generation)">{{ t('retry') }}</button>
+      {{ t('studioLibraryLoadError') }} <ActionButton variant="solid" @click="fetchGroup('materials',generation)">{{ t('retry') }}</ActionButton>
     </p>
     <p v-if="memoStatus==='failed'" class="error-text" role="alert">
-      {{ t('memoLoadError') }} <button type="button" class="inline-action action-primary" @click="fetchGroup('memo',generation)">{{ t('retry') }}</button>
+      {{ t('memoLoadError') }} <ActionButton variant="solid" @click="fetchGroup('memo',generation)">{{ t('retry') }}</ActionButton>
     </p>
     <p v-if="resultsReady && !entries.length" class="note">{{ t('readerRefNone') }}</p>
     <p v-else-if="resultsReady" class="reference-count note" role="status">{{ t('readerRefCount') }} <span>{{ entries.length }} / {{ materialTotal + memoTotal }}</span></p>
     <ul v-if="entries.length" class="reference-list">
       <li v-for="entry in entries" :key="entryKey(entry)">
-        <button type="button" class="inline-action" :data-reference="entryKey(entry)" :aria-pressed="highlightedKey===entryKey(entry)"
-          :aria-label="labels[entry.kind]+'：'+entry.title"
-          :aria-describedby="entry.parentLabel?'reference-parent-'+entry.kind+'-'+entry.id:undefined"
+        <ActionButton :data-reference="entryKey(entry)" :aria-pressed="highlightedKey===entryKey(entry)"
+          :aria-label="labels[entry.kind]+'：'+entry.title+(entry.parentLabel?' - '+entry.parentLabel:'')"
           @click="choose(entry,$event)">
           {{ labels[entry.kind] }}：{{ entry.title }}
-        <span v-if="entry.parentLabel" :id="'reference-parent-'+entry.kind+'-'+entry.id" class="note reference-parent">{{ entry.parentLabel }}</span></button>
+        <span v-if="entry.parentLabel" class="note reference-parent">{{ entry.parentLabel }}</span></ActionButton>
       </li>
     </ul>
-    <button v-if="hasMore" type="button" class="reference-more inline-action" :disabled="!resultsReady" @click="loadMore">{{ t('readerRefMore') }}</button>
+    <ActionButton v-if="hasMore" class="reference-more" :disabled="!resultsReady" @click="loadMore">{{ t('readerRefMore') }}</ActionButton>
     </div>
     <p v-if="active&&detailStatus==='loading'" role="status">{{ t('loading') }}</p>
     <p v-else-if="active&&detailStatus==='failed'" class="error-text" role="alert">
-      {{ t('studioLibraryLoadError') }} <button type="button" class="inline-action action-primary" @click="loadDetail">{{ t('retry') }}</button>
+      {{ t('studioLibraryLoadError') }} <ActionButton variant="solid" @click="loadDetail">{{ t('retry') }}</ActionButton>
     </p>
     <p v-else-if="active&&detailStatus==='ready'&&!detail" class="note">{{ t('apiErrorNotFound') }}</p>
     <article v-if="active&&detail&&entryKey(detail)===entryKey(active)" class="reference-detail">
       <h4>{{ detail.title }}</h4>
-      <p v-if="detail.kind==='memo'" class="note">{{ t('readerRefPrivateMemo') }}</p>
-      <p v-else class="note">{{ detail.hasSnapshot ? t('readerRefHasSnapshot') : t('studioUnpublished') }}{{ t('readerRefDraft') }}</p>
+      <p v-if="detail.kind==='memo'" class="note">{{ privateMemo[0] }}<PublicationStatus value="private">{{ t('readerRefMemoState') }}</PublicationStatus>{{ privateMemo[1] }}</p>
+      <p v-else class="note">
+        <template v-if="detail.hasSnapshot">{{ t('readerRefHasSnapshot') }}</template>
+        <PublicationStatus v-else value="unpublished">{{ t('studioUnpublished') }}</PublicationStatus>{{ t('readerRefDraft') }}
+      </p>
       <p v-if="detail.parentLabel" class="note">{{ detail.parentLabel }}</p>
       <dl v-if="detail.years" class="reference-sections">
         <div v-if="detail.kind==='periodization'"><dt>{{ detail.years.baseTitle }} - {{ t('readerTimelineBaseYear') }} ({{ t('readerPeriodZeroLabel') }})</dt><dd>{{ detail.years.offset ?? t('readerRefYearUnavailable') }}</dd></div>
@@ -239,7 +271,7 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
 .author-reference {min-width:0;z-index:4;}
 .reference-trigger {position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:5;}
 .author-reference .reference-pane {padding:.7rem;overflow:hidden;color:var(--color-text-base);background:var(--color-background-base);border:1px solid var(--color-border-base);}
-.author-reference .reference-pane:is(aside,[open]) {display:flex;flex-direction:column;position:sticky;top:5rem;width:100%;max-width:100%;height:calc(100dvh - 6rem);max-height:none;margin:0;}
+.author-reference .reference-pane:is(aside,[open]) {display:flex;flex-direction:column;position:sticky;top:calc(var(--header-height, 4rem) + 1rem);width:100%;max-width:100%;height:calc(100dvh - var(--header-height, 4rem) - 2rem);max-height:none;margin:0;}
 .author-reference header {display:flex;align-items:center;justify-content:space-between;gap:.5rem;}
 .author-reference h3 {margin:.4rem 0;}
 .reference-content {min-height:0;overflow:auto;overscroll-behavior:contain;}

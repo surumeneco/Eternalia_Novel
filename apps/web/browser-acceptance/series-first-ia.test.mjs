@@ -53,7 +53,8 @@ test('IA-05: setting sections open in place and grammar keeps its independent gr
         assert.equal(new URL(page.url()).searchParams.get('tip'), fixture.tip);
         await gridLink('/settings/tips/' + fixture.tip + '/edit').waitFor();
         await gridLink('/create/tipSection/' + fixture.tip).waitFor();
-        await gridLink('/order/tipSection/' + fixture.tip).waitFor();
+        assert.equal(await gridLink('/order/tipSection/' + fixture.tip).count(),0);
+        await page.locator('.admin-node-grid .adjacent-order-actions').first().waitFor();
         await page.reload();
         await gridLink('/create/tipSection/' + fixture.tip).waitFor();
         await page.goto(base + target + '?tip=' + fixture.unpublishedTip);

@@ -118,7 +118,7 @@ function edit(index: number, field: keyof Preset, event: Event) {
 .preset-list { padding:0;list-style:none; }
 .preset-item { border-top:1px solid var(--color-border-base);padding:.5rem 0; }
 .preset-actions { display:flex;align-items:center;gap:var(--space-action-gap); }
-.entry-toggle { flex:1;min-width:0;min-height:var(--size-action-min);padding:0;text-align:start;font-weight:700;
+.entry-toggle { display:flex;align-items:center;gap:var(--space-action-gap);flex:1;min-width:0;min-height:var(--size-action-min);padding:0;text-align:start;font-weight:700;
   border:0;background:transparent;color:inherit;cursor:pointer;overflow-wrap:anywhere; }
 label { display:block;margin-block:var(--space-field-group-gap); }
 </style>

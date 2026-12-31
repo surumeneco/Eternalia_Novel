@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { adminEditPath } from '~/utils/admin-node-route';
+// The retired global order page must not resolve as a series identifier.
+definePageMeta({ validate: route=>route.params.id!=='order' });
 const route=useRoute();
 const {t}=useUiLocale();
 const id=computed(()=>String(route.params.id));
@@ -19,10 +21,10 @@ const breadcrumbs=computed(()=>[
   {label:title.value},
 ]);
 const areas=computed(()=>[
-  {to:root.value+'/stories',label:t('stories')},
-  {to:root.value+'/settings',label:t('tips')},
-  {to:root.value+'/dictionaries',label:t('dictionaries')},
-  {to:root.value+'/timeline',label:t('timeline')},
+  {to:root.value+'/stories',label:t('studioStoryManagement')},
+  {to:root.value+'/settings',label:t('studioSettingsManagement')},
+  {to:root.value+'/dictionaries',label:t('studioDictionaryManagement')},
+  {to:root.value+'/timeline',label:t('studioTimelineManagement')},
   {to:root.value+'/publication',label:t('studioPublicationManagement')},
   {to:root.value+'/memos',label:t('studioMemos')},
   {to:root.value+'/masters/tags',label:t('tagMaster')},
@@ -32,14 +34,14 @@ const areas=computed(()=>[
   <PageFrame :items="breadcrumbs">
     <PageTitle :title="title">
       <template #actions>
-        <NuxtLink v-if="series" :to="adminEditPath(id,'series',series.id)" class="inline-action action-icon action-accent"
-          :aria-label="series.name + ' - ' + t('pubEdit')" :title="t('pubEdit')"><i class="bi bi-pencil-square" aria-hidden="true" /></NuxtLink>
+        <ActionButton v-if="series" :to="adminEditPath(id,'series',series.id)" tone="accent" icon
+          :aria-label="series.name + ' - ' + t('pubEdit')" :title="t('pubEdit')"><i class="bi bi-pencil-square" aria-hidden="true" /></ActionButton>
       </template>
     </PageTitle>
     <p v-if="authPending" role="status">{{ t('studioAuthChecking') }}</p>
     <p v-else-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</p>
     <p v-else-if="error" role="alert" class="error-text">{{ t('studioLibraryLoadError') }}
-      <button type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button></p>
+      <ActionButton variant="solid" @click="refresh()">{{ t('retry') }}</ActionButton></p>
     <ReadingSkeleton v-else-if="pending" :label="t('loading')" />
     <p v-else-if="!series" role="alert" class="error-text">{{ t('apiErrorNotFound') }}</p>
     <nav v-else class="admin-areas card-grid row row-cols-1 row-cols-md-2" :aria-label="title">

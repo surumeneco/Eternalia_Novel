@@ -25,7 +25,7 @@ const failure = computed<UiMessageKey | null>(() => {
         <p>{{ t('loginPublicReading') }}</p>
         <template v-if="auth?.configured !== false">
           <p v-if="!failure">{{ t('studioLoginRequired') }}</p>
-          <a href="/api/auth/discord" class="inline-action action-primary">{{ t(failure ? 'loginRetry' : 'studioDiscordLogin') }}</a>
+          <ActionButton href="/api/auth/discord" variant="solid">{{ t(failure ? 'loginRetry' : 'studioDiscordLogin') }}</ActionButton>
         </template>
       </template>
       <NuxtLink to="/">{{ t('home') }}</NuxtLink>

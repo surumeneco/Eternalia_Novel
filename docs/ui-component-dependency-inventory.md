@@ -13,7 +13,7 @@
 
 | 試用分類 | 対象SFC | 根拠となる現行責務 |
 | --- | --- | --- |
-| `room` | `ReaderDomainDetail`, `ReaderDomainListing`, `AdminChapterPreview`, `AdminEditBridge`, `AuthorNodeEditor`, `AdminMasterIndex`, `AdminMasterCatalog`, `AuthorMemoEditor`, `AdminNodeGrid`, `AdminSiblingOrder`, `AdminPublicationPage` | 公開一覧と詳細・章プレビュー・作者用種別別管理・編集統合を行う画面領域。`AdminMasterCatalog` はサイト共通Div・シリーズ別Tagの表編集と作成/保存/削除を組み合わせた独立管理領域。`AuthorMemoEditor` は選択シリーズの私的メモ一覧・保存・削除とタグ選択を統合する領域 |
+| `room` | `ReaderDomainDetail`, `ReaderDomainListing`, `AdminChapterPreview`, `AdminEditBridge`, `AuthorNodeEditor`, `AdminMasterIndex`, `AdminMasterCatalog`, `AuthorMemoEditor`, `AdminNodeGrid`, `AdminPublicationPage` | 公開一覧と詳細・章プレビュー・作者用種別別管理・編集統合を行う画面領域。`AdminMasterCatalog` はサイト共通Div・シリーズ別Tagの表編集と作成/保存/削除を組み合わせた独立管理領域。`AuthorMemoEditor` は選択シリーズの私的メモ一覧・保存・削除とタグ選択を統合する領域 |
 | `furniture` | `AuthorReferencePanel`, `CategoryPresetEditor`, `LanguageStructureEditor`, `LanguageStructureReader`, `RichContent`, `ReadingPageControls`, `RecentUpdateDates`, `PageTitle`, `TimelineYearEditor`, `TipLinksEditor`, `TagPicker`, `TipLinksReader`, `TopicPath`, `WordMeaningsEditor`, `WordMeaningsReader` | 参考資料検索、複合フォーム、表/読み物、本文ページ、パンくず、公開開始・公開版更新日時の区別表示等の目的別合成部品 |
 | `partition` | `AppDialogHost` | 開閉と確認結果・フォーカスを管理するモーダル境界 |
 | `equipment` | `AuthorCreateLink`, `AuthorEditLink`, `CardLink`, `AdjacentOrderButtons` | 一つの遷移先を持つ操作。作成/編集リンクは認証状態に応じる。CardLinkは名称・概要・余白が同じリンク面 |

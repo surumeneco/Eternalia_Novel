@@ -14,7 +14,7 @@ const { remember }=useEditorReturn();
 </script>
 
 <template>
-  <NuxtLink v-if="isAuthor && destination" :to="destination" @click="remember(destination)" class="author-edit-link inline-action action-icon action-accent" :title="label" :aria-label="label">
+  <ActionButton v-if="isAuthor && destination" :to="destination" @click="remember(destination)" tone="accent" icon class="author-edit-link" :title="label" :aria-label="label">
     <i class="bi bi-pencil-square" aria-hidden="true" />
-  </NuxtLink>
+  </ActionButton>
 </template>

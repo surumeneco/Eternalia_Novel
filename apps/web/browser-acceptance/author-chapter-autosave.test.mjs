@@ -100,6 +100,11 @@ test('AC-11 chapter autosave, offline recovery, conflict and unpublished snapsho
     await page.getByRole('button', { name:'下書きを保存' }).click();
     const confirmation = page.locator('dialog.eternalia-dialog[open]');
     await confirmation.waitFor();
+    assert.ok((await confirmation.innerText()).includes('別タブの章'));
+    assert.ok((await confirmation.innerText()).includes(local));
+    await confirmation.getByRole('button',{name:'入力を保持して戻る'}).click();
+    assert.equal(await editor.inputValue(),local);
+    await page.getByRole('button',{name:'最新の下書きを確認'}).click();
     await confirmation.getByRole('button', { name: '上書き保存' }).click();
     await page.getByText('下書きを保存しました。').waitFor({timeout:15_000});
     assert.equal((await chapterFrom(context.request)).draft.pages[0], local);
@@ -166,6 +171,86 @@ test('AC-11: recover initial, structured, nested and private input without commi
     await page.getByText(/古い入力を編集欄に復元しますか/).waitFor();
     assert.equal(await title.inputValue(),'別タブの変更');
     assert.deepEqual(writes,[]);
+    const dialog=page.locator('dialog.eternalia-dialog[open]');
+    await dialog.getByRole('button',{name:'復元',exact:true}).click();
+    await page.locator('.presets-editor legend button').click();
+    const review=page.getByRole('button',{name:'最新の下書きを確認',exact:true});
+    await review.click();
+    assert.ok((await dialog.innerText()).includes('別タブの変更'));
+    assert.equal(await dialog.getByRole('button',{name:'上書き保存'}).count(),0);
+    await dialog.getByRole('button',{name:'入力を保持して戻る'}).click();
+    assert.equal(await title.inputValue(),'タブ内の変更');
+    await page.locator('.preset-item input').fill('手元で追加した項目');
+    await review.click();
+    assert.ok((await dialog.innerText()).includes('手元で追加した項目'));
+    await dialog.getByRole('button',{name:'入力を保持して戻る'}).click();
+    assert.deepEqual(writes,[]);
     assert.equal((await get(category)).draft.title,'別タブの変更');
   } finally {await browser.close();}
+});
+
+test('UI review 13: compare a stale volume with the server without losing input or overwriting a newer writer',async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {base,author,create,get,request,browser}=await openFixture();
+  try{
+    const series=await create('series',null,'保存競合を確認するシリーズ');
+    const id=await create('volume',series,'当初の編名','当初のあらすじ');
+    const update=async title=>{
+      const node=await get(id);
+      await request('PATCH','/api/admin/nodes/'+id,{expectedRevision:node.revision,content:{...node.draft,title,body:'あらすじ '+title}});
+    };
+    const page=await author.newPage();
+    page.setDefaultTimeout(7000);
+    await page.goto(base+'/admin/series/'+series+'/stories/volumes/'+id+'/edit');
+    const title=page.locator('.studio-editor input[data-field=title]');
+    const body=page.locator('.studio-editor textarea[data-field=body]');
+    await title.fill('手元の編名');
+    await body.fill('手元のあらすじ');
+    const save=page.getByRole('button',{name:'下書きを保存',exact:true});
+    const review=page.getByRole('button',{name:'最新の下書きを確認',exact:true});
+    const dialog=page.locator('dialog.eternalia-dialog[open]');
+    await page.route('**/api/admin/nodes/'+id,r=>r.abort('failed'));
+    await save.click();
+    await page.getByRole('alert').filter({hasText:'操作結果を確認できませんでした'}).waitFor();
+    assert.equal(await review.count(),0);
+    await page.unroute('**/api/admin/nodes/'+id);
+    await update('別の編集者の編名');
+    await save.click();
+    await page.getByRole('alert').filter({hasText:'当初の編名'}).waitFor();
+    assert.ok((await page.getByRole('alert').innerText()).includes('保存できませんでした'));
+    const remote=await get(id);
+    // A failed or mismatched read must never become an overwrite authorization.
+    for(const status of [403,200]){
+      await page.route('**/api/admin/editor-context?*',route=>route.fulfill({status,json:status===403?{}:[{...remote,editable:true,id:series}]}));
+      await review.click();
+      await page.waitForFunction(()=>!document.querySelector('.draft-conflict button')?.disabled);
+      assert.equal(await dialog.count(),0);
+      assert.equal(await title.inputValue(),'手元の編名');
+      assert.equal((await get(id)).revision,remote.revision);
+      await page.unroute('**/api/admin/editor-context?*');
+    }
+    await review.click();
+    const content=await dialog.innerText();
+    for(const text of ['別の編集者の編名','あらすじ 別の編集者の編名','手元の編名','手元のあらすじ'])assert.ok(content.includes(text),content);
+    assert.ok(!content.includes(id));
+    await dialog.getByRole('button',{name:'入力を保持して戻る'}).click();
+    assert.equal(await title.inputValue(),'手元の編名');
+    assert.equal(await body.inputValue(),'手元のあらすじ');
+    assert.equal((await get(id)).revision,remote.revision);
+    await review.click();
+    await dialog.waitFor();
+    await update('比較後の新しい編集');
+    const refused=page.waitForResponse(r=>r.url().endsWith('/api/admin/nodes/'+id)&&r.status()===409);
+    await dialog.getByRole('button',{name:'上書き保存'}).click();
+    await refused;
+    assert.equal((await get(id)).draft.title,'比較後の新しい編集');
+    assert.equal(await title.inputValue(),'手元の編名');
+    await review.click();
+    assert.ok((await dialog.innerText()).includes('比較後の新しい編集'));
+    await dialog.getByRole('button',{name:'上書き保存'}).click();
+    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
+    assert.equal((await get(id)).draft.title,'手元の編名');
+    assert.equal((await get(id)).revision,remote.revision+2);
+    assert.equal(await review.count(),0);
+  }finally{await browser.close();}
 });

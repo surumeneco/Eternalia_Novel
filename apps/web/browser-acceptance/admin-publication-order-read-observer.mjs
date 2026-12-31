@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 
+import { selectSiblings, orderTitles, orderApply, gridPath } from './inline-order.mjs';
+
 function metadata(n) {
   return {id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,
     draft:{title:n.draft.title},published:n.published?{value:{title:n.published.value.title},
@@ -68,8 +70,9 @@ export async function observeAdminManagementRead(){
       page.on('request',capture);
       const [response]=await Promise.all([page.waitForResponse(r=>r.request().method()==='GET'&&r.url()===base+(supported?url:'/api/admin/nodes')&&r.status()===200),page.goto(base+path)]);
       await response.finished();await ready.waitFor();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const exact=await inspect();
       page.off('request',capture);
-      observations.push({label,exact:await inspect(),dedicated:requests.filter(x=>x===url).length,full:requests.filter(x=>x==='/api/admin/nodes').length});
+      observations.push({label,exact,dedicated:requests.filter(x=>x===url).length,full:requests.filter(x=>x==='/api/admin/nodes').length});
     };
     const row=page.locator('.publication-row').filter({has:page.locator('input[type=checkbox][value="'+moved+'"]')});
     await visit('publication','/admin/series/'+f.seriesA+'/publication',pubApi(f.seriesA),row,async()=>{
@@ -79,10 +82,21 @@ export async function observeAdminManagementRead(){
         (await row.locator('.publication-effective-status').getAttribute('aria-label')).includes('閲覧可能');
     });
     for(const [kind,sid,parent] of scopes){
-      const path=parent===null?'/admin/series/order':'/admin/series/'+sid+'/order/'+kind+'/'+parent;
+      const path=gridPath(sid,kind), gridApi='/api/admin/grid/'+kind+(sid?'?seriesId='+sid:'');
       const titles=before.filter(n=>n.kind===kind&&n.parentId===parent).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id)).map(n=>n.draft.title);
-      const list=page.locator('.order-list li > span');
-      await visit(kind,path,orderApi(kind,sid,parent),list.first(),async()=>eq(await list.allInnerTexts(),titles));
+      const list=orderTitles(page);
+      await visit(kind,path,gridApi,list.first(),async()=>{
+        await selectSiblings(page,parent);
+        if(!eq(await list.allInnerTexts(),titles))return false;
+        if(titles.length>1){
+          const baseline=page.waitForResponse(r=>r.request().method()==='GET'&&r.url()===base+orderApi(kind,sid,parent));
+          await page.locator('.adjacent-order-actions button').nth(1).click();
+          assert.equal((await baseline).status(),200);
+          await orderApply(page).waitFor();
+          await page.getByRole('button',{name:'変更を取り消す',exact:true}).click();
+        }
+        return eq(await list.allInnerTexts(),titles);
+      });
     }
     const after=await ctx.request.get(base+'/api/admin/nodes');assert.equal(after.status(),200);
     const unchanged=eq(sort(await after.json()),sort(before));

@@ -40,6 +40,9 @@ test('ERROR-01/02/04: stale revision in Studio is English or Japanese without lo
     await selectUiLanguage(page, 'ja');
     await page.locator('button.locale-switch:not(:disabled)').waitFor();
     await page.getByRole('button',{name:'下書きを保存'}).click();
+    const review=page.locator('dialog.eternalia-dialog[open]');
+    assert.ok((await review.innerText()).includes(title+'-unsaved-local'));
+    await review.getByRole('button',{name:'入力を保持して戻る'}).click();
     await page.getByRole('alert').getByText('他の編集により更新されています。',{exact:false}).waitFor();
     assert.equal(await page.getByRole('textbox',{name:'設定名'}).inputValue(),title+'-unsaved-local');
     const latest=await(await context.request.get(base+'/api/admin/nodes')).json();
@@ -85,9 +88,12 @@ test('A-ED07: rejected individual input is associated with its field, retained a
         if(!create){
           const date=page.locator('.publication-editor .jst-field input[type="text"]');
           await date.fill('1960-01-01 00:00:00');
-          const actions=page.locator('.publication-editor .publication-actions .action-primary');
-          assert.equal(await actions.count(),2);
-          assert.ok(await actions.evaluateAll(items=>items.every(el=>el.disabled)));
+          const actions=page.locator('.publication-editor .publication-actions');
+          const immediate=actions.getByRole('button',{name:locale==='ja'?'今すぐ公開':'Publish now',exact:true});
+          const reservation=actions.getByRole('button',{name:locale==='ja'?'公開予約':'Schedule publication',exact:true});
+          assert.ok(await immediate.isDisabled() && await reservation.isDisabled());
+          assert.equal(await actions.locator('.action-primary').count(),1);
+          assert.ok(await immediate.evaluate(button=>button.classList.contains('action-primary')));
           await assertError(date,locale==='ja'?'公開開始日時':'publication start date');
           assert.equal(await date.inputValue(),'1960-01-01 00:00:00');assert.equal(await body.inputValue(),'Retained local input');
           await date.fill('2027-01-01 00:00:00');assert.equal(await date.getAttribute('aria-invalid'),null);

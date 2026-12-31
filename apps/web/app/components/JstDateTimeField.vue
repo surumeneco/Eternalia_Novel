@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { parseJstLocalDateTime } from '~/utils/jst-publication-time';
+import { parseJstLocalDateTime, formatJstSeconds } from '~/utils/jst-publication-time';
 defineOptions({inheritAttrs:false});
 const props=defineProps<{modelValue?:string;disabled?:boolean;label?:string}>();
 const emit=defineEmits<{'update:modelValue':[value:string]; invalid:[flag:boolean]}>();
@@ -13,10 +13,9 @@ function normalize(v:string) {
   return value.endsWith(':00') && value.length===19 && parseJstLocalDateTime(value)!==null
     ? value.slice(0,16) : value;
 }
-const format=(value:string)=>value.replace('T',' ')+(value.length===16?':00':'');
 const invalid=computed(()=>!!raw.value&&parseJstLocalDateTime(normalize(raw.value))===null);
 watch(()=>props.modelValue,value=>{
-  if(normalize(raw.value)!==(value??''))raw.value=format(value??'');
+  if(normalize(raw.value)!==(value??''))raw.value=formatJstSeconds(value??'');
 },{immediate:true});
 function update(value:string,partial=false) {
   raw.value=value;
@@ -28,7 +27,7 @@ function picked(e:Event){
   const el=e.target as HTMLInputElement;
   if(!el.validity.valid){emit('invalid',true);return;}
   update(el.value);
-  raw.value=format(el.value);
+  raw.value=formatJstSeconds(el.value);
 }
 function check(e:Event){if((e.target as HTMLInputElement).validity.badInput)emit('invalid',true);}
 function calendar(){
@@ -47,10 +46,10 @@ defineExpose({focus:()=>input.value?.focus()});
     <input ref="input" type="text" v-bind="$attrs" :value="raw" :disabled="disabled" :aria-label="label"
       :aria-invalid="invalid||$attrs['aria-invalid']===true||$attrs['aria-invalid']==='true'||undefined" :aria-describedby="($attrs['aria-describedby'] as string) || id" autocomplete="off"
       placeholder="YYYY-MM-DD HH:mm:ss" @input="update(($event.target as HTMLInputElement).value)"
-      @blur="!invalid && (raw=format(normalize(raw)))" />
+      @blur="!invalid && (raw=formatJstSeconds(normalize(raw)))" />
     <span class="jst-calendar">
-      <button type="button" class="inline-action action-icon" :disabled="disabled"
-        :aria-label="(label??'')+(language==='en'?' Calendar':' カレンダー')" @click="calendar"><i class="bi bi-calendar3" aria-hidden="true" /></button>
+      <ActionButton icon :disabled="disabled"
+        :aria-label="(label??'')+(language==='en'?' Calendar':' カレンダー')" @click="calendar"><i class="bi bi-calendar3" aria-hidden="true" /></ActionButton>
       <input ref="picker" type="datetime-local" step="1" :disabled="disabled" :value="invalid?'':modelValue"
         :aria-label="language==='en'?'Date picker':'日付と時刻の選択'" tabindex="-1"
         @input="picked" @change="picked" @keyup="check" @blur="check" />

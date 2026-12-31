@@ -53,7 +53,9 @@ export async function observePublicationTargets() {
     };
     async function inspect(pg,buttons,id,parents,labels,scheduled){
       const individual=pg===page;
-      const actions=await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label')||b.textContent.trim()));
+      const names=await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label')||b.textContent.trim()));
+      if(!individual)for(const name of names)assert.ok(name.includes(before.get(id).draft.title),name);
+      const actions=individual?names:names.map(name=>name.split(' - ')[0]);
       const expected=labels.flatMap(l=>l==='公開する'?individual?['今すぐ公開','公開予約']:[scheduled?'公開に戻す':'原稿を公開']:[l]);
       if(individual){expected.push('日付をリセット');if(id===s)expected.push('日時を設定');}
       const unique=JSON.stringify(actions.slice().sort())===JSON.stringify(expected.sort());
@@ -75,7 +77,7 @@ export async function observePublicationTargets() {
       if(id===s)continue;
       const [rowUnique,rowContext]=await inspect(grid,row(id).locator('.publication-actions button'),id,parents,labels,true);
       out['出力.管理行操作一意']&&=rowUnique;out['出力.全種別管理行所属']&&=rowContext;
-      out['出力.正規経路']&&=(await row(id).locator('.publication-actions a').getAttribute('href'))===root+path;
+      out['出力.正規経路']&&=(await row(id).locator('.publication-summary a').getAttribute('href'))===root+path;
     }
     for(const [id,path,parents,labels] of [[first,'/settings/tips/'+first+'/edit',[category],['公開する']],[privateWord,'/dictionaries/words/'+privateWord+'/edit',[language],['非公開のまま反映する']]]){
       await page.goto(base+root+path);const editor=page.locator('.publication-editor');await editor.waitFor();

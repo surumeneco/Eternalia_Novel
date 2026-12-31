@@ -55,7 +55,7 @@ onBeforeRouteUpdate((to,from) => guardLeave(to.path,from.path));
     <p v-else-if="!auth?.authenticated">{{ t('studioLoginRequired') }}</p>
     <div v-else-if="error" role="alert">
       <p>{{ t('studioPreviewLoadFailed') }}</p>
-      <button type="button" class="inline-action action-primary" @click="reload">{{ t('retry') }}</button>
+      <ActionButton variant="solid" @click="reload">{{ t('retry') }}</ActionButton>
     </div>
     <p v-else>{{ t('apiErrorNotFound') }}</p>
   </PageFrame>

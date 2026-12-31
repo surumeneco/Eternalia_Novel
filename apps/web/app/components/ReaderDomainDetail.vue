@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ReaderEventDialog from '~/components/ReaderEventDialog.vue';
+const eventDialog=ref<InstanceType<typeof ReaderEventDialog>|null>(null);
 const {readerRoot}=useReaderScope();
 import type { ReaderScreenNode,ReaderKind } from '~/types/reader';
 import { publicAreaRoute,publicNodeRoute } from '~/utils/public-node-route';
@@ -30,6 +32,15 @@ const unavailable=computed(()=>isPublicUnavailable(error.value)||(!error.value&&
 if (import.meta.server) usePublicDocumentStatus(unavailable.value, error.value);
 const hasContent=computed(()=>!error.value&&!pending.value&&!revalidating.value&&valid.value);
 const byId=computed(()=>new Map((tree.value??[]).map(n=>[n.id,n])));
+const router=useRouter();
+if (props.languageDetails || props.kind==='grammar' || props.kind==='word') useWordPosition();
+function dictionaryLink(path:string){
+  const { q, pos }=route.query;
+  return router.resolve({path,query:{
+    q:typeof q==='string'&&q?q:undefined,
+    pos:typeof pos==='string'&&pos?pos:undefined,
+  }}).fullPath;
+}
 const crumbs=computed(()=>{
   const path:{label:string;to?:string}[]=[{label:t('home'),to:'/'}];
   const chain:ReaderScreenNode[]=[];
@@ -44,7 +55,8 @@ const crumbs=computed(()=>{
       path.push({label,to:publicAreaRoute(props.seriesId,area)});
     }else{
       const isLast=i===chain.length-1&&!props.languageDetails;
-      path.push({label:n.content.title,to:isLast?undefined:publicNodeRoute(tree.value??[],n.id)??undefined});
+      const to=isLast?undefined:publicNodeRoute(tree.value??[],n.id)??undefined;
+      path.push({label:n.content.title,to:to&&n.kind==='language'?dictionaryLink(to):to});
     }
   }
   if(props.preview&&path.length)path[path.length-1]!.label=props.preview.title;
@@ -95,11 +107,11 @@ const languageHome=computed(()=>{
     <ReaderPanel>
       <ReadingSkeleton v-if="revalidating||pending" :label="t('loading')" />
       <div v-else-if="error||!valid" role="alert"><PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
-        <button v-if="!unavailable" type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button></div>
+        <ActionButton v-if="!unavailable" variant="solid" @click="refresh()">{{ t('retry') }}</ActionButton></div>
       <article v-else-if="item">
         <PageTitle :title="item.content.title">
           <template #actions>
-            <NuxtLink v-if="preview" :to="preview.returnTo" class="inline-action">{{ t('studioPreviewReturn') }}</NuxtLink>
+            <ActionButton v-if="preview" :to="preview.returnTo">{{ t('studioPreviewReturn') }}</ActionButton>
             <AuthorEditLink v-else :title="item.content.title" :item-id="item.id" :item-kind="kind" :series-id="seriesId" />
           </template>
         </PageTitle>
@@ -142,15 +154,17 @@ const languageHome=computed(()=>{
         <section v-if="kind==='language'&&detailChildren.length">
           <h2>{{ t('readerKindGrammar') }}</h2>
           <ul class="reader-list"><li v-for="child in detailChildren" :key="child.id">
-            <NuxtLink :to="publicNodeRoute(tree??[],child.id)??'#'">{{ child.content.title }}</NuxtLink>
+            <NuxtLink :to="dictionaryLink(publicNodeRoute(tree??[],child.id)??route.path)">{{ child.content.title }}</NuxtLink>
           </li></ul>
         </section>
         <section v-if="kind==='periodization'" class="timeline-detail-events">
+          <ReaderEventDialog ref="eventDialog" />
           <h2>{{ t('readerTimelinePeriodEvents') }}</h2>
           <p v-if="!periodEvents.length">{{ t('readerNoEventsInPeriod') }}</p>
           <ul v-else class="reader-list">
             <li v-for="event in periodEvents" :key="event.id">
-              <NuxtLink :to="publicNodeRoute(tree??[],event.id)??'#'">{{ event.content.title }}</NuxtLink>
+              <a :href="publicNodeRoute(tree??[],event.id)??'#'" aria-haspopup="dialog"
+                @click="eventDialog?.show($event,event,seriesId)">{{ event.content.title }}</a>
               <dl class="event-years">
                 <div><dt>{{ t('readerTimelineLocalYear') }}</dt><dd class="event-year-value">{{ parseRelativeYear(event.content.details.year) ?? t('readerRefYearUnavailable') }}</dd></div>
                 <div><dt>{{ item.content.details.timelineBaseTitle }} - {{ t('readerTimelineBaseYear') }}</dt><dd class="event-year-value">{{ eventCommonYear(event) ?? t('readerRefYearUnavailable') }}</dd></div>
@@ -163,12 +177,14 @@ const languageHome=computed(()=>{
           <dt>{{ key }}</dt><dd>{{ value }}</dd>
         </template></dl>
         <nav v-if="kind==='chapter'" class="chapter-navigation" :aria-label="t('readerChapterNavigation')">
-          <NuxtLink v-if="prev" class="inline-action chapter-previous" :to="publicNodeRoute(tree??[],prev.id)??'#'"><i class="bi bi-arrow-left" aria-hidden="true" /> {{ t('readerPreviousChapter') }} {{ prev.content.title }}</NuxtLink>
-          <NuxtLink v-if="item.parentId" class="inline-action chapter-contents" :to="publicNodeRoute(tree??[],item.parentId)??'#'">{{ t('readerBackToToc') }}</NuxtLink>
-          <NuxtLink v-if="next" class="inline-action chapter-next" :to="publicNodeRoute(tree??[],next.id)??'#'">{{ t('readerNextChapter') }} {{ next.content.title }} <i class="bi bi-arrow-right" aria-hidden="true" /></NuxtLink>
+          <ActionButton v-if="prev" class="chapter-previous" :to="publicNodeRoute(tree??[],prev.id)??'#'"><i class="bi bi-arrow-left" aria-hidden="true" /> {{ t('readerPreviousChapter') }} {{ prev.content.title }}</ActionButton>
+          <ActionButton v-if="item.parentId" class="chapter-contents" :to="publicNodeRoute(tree??[],item.parentId)??'#'">{{ t('readerBackToToc') }}</ActionButton>
+          <ActionButton v-if="next" class="chapter-next" :to="publicNodeRoute(tree??[],next.id)??'#'">{{ t('readerNextChapter') }} {{ next.content.title }} <i class="bi bi-arrow-right" aria-hidden="true" /></ActionButton>
         </nav>
-        <NuxtLink v-else-if="languageDetails&&languageHome" :to="languageHome">{{ t('readerBackToWords') }}</NuxtLink>
-        <NuxtLink v-else-if="kind==='grammar'&&languageHome" :to="languageHome+'/details'">{{ t('readerBackToLanguageDetails') }}</NuxtLink>
+        <nav v-else-if="languageHome" class="dictionary-return" :aria-label="t('dictionaries')">
+          <NuxtLink v-if="kind==='grammar'" :to="dictionaryLink(languageHome+'/details')">{{ t('readerBackToLanguageDetails') }}</NuxtLink>
+          <NuxtLink :to="dictionaryLink(languageHome)">{{ t('readerBackToWords') }}</NuxtLink>
+        </nav>
       </article>
     </ReaderPanel>
   </div>
@@ -182,6 +198,7 @@ const languageHome=computed(()=>{
 .setting-section:not([open]) { padding-bottom:0; }
 .setting-section summary { padding:1rem 0; cursor:pointer; font-weight:600; font-size:1.1rem; overflow-wrap:anywhere; }
 
+.dictionary-return { display:flex; flex-wrap:wrap; gap:var(--space-field-group-gap); }
 .timeline-detail-years { margin-block:1rem; }
 .timeline-detail-events { margin-block:1.5rem; }
 .timeline-detail-events li { padding-block:.75rem; border-bottom:1px solid var(--color-border-base); }

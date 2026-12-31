@@ -87,13 +87,16 @@ function messageKey(error: unknown, data: ApiPayload): ApiErrorMessageKey | null
 
 /** An absent response, request timeout or server failure does not establish
  * whether the mutation committed. Only an actual rejection is a known failure. */
+export function isMutationOutcomeUnknown(error:unknown):boolean{
+  const status=statusCode(error,payload(error));
+  return status===null||status===408||status<400||status>=500;
+}
 export function localizeMutationError(
   error: unknown, language: string, t: (key: ApiErrorMessageKey) => string,
   rejected: string, unconfirmed: string,
 ): string {
   const data = payload(error);
-  const status = statusCode(error, data);
-  if (status === null || status === 408 || status < 400 || status >= 500) return unconfirmed;
+  if (isMutationOutcomeUnknown(error)) return unconfirmed;
   const key = messageKey(error, data);
   return localizeApiError(error, language, t, key ? t(key) : rejected);
 }

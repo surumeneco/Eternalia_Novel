@@ -51,6 +51,8 @@ export async function observeBatchPublicationLanguage() {
     await batch.click();await dialog.waitFor();
     const descriptions=await dialog.locator('.dialog-targets li').allInnerTexts();
     assert.equal(await dialog.locator('.dialog-targets li:has(.bi-chevron-right)').count(),3);
+    const gaps=await dialog.locator('.dialog-targets .bi-chevron-right').evaluateAll(arrows=>arrows.flatMap(e=>[getComputedStyle(e).marginInlineStart,getComputedStyle(e).marginInlineEnd]));
+    assert.ok(gaps.length>=6&&gaps.every(gap=>gap==='6px'),JSON.stringify(gaps));
     out['出力.対象別確認']=descriptions.length===3&&targets.every(([id,label])=>descriptions.some(d=>d.includes(before.get(id).draft.title)&&d.includes(label)&&d.includes('公開日時')&&d.includes(id===word?prefix+'-language':prefix+'-category')))&&descriptions.some(d=>d.includes(before.get(apply).draft.title)&&d.includes('2099'))&&(await dialog.locator('button.dialog-confirm').innerText()).includes('公開・反映');
     await dialog.locator('button').first().click();await dialog.waitFor({state:'hidden'});
     out['出力.取消無変更']=mutations.length===0&&(await Promise.all(targets.map(([id])=>check(id).isChecked()))).every(Boolean)&&await otherDate.inputValue()===dirty&&JSON.stringify(await get(first))===JSON.stringify(before.get(first));

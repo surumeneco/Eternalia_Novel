@@ -426,7 +426,7 @@ test('A-DS03/04: actual master action roles retain native behavior and common ge
       const page=await context.newPage();await page.goto(base+('/admin/series/'+fixture.seriesA+'/masters/tags'));
       const current=page.locator('tr[data-master="'+created.id+'"]');
       await current.locator('.master-toggle').click();
-      const save=current.getByRole('button',{name:'保存',exact:true});
+      const save=current.getByRole('button',{name:/^.+ - .+ - 保存$/});
       const remove=current.getByRole('button',{name:/削除$/});
       const reload=page.getByRole('button',{name:'再読込',exact:true});
       const add=page.locator('.master-table').getByRole('button',{name:'追加',exact:true});
@@ -437,8 +437,10 @@ test('A-DS03/04: actual master action roles retain native behavior and common ge
         const [a,b,c,d]=await Promise.all([reload,save,remove,add].map(style));
         for(const s of [a,b,c,d]){
           assert.ok(s.w>=44&&s.h>=44,JSON.stringify(s));
-          assert.equal(s.h,a.h);if(s!==c)assert.equal(s.padding,a.padding);assert.equal(s.radius,a.radius);assert.equal(s.border,a.border);assert.equal(s.font,s.bodyFont);
+          assert.equal(s.h,a.h);assert.equal(s.padding,(s===a||s===c)?'0px':'8px 12px');assert.equal(s.radius,a.radius);assert.equal(s.border,a.border);assert.equal(s.font,s.bodyFont);
         }
+        for(const icon of [a,c])assert.equal(icon.w,44);
+        assert.equal(await reload.locator('.bi.bi-arrow-clockwise[aria-hidden="true"]').count(),1);
         for (const outline of [a,c]) {
           assert.equal(outline.bg, 'rgba(0, 0, 0, 0)');
           assert.equal(outline.fg,outline.edge);

@@ -334,9 +334,12 @@ test('W09 MT06: tag catalog failure never exposes internal identifiers or loses 
       if(isMemo){
         await selectUiLanguage(page,'en');
         const stamp=page.locator('.memo-list time');
+        const label=page.locator('.memo-list .memo-meta:has(time) .visually-hidden');
+        assert.equal(await label.textContent(),'Updated');
         assert.equal(await stamp.getAttribute('datetime'),memo.updatedAt);
         assert.equal(await stamp.innerText(),await page.evaluate(s=>new Date(s).toLocaleDateString('en-US'),memo.updatedAt));
         await selectUiLanguage(page,'ja');
+        assert.equal(await label.textContent(),'更新日');
         assert.equal(await stamp.innerText(),await page.evaluate(s=>new Date(s).toLocaleDateString('ja-JP'),memo.updatedAt));
         assert.deepEqual((await request('GET','/api'+root+'/memos/'+memo.id)).tags,ids);
       }else assert.deepEqual(JSON.parse((await get(tip)).draft.details.tagIds),ids);

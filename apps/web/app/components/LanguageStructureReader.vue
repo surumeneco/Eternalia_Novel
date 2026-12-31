@@ -44,13 +44,13 @@ function toggleFollowing(id: string) {
               <tr>
                 <th scope="row">{{ index + 1 }} {{ symbol.glyph }}</th>
                 <td>
-                  <button type="button" class="inline-action"
+                  <ActionButton
                     :aria-label="(index + 1) + ' ' + symbol.glyph + ' - ' + t('readerFollowingChars')"
                     :aria-expanded="selectedSymbolId === symbol.id"
                     :aria-controls="selectedSymbolId === symbol.id ? followingPanelId : undefined"
                     @click="toggleFollowing(symbol.id)">
                     <i class="bi" :class="selectedSymbolId === symbol.id ? 'bi-chevron-down' : 'bi-chevron-right'" aria-hidden="true" />
-                    {{ t('readerFollowingChars') }} ({{ symbol.nextIds.filter(id => targets.has(id)).length }})</button>
+                    {{ t('readerFollowingChars') }} ({{ symbol.nextIds.filter(id => targets.has(id)).length }})</ActionButton>
                 </td>
                 <td :data-label="t('readerPronunciation')">{{ symbol.pronunciation || '—' }}</td>
                 <td :data-label="t('readerStartAllowed')">{{ symbol.canStart ? t('readerYes') : t('readerNo') }}</td>

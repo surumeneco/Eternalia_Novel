@@ -29,8 +29,7 @@ async function authorScenario(fn) {
     async function reload(path, trigger) {
       const result=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET');
       await trigger(); assert.ok((await result).ok());
-      await page.getByRole('button',{name:'再読込',exact:true}).filter({visible:true}).waitFor();
-      await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent?.trim()==='再読込'&&!b.disabled));
+      await page.getByRole('button',{name:'再読込',exact:true,disabled:false}).waitFor();
     }
     async function confirm() { await page.locator('dialog[open] .dialog-confirm').click(); }
     await fn({fixture,base,page,request,reload,confirm});
@@ -61,20 +60,20 @@ test('master: create, delete, reload, concurrent revision and typing during save
     await request('PATCH',path+'/'+b.id,{...b,name:'外部変更B',expectedRevision:b.revision});
     await reload(path,()=>page.getByRole('button',{name:'再読込',exact:true}).click());
     assert.equal(await nameB.inputValue(),'未保存B');
-    assert.ok(await rb.getByRole('button',{name:'保存',exact:true}).isDisabled());
-    await rb.getByRole('button',{name:'未保存入力を破棄',exact:true}).click();await confirm();
+    assert.ok(await rb.getByRole('button',{name:/^.+ - .+ - 保存$/}).isDisabled());
+    await rb.getByRole('button',{name:/^.+ - .+ - 未保存入力を破棄$/}).click();await confirm();
     await page.waitForFunction(el=>el.value==='外部変更B',await nameB.elementHandle());
     const ra=await row(a.id),nameA=ra.getByLabel('名称',{exact:true}); await nameA.fill('送信A');
     let release; const hold=new Promise(resolve=>{release=resolve;});
     let received; const started=new Promise(resolve=>{received=resolve;});
     await page.route('**'+path+'/'+a.id,async route=>{if(route.request().method()==='PATCH'){received();await hold;}await route.continue();});
     const readback=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET');
-    await ra.getByRole('button',{name:'保存',exact:true}).click();
+    await ra.getByRole('button',{name:/^.+ - .+ - 保存$/}).click();
     try {await started; await nameA.fill('送信後入力A');}finally {release();}
     assert.ok((await readback).ok());
-    await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent?.trim()==='再読込'&&!b.disabled));
+    await page.getByRole('button',{name:'再読込',exact:true,disabled:false}).waitFor();
     assert.equal(await nameA.inputValue(),'送信後入力A'); assert.equal((await read(a.id)).name,'送信A');
-    await reload(path,()=>ra.getByRole('button',{name:'保存',exact:true}).click());
+    await reload(path,()=>ra.getByRole('button',{name:/^.+ - .+ - 保存$/}).click());
     assert.equal((await read(a.id)).name,'送信後入力A');
   });
 });
@@ -95,13 +94,13 @@ test('publication: reload after external revision retains unsaved date and preve
     await request('POST',path+'/'+created.id+'/visibility',{expectedRevision:before.revision,isPublic:before.isPublic,publicSince:remote});
     await reload(publicationPath,()=>page.getByRole('button',{name:'再読込',exact:true}).click());
     assert.equal(await date.inputValue(),'2032-03-04T21:30');
-    assert.ok(await row.getByRole('button',{name:'日時を保存',exact:true}).isDisabled());
+    assert.ok(await row.getByRole('button',{name:/^日時を保存 - .+/}).isDisabled());
     assert.equal((await read()).publicSince,remote);
-    await row.getByRole('button',{name:'未保存入力を破棄',exact:true}).click();await confirm();
+    await row.getByRole('button',{name:/^未保存入力を破棄 - .+/}).click();await confirm();
     await page.waitForFunction(el=>el.value==='2033-04-05T15:00',await date.elementHandle());
     assert.equal((await read()).publicSince,remote);
     await date.fill('2034-05-06T10:00');
-    await reload(publicationPath,()=>row.getByRole('button',{name:'日時を保存',exact:true}).click());
+    await reload(publicationPath,()=>row.getByRole('button',{name:/^日時を保存 - .+/}).click());
     assert.equal((await read()).publicSince,Date.parse('2034-05-06T01:00:00Z'));
   });
 });
@@ -149,7 +148,7 @@ test('A-MT04: deletion confirmation identifies persisted target and leaves unrel
     const ra=await findRow(a.kind),rb=await findRow(b.kind);
     await ra.getByLabel('名称',{exact:true}).fill('未保存A');await rb.getByLabel('名称',{exact:true}).fill('未保存B');
     const dialog=page.locator('dialog[open]');
-    await ra.getByRole('button',{name:'未保存A 削除',exact:true}).click();
+    await ra.getByRole('button',{name:a.kind+' - '+a.name+' - 削除',exact:true}).click();
     assert.match(await dialog.innerText(),/区分「保存区分A」/);assert.match(await dialog.innerText(),/値A/);assert.doesNotMatch(await dialog.innerText(),/タグ/);
     await reload(api,confirm);
     const saved=await request('GET',api);assert.ok(!saved.some(x=>x.id===a.id));assert.deepEqual(saved.find(x=>x.id===b.id),b);
@@ -190,7 +189,7 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     assert.deepEqual(await read(b.id),b);
     const c=(await request('GET',api)).find(x=>x.kind===kind+'-C');
     assert.ok(c);assert.deepEqual([c.name,c.value,c.order],['C','C-value',30]);
-    await reload(api,async()=>{await (await row(c.kind)).getByRole('button',{name:'C 削除',exact:true}).click();await confirm();});
+    await reload(api,async()=>{await (await row(c.kind)).getByRole('button',{name:c.kind+' - '+c.name+' - 削除',exact:true}).click();await confirm();});
     assert.equal(await read(c.id),undefined);
     assert.deepEqual(await values(await rb()),unsaved);
     assert.deepEqual(await read(b.id),b);
@@ -199,10 +198,10 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     assert.deepEqual(await values(await rb()),unsaved);
     const conflicted=await rb();
     assert.match(await conflicted.getByRole('alert').innerText(),/未保存入力を保持/);
-    assert.ok(await conflicted.getByRole('button',{name:'保存',exact:true}).isDisabled());
-    assert.ok(await conflicted.getByRole('button',{name:'未保存B 削除',exact:true}).isDisabled());
+    assert.ok(await conflicted.getByRole('button',{name:/^.+ - .+ - 保存$/}).isDisabled());
+    assert.ok(await conflicted.getByRole('button',{name:b.kind+' - '+b.name+' - 削除',exact:true}).isDisabled());
     assert.deepEqual(await read(b.id),remote);
-    await conflicted.getByRole('button',{name:'未保存入力を破棄',exact:true}).click();await confirm();
+    await conflicted.getByRole('button',{name:/^.+ - .+ - 未保存入力を破棄$/}).click();await confirm();
     await page.waitForFunction(el=>el.value==='外部B',await (await rb()).getByLabel('名称',{exact:true}).elementHandle());
     assert.deepEqual(await values(await rb()),['外部B','外部値B','24']);
     const sent=['送信A','送信値A','11'],typed=['送信後A','送信後値A','12'];
@@ -217,17 +216,17 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     });
     const readback=page.waitForResponse(r=>new URL(r.url()).pathname===api&&r.request().method()==='GET');
     try {
-      await (await ra()).getByRole('button',{name:'保存',exact:true}).click();
+      await (await ra()).getByRole('button',{name:/^.+ - .+ - 保存$/}).click();
       await started;
       await edit(await ra(),...typed);
     } finally {release();}
     assert.ok((await readback).ok());
-    await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent?.trim()==='再読込'&&!b.disabled));
+    await page.getByRole('button',{name:'再読込',exact:true,disabled:false}).waitFor();
     await page.unroute(pattern);
     assert.deepEqual(await values(await ra()),typed);
     const after=await read(a.id);assert.deepEqual([after.name,after.value,after.order,after.revision],[sent[0],sent[1],Number(sent[2]),a.revision+1]);
     assert.deepEqual(await read(b.id),remote);
-    await reload(api,async()=>{await (await ra()).getByRole('button',{name:'保存',exact:true}).click();});
+    await reload(api,async()=>{await (await ra()).getByRole('button',{name:/^.+ - .+ - 保存$/}).click();});
     const saved=await read(a.id);assert.deepEqual([saved.name,saved.value,saved.order,saved.revision],[typed[0],typed[1],Number(typed[2]),a.revision+2]);
     assert.deepEqual(await read(b.id),remote);
   });
