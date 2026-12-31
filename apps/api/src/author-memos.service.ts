@@ -98,7 +98,7 @@ export class AuthorMemosService implements OnModuleDestroy {
         AND m.deleted_at IS NULL ORDER BY m.updated_at DESC,m.id
     `,[seriesId,!!needle]);
     // Use the unfiltered memo list order (updated_at DESC, id), not the search rank.
-    const duplicates=duplicateTitleIds(result.rows,m=>m.title);
+    const duplicates=duplicateTitleIds(result.rows.map(({id,title},order)=>({id,title,order})),m=>m.title);
     return result.rows.flatMap((m,index)=>referenceMatches([m.title,m.body],needle)
       ? [{id:m.id,kind:'memo' as const,title:m.title,parentLabel:'',...(duplicates.has(m.id)?{position:index+1}:{})}]
       : []).sort(compareAuthorReferences);

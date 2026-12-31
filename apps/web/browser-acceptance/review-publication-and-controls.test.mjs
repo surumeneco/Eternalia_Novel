@@ -28,6 +28,52 @@ async function author(run){
 }
 const style=(el,key)=>el.evaluate((e,k)=>getComputedStyle(e)[k],key);
 
+test('C01/19: setting creation stays solid at the far right after delete, inline additions stay outlined', {timeout:60000},()=>author(async({page,goto,f,base,post})=>{
+  const category=await post('nodes',{kind:'category',parentId:f.seriesA,content:{title:randomUUID(),body:'',
+    details:{presets:JSON.stringify([{title:'地名',body:''}])}}});
+  const tip=await post('nodes',{kind:'tip',parentId:f.category,content:{title:randomUUID(),body:'',details:{}}});
+  const title=page.locator('.page-title');
+  const add=title.getByRole('link',{name:/このカテゴリに設定を追加$/});
+  const path=id=>'/admin/series/'+f.seriesA+'/create/tip/'+id;
+  const transparent='rgba(0, 0, 0, 0)';
+  await page.goto(base+'/series/'+f.seriesA+'/settings/'+f.category);
+  await add.waitFor();
+  assert.equal(await add.getAttribute('href'),path(f.category));
+  const background=await style(add,'backgroundColor');
+  assert.notEqual(background,transparent);
+  for(const [group,id,parent,deletable,collection] of [
+    ['categories',category.id,category.id,true,'.presets-editor'],
+    ['tips',tip.id,f.category,true],
+    ['categories',f.category,f.category,false],
+    ['tips',f.tip,f.category,false,'.tip-section-list'],
+  ]){
+    await goto('/settings/'+group+'/'+id+'/edit');
+    await add.waitFor();
+    assert.equal(await add.getAttribute('href'),path(parent));
+    if(collection){
+      const inline=page.locator(collection+' button:has(.bi-plus-square)');
+      await inline.nth(1).waitFor();
+      assert.deepEqual(await inline.evaluateAll(xs=>xs.map(x=>getComputedStyle(x).backgroundColor)),[transparent,transparent]);
+    }
+    for(const width of [320,390,1366]){
+      await page.setViewportSize({width,height:844});
+      const layout=await title.evaluate(header=>{
+        const create=header.querySelector('.add-category-tip');
+        const remove=header.querySelector('button:has(.bi-trash3)');
+        const box=create.getBoundingClientRect();
+        return {
+          background:getComputedStyle(create).backgroundColor,
+          reloadNearTitle:!!header.querySelector('.title-copy button:has(.bi-arrow-clockwise)'),
+          hasDelete:!!remove,
+          deleteBefore:!remove||remove.getBoundingClientRect().right<=box.left,
+          rightmost:Math.abs(box.right-header.getBoundingClientRect().right)<1&&box.right<=innerWidth,
+        };
+      });
+      assert.deepEqual(layout,{background,reloadNearTitle:true,hasDelete:deletable,deleteBefore:true,rightmost:true},group+' '+width);
+    }
+  }
+}));
+
 test('C01/16/23/24: names, status colours, visible controls and date summaries', {timeout:100000},()=>author(async({page,ctx,goto,f,base})=>{
   for(const [locale,width] of [['ja',1366],['en',1920],['en',1366],['en',1101],['en',769],['ja',390],['ja',320]]){
     await ctx.addCookies([{name:'eternalia-ui-language',value:locale,url:base}]);

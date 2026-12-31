@@ -8,6 +8,84 @@ import { chromium } from 'playwright';
 const fixture = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8'));
 const base = process.env.HTTP_BASE_URL;
 
+test('C13-2: Forward reopens the same timeline event, preserving filters, position and Back to the previous screen',
+  { timeout: 60_000 }, async () => {
+    const { openFixture } = await import('../tests/generated/reader-contract-driver.mjs');
+    const { browser, anon, create, publish, ready } = await openFixture();
+    try {
+      const series = await create('series', null, fixture.prefix + '-event-history');
+      const first = await create('periodization', series, '初期区分', '', { relativeYears:'0' });
+      const reference = await create('periodization', series, '基準区分', '', { relativeYears:'100' });
+      const period = await create('periodization', series, '比較区分', '', { relativeYears:'50' });
+      const event = await create('event', period, '開港式', '海辺の式典', { year:'62' });
+      for (const id of [series, first, reference, period, event]) await publish(id);
+      const page = await anon.newPage();
+      await page.setViewportSize({ width:390, height:540 });
+      const root = base + '/series/' + series;
+      await page.goto(root + '/stories');
+      await ready(page);
+      await page.goto(root + '/timeline');
+      await ready(page);
+      const filter = page.locator('.period-filter');
+      const all = filter.getByRole('checkbox', { name:'すべての年代区分' });
+      await all.uncheck();
+      for (const id of [first, period]) await filter.locator('input[value="' + id + '"]').check();
+      const combo = page.locator('#timeline-base-input');
+      await combo.fill('基準区分');
+      await page.getByRole('option', { name:'基準区分' }).waitFor();
+      await combo.press('Enter');
+      const query = page.getByRole('searchbox', { name:'出来事名' });
+      await query.fill('開港');
+      const area = page.locator('.timeline-scroll');
+      const opener = area.getByRole('link', { name:'開港式' });
+      const position = () => area.evaluate(el => [window.scrollY, el.scrollLeft, el.scrollTop]);
+      await opener.evaluate(el => el.scrollIntoView({ block:'center', inline:'end', behavior:'instant' }));
+      const before = await position();
+      assert.ok(before[0] > 0 && before[1] > 0, 'both scroll axes are exercised');
+      const dialog = page.getByRole('dialog', { name:'開港式' });
+      await opener.click();
+      for (const [index, close] of ['back', 'button', 'Escape', 'back', 'back'].entries()) {
+        if (index === 4) {
+          // Return via a newly mounted timeline, without the original dialog instance.
+          await page.goBack();
+          await page.waitForURL(root + '/stories');
+          await page.goForward();
+          await page.waitForURL(root + '/timeline');
+          await ready(page);
+          await query.waitFor();
+          assert.equal(await page.locator('dialog.timeline-modal').count(), 0);
+        }
+        if (index) await page.goForward();
+        assert.equal(await page.evaluate(() => history.state?.eternaliaEvent), event);
+        await dialog.waitFor({ timeout:5000 });
+        assert.equal(await page.locator('dialog.timeline-modal[open]').count(), 1);
+        assert.deepEqual(await dialog.locator('dd').allTextContents(), ['62', '12']);
+        assert.match(await dialog.innerText(), /海辺の式典/);
+        if (close === 'back') await page.goBack();
+        else if (close === 'button') await dialog.getByRole('button', { name:'閉じる' }).click();
+        else await page.keyboard.press('Escape');
+        await dialog.waitFor({ state:'hidden' });
+        await page.waitForFunction(id => document.activeElement?.id === 'timeline-event-' + id, event, { timeout:5000 });
+        assert.equal(page.url(), root + '/timeline');
+        assert.equal(await page.evaluate(() => history.state?.eternaliaEvent), undefined);
+        assert.equal(await query.inputValue(), '開港');
+        assert.equal(await combo.inputValue(), '基準区分');
+        assert.equal(await all.isChecked(), false);
+        assert.deepEqual(await filter.locator('.period-options input:checked').evaluateAll(els => els.map(el => el.value)), [first, period]);
+        assert.deepEqual(await position(), before);
+      }
+      await page.reload();
+      await ready(page);
+      assert.equal(await query.inputValue(), '');
+      assert.equal(await combo.inputValue(), '初期区分');
+      assert.ok(await all.isChecked());
+      await page.goBack();
+      await page.waitForURL(root + '/stories');
+      assert.equal(page.url(), root + '/stories');
+      assert.equal(await page.locator('dialog.timeline-modal').count(), 0);
+    } finally { await browser.close(); }
+  });
+
 test('AC-42/68: anonymous period comparison aligns common years, supports selection, and excludes hidden data',
   { timeout: 90_000 }, async () => {
     assert.ok(base?.startsWith('http://127.0.0.1:'), 'disposable loopback app required');

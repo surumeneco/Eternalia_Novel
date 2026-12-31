@@ -1355,12 +1355,12 @@ async function softDeleteSelected() {
     <ReaderPanel>
       <PageTitle :title="canonicalTitle">
         <template #actions>
-          <ActionButton v-if="addTipPath && !createOpen" icon tone="accent" class="add-category-tip" :to="addTipPath"
-            :aria-label="t('tipAddInCategory')" :title="t('tipAddInCategory')"><i class="bi bi-plus-square" aria-hidden="true" /></ActionButton>
           <ActionButton v-if="auth?.authenticated && selected && !createOpen && canSoftDeleteOwnState(selected)"
             tone="danger" icon :disabled="busy || autosavingChapter"
             :aria-label="editorPath(selected).join(' › ')+' - '+t('studioSoftDelete')" :title="t('studioSoftDelete')"
             @click="softDeleteSelected"><i class="bi bi-trash3" aria-hidden="true" /></ActionButton>
+          <ActionButton v-if="addTipPath && !createOpen" icon variant="solid" class="add-category-tip" :to="addTipPath"
+            :aria-label="t('tipAddInCategory')" :title="t('tipAddInCategory')"><i class="bi bi-plus-square" aria-hidden="true" /></ActionButton>
         </template>
         <template #tools>
           <ActionButton v-if="editorOrigin && !createOpen" :to="editorOrigin.source"><i class="bi bi-arrow-left" aria-hidden="true" />{{ language==='en'?'Back':'戻る' }}</ActionButton>
@@ -1549,7 +1549,7 @@ async function softDeleteSelected() {
                   <ActionButton class="reset-date" :disabled="busy||!dateDirty" @click="resetDate">{{ publicationWords('日付をリセット','Reset date') }}</ActionButton>
                   <ActionButton v-if="selected.kind==='series'" variant="solid" :disabled="busy||!selected.published||!dateDirty||publicStartError"
                     @click="updateOwnPublication('date')">{{ t('studioSetDate') }}</ActionButton>
-                  <ActionButton v-if="privateWord"
+                  <ActionButton v-if="privateWord" :variant="selected.published ? 'outline' : 'solid'"
                     :disabled="busy||!canPublishNow" @click="updateOwnPublication('snapshot')">{{ t('pubActionPrivateApply') }}</ActionButton>
                   <template v-if="!privateWord||selected.published">
                     <ActionButton :variant="!canReserve ? 'solid' : 'outline'" :disabled="busy||autosavingChapter||!canPublishNow"

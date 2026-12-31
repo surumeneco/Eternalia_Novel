@@ -2131,11 +2131,34 @@ test('AC-37/38: new word defaults public but supports private creation without r
     assert.equal(privateWord.published, null);
     assert.equal((await reader.request.get(base + '/api/public/items/' + privateWord.id)).status(), 404);
 
+    const publication = page.locator('.publication-editor');
+    const date = publication.locator('input[type="text"]');
+    const mainAction = async name => {
+      const primary = publication.locator('.publication-actions .action-primary');
+      assert.deepEqual(await primary.allTextContents(), [name]);
+      assert.ok(await primary.isVisible());
+      assert.notEqual(await primary.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    };
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({width, height: 844});
+      assert.equal(await date.inputValue(), '');
+      await mainAction('非公開のまま原稿を反映');
+    }
     await publishFromEditor(page);
     nodes = await (await author.request.get(base + '/api/admin/nodes')).json();
     assert.equal(nodes.find(node => node.id === privateWord.id).isPublic, false,
       'publishing the snapshot must not override an explicitly private word');
     assert.equal((await reader.request.get(base + '/api/public/items/' + privateWord.id)).status(), 404);
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({width, height: 844});
+      await mainAction('今すぐ公開');
+      await date.fill('2099-01-01 12:00:00');
+      await mainAction('公開予約');
+      await date.fill('2001-01-01 12:00:00');
+      await mainAction('今すぐ公開');
+      await date.fill('');
+      await mainAction('今すぐ公開');
+    }
     await setEditorVisibility(page, true);
     assert.equal((await reader.request.get(base + '/api/public/items/' + privateWord.id)).status(), 200);
 
