@@ -49,9 +49,10 @@ test('master: create, delete, reload, concurrent revision and typing during save
       return entry;
     }
     const rb=await row(b.id);const nameB=rb.getByLabel('名称',{exact:true});await nameB.fill('未保存B');
+    await page.getByRole('button',{name:/新規入力$/}).click();
     await page.getByLabel('新規タグ用途').selectOption('tip');
     await page.getByLabel('新規名称',{exact:true}).fill('C');
-    await reload(path,()=>page.getByRole('button',{name:'追加',exact:true}).click());
+    await reload(path,()=>page.getByRole('button',{name:'保存',exact:true}).click());
     assert.equal(await nameB.inputValue(),'未保存B');
     const rc=await row((await request('GET',path)).find(x=>x.name==='C').id);
     await reload(path,async()=>{await rc.getByRole('button',{name:/削除$/}).click();await confirm();});
@@ -69,7 +70,12 @@ test('master: create, delete, reload, concurrent revision and typing during save
     await page.route('**'+path+'/'+a.id,async route=>{if(route.request().method()==='PATCH'){received();await hold;}await route.continue();});
     const readback=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET');
     await ra.getByRole('button',{name:/^.+ - .+ - 保存$/}).click();
-    try {await started; await nameA.fill('送信後入力A');}finally {release();}
+    try {
+      await started;
+      await ra.getByRole('status').filter({hasText:'保存中'}).waitFor();
+      assert.ok(await rb.getByRole('button',{name:/ - 保存$/}).isEnabled());
+      await nameA.fill('送信後入力A');
+    }finally {release();}
     assert.ok((await readback).ok());
     await page.getByRole('button',{name:'再読込',exact:true,disabled:false}).waitFor();
     assert.equal(await nameA.inputValue(),'送信後入力A'); assert.equal((await read(a.id)).name,'送信A');
@@ -115,6 +121,7 @@ test('A-MT03: cancelled navigation retains existing and new master inputs; disca
     const kinds=page.getByLabel('区分種別',{exact:true});await kinds.first().waitFor();
     const index=await kinds.evaluateAll((els,k)=>els.findIndex(el=>el.value===k),kind);assert.ok(index>=0);
     const row=kinds.nth(index).locator('xpath=ancestor::tr'),name=row.getByLabel('名称',{exact:true});
+    await page.getByRole('button',{name:/新規入力$/}).click();
     const newKind=page.getByLabel('新規区分種別',{exact:true}),newName=page.getByLabel('新規名称',{exact:true});
     const link=page.locator('header a[href="/admin"]').first();
     const dialog=page.locator('dialog[open]');
@@ -126,8 +133,9 @@ test('A-MT03: cancelled navigation retains existing and new master inputs; disca
     assert.equal(await name.inputValue(),'未保存名');assert.equal(await newName.inputValue(),'新規の未保存名');
     await link.click();await dialog.getByRole('button',{name:'変更を破棄して移動',exact:true}).click();await page.waitForURL(base+'/admin');
     const rows=await request('GET',api);assert.deepEqual(rows.find(x=>x.id===saved.id),saved);assert.ok(!rows.some(x=>x.kind===kind+'-new'));
-    await page.goto(base+path);await newKind.fill(kind+'-saved');await newName.fill('登録済');
-    await reload(api,()=>page.getByRole('button',{name:'追加',exact:true}).click());
+    await page.goto(base+path);await page.getByRole('button',{name:/新規入力$/}).click();await newKind.fill(kind+'-saved');await newName.fill('登録済');
+    await reload(api,()=>page.getByRole('button',{name:'保存',exact:true}).click());
+    await page.getByRole('button',{name:/新規入力$/}).click();
     assert.equal(await newName.inputValue(),'');assert.equal(await newKind.inputValue(),kind+'-saved');
     await link.click();await page.waitForURL(base+'/admin');assert.equal(await dialog.count(),0);
   });
@@ -180,11 +188,12 @@ test('A-MT02: classification additions, conflicts and typing during save preserv
     const rb=()=>row(b.kind), ra=()=>row(a.kind);
     const unsaved=['未保存B','未保存値B','23'];
     await edit(await rb(),unsaved[0],unsaved[1],unsaved[2]);
+    await page.getByRole('button',{name:/新規入力$/}).click();
     await page.getByLabel('新規区分種別',{exact:true}).fill(kind+'-C');
     await page.getByLabel('新規名称',{exact:true}).fill('C');
     await page.getByLabel('新規区分値',{exact:true}).fill('C-value');
     await page.getByLabel('新規表示順',{exact:true}).fill('30');
-    await reload(api,()=>page.getByRole('button',{name:'追加',exact:true}).click());
+    await reload(api,()=>page.getByRole('button',{name:'保存',exact:true}).click());
     assert.deepEqual(await values(await rb()),unsaved);
     assert.deepEqual(await read(b.id),b);
     const c=(await request('GET',api)).find(x=>x.kind===kind+'-C');

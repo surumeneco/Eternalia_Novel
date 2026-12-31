@@ -98,13 +98,14 @@ test('W09: category and Tip keep the right parent, references preserve input and
       await page.goto(base+route);await ready(page);
       await page.locator('main a[href="'+createPath+'"]').click();
       await page.waitForURL(base+createPath);
-      assert.match(await page.locator('.tip-create-parent').innerText(),/人物/);
+      await page.locator('form.create-form').waitFor();
+      assert.match(await page.locator('main .topic-path').innerText(),/人物/);
     }
     const original=await get(section);
     for(const width of [390,1280]){
       await page.setViewportSize({width,height:820});
-      await page.goto(base+root+'/settings/sections/'+section+'/edit');await ready(page);
-      const panel=page.locator('.author-reference'),field=page.locator('.studio-editor > form textarea').first();
+      await page.goto(base+root+'/settings/tips/'+tip+'/edit?section='+section);await ready(page);
+      const panel=page.locator('.author-reference'),field=page.locator('.tip-section-list .section-draft textarea');
       await panel.waitFor({state:'attached'});
       await panel.locator(width>960?'aside.reference-pane':'.reference-trigger').waitFor();
       await field.fill('未保存の原稿');
@@ -114,7 +115,12 @@ test('W09: category and Tip keep the right parent, references preserve input and
       await panel.locator('.meaning-definition ruby rt').waitFor();
       assert.equal(await panel.locator('.meaning-definition ruby rt').innerText(),'たびびと');
       const a=await panel.locator('.reference-pane').boundingBox(),b=await field.boundingBox();
-      if(width>1000)assert.ok(a.x>=b.x+b.width-1);
+      if(width>1000){
+        const editor=await page.locator('.editor-layout > .stone-panel').boundingBox();
+        assert.ok(a.x>=editor.x+editor.width-1 && a.x>=b.x+b.width-1);
+        assert.equal(await page.locator('.studio-editor .author-reference').count(),0);
+        assert.equal(await panel.locator('.reference-content').evaluate(el=>getComputedStyle(el).overflowY),'auto');
+      }
       else assert.ok(a.width<width&&a.x>0&&a.height<=820);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       if(width<=960)await panel.locator('.reference-close').click();
@@ -251,15 +257,16 @@ test('W09: filter related settings by category or title without losing link orde
     await page.goto(base+'/admin/series/'+series+'/settings/tips/'+source+'/edit');await ready(page);
     const form=page.locator('.studio-editor > form'),field=form.locator('.related-add');
     const search=field.getByRole('combobox');
-    await search.fill('　人物　');await search.press('Enter');
-    assert.deepEqual(await candidateIds(field),[person]);
+    await search.fill('　人物　');
+    assert.equal(await field.getByRole('option').getAttribute('data-candidate-id'),person);
+    await search.press('Enter');
+    assert.deepEqual(await candidateIds(field),[town]);
     assert.equal((await get(source)).revision,1);
-    assert.equal(await form.locator('.related-list li').count(),0);
-    await chooseCandidate(field,person);
+    assert.equal(await form.locator('.related-list li').count(),1);
     await search.fill('HARB');assert.deepEqual(await candidateIds(field),[town]);
     await chooseCandidate(field,town);
     assert.deepEqual(await candidateIds(field),[]);
-    await form.locator('.related-list li').first().getByRole('button',{name:/を削除$/}).click();
+    await form.locator('.related-list li').first().getByRole('button',{name:/との関連を解除$/}).click();
     assert.deepEqual(await candidateIds(field),[person]);
     await chooseCandidate(field,person);
     assert.deepEqual(await form.locator('.related-label span').allTextContents(),['Harbor','旅人']);
@@ -307,12 +314,13 @@ test('C29/34: nested settings and grammar save, order, schedule, hide and delete
       await list.getByText('順序を反映しました。').waitFor();
       assert.equal(await list.locator('li').first().getAttribute('data-child'),id);
       assert.ok((await read()).order<(await nodes()).find(n=>n.id===first).order);
+      await editor.locator('button:has(.bi-calendar-plus)').click();
       await editor.locator('.jst-field input[type=text]').fill('2099-03-05 08:10:11');
       const checkTarget=async()=>{
         const details=page.locator('dialog[open] .dialog-targets');
         const text=await details.innerText();
         assert.ok(text.includes(kind+'-'+name)&&text.includes(kind==='tip'?'設定項目':'文法')&&text.includes('second'),text);
-        assert.equal(await details.locator('.bi-chevron-right').count(),1);
+        assert.equal(await details.locator('.bi-chevron-right').count(),kind==='tip'?2:1);
         return text;
       };
       await editor.getByRole('button',{name:'公開予約'}).click();
@@ -322,7 +330,7 @@ test('C29/34: nested settings and grammar save, order, schedule, hide and delete
       assert.equal((await read()).publicSince,Date.parse('2099-03-05T08:10:11+09:00'));
       await editor.getByRole('button',{name:'非公開にする'}).click();await confirm();
       await list.getByText('非公開にしました。').waitFor();
-      await editor.locator('.action-danger').click();
+      await row.locator('.child-row button:has(.bi-trash3)').click();
       await checkTarget();await confirm();
       await row.waitFor({state:'detached'});
       assert.equal(await read(),undefined);

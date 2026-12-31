@@ -72,7 +72,7 @@ export async function observeSelectedScheduleSave() {
     const problems=page.locator('.batch-date-problems');
     await problems.locator('summary').click();
     const invalid=await problems.locator('li').allInnerTexts();
-    out['出力.適用不可明示']=mutations.length===3&&invalid.some(d=>d.includes(prefix+'-a')&&d.includes('変更'))&&invalid.some(d=>d.includes(prefix+'-never')&&d.includes('公開版'))&&await check(a).isChecked()&&await check(never).isChecked();
+    out['出力.適用不可明示']=mutations.length===3&&invalid.some(d=>d.includes(prefix+'-a')&&d.includes('変更'))&&invalid.some(d=>d.includes(prefix+'-never')&&d.includes('先に原稿を公開'))&&await check(a).isChecked()&&await check(never).isChecked();
     await check(a).uncheck();await check(never).uncheck();
     // Real revision conflict occurs after loading the selected rows.
     await date(a).fill('2035-01-01T01:01');await date(b).fill('2036-01-01T01:01');await check(a).check();await check(b).check();

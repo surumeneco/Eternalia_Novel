@@ -6,7 +6,7 @@
 
 ## 準備と安全条件
 
-1. `docs/alpha-nuxt-setup.md` に従い、Node.js 22以上、Docker PostgreSQL、`npm ci`、`npm run db:migrate`、`npm run dev:api` と `npm run dev:web` を準備。移行013まで適用した空の検証専用DBを使用する。CIシード用 `scripts/check-http-acceptance.mjs` は既存データ入りDBに対して実行しない。
+1. `docs/alpha-nuxt-setup.md` に従い、Node.js 22以上、Docker PostgreSQL、`npm ci`、`npm run db:migrate`、`npm run dev:api` と `npm run dev:web` を準備。移行016まで適用した空の検証専用DBを使用する。CIシード用 `scripts/check-http-acceptance.mjs` は既存データ入りDBに対して実行しない。
 2. Discord Developer PortalでOAuth2 Redirect URLを `http://localhost:3000/api/auth/discord/callback` に登録。`.env` に `APP_ORIGIN=http://localhost:3000`、`DISCORD_CLIENT_ID`、`DISCORD_CLIENT_SECRET`、`DISCORD_AUTHOR_USER_ID`、`DATABASE_URL` を設定。秘密値、Cookie、認証コード、実ユーザーIDを証跡へ転記しない。
 3. **本人のDiscordアカウント**と、作者allowlistに含まれない**別の検証アカウント**を使う。別人の認証情報を共有しない。作者認可とログイン成功を別々に判定する。
 4. ブラウザの通常ウィンドウ（作者）とプライベートウィンドウ（匿名読者）を分ける。各検証の開始時刻、ブラウザ/OS、`develop` HEAD、観測結果を記録する。
@@ -44,9 +44,9 @@
 5. 綴りXを持つ単語を2つの言語に別々の意味で作成・公開する。言語ごとに別のIDと意味で読み出せることを確認する。
 6. 一方の言語だけ、綴りを下書きでXからYに変更する。その言語でX、次にYの新規登録を試す。どちらも同じ既存単語に移り、入力した意味と語源が未保存の状態で追加される。毎回そのまま保存せずに破棄し、再取得して両言語の元の単語の下書きと公開版に変更がないことを確認する。
 
-### MAN-19　移行015でのタグの用途割当
+### MAN-19　移行015・016でのタグの用途割当
 
-1. [検証専用DB](alpha-nuxt-setup.md)で014の時点に未使用・設定のみ・メモのみ・双方で使用中のテスト用タグを用意する。移行015の直後は全件が未設定で、新規選択の候補に出ず、既存の関連・順序・公開名を保持することを確認する。
+1. [検証専用DB](alpha-nuxt-setup.md)で014の時点に未使用・設定のみ・メモのみ・双方で使用中のテスト用タグを用意する。移行015・016の直後は全件が未設定で、新規選択の候補に出ず、既存の関連・順序・公開名を保持することを確認する。
 2. タグマスタで、使用中の用途に合わせて割り当てる。共用タグは元のIDを設定に残す例とメモに残す例を試し、もう一方に同名の別IDができることを確かめる。設定の下書き・現行版・予約版とメモを再読込し、参照・選択順・公開日時・公開名を照合する。
 3. 同名の登録先が既にある場合と別タブから旧改訂で保存した場合は、処理全体が取り消され、タグや参照が部分的に変更されないことを確認する。
 

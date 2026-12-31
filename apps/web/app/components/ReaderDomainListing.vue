@@ -271,7 +271,7 @@ watch([showGrammar,hasContent],restoreWords,{flush:'post'});
         </PageTitle>
         <ActionButton v-if="settingsRoot" class="settings-scope"
           :to="{path:route.path,query:across?{}:{scope:'tips'}}">{{ t(across?'readerCategoryIndex':'readerSettingsAcross') }}</ActionButton>
-        <RecentUpdateDates :author-status="current.authorStatus" v-if="parentId&&current" :public-since="current.publicSince" :published-at="current.publishedAt" />
+        <RecentUpdateDates v-if="parentId&&current" :item="current" />
         <RichContent v-if="parentId&&area!=='dictionaries'&&current?.content.body" :source="current.content.body" />
         <nav v-if="dictionary" class="dictionary-views" :aria-label="t('dictionaries')">
           <ActionButton :to="{path:route.path+'/details',query:wordFilters}">{{ t('readerKindLanguage') }} - {{ t('readerDetails') }}</ActionButton>
@@ -282,14 +282,14 @@ watch([showGrammar,hasContent],restoreWords,{flush:'post'});
         </nav>
         <template v-if="!showGrammar">
         <div v-if="dictionary" class="domain-filters">
-          <label>{{ t('readerWordSearch') }}<input v-model="query" type="search" /></label>
+          <label><i class="bi bi-search filter-icon" aria-hidden="true" />{{ t('readerWordSearch') }}<input v-model="query" type="search" /></label>
           <label>{{ t('readerPartOfSpeechFilter') }}<select v-model="speech">
             <option value="">{{ t('readerAllPartsOfSpeech') }}</option>
             <option v-for="part in classes" :key="part" :value="part">{{ part }}</option>
           </select></label>
         </div>
         <div v-if="childKind==='tip'" class="domain-filters">
-          <label>{{ t('readerTipSearch') }}<input v-model="query" type="search" :aria-label="t('readerTipSearch')" :placeholder="t(nameOnly?'readerSettingName':across?'readerSettingNameTag':'readerTipSearchPlaceholder')" /></label>
+          <label><i class="bi bi-search filter-icon" aria-hidden="true" />{{ t('readerTipSearch') }}<input v-model="query" type="search" :aria-label="t('readerTipSearch')" :placeholder="t(nameOnly?'readerSettingName':across?'readerSettingNameTag':'readerTipSearchPlaceholder')" /></label>
           <label>{{ t('readerTagFilter') }}<select v-model="selectedTag" :aria-label="t('readerTagFilter')">
             <option value="">{{ t('readerAllTags') }}</option>
             <option v-if="selectedTag&&!tags.includes(selectedTag)" disabled :value="selectedTag">{{ t('readerTagUnavailable') }}</option>
@@ -311,16 +311,18 @@ watch([showGrammar,hasContent],restoreWords,{flush:'post'});
             :class="{ 'with-publication-summary': summaries.has(item.id) }">
             <CardLink :to="itemLink(item)" :title="item.content.title"
               :description="itemSummary(item)">
-              <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt"
+              <RecentUpdateDates :item="item"
                 :tags="item.kind==='tip'?tipTags(item):undefined" />
+              <span v-if="item.kind==='category'&&!latestRows(item.id).length" :data-reader-summary="item.id" class="note">
+                <span data-public-setting-count>{{ t(includePrivate?'readerVisibleSettingCount':'readerPublishedSettingCount') }}：{{ summaries.get(item.id)?.count }}</span>
+              </span>
             </CardLink>
-            <div v-if="summaries.has(item.id) && (item.kind==='category'||latestRows(item.id).length)"
-              class="public-child-summary" :data-reader-summary="item.id">
+            <div v-if="latestRows(item.id).length" class="public-child-summary" :data-reader-summary="item.id">
               <p v-if="item.kind==='category'" data-public-setting-count>{{ t(includePrivate?'readerVisibleSettingCount':'readerPublishedSettingCount') }}：{{ summaries.get(item.id)?.count }}</p>
-              <ul v-if="latestRows(item.id).length">
+              <ul>
                 <li v-for="row in latestRows(item.id)" :key="row.node.id">
                   <span>{{ row.label }}: <NuxtLink :to="publicNodeRoute(tree??[],row.node.id)??'#'">{{ row.node.content.title }}</NuxtLink></span>
-                  <RecentUpdateDates :author-status="row.node.authorStatus" :public-since="row.node.publicSince" :published-at="row.node.publishedAt" :highlight="row.highlight" />
+                  <RecentUpdateDates :item="row.node" :highlight="row.highlight" />
                 </li>
               </ul>
             </div>
@@ -332,7 +334,7 @@ watch([showGrammar,hasContent],restoreWords,{flush:'post'});
           <h2 class="section-heading">{{ t('readerKindGrammar') }}</h2>
           <ul class="reader-list"><li v-for="g in grammar" :key="g.id">
             <CardLink :to="itemLink(g)" :title="g.content.title" :description="richContentPlainText(g.content.body??'')">
-              <RecentUpdateDates :author-status="g.authorStatus" :public-since="g.publicSince" :published-at="g.publishedAt" />
+              <RecentUpdateDates :item="g" />
             </CardLink>
           </li></ul>
         </section>
@@ -348,7 +350,7 @@ watch([showGrammar,hasContent],restoreWords,{flush:'post'});
 .with-publication-summary:has(.public-child-summary) .card-link { height:auto; flex:1; border-bottom-left-radius:0; border-bottom-right-radius:0; }
 .public-child-summary { background:var(--color-background-soft); border:1px solid var(--color-border-base); border-top:0; border-radius:0 0 var(--radius-input) var(--radius-input); }
 .public-child-summary a { display:inline; padding:0; border:0; text-decoration:underline; }
-.public-child-summary { padding:.5rem var(--space-card-padding);color:var(--color-text-note);font-size:var(--font-size-s);overflow-wrap:anywhere; }
+.public-child-summary { padding:.5rem calc(var(--space-card-padding) / 2);color:var(--color-text-note);font-size:var(--font-size-s);overflow-wrap:anywhere; }
 .public-child-summary p { margin:0; }
 .public-child-summary ul { display:grid;gap:.5rem;list-style:none;margin:0;padding:0; }
 .public-child-summary li { display:grid;gap:.2rem; }

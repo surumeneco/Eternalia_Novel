@@ -30,7 +30,7 @@ export async function observePublicationTargets() {
     const root='/admin/series/'+s;
     const items=[
       [s,'/edit',[]],[v,'/stories/volumes/'+v+'/edit',[]],[p,'/stories/parts/'+p+'/edit',[v]],[c,'/stories/chapters/'+c+'/edit',[v,p]],
-      [category,'/settings/categories/'+category+'/edit',[]],[tip,'/settings/tips/'+tip+'/edit',[category]],[section,'/settings/sections/'+section+'/edit',[category,tip]],
+      [category,'/settings/categories/'+category+'/edit',[]],[tip,'/settings/tips/'+tip+'/edit',[category]],[section,'/settings/tips/'+tip+'/edit?section='+section,[category,tip]],
       [language,'/dictionaries/languages/'+language+'/edit',[]],[word,'/dictionaries/words/'+word+'/edit',[language]],[grammar,'/dictionaries/grammar/'+grammar+'/edit',[language]],
       [period,'/timeline/periods/'+period+'/edit',[]],[event,'/timeline/events/'+event+'/edit',[period]],
     ];
@@ -55,11 +55,11 @@ export async function observePublicationTargets() {
       const individual=pg===page;
       const names=await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label')||b.textContent.trim()));
       if(!individual)for(const name of names)assert.ok(name.includes(before.get(id).draft.title),name);
-      const actions=individual?names:names.map(name=>name.split(' - ')[0]);
+      const actions=names.map(name=>name.split(' - ')[0]);
       const expected=labels.flatMap(l=>l==='公開する'?individual?['今すぐ公開','公開予約']:[scheduled?'公開に戻す':'原稿を公開']:[l]);
       if(individual){expected.push('日付をリセット');if(id===s)expected.push('日時を設定');}
       const unique=JSON.stringify(actions.slice().sort())===JSON.stringify(expected.sort());
-      const verb=labels.includes('公開する')?individual?scheduled?'公開予約':'今すぐ公開':scheduled?'公開に戻す':'原稿を公開':'非公開のまま反映する';
+      const verb=labels.includes('公開する')?individual?scheduled?'公開予約':'今すぐ公開':scheduled?'公開に戻す':'原稿を公開':'非公開のまま原稿を反映';
       assert.ok(actions.includes(verb),JSON.stringify({id,actions,verb}));
       const action=buttons.nth(actions.indexOf(verb));
       await action.click();
@@ -70,16 +70,18 @@ export async function observePublicationTargets() {
       return [unique,context];
     }
     for(const [id,path,parents] of items){
-      await page.goto(base+root+path);const editor=page.locator('.publication-editor');await editor.waitFor();
-      const labels=id===word?['公開する','非公開のまま反映する']:['公開する'];
-      const [unique,context]=await inspect(page,editor.locator('.action-row button'),id,parents,labels,true);
+      await page.goto(base+root+path);
+      const editor=page.locator(id===section?'.section-draft':'.publication-editor');await editor.waitFor();
+      if(id===section)await editor.locator('button:has(.bi-calendar-plus)').click();
+      const labels=id===word?['公開する','非公開のまま原稿を反映']:['公開する'];
+      const [unique,context]=await inspect(page,editor.locator(id===section?'.date-actions button':'.action-row button'),id,parents,labels,true);
       out['出力.個別操作一意']&&=unique;out['出力.全種別個別所属']&&=context;
       if(id===s)continue;
       const [rowUnique,rowContext]=await inspect(grid,row(id).locator('.publication-actions button'),id,parents,labels,true);
       out['出力.管理行操作一意']&&=rowUnique;out['出力.全種別管理行所属']&&=rowContext;
       out['出力.正規経路']&&=(await row(id).locator('.publication-summary a').getAttribute('href'))===root+path;
     }
-    for(const [id,path,parents,labels] of [[first,'/settings/tips/'+first+'/edit',[category],['公開する']],[privateWord,'/dictionaries/words/'+privateWord+'/edit',[language],['非公開のまま反映する']]]){
+    for(const [id,path,parents,labels] of [[first,'/settings/tips/'+first+'/edit',[category],['公開する']],[privateWord,'/dictionaries/words/'+privateWord+'/edit',[language],['非公開のまま原稿を反映']]]){
       await page.goto(base+root+path);const editor=page.locator('.publication-editor');await editor.waitFor();
       const [unique,context]=await inspect(page,editor.locator('.action-row button'),id,parents,labels,false);
       out['出力.個別操作一意']&&=unique;out['出力.全種別個別所属']&&=context;

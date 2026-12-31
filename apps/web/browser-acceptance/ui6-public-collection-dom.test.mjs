@@ -276,7 +276,7 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
 
       const tipResponse = await page.goto(await adminEditorUrl(page, base, fixture.tip));
       assert.equal(tipResponse?.status(), 200);
-      await page.locator('.studio-editor .author-reference .reference-trigger').waitFor();
+      await page.locator('.editor-layout > .author-reference .reference-trigger').waitFor();
       const editorStructure = await page.evaluate(() => {
         const main = document.querySelector('main.site-main');
         const nav = main?.querySelector('nav.topic-path');
@@ -284,15 +284,15 @@ test('UI6-SLOT-DOM-02: authenticated memo and Tip editor preserve direct slot pr
         const title = panel?.querySelector(':scope > .page-title');
         const grid = panel?.querySelector(':scope > .studio-grid');
         return {
-          breadcrumbBeforePanel: nav?.nextElementSibling === panel,
+          breadcrumbBeforePanel: nav?.nextElementSibling === (panel?.closest('.editor-layout')??panel),
           titleDirect: Boolean(title?.querySelector('h1')),
           gridDirect: Boolean(grid),
-          referenceWithinGrid: Boolean(grid?.querySelector('section.author-reference')),
+          referenceAlongsidePanel: Boolean(panel?.nextElementSibling?.matches('section.author-reference')),
         };
       });
       assert.deepEqual(editorStructure, {
         breadcrumbBeforePanel: true, titleDirect: true,
-        gridDirect: true, referenceWithinGrid: true,
+        gridDirect: true, referenceAlongsidePanel: true,
       });
       await context.close();
     } finally { await browser.close(); }
@@ -429,7 +429,8 @@ test('A-DS03/04: actual master action roles retain native behavior and common ge
       const save=current.getByRole('button',{name:/^.+ - .+ - 保存$/});
       const remove=current.getByRole('button',{name:/削除$/});
       const reload=page.getByRole('button',{name:'再読込',exact:true});
-      const add=page.locator('.master-table').getByRole('button',{name:'追加',exact:true});
+      await page.getByRole('button',{name:/新規入力$/}).click();
+      const add=page.locator('.master-table').getByRole('button',{name:'保存',exact:true});
       assert.ok(await add.isDisabled());
       const style=locator=>locator.evaluate(el=>{const c=getComputedStyle(el),r=el.getBoundingClientRect();return {w:r.width,h:r.height,padding:c.padding,radius:c.borderRadius,border:c.borderWidth,bg:c.backgroundColor,fg:c.color,edge:c.borderColor,style:c.borderStyle,weight:Number(c.fontWeight),font:c.fontFamily,bodyFont:getComputedStyle(document.body).fontFamily};});
       for(const width of [320,390,768,1280]){

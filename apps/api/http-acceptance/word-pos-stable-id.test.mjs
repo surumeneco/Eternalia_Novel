@@ -116,7 +116,7 @@ test('W09 D09: require every saved POS in the published master before capturing 
     const r=await request(root,'POST',endpoint+'/'+operation,{...body,expectedRevision:saved.revision});
     assert.equal(r.status,400,r.text);
     assert.equal(r.body.code,'word-class-unpublished');
-    assert.match(r.body.message,/言語の公開版/);
+    assert.equal(r.body.message,'この単語の品詞はまだ公開されていません。先に言語の変更を公開してください。');
     assert.deepEqual(await authorNode(word),saved);
   };
   const edit=async(node,key,items)=>{

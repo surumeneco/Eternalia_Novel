@@ -207,6 +207,13 @@ test('AC-92/95: chapter links cross parts and volumes, omit unpublished chapters
       await nav.waitFor();
       const expected=[...(index>0?[paths[index-1]]:[]),paths[index].split('/chapters/')[0],...(index<2?[paths[index+1]]:[])];
       assert.deepEqual(await nav.locator('a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),expected);
+      assert.equal(await nav.locator('.chapter-contents .bi-list-ul').count(),1);
+      for(const [delta,dir,word] of [[-1,'previous','前'],[1,'next','次']]){
+        if(index+delta<0||index+delta>2)continue;
+        const name=prefix+'-chapter-'+['A','B','C'][index+delta],link=nav.locator('.chapter-'+dir);
+        assert.equal((await link.innerText()).trim(),name);
+        assert.equal(await link.getAttribute('aria-label'),word+'の章：'+name);
+      }
       assert.equal(await page.locator('main a[href*="'+hidden+'"]').count(),0);
       // A-RD08: role positions and widths do not depend on missing neighbours.
       for(const width of [320,390,768,1280]){

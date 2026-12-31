@@ -62,6 +62,10 @@ export async function observePublicChildSummaries(){
     await visit(settings,prefix+'-category');const tipOk=await check(cat,tipA,tipB);
     const count=summary(cat).locator('[data-public-setting-count]'),zero=summary(empty).locator('[data-public-setting-count]');
     const countOk=await count.count()===1&&await count.innerText()==='公開設定数：2'&&await zero.count()===1&&await zero.innerText()==='公開設定数：0'&&await summary(empty).locator('a').count()===0;
+    const zeroCard=zero.locator('xpath=ancestor::li[contains(@class,"reader-record")][1]');
+    assert.equal(await zeroCard.locator('a').count(),1);
+    await zero.click();
+    await page.waitForURL(base+settings+'/'+empty,{timeout:5000});
     const studio=await author.newPage();studio.setDefaultTimeout(8000);
     await studio.goto(base+settings);
     const includePrivate=studio.getByRole('switch',{name:'未公開・非公開も表示'});
@@ -69,6 +73,11 @@ export async function observePublicChildSummaries(){
     await categoryCount.getByText('公開設定数：2',{exact:true}).waitFor();
     await includePrivate.check();
     await categoryCount.getByText('表示対象の設定数：4',{exact:true}).waitFor();
+    const privateSummary=studio.locator('[data-reader-summary="'+cat+'"]');
+    assert.deepEqual(await privateSummary.locator('li a').allTextContents(),
+      [known.get(tipB).published.value.title,known.get(tipA).published.value.title],
+      'the count expands, but both latest links remain the live public children');
+    assert.equal(await privateSummary.locator('li .publication-status').count(),0);
     await studio.locator('main .card-link[href="'+settings+'/'+cat+'"]').click();
     for(const [status,label,color] of [['private','非公開','rgb(255, 186, 140)'],['unpublished','未公開','rgb(204, 204, 204)']]){
       const state=studio.locator('main .domain-list .publication-status[data-state="'+status+'"]').first();

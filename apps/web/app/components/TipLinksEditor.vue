@@ -2,7 +2,7 @@
 import TagPicker from '~/components/TagPicker.vue';
 import type { AdminEditorNode } from '@eternalia/contracts';
 import { parseTipTagIds, parseTipRelationIds } from '@eternalia/contracts';
-const { t } = useUiLocale();
+const { t, language } = useUiLocale();
 
 const props = defineProps<{
   selectedId?: string;
@@ -81,9 +81,9 @@ const choices = computed(() => props.nodes
   .filter(node => node.kind === 'tip' && node.id !== props.selectedId &&
     !relationIds.value.includes(node.id) && belongsToSeries(node))
   .sort((a, b) => a.draft.title.localeCompare(b.draft.title, 'ja'))
-  .map(node => ({ id: node.id, title: relatedLabel(node) })));
+  .map(node => ({ id: node.id, title: node.draft.title, category: categoryTitle(node) })));
 function relatedLabel(node: AdminEditorNode) {
-  return [categoryTitle(node), node.draft.title].filter(Boolean).join(' - ');
+  return [categoryTitle(node), node.draft.title].filter(Boolean).join(' › ');
 }
 function categoryTitle(node: AdminEditorNode): string {
   return node.parentId ? byId.value.get(node.parentId)?.draft.title ?? '' : '';
@@ -113,16 +113,19 @@ function removeRelated(id: string) {
       :reset-key="contextId" :load-error="tagLoadError" :loading="tagLoading" @update:model-value="changeTags" :refresh-catalog="refreshTagCatalog" />
     <slot name="sections" />
     <h3>{{ t('tipRelated') }}</h3>
-    <CandidateSearch :key="contextId" class="related-add" :choices="choices"
+    <CandidateSearch continuous :key="contextId" class="related-add" :choices="choices"
       :label="t('tipRelatedSearch')" @choose="addRelated" />
     <p v-if="!relatedNodes.length" class="note">{{ t('tipNoRelated') }}</p>
     <ol v-else class="related-list">
       <li v-for="(node, index) in relatedNodes" :key="node.id" :data-related-id="node.id">
-        <div class="related-label"><small>{{ categoryTitle(node) }} - </small><span>{{ node.draft.title }}</span></div>
+        <div class="related-label">
+          <small v-if="categoryTitle(node)">{{ categoryTitle(node) }}<i class="bi bi-chevron-right" aria-hidden="true" /></small><span>{{ node.draft.title }}</span>
+        </div>
         <div class="action-row">
           <ActionButton icon :disabled="index === 0" :aria-label="relatedLabel(node) + t('tipUpSuffix')" @click="moveRelated(index, -1)"><i class="bi bi-arrow-up" aria-hidden="true" /></ActionButton>
           <ActionButton icon :disabled="index === relatedNodes.length - 1" :aria-label="relatedLabel(node) + t('tipDownSuffix')" @click="moveRelated(index, 1)"><i class="bi bi-arrow-down" aria-hidden="true" /></ActionButton>
-          <ActionButton :aria-label="relatedLabel(node) + t('tipRemoveSuffix')" @click="removeRelated(node.id)">{{ t('tipRemove') }}</ActionButton>
+          <ActionButton icon :aria-label="relatedLabel(node) + (language === 'en' ? ' - Remove link' : 'との関連を解除')"
+            :title="t('tipRemove')" @click="removeRelated(node.id)"><i class="bi bi-x-lg" aria-hidden="true" /></ActionButton>
         </div>
       </li>
     </ol>
@@ -135,6 +138,7 @@ function removeRelated(id: string) {
 .tip-links-editor > h3 { border-top:1px solid var(--color-border-base);padding-top:.5rem; }
 .related-list { padding-inline-start:1.5rem; }
 .related-label { min-width:0;overflow-wrap:anywhere; }
+.bi-chevron-right { margin-inline:var(--space-action-gap); }
 .related-list li { margin-block:.6rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap; }
 .action-row { display:flex;flex-wrap:wrap;gap:.25rem; }
 </style>

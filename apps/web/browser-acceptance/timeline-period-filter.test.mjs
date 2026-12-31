@@ -133,6 +133,25 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.equal(await common.count(),1,'same common year is one row');
         assert.deepEqual(await common.locator('td .event-year').allTextContents(),['-4','96']);
         assert.deepEqual(await common.locator('td a').allTextContents(),[earlierTitle,prefix+'-same-time']);
+        const eventSearch=page.getByRole('searchbox',{name:'出来事名'});
+        await eventSearch.fill('  EARLY-event  ',{timeout:5000});
+        assert.deepEqual(await table.locator('tbody td a').allTextContents(),[earlierTitle]);
+        assert.deepEqual(await common.locator('td .event-year').allTextContents(),['-4','96']);
+        assert.equal(await combo.inputValue(),baseTitle);
+        await combo.fill(secondPeriodTitle);
+        await combo.press('Enter');
+        assert.deepEqual(await years(),['-4']);
+        assert.equal(await eventSearch.inputValue(),'  EARLY-event  ');
+        await eventSearch.fill('no matching event');
+        assert.equal(await table.locator('thead th').count(),3);
+        assert.equal(await table.locator('.timeline-empty-row td').count(),2);
+        assert.equal(await table.locator('tbody a').count(),0);
+        assert.ok(await page.locator('main [role=status]').filter({hasText:'0'}).isVisible());
+        await eventSearch.fill('');
+        assert.equal(await combo.inputValue(),secondPeriodTitle);
+        await combo.fill(baseTitle);
+        await combo.press('Enter');
+        assert.deepEqual(await table.locator('tbody td a').allTextContents(), expectedTitles);
         const firstRow=table.locator('tbody tr').filter({has:page.getByRole('rowheader',{name:'20',exact:true})});
         assert.deepEqual(await firstRow.locator('td .event-year').allTextContents(),['-80','20']);
         assert.equal(await firstRow.locator('td').first().locator('a').count(),0,'empty cell still shows converted year, no dummy link');
@@ -145,12 +164,26 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         await page.setViewportSize({width:390,height:844});
         assert.equal(await all.isChecked(),false);
         const opener=table.getByRole('link',{name:earlierTitle,exact:true});
+        const published=await (await reader.request.get(base+'/api/public/items/'+earlier)).json();
+        async function checkYears(dialog,period,local,baseYear){
+          const years=dialog.locator('.timeline-detail-years');
+          assert.deepEqual(await years.locator('dd').allTextContents(),[local,baseYear]);
+          assert.deepEqual(await years.locator('dt').evaluateAll(nodes=>nodes.map(node=>{const copy=node.cloneNode(true);copy.querySelector('.visually-hidden').remove();return copy.textContent.trim();})),
+            [period,baseTitle]);
+          assert.deepEqual(await years.locator('dt .visually-hidden').allTextContents(),['区分内年','基準年']);
+        }
+        const checkDates=async dialog=>{
+          assert.deepEqual(await dialog.locator('time').evaluateAll(nodes=>nodes.map(n=>n.dateTime)),
+            [published.publicSince,published.publishedAt].map(d=>new Date(d).toISOString()));
+          assert.equal(await dialog.locator('.author-edit-link').count(),0);
+        };
+        await eventSearch.fill('early');
         for(const how of ['button','Escape','back']){
           await opener.focus();await opener.press('Enter');
           const dialog=page.locator('.timeline-modal[open]');
           await dialog.getByRole('heading',{name:earlierTitle,exact:true}).waitFor();
-          assert.deepEqual(await dialog.locator('article > p').allTextContents(),
-            [secondPeriodTitle+' - -4',baseTitle+' - 96'],'the event keeps its local year and the current comparison year');
+          await checkYears(dialog,secondPeriodTitle,'-4','96');
+          await checkDates(dialog);
           if(how==='button')await dialog.getByRole('button',{name:'閉じる'}).click();
           else if(how==='Escape')await page.keyboard.press('Escape');
           else await page.goBack();
@@ -159,6 +192,7 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
           assert.ok(await opener.evaluate(el=>el===document.activeElement));
           assert.equal(await combo.inputValue(),baseTitle);
           assert.equal(await filter.locator('.period-options input:checked').count(),2);
+          assert.equal(await eventSearch.inputValue(),'early');
           assert.equal(await all.isChecked(),false);
         }
         // R20/R21: published detail pages expose semantic year labels and
@@ -167,6 +201,7 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         const periodUrl=base+'/series/'+fixture.seriesA+'/timeline/periods/';
         await detail.goto(periodUrl+secondPeriod);
         await detail.getByRole('heading',{name:secondPeriodTitle,exact:true}).waitFor();
+        assert.equal(await detail.locator('.timeline-detail-back .bi-arrow-left[aria-hidden="true"]').count(),1);
         assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),[baseTitle+' - 基準年 (区分内年0)']);
         assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['100']);
         assert.deepEqual(await detail.locator('.timeline-detail-events li a').allTextContents(),[earlierTitle,laterTitle]);
@@ -177,8 +212,9 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
           await link.click();
           const dialog=detail.locator('.timeline-modal[open]');
           await dialog.getByRole('heading',{name:earlierTitle,exact:true}).waitFor({timeout:5000});
-          assert.deepEqual(await dialog.locator('article > p').allTextContents(),[secondPeriodTitle+' - -4',baseTitle+' - 96']);
+          await checkYears(dialog,secondPeriodTitle,'-4','96');
           assert.equal(detail.url(),before);
+          await checkDates(dialog);
           await close();
           await dialog.waitFor({state:'hidden'});
           await detail.waitForFunction(()=>document.activeElement?.tagName==='A');
@@ -192,16 +228,38 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.equal(await detail.getByRole('searchbox').inputValue(),earlierTitle);
         await detail.goto(base+'/');
         await openFrom(detail.locator('main a[href="/jump/'+earlier+'"]'),()=>detail.getByRole('button',{name:'閉じる'}).click());
-        await detail.goto(base+'/jump/'+earlier);
-        await detail.waitForURL(periodUrl+secondPeriod+'/events/'+earlier);
-        await detail.getByRole('heading',{name:earlierTitle,exact:true}).waitFor();
-        assert.deepEqual(await detail.locator('.timeline-detail-years dt').allTextContents(),['区分内年',baseTitle+' - 基準年']);
-        assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['-4','96']);
-        assert.equal(await detail.locator('.timeline-detail-period a').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline/periods/'+secondPeriod);
-        assert.equal(await detail.locator('.timeline-detail-back').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline');
+        const canonical=periodUrl+secondPeriod+'/events/'+earlier;
+        const direct=detail.locator('main .timeline-modal:modal');
+        const hydrationErrors=[];
+        detail.on('console',message=>{
+          if (/hydration.*mismatch/i.test(message.text())) hydrationErrors.push(message.text());
+        });
+        for(const path of [canonical,base+'/jump/'+earlier]){
+          const response=await detail.goto(path);
+          assert.equal(response.status(),200);
+          await detail.waitForURL(canonical);
+          await direct.getByRole('heading',{name:earlierTitle,exact:true}).waitFor({timeout:5000});
+          assert.ok(await detail.locator('.timeline-comparison').isVisible());
+          await checkYears(direct,secondPeriodTitle,'-4','96');
+          assert.equal(await direct.locator('.timeline-detail-period a').getAttribute('href'),'/series/'+fixture.seriesA+'/timeline/periods/'+secondPeriod);
+          await checkDates(direct);
+          if(path===canonical)await detail.keyboard.press('Escape');
+          else await direct.getByRole('button',{name:'閉じる'}).click();
+          await detail.waitForURL(base+'/series/'+fixture.seriesA+'/timeline');
+          await detail.waitForFunction(href=>document.activeElement?.href===href,canonical,{timeout:5000});
+          assert.equal(await direct.count(),0);
+        }
+        assert.deepEqual(hydrationErrors,[]);
+        const noScript=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:740}});
+        await noScript.goto(canonical);
+        const documentDialog=noScript.locator('main .timeline-modal[open]');
+        assert.ok(await documentDialog.getByRole('heading',{name:earlierTitle,exact:true}).isVisible());
+        await documentDialog.locator('a[href="/series/'+fixture.seriesA+'/timeline"]').click();
+        await noScript.waitForURL(base+'/series/'+fixture.seriesA+'/timeline');
+        await noScript.close();
         await detail.goto(periodUrl+fixture.period+'/events/'+fixture.event);
-        await detail.locator('.timeline-detail-years').waitFor();
-        assert.deepEqual(await detail.locator('.timeline-detail-years dd').allTextContents(),['12','12']);
+        await direct.waitFor();
+        await checkYears(direct,baseTitle,'12','12');
         assert.equal(await detail.locator('main dt').filter({hasText:/^(relativeYears|year)$/}).count(),0);
         await detail.goto(periodUrl+referencePeriod+'/events/'+earlier);
         await detail.locator('main [role=alert]').waitFor();
@@ -236,6 +294,11 @@ test('AC-42/68: anonymous period comparison aligns common years, supports select
         assert.equal(await revoked.locator('.rich-content').count(),0);
         await detail.keyboard.press('Escape');
         await revoked.waitFor({state:'hidden'});
+        for(const path of [canonical,base+'/jump/'+earlier]){
+          assert.equal((await detail.goto(path)).status(),404);
+          assert.equal(await detail.locator('main dialog,main .timeline-comparison').count(),0);
+          assert.ok(!(await detail.locator('main').innerText()).includes(earlierTitle));
+        }
         await detail.close();
         await page.reload();
         assert.equal(await choice(secondPeriod).count(), 0,

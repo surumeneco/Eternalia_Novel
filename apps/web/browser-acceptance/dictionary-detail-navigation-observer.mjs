@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {openFixture} from '../tests/generated/reader-contract-driver.mjs';
-const names={ja:{word:'単語一覧へ戻る',language:'言語詳細へ戻る',chapter:'目次へ戻る'},en:{word:'Back to word list',language:'Back to language details',chapter:'Back to contents'}};
+const names={ja:{word:'単語一覧へ戻る',language:'言語詳細へ戻る',chapter:'目次',tocLabel:'目次へ戻る'},en:{word:'Back to word list',language:'Back to language details',chapter:'Contents',tocLabel:'Back to contents'}};
 export async function observeDictionaryDetailNavigation(){
  const {base,browser,author,anon,create,get,publish,request,ready}=await openFixture();const rows=[];
  try{
@@ -18,14 +18,18 @@ export async function observeDictionaryDetailNavigation(){
    const goto=async url=>{await page.goto(base+url);await article.waitFor();await ready(page);};
    await goto(details);
    const word=article.getByRole('link',{name:n.word,exact:true});const wordLink=await word.count()===1&&await word.getAttribute('href')===path;
+   const returnIcon=link=>link.locator('i.bi-arrow-left[aria-hidden="true"]');
+   assert.equal(await returnIcon(word).evaluate(el=>getComputedStyle(el).marginInlineEnd),'6px');
    let wordArrival=false;if(wordLink){await word.click();await page.waitForURL(base+path);await page.locator('main .domain-filters').waitFor();wordArrival=true;}
    await goto(details);const grammarEntry=article.getByRole('link',{name:p+'-grammar',exact:true});const publicGrammar=await grammarEntry.count()===1&&await grammarEntry.getAttribute('href')===grammar;
    const secretExcluded=await article.getByText(p+'-secret',{exact:true}).count()===0&&await article.getByText(p+'-foreign',{exact:true}).count()===0;
    await grammarEntry.click();await page.waitForURL(base+grammar);await article.getByText('public grammar body',{exact:true}).waitFor();
    const context=(await page.locator('main').innerText()).includes(p+'-language')&&(await article.innerText()).includes('public grammar body');
    const back=article.getByRole('link',{name:n.language,exact:true});const backLink=await back.count()===1&&await back.getAttribute('href')===details;
+   assert.equal(await returnIcon(back).count(),1);
    let arrived=false;if(backLink){await back.click();await page.waitForURL(base+details);await article.getByText('language overview',{exact:true}).waitFor();arrived=true;}
-   await goto(chapterPath);const chapterLink=article.locator('.chapter-contents');const chapterToc=await chapterLink.count()===1&&await chapterLink.getAttribute('href')==='/series/'+s+'/stories/'+v+'/parts/'+part&&await chapterLink.textContent()===n.chapter;
+   await goto(chapterPath);const chapterLink=article.locator('.chapter-contents');const chapterToc=await chapterLink.count()===1&&await chapterLink.getAttribute('href')==='/series/'+s+'/stories/'+v+'/parts/'+part&&await chapterLink.textContent()===n.chapter&&
+     await chapterLink.getAttribute('aria-label')===n.tocLabel&&await chapterLink.locator('.bi-list-ul').count()===1;
    await request('POST','/api/admin/nodes/'+l+'/visibility',{expectedRevision:(await get(l)).revision,isPublic:false,publicSince:null});
    const hiddenStatus=(await ctx.request.get(base+'/api/public/items/'+hidden)).status(),blockedGrammar=(await ctx.request.get(base+'/api/public/items/'+g)).status();
    await page.goto(base+grammar);await page.locator('main [role="alert"]').waitFor();

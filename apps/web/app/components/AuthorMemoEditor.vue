@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import TagPicker from '~/components/TagPicker.vue';
-import { localizeMutationError } from '~/utils/api-error-localization';
+import { localizeApiError, localizeMutationError } from '~/utils/api-error-localization';
 import { unresolvedTagLabel } from '~/utils/unresolved-tag-label';
 const props = defineProps<{seriesId: string; seriesTitle?: string | null}>();
 const { t, language } = useUiLocale();
@@ -14,9 +14,10 @@ const breadcrumbs = computed(() => [
       ? [{label:props.seriesTitle,to:scopedRoot.value}] : []),
   {label:t('studioMemos')},
 ]);
-const { confirm: showConfirmation } = useAppDialog();
+const { confirm: showConfirmation, current: dialog, resolve: resolveDialog } = useAppDialog();
 interface Memo {
   id: string;
+  seriesId: string;
   title: string;
   body: string;
   tags: string[];
@@ -26,8 +27,14 @@ interface Memo {
 }
 interface AuthState { configured: boolean; authenticated: boolean }
 const { data: auth, pending: authPending, refresh: refreshAuth } = await useFetch<AuthState>('/api/auth/me');
+const { data: menuAuth } = useNuxtData<AuthState>('eternalia-author-menu-auth');
+const router = useRouter();
+const editorPath = useRoute().path;
+const canReview = computed(() => !!auth.value?.authenticated && !!menuAuth.value?.authenticated &&
+  router.currentRoute.value.path === editorPath);
 const memos = ref<Memo[]>([]);
-const loading = ref(false);
+// Keep the SSR add action unavailable until the first read can no longer reset a new memo.
+const loading = ref(true);
 const loadedOnce = ref(false);
 const loadFailed = ref(false);
 const busy = ref(false);
@@ -68,6 +75,11 @@ async function refreshTagCatalog() {
 }
 const errorText = ref('');
 const statusText = ref('');
+const conflict = ref(false);
+const recoveredBase = ref<number | null>(null);
+const needsComparison = computed(() => conflict.value || recoveredBase.value !== null);
+const titleField = ref<HTMLInputElement | null>(null);
+const searchField = ref<HTMLInputElement | null>(null);
 const selected = computed(() => memos.value.find(memo => memo.id === selectedId.value) ?? null);
 const dirty = computed(() =>
   (newMemo.value || selected.value !== null) && (
@@ -77,9 +89,13 @@ const dirty = computed(() =>
   ),
 );
 const confirmRecovery=useRecoveryConfirmation();
-const recovery=useAuthorRecovery(()=>dirty.value ? {id:selectedId.value,base:selected.value?.revision,title:title.value,body:body.value,tags:tagIds.value}:null, async draft=>{
-  if(draft.id && !memos.value.some(m=>m.id===draft.id))throw new Error('Missing memo');
-  if(draft.id && !await confirmRecovery(draft.base,memos.value.find(m=>m.id===draft.id)?.revision))return false;
+const recovery=useAuthorRecovery(()=>dirty.value ? {id:selectedId.value,base:recoveredBase.value??selected.value?.revision,title:title.value,body:body.value,tags:tagIds.value}:null, async draft=>{
+  const target = memos.value.find(m=>m.id===draft.id);
+  if(draft.id && !target)throw new Error('Missing memo');
+  if(target && !await confirmRecovery(draft.base,target.revision))return false;
+  // Restoring old input does not authorize replacing a newer saved note.
+  recoveredBase.value = target && target.revision !== draft.base ? draft.base ?? 0 : null;
+  conflict.value=false;errorText.value='';statusText.value='';
   newMemo.value=!draft.id; selectedId.value=draft.id;
   title.value=draft.title;body.value=draft.body;tagIds.value=draft.tags;tagPickerGeneration.value++;
 });
@@ -89,14 +105,25 @@ const visibleMemos = computed(() => memos.value.filter(memo =>
 ));
 async function confirmDiscard() {
   if(!dirty.value)return true;
-  if(!await showConfirmation(t('memoDiscardConfirm'), undefined, 'discard'))return false;
+  if(!await showConfirmation(t('memoDiscardConfirm'), [selected.value?.title || title.value || t('memoNew')], 'discard'))return false;
   recovery.clearCurrent();return true;
 }
 function applySelected() {
+  conflict.value = false;
+  recoveredBase.value = null;
   title.value = newMemo.value ? '' : selected.value?.title ?? '';
   body.value = newMemo.value ? '' : selected.value?.body ?? '';
   tagIds.value = newMemo.value ? [] : [...(selected.value?.tags ?? [])];
   tagPickerGeneration.value++;
+}
+async function cancelEdit() {
+  if (busy.value || loading.value || !await confirmDiscard()) return;
+  newMemo.value = false;
+  applySelected();
+  errorText.value = '';
+  statusText.value = '';
+  await nextTick();
+  (titleField.value ?? searchField.value)?.focus();
 }
 async function selectMemo(id: string) {
   if (busy.value) return;
@@ -137,10 +164,15 @@ async function load(): Promise<boolean> {
   } finally { loading.value = false; }
 }
 function tags(): string[] { return [...tagIds.value]; }
-async function save() {
-  if (busy.value || loading.value) return;
+async function save(reviewedRevision?: number) {
+  if (busy.value || loading.value || !canReview.value) return;
   if (!title.value.trim()) { errorText.value = t('studioCreateTitleRequired'); return; }
+  if (recoveredBase.value !== null && reviewedRevision === undefined) {
+    await reviewLatest();
+    return;
+  }
   busy.value = true;
+  conflict.value = false;
   errorText.value = '';
   statusText.value = '';
   try {
@@ -149,13 +181,14 @@ async function save() {
       ? await $fetch<Memo>(memoApi.value, { method:'POST',body:content })
       : await $fetch<Memo>(memoApi.value + '/' + encodeURIComponent(selectedId.value ?? ''), {
         method:'PATCH',
-        body:{...content,expectedRevision:selected.value?.revision},
+        body:{...content,expectedRevision:reviewedRevision ?? selected.value?.revision},
       });
     // The successful mutation returns the committed row and its revision.
     // A second collection read is not required to acknowledge this save.
     memos.value = [result, ...memos.value.filter(memo => memo.id !== result.id)]
       .sort((a,b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
     newMemo.value = false;
+    recoveredBase.value = null;
     selectedId.value = result.id;
     // Apply server-normalized values only to the generation actually sent.
     if (title.value === content.title) title.value = result.title;
@@ -165,16 +198,76 @@ async function save() {
     }
     statusText.value = t('memoSaved');
   } catch (error: unknown) {
-    errorText.value = localizeMutationError(error, language.value, t, t('memoSaveFailed'), t('memoSaveResultUnknown'));
+    conflict.value = !!selected.value && (error as {status?:number})?.status === 409;
+    errorText.value = conflict.value
+      ? localized('別の編集でメモ「'+selected.value?.title+'」が更新されたため、保存できませんでした。',
+          'Could not save note “'+selected.value?.title+'”. Another edit has changed this item.')
+      : localizeMutationError(error, language.value, t, t('memoSaveFailed'), t('memoSaveResultUnknown'));
   } finally { busy.value = false; }
+}
+function comparisonText(label:string, note:Pick<Memo,'title'|'body'|'tags'>) {
+  return [label, note.title, localized('タグ','Tags') + ' - ' +
+    (note.tags.map(memoTagName).join(' ') || localized('なし','None')), note.body].join('\n');
+}
+let comparisonId: number | undefined;
+let comparisonRequest: AbortController | undefined;
+function dismissComparison() {
+  comparisonRequest?.abort();
+  if (comparisonId !== undefined && dialog.value?.id === comparisonId) resolveDialog(false);
+}
+watch([canReview, selectedId, () => props.seriesId], dismissComparison, { flush:'sync' });
+onBeforeUnmount(dismissComparison);
+const activeDialogId = () => dialog.value?.id;
+async function reviewLatest() {
+  const target = selected.value;
+  if (!target || !needsComparison.value || !canReview.value || busy.value || loading.value || dialog.value) return;
+  const controller = new AbortController();
+  comparisonRequest = controller;
+  const active = () => !controller.signal.aborted && canReview.value && selected.value === target &&
+    target.seriesId === props.seriesId;
+  busy.value = true;
+  let reviewedRevision: number | undefined;
+  try {
+    const remote = await $fetch<Memo>(memoApi.value + '/' + encodeURIComponent(target.id), { signal:controller.signal });
+    if (!active()) return;
+    if (remote.id !== target.id || remote.seriesId !== props.seriesId || !Number.isSafeInteger(remote.revision)) {
+      throw new Error('Invalid memo');
+    }
+    if (remote.tags.length || tagIds.value.length) await refreshTagCatalog();
+    if (!active() || dialog.value) return;
+    const local = {title:title.value, body:body.value, tags:tags()};
+    const complete = !!local.title.trim() && [...remote.tags,...local.tags].every(id =>
+      !tagLoadError.value && catalogNames.value.has(id));
+    const answer = showConfirmation(complete
+      ? localized('最新の下書きを手元の入力で上書きしますか？','Overwrite the latest draft with your input?')
+      : localized('メモ名とタグを確認してください。','Check the note title and tags before saving.'),
+      [comparisonText(localized('最新の下書き','Latest draft'), remote),
+        comparisonText(localized('手元の入力','Your input'), local)], {
+        cancel:localized('入力を保持して戻る','Keep my input and go back'),
+        accept:complete ? t('dialogOverwrite') : localized('入力欄へ移動','Go to form'), danger:complete,
+      });
+    comparisonId = activeDialogId();
+    if (!await answer || !active()) return;
+    if (complete) reviewedRevision = remote.revision;
+    else titleField.value?.focus();
+  } catch (error: unknown) {
+    if (active()) errorText.value = localizeApiError(error, language.value, t,
+      localized('最新の下書きを確認できませんでした。入力を保持しています。','Could not check the latest draft. Your input is retained.'));
+  } finally {
+    comparisonId = undefined;
+    comparisonRequest = undefined;
+    busy.value = false;
+  }
+  // Only the revision displayed in the dialog is authorized for this write.
+  if (reviewedRevision !== undefined && active()) await save(reviewedRevision);
 }
 async function removeMemo() {
   const target=selected.value;
   if (!target || newMemo.value || busy.value || loading.value) return;
   const details=dirty.value?[localized('未保存の入力も破棄します。','Unsaved input will also be discarded.')]:[];
-  if (!await showConfirmation(localized(`メモ「${target.title}」を削除しますか？`,`Delete note "${target.title}"?`),details, 'delete')) return;
+  if (!await showConfirmation(localized(`メモ「${target.title}」を削除しますか？`,`Delete note "${target.title}"?`) + ' ' + t('studioDeleteEffect'),details, 'delete')) return;
   if (busy.value || loading.value || selected.value?.id !== target.id) return;
-  busy.value=true;errorText.value='';statusText.value='';
+  busy.value=true;conflict.value=false;errorText.value='';statusText.value='';
   try {
     await $fetch(memoApi.value+'/'+encodeURIComponent(target.id),{method:'DELETE',body:{expectedRevision:target.revision}});
     memos.value=memos.value.filter(memo=>memo.id!==target.id);
@@ -198,7 +291,8 @@ onBeforeRouteUpdate((to,from) => to.path===from.path ? true : !busy.value && con
 onMounted(async () => {
   await refreshAuth();
   window.addEventListener('beforeunload',beforeUnload);
-  if (auth.value?.authenticated && await load())await recovery.start('memos:'+props.seriesId);
+  if (!auth.value?.authenticated) { loading.value = false; return; }
+  if (await load()) await recovery.start('memos:'+props.seriesId);
 });
 onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
 </script>
@@ -218,6 +312,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
         <p v-if="loadFailed" class="error-text" role="alert">{{ t(loadedOnce?'memoRefreshFailed':'memoLoadError') }}</p>
         <AuthorRecoveryNotice :recovery="recovery" :disabled="busy || loading" />
         <p v-if="errorText" class="error-text" role="alert">{{ errorText }}</p>
+        <p v-if="recoveredBase !== null && !errorText" role="status">
+          {{ localized('復元した入力より新しい下書きがあります。保存前に内容を確認してください。','A newer draft exists. Review it before saving the restored input.') }}
+        </p>
+        <ActionButton v-if="needsComparison" :disabled="!canReview || busy || loading" @click="reviewLatest">
+          {{ localized('最新の下書きを確認','Review latest draft') }}
+        </ActionButton>
         <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
         <div class="memo-grid">
           <aside class="memo-sidebar">
@@ -226,8 +326,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
               <ActionButton variant="solid" icon :disabled="busy || loading" @click="startNew"
                 :aria-label="t('memoNew')" :title="t('memoNew')"><i class="bi bi-plus-square" aria-hidden="true" /></ActionButton>
             </div>
-            <label>{{ t('memoSearch') }}
-              <input v-model="search" type="search" :placeholder="t('memoSearchPlaceholder')" />
+            <label><i class="bi bi-search" aria-hidden="true" />{{ t('memoSearch') }}
+              <input ref="searchField" v-model="search" type="search" :placeholder="t('memoSearchPlaceholder')" />
             </label>
             <ReadingSkeleton v-if="loading" :label="t('loading')" />
             <ul v-else class="memo-list">
@@ -244,7 +344,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
             </ul>
             <div v-if="tagLoadError" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><ActionButton variant="solid" :disabled="tagLoading" @click="refreshTagCatalog">{{ t('retry') }}</ActionButton></div>
             <p v-if="tagSearchIncomplete" role="status" class="note">{{ localized('タグ名による検索結果は未確認です。','Tag-name search results are not yet confirmed.') }}</p>
-            <p v-if="loadedOnce && !loading && !visibleMemos.length && !tagSearchIncomplete" class="note">{{ t('memoEmpty') }}</p>
+            <template v-if="loadedOnce && !loading && !loadFailed && !visibleMemos.length">
+              <p v-if="!memos.length" class="note" role="status">{{ localized('メモはまだありません。','There are no notes yet.') }}</p>
+              <template v-else-if="!tagSearchIncomplete">
+                <p class="note" role="status">{{ localized('条件に一致するメモはありません。','No notes match your search.') }}</p>
+                <ActionButton @click="search = ''; searchField?.focus()">{{ localized('条件を解除','Clear search') }}</ActionButton>
+              </template>
+            </template>
           </aside>
           <section class="memo-editor">
             <div class="heading-actions">
@@ -255,12 +361,15 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
                 :disabled="busy || loading" :aria-label="selected.title+' - '+localized('メモを削除','Delete note')"
                 :title="localized('メモを削除','Delete note')" @click="removeMemo"><i class="bi bi-trash3" aria-hidden="true" /></ActionButton>
             </div>
-            <form v-if="newMemo || selected" @submit.prevent="save">
-              <label>{{ t('studioTitleLabel') }} <input v-model="title" data-field="title" required /></label>
-              <label>{{ t('memoBody') }} <textarea v-model="body" data-field="body" rows="14" /></label>
+            <form v-if="newMemo || selected" @submit.prevent="save()">
+              <label>{{ localized('メモ名','Note title') }} <input ref="titleField" v-model="title" data-field="title" required /></label>
               <TagPicker purpose="memo" v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
                 :reset-key="tagPickerGeneration" :load-error="tagLoadError" :loading="tagLoading" :refresh-catalog="refreshTagCatalog" />
-              <ActionButton type="submit" variant="solid" :disabled="busy || loading">{{ t('memoSave') }}</ActionButton>
+              <label>{{ t('memoBody') }} <textarea v-model="body" data-field="body" rows="14" /></label>
+              <div class="memo-actions">
+                <ActionButton :disabled="busy || loading" @click="cancelEdit">{{ t('dialogCancel') }}</ActionButton>
+                <ActionButton type="submit" variant="solid" :disabled="!canReview || busy || loading">{{ t('memoSave') }}</ActionButton>
+              </div>
             </form>
             <p v-else>{{ t('memoChoose') }}</p>
           </section>
@@ -283,6 +392,6 @@ textarea { min-height:10rem;resize:vertical; }
 .memo-tag-selector{margin-block:1rem;}
 @media (max-width:800px) { .memo-grid { grid-template-columns:minmax(0,1fr); } }
 .memo-list button[aria-pressed=true] .note { color:var(--color-text-selected-note); }
-.memo-editor button[type=submit] { display:flex; margin-inline-start:auto; }
-.memo-meta .bi {margin-inline-end:var(--space-action-gap);}
+.memo-editor .memo-actions { justify-content:flex-end; }
+.memo-meta .bi,.bi-search {margin-inline-end:var(--space-action-gap);}
 </style>

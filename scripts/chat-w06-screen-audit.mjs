@@ -20,12 +20,13 @@ const publicRoutes=[
 ];
 const groups=[
  ['volume','stories/volumes',f.volume,f.seriesA],['part','stories/parts',f.part,f.volume],['chapter','stories/chapters',f.chapter,f.part],
- ['category','settings/categories',f.category,f.seriesA],['tip','settings/tips',f.tip,f.category],['tipSection','settings/sections',f.section,f.tip],
+ ['category','settings/categories',f.category,f.seriesA],['tip','settings/tips',f.tip,f.category],
  ['language','dictionaries/languages',f.language,f.seriesA],['word','dictionaries/words',f.word,f.language],['grammar','dictionaries/grammar',f.grammar,f.language],
  ['periodization','timeline/periods',f.period,f.seriesA],['event','timeline/events',f.event,f.period]
 ];
 const authorRoutes=[['admin','/admin'],['admin-series',a],['admin-series-edit',a+'/edit'],['admin-publication',a+'/publication'],['admin-tags',a+'/masters/tags'],['admin-memos',a+'/memos'],['chapter-preview',a+'/stories/chapters/'+f.chapter+'/preview']];
 for(const [kind,group,id,parent] of groups){authorRoutes.push(['grid-'+kind,a+'/'+(kind==='language'?'dictionaries':group)],['edit-'+kind,a+'/'+group+'/'+id+'/edit'],['create-'+kind,a+'/create/'+kind+'/'+parent]);}
+authorRoutes.push(['edit-tipSection',a+'/settings/tips/'+f.tip+'/edit?section='+f.section]);
 const browser=await chromium.launch({headless:true});
 const rows=[];
 const axePath=process.env.AXE_JS;

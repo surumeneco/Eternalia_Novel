@@ -31,10 +31,10 @@ export async function observeEditorRouteTransition() {
     const before=await snapshot();
     const page=await author.newPage();
     const root='/admin/series/'+series+'/settings/';
-    const parentPath=root+'tips/'+tip+'/edit', childPath=root+'sections/'+section+'/edit';
-    const entry='/api/admin/series/'+series+'/editor-entry/tipSection/'+section;
+    const parentPath=root+'categories/'+category+'/edit', childPath=root+'tips/'+tip+'/edit?section='+section;
+    const entry='/api/admin/series/'+series+'/editor-entry/tip/'+tip;
     await page.goto(base+parentPath);
-    await page.getByRole('heading',{name:'設定：'+stamp+'-tip',exact:true}).waitFor();
+    await page.getByRole('heading',{name:stamp+'-categoryを編集',exact:true}).waitFor();
     const mutationRequests=[];
     page.on('request',req=>{
       if(req.method()==='PATCH'&&new URL(req.url()).pathname.startsWith('/api/admin/nodes/'))
@@ -47,7 +47,7 @@ export async function observeEditorRouteTransition() {
     let oldForms;
     try {
       const request=page.waitForRequest(req=>new URL(req.url()).pathname===entry,{timeout:15000});
-      // Inline rows no longer navigate. Drive a real SPA route transition to the canonical child URL.
+      // Hold admission of the parent editor while navigating to a particular child inside it.
       const click=page.evaluate(path=>document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$router.push(path),childPath);
       click.catch(()=>{});
       await page.waitForURL(base+childPath);await request;await intercepted;
@@ -57,14 +57,14 @@ export async function observeEditorRouteTransition() {
       oldForms=await page.locator('.admin-editor-page .studio-editor > form:visible').count();
       release();await click;
     } finally { release(); }
-    await page.getByRole('heading',{name:'設定項目：'+stamp+'-section',exact:true}).waitFor();
-    const form=page.locator('.admin-editor-page .studio-editor > form');
+    await page.getByRole('heading',{name:stamp+'-tipを編集',exact:true}).waitFor();
+    const form=page.locator('[data-child="'+section+'"] .section-draft');
     const text='独立して編集した本文';
     await form.locator('textarea[data-field="body"]').fill(text);
     const responsePromise=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.startsWith('/api/admin/nodes/'));
-    await form.getByRole('button',{name:'下書きを保存',exact:true}).click();
+    await form.getByRole('button',{name:'この項目を保存',exact:true}).click();
     const response=await responsePromise;
-    await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
+    await page.getByText('項目を保存しました。',{exact:true}).waitFor();
     const after=await snapshot();
     const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     const output={

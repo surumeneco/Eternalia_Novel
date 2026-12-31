@@ -19,7 +19,7 @@ test('ERROR-01/02/04: stale revision in Studio is English or Japanese without lo
     const page=await context.newPage();
     await page.goto(await adminEditorUrl(page, base, fixture.tip));
     const title=fixture.prefix+'-visible-setting';
-    await page.getByRole('heading',{name:'設定：'+title}).waitFor();
+    await page.getByRole('heading',{name:title+'を編集'}).waitFor();
     await selectUiLanguage(page, 'en');
     await page.locator('html[lang=\"en\"]').waitFor();
     const input=page.getByRole('textbox',{name:'Setting name'});
@@ -120,14 +120,15 @@ test('W09 N29: label, length, order and duplicate errors stay distinct without l
     const name=fixture.prefix+'-test-error-label';
     const page=await ctx.newPage();
     await page.goto(base+'/admin'+path);
+    await page.getByRole('button',{name:/New entry$/}).click();
     const field=page.getByLabel('New name',{exact:true});
     const order=page.getByLabel('New order',{exact:true});
-    const add=page.getByRole('button',{name:'Add',exact:true});
+    const saveNew=page.getByRole('row').filter({has:field}).getByRole('button',{name:'Save',exact:true});
     await field.fill(name);
     await page.getByLabel('New tag purpose').selectOption('tip');
     await order.fill('-1');
     const rejected=page.waitForResponse(r=>r.url()===url&&r.status()===400);
-    await add.click();
+    await saveNew.click();
     assert.equal((await (await rejected).json()).code,'invalid-master-order');
     await page.getByText('Enter a nonnegative whole number for the display order.').waitFor();
     assert.equal(await field.inputValue(),name);
@@ -145,7 +146,7 @@ test('W09 N29: label, length, order and duplicate errors stay distinct without l
     const group=page.getByLabel('New tag purpose',{exact:true});
     await group.selectOption('tip');
     const conflict=page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST');
-    await add.click();
+    await saveNew.click();
     const response=await conflict;
     assert.equal(response.status(),409);
     assert.equal((await response.json()).code,'duplicate-tag-name');

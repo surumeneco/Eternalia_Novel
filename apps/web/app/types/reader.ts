@@ -1,4 +1,4 @@
-/** Public API projection: no drafts, author metadata or authentication secrets. */
+/** Reader projections. Only the authenticated reader may include private items. */
 export type ReaderKind = 'series' | 'volume' | 'part' | 'chapter' | 'category' |
   'tip' | 'tipSection' | 'language' | 'word' | 'grammar' | 'periodization' | 'event';
 
@@ -14,16 +14,17 @@ export interface ReaderNode {
     pages?: string[];
     details: Record<string, string>;
   };
-  /** Configured public start; publishedAt is the snapshot update time. */
-  publicSince: number;
-  publishedAt: number;
-  /** Present on recent-feed items: already-public ancestor series. */
+  /** The author-only draft projection has neither publication date. */
+  publicSince: number | null;
+  publishedAt: number | null;
+  draftUpdatedAt?: number;
+  /** Present on recent-feed items. */
   seriesId?: string;
 }
 
 export type ReaderScreenNode = Omit<ReaderNode,'content'> & { content: Pick<ReaderNode['content'],'title'|'details'> & Partial<Pick<ReaderNode['content'],'body'|'pages'>> };
 
-/** Public recent-feed metadata, never derived from a draft or its edit time. */
+/** The feed names the enclosing series in the current reader scope. */
 export interface RecentReaderNode extends ReaderNode {
   seriesId: string;
   seriesTitle: string;

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
+import type { TagUsage } from '@eternalia/contracts';
 import { requireLiveSeries } from './series-catalog-scope';
 import { deleteAdmission } from './master-delete-admission';
 export { deleteAdmission } from './master-delete-admission';
@@ -167,32 +168,42 @@ export class CommonMastersService implements OnModuleDestroy {
     return result.rows[0];
   }
   /** All references to a tag ID, including held public snapshots and private memos. */
-  private async usage(client: PoolClient, tagId: string) {
-    const result = await client.query<{ tip:boolean; memo:boolean }>(`
-      SELECT (
-        EXISTS (
-          SELECT 1 FROM content_nodes n WHERE n.kind='tip' AND n.deleted_at IS NULL
-            AND COALESCE((n.draft_content #>> '{details,tagIds}')::jsonb, '[]'::jsonb) ? $1
-        ) OR EXISTS (
-          SELECT 1 FROM published_snapshots p JOIN content_nodes n ON n.id=p.node_id
-          WHERE n.kind='tip' AND n.deleted_at IS NULL
-            AND (COALESCE((p.snapshot #>> '{details,tagIds}')::jsonb, '[]'::jsonb) ? $1
-              OR (n.public_since > now() AND (p.previous_publication #>> '{snapshot,value,details,tagIds}')::jsonb ? $1))
-        )) AS tip, EXISTS (
-          SELECT 1 FROM author_memos m WHERE m.deleted_at IS NULL AND m.tags ? $1
-        ) AS memo`, [tagId],
-    );
-    return result.rows[0]!;
+  private async usage(client: PoolClient, tag: StorageRow) {
+    // Keep the global reference guard. Only disclose labels from the admitted series.
+    const result = await client.query<TagUsage & { in_scope: boolean }>(`
+      WITH tips AS (
+        SELECT 'tip' AS kind, n.draft_content->>'title' AS title, c.draft_content->>'title' AS category,
+          COALESCE((n.draft_content #>> '{details,tagIds}')::jsonb ? $1, false) AS draft,
+          COALESCE((p.snapshot #>> '{details,tagIds}')::jsonb ? $1, false) OR
+            COALESCE(n.public_since > now() AND
+              (p.previous_publication #>> '{snapshot,value,details,tagIds}')::jsonb ? $1, false) AS published,
+          c.parent_id=$2::uuid AND c.deleted_at IS NULL AS in_scope
+        FROM content_nodes n LEFT JOIN content_nodes c ON c.id=n.parent_id AND c.kind='category'
+        LEFT JOIN published_snapshots p ON p.node_id=n.id
+        WHERE n.kind='tip' AND n.deleted_at IS NULL
+      )
+      SELECT * FROM tips WHERE draft OR published
+      UNION ALL
+      SELECT 'memo', m.title, NULL, false, false, m.series_id=$2::uuid FROM author_memos m
+      WHERE m.deleted_at IS NULL AND m.tags ? $1
+      ORDER BY kind, category, title`, [tag.id, tag.series_id]);
+    return {
+      tip: result.rows.some(row => row.kind === 'tip'),
+      memo: result.rows.some(row => row.kind === 'memo'),
+      references: result.rows.flatMap(({in_scope, ...item}) => in_scope ? [item] : []),
+    };
   }
-  private async referenced(client: PoolClient, tagId: string) {
-    const used=await this.usage(client,tagId);
-    return used.tip || used.memo;
+  private blocked(action: 'rename' | 'delete', references: TagUsage[]) {
+    return new ConflictException({
+      statusCode:409, error:'Conflict', code:'tag-' + action + '-blocked', references,
+      message:action==='rename' ? '使用中のタグは改名できません。' : '使用中のタグは削除できません。',
+    });
   }
   // The ordinary revision guard and transaction lock cover both halves. A
   // duplicate name aborts the entire operation before any references escape.
   private async assign(client:PoolClient, prior:StorageRow, purpose:string) {
     if(prior.group_name===purpose)return;
-    const used=await this.usage(client,prior.id);
+    const used=await this.usage(client,prior);
     const other=purpose==='tip'?'memo':'tip';
     if(!used[other])return;
     if(prior.group_name || !used.tip || !used.memo)
@@ -230,15 +241,19 @@ export class CommonMastersService implements OnModuleDestroy {
     return this.transaction(async client => {
       const prior = await this.rowForUpdate(client, type, id,seriesId);
       if (prior.revision !== expectedRevision) throw new ConflictException('マスタ項目が更新されています。');
-      if (type === 'tags' && prior.name !== entry.name && await this.referenced(client,prior.id)) {
-        throw inputConflict('tag-rename-blocked','使用中のタグは改名できません。');
+      // Legacy names may include padding. Changing only the purpose or
+      // order must preserve the original label and every frozen reference.
+      const name = type === 'tags' && prior.name.trim() === entry.name ? prior.name : entry.name;
+      if (type === 'tags' && prior.name !== name) {
+        const used = await this.usage(client,prior);
+        if (used.tip || used.memo) throw this.blocked('rename', used.references);
       }
       if(type==='tags')await this.assign(client,prior,entry.scope);
       const result = await client.query<StorageRow>(
         `UPDATE ${cfg.table} SET ${cfg.scope}=$2,name=$3,sort_order=$4,
-          ${type === 'tags' ? 'legacy_unassigned=false,' : 'value=$5,'} revision=revision+1,updated_at=NOW()
+          ${type === 'tags' ? '' : 'value=$5,'} revision=revision+1,updated_at=NOW()
          WHERE id=$1 RETURNING *`,
-        type === 'tags' ? [id,entry.scope,entry.name,entry.order]
+        type === 'tags' ? [id,entry.scope,name,entry.order]
           : [id,entry.scope,entry.name,entry.order,entry.value],
       );
       return present(type, result.rows[0]!);
@@ -248,10 +263,10 @@ export class CommonMastersService implements OnModuleDestroy {
     const cfg = config(type), revision = validRevision(expectedRevision);
     await this.transaction(async client => {
       const prior = await this.rowForUpdate(client,type,id,seriesId);
-      const refs = type === 'tags' && await this.referenced(client,prior.id);
-      const judgment = deleteAdmission(prior.revision === revision, refs);
+      const used = type === 'tags' ? await this.usage(client,prior) : null;
+      const judgment = deleteAdmission(prior.revision === revision, !!(used?.tip || used?.memo));
       if (judgment === 'conflict') throw new ConflictException('マスタ項目が更新されています。');
-      if (judgment === 'referenced') throw inputConflict('tag-delete-blocked','使用中のタグは削除できません。');
+      if (judgment === 'referenced') throw this.blocked('delete', used?.references ?? []);
       await client.query(`DELETE FROM ${cfg.table} WHERE id=$1`,[id]);
     });
     return { ok: true };

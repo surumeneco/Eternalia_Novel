@@ -1,20 +1,22 @@
 <script setup lang="ts">
+import type { ReaderNode } from '~/types/reader';
 import { formatJstDisplay } from '~/utils/jst-publication-time';
 const props = defineProps<{
-  authorStatus?:'private'|'unpublished';
-  publicSince?: number | null;
-  publishedAt?: number | null;
+  item: Pick<ReaderNode, 'publicSince'|'publishedAt'|'authorStatus'|'draftUpdatedAt'>;
+  updateOnly?: boolean;
   tags?: readonly string[];
   highlight?: 'publication' | 'update' | 'both';
 }>();
 const { t, language } = useUiLocale();
+const authorStatus = computed(() => props.item.authorStatus);
 const dates = computed(() => [
-  { key:'publication', className:'recent-public-start', icon:'bi-calendar-plus', label:t('pubDateLabel'), at:props.publicSince },
-  { key:'update', className:'recent-public-update', icon:'bi-clock', label:t('readerPublishedUpdated'), at:props.publishedAt },
+  { key:'publication', className:'recent-public-start', icon:'bi-calendar-plus', label:t('readerPublicationDate'), at:props.updateOnly || authorStatus.value ? null : props.item.publicSince },
+  { key:'update', className:'recent-public-update', icon:'bi-clock', label:t(authorStatus.value?'gridDraftUpdated':'readerPublishedUpdated'),
+    at:authorStatus.value ? props.item.draftUpdatedAt : props.item.publishedAt },
 ].flatMap(date => {
-  if (date.at == null || (props.authorStatus && date.key==='publication')) return [];
+  if (date.at == null) return [];
   const formatted = formatJstDisplay(date.at,language.value);
-  return formatted ? [{...date, label:props.authorStatus?t('gridDraftUpdated'):date.label, formatted, iso:new Date(date.at).toISOString()}] : [];
+  return formatted ? [{...date, formatted, iso:new Date(date.at).toISOString()}] : [];
 }));
 </script>
 <template>

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 
-import { selectSiblings, orderTitles, orderApply, gridPath } from './inline-order.mjs';
+import { expectedSiblings, selectSiblings, orderTitles, orderApply, gridPath } from './inline-order.mjs';
 
 function metadata(n) {
   return {id:n.id,kind:n.kind,parentId:n.parentId,order:n.order,revision:n.revision,
@@ -32,6 +32,8 @@ export async function observeAdminManagementRead(){
     // Keep the seeded route fixtures unchanged. Add another branch of the
     // same series and a foreign world so sibling and series scopes differ.
     const foreign=await add('series',null,'foreign'),foreignVolume=await add('volume',foreign,'foreign-volume');
+    // Match the shared CI database even when this suite runs alone.
+    await add('series',null,'foreign');
     const branchVolume=await add('volume',f.seriesA,'other-volume'),branchPart=await add('part',branchVolume,'other-part');
     const branchChapter=await add('chapter',branchPart,'other-chapter');
     const sibling=await add('chapter',f.part,'sibling'),deleted=await add('chapter',f.part,'deleted');
@@ -82,10 +84,13 @@ export async function observeAdminManagementRead(){
         (await row.locator('.publication-effective-status').getAttribute('aria-label')).includes('閲覧可能');
     });
     for(const [kind,sid,parent] of scopes){
-      const path=gridPath(sid,kind), gridApi='/api/admin/grid/'+kind+(sid?'?seriesId='+sid:'');
-      const titles=before.filter(n=>n.kind===kind&&n.parentId===parent).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id)).map(n=>n.draft.title);
+      const path=gridPath(sid,kind,parent), gridApi=kind==='tipSection'
+        ? '/api/admin/editor-context?mode=edit&seriesId='+sid+'&kind=tip&id='+parent
+        : '/api/admin/grid/'+kind+(sid?'?seriesId='+sid:'');
+      const {labels:titles}=expectedSiblings(before,kind,parent);
       const list=orderTitles(page);
       await visit(kind,path,gridApi,list.first(),async()=>{
+        if(kind==='tipSection')return eq(await list.allInnerTexts(),titles);
         await selectSiblings(page,parent);
         if(!eq(await list.allInnerTexts(),titles))return false;
         if(titles.length>1){

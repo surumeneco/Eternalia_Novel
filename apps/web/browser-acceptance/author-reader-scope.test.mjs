@@ -43,8 +43,13 @@ test('C05: author scope changes readers and search without exposing private cont
       assert.doesNotMatch(body,/memo-secret|"presets"|"draft"|"revision"/);
       if(path.endsWith('/tree')){
         const items=JSON.parse(body);
-        for(const id of [s,cat,tip,section,vol,part,ch,lang,word,grammar,period,event])
-          assert.equal(items.find(item=>item.id===id)?.authorStatus,'unpublished',id);
+        for(const id of [s,cat,tip,section,vol,part,ch,lang,word,grammar,period,event]){
+          const item=items.find(item=>item.id===id);
+          assert.equal(item?.authorStatus,'unpublished',id);
+          assert.equal(item.publicSince,null,'draft times are not publication dates');
+          assert.equal(item.publishedAt,null);
+          assert.ok(Number.isFinite(item.draftUpdatedAt));
+        }
       }
       if(path.endsWith('/navigation'))assert.doesNotMatch(body,/text-chapter|unpublished word|text-tipSection/);
       const normal=await ctx.request.get(base+'/api/public'+path);
@@ -62,6 +67,22 @@ test('C05: author scope changes readers and search without exposing private cont
     await page.locator('main a[href="/series/'+s+'/settings"]').first().waitFor();
     await page.locator('main a[href="/series/'+s+'/settings"]').first().click();
     await page.locator('main').getByText(prefix+'category',{exact:true}).first().waitFor();
+    const card=page.locator('.reader-record').filter({hasText:prefix+'category'});
+    assert.equal(await card.locator('a').count(),1,'a draft-only category has no public latest links');
+    await card.getByText('表示対象の設定数：1',{exact:true}).click();
+    await page.waitForURL(base+'/series/'+s+'/settings/'+cat);
+    const timeline='/series/'+s+'/timeline';
+    await page.locator('header a[href="'+timeline+'"]').click();
+    const eventLink=page.locator('.timeline-comparison a[href$="/events/'+event+'"]');
+    await eventLink.click();
+    const detail=page.locator('main .timeline-modal:modal');
+    await detail.getByRole('heading',{name:prefix+'event',exact:true}).waitFor();
+    assert.equal(await detail.locator('.recent-public-start').count(),0);
+    assert.equal(await detail.locator('.recent-public-update time').count(),1);
+    assert.equal(await detail.locator('.publication-status').innerText(),'未公開');
+    assert.equal(await detail.locator('.author-edit-link').getAttribute('href'),'/admin/series/'+s+'/timeline/events/'+event+'/edit');
+    await page.keyboard.press('Escape');
+    await detail.waitFor({state:'hidden'});
     await toggle.uncheck();await page.locator('main [role=alert]').waitFor();
     assert.ok(!(await page.locator('main').innerText()).includes(prefix));
     await page.goto(base+'/search?series='+s);
@@ -124,6 +145,8 @@ test('C05/26: changing reader scope keeps the chapter preview, losing authorizat
     const text=page.locator('main').getByText(body,{exact:true}).first();
     await text.waitFor();
     const toggle=page.locator('.author-reader-switch input');
+    assert.equal(await page.locator('main .page-title .bi-arrow-return-left').count(),1);
+    assert.equal(await page.locator('.chapter-contents .bi-list-ul').count(),1);
     await toggle.check();
     await toggle.uncheck();
     assert.ok(await text.isVisible(),'switching back to public reading must preserve preview');
@@ -132,5 +155,42 @@ test('C05/26: changing reader scope keeps the chapter preview, losing authorizat
     await toggle.waitFor({state:'detached'});
     await text.waitFor({state:'hidden'});
     assert.ok(!(await page.locator('body').innerText()).includes(title));
+  }finally{await browser.close();}
+});
+
+test('C05: keyboard access and visible state of the author switch in the narrow navigation', {timeout:45000},async()=>{
+  const base=process.env.HTTP_BASE_URL;
+  assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
+  const fixture=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
+  const browser=await chromium.launch({headless:true});
+  try{
+    const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
+    const page=await ctx.newPage();
+    page.setDefaultTimeout(7000);
+    await page.goto(base+'/series');
+    const nav=page.locator('#global-navigation');
+    const menu=page.locator('.nav-toggle');
+    const toggle=nav.getByRole('switch',{name:'未公開・非公開も表示'});
+    await menu.click();
+    await nav.locator('a[href="/admin"]').focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await toggle.evaluate(el=>el===document.activeElement));
+    assert.equal(await toggle.isChecked(),false);
+    const dimensions=await toggle.boundingBox();
+    assert.ok(dimensions.width>=44&&dimensions.width>dimensions.height);
+    await page.keyboard.press('Tab');
+    assert.ok(await nav.locator('[data-author-logout]').evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await toggle.evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Space');
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('.nav-toggle'));
+    assert.equal(await menu.getAttribute('aria-expanded'),'false');
+    await menu.click();
+    assert.ok(await toggle.isChecked());
+    await toggle.press('Space');
+    await menu.click();
+    assert.equal(await toggle.isChecked(),false);
   }finally{await browser.close();}
 });

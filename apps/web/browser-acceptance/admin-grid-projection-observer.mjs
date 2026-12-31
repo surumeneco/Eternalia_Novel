@@ -12,7 +12,7 @@ const kinds={
   periodization:['series','periodization'],event:['series','periodization','event'],
 };
 const paths={volume:'stories/volumes',part:'stories/parts',chapter:'stories/chapters',
-  category:'settings/categories',tip:'settings/tips',tipSection:'settings/sections',
+  category:'settings/categories',tip:'settings/tips',
   language:'dictionaries',word:'dictionaries/words',grammar:'dictionaries/grammar',
   periodization:'timeline/periods',event:'timeline/events'};
 const api=(kind,id)=>'/api/admin/grid/'+kind+(id?'?seriesId='+encodeURIComponent(id):'');
@@ -98,13 +98,23 @@ export async function observeAdminGridProjection(requestKind){
     const ids={series:a,volume:v,part:p,chapter:ch,category:c,tip:t,tipSection:s,language:l,word:w,grammar:g,periodization:per,event:ev};
     const observations=[];
     for(const kind of Object.keys(kinds)){
-      const path=kind==='series'?'/admin/series':root+'/'+paths[kind];
+      const section=kind==='tipSection';
+      const path=section?root+'/settings/tips/'+t+'/edit':kind==='series'?'/admin/series':root+'/'+paths[kind];
+      const projection=section?'/api/admin/editor-context?mode=edit&seriesId='+a+'&kind=tip&id='+t:api(kind,kind==='series'?null:a);
       const requests=[];const capture=r=>{if(r.url().startsWith(base+'/api/admin/'))requests.push(new URL(r.url()).pathname);};
       page.on('request',capture);
-      const [response]=await Promise.all([page.waitForResponse(r=>r.url()===base+(supported?api(kind,kind==='series'?null:a):'/api/admin/nodes')&&r.status()===200),page.goto(base+path+'?series='+b)]);
+      const [response]=await Promise.all([page.waitForResponse(r=>r.url()===base+(supported?projection:'/api/admin/nodes')&&r.status()===200),page.goto(base+path+'?series='+b)]);
       await response.finished();
+      if(section){
+        const child=page.locator('.tip-section-list [data-child="'+s+'"] .child-name');
+        await child.waitFor();
+        page.off('request',capture);
+        observations.push({kind,scoped:await child.innerText()===byId.get(s).draft.title,
+          grid:requests.filter(x=>x==='/api/admin/editor-context').length,full:requests.filter(x=>x==='/api/admin/nodes').length});
+        continue;
+      }
       const row=page.locator('main .admin-node-grid tbody tr').filter({has:page.locator('th[scope=row]').filter({hasText:byId.get(ids[kind]).draft.title})}).first();
-      // The tip and section may require selecting the parent; one parent is
+      // The setting may require selecting the parent; one parent is
       // automatically selected only if there is exactly one available.
       await row.waitFor();
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));

@@ -39,6 +39,11 @@ const selectNodes = `
   LEFT JOIN published_snapshots p ON p.node_id = n.id
   ORDER BY n.sort_order, n.id`;
 
+// Identify origin words without exposing the rest of the candidate's draft.
+const originDefinition = (alias: 'w' | 'n') =>
+  `jsonb_path_query_first((${alias}.draft_content #>> '{details,meanings}')::jsonb,
+    '$[*].definition ? (@ like_regex "[^[:space:]　]")')`;
+
 function toNode(row: StorageRow): NovelNode {
   return {
     id: row.id,
@@ -318,19 +323,20 @@ export class PostgresLibraryService implements OnModuleDestroy {
         ${admission}`,[seriesId,languageId]);
       return result.rows[0] ?? null;
     }
-    const result=await this.requirePool().query<{id:string;parentId:string;title:string}>(`
+    const result=await this.requirePool().query<{id:string;parentId:string;title:string;definition:string|null}>(`
       WITH languages AS (
         SELECT id,parent_id,sort_order,draft_content->>'title' AS title FROM content_nodes
         WHERE kind='language' AND deleted_at IS NULL AND parent_id=$1::uuid
           AND EXISTS(SELECT 1 ${admission})
       ), choices AS (
-        SELECT * FROM languages
+        SELECT *,NULL::jsonb AS definition FROM languages
         UNION ALL
-        SELECT w.id,w.parent_id,w.sort_order,w.draft_content->>'title' FROM content_nodes w
+        SELECT w.id,w.parent_id,w.sort_order,w.draft_content->>'title',${originDefinition('w')} FROM content_nodes w
           JOIN languages l ON w.parent_id=l.id WHERE w.kind='word' AND w.deleted_at IS NULL
-      ) SELECT id,parent_id AS "parentId",title FROM choices ORDER BY sort_order,id
+      ) SELECT id,parent_id AS "parentId",title,definition FROM choices ORDER BY sort_order,id
     `,[seriesId,languageId]);
-    return result.rows.length ? {origins:result.rows} : null;
+    return result.rows.length ? {origins:result.rows.map(({definition, ...choice}) =>
+      definition ? {...choice, definition} : choice)} : null;
   }
 
   async readAdminEditorContext(read: AdminEditorRead): Promise<AdminEditorNode[]> {
@@ -388,7 +394,9 @@ export class PostgresLibraryService implements OnModuleDestroy {
           'title',p.previous_publication #>> '{snapshot,value,title}') END AS live,
         CASE WHEN $4='edit' AND n.id=$1::uuid THEN n.draft_content ELSE jsonb_build_object(
           'title',n.draft_content->>'title','details',
-          CASE WHEN n.id=(SELECT id FROM chain WHERE depth=CASE WHEN $4='edit' THEN 2 ELSE 1 END)
+          CASE WHEN $5='word' AND n.kind='word'
+            THEN jsonb_strip_nulls(jsonb_build_object('definition',${originDefinition('n')}))
+          WHEN n.id=(SELECT id FROM chain WHERE depth=CASE WHEN $4='edit' THEN 2 ELSE 1 END)
             OR ($5 IN ('periodization','event') AND n.kind='periodization' AND n.parent_id=$2::uuid)
             THEN COALESCE((SELECT jsonb_object_agg(key,n.draft_content->'details'->key)
               FROM unnest($6::text[]) AS keys(key) WHERE n.draft_content->'details' ? key),'{}'::jsonb)
@@ -607,7 +615,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
           const retained=parseTipTagIds(prior?.draft.details.tagIds ?? '[]');
           const records = await client.query<{ id: string; name: string; series_id: string }>(
             `SELECT id,name,series_id FROM common_master_tags WHERE id=ANY($1::uuid[])
-              AND (group_name='tip' OR (legacy_unassigned AND id=ANY($2::uuid[])))`, [requested,retained]);
+              AND (group_name='tip' OR (group_name IS NULL AND id=ANY($2::uuid[])))`, [requested,retained]);
           const draftSeries = ancestorsOf(next,node.id)[0]?.id;
           const publishedSeries = publishedIds.length ? publicAncestorsOf(next,node.id)[0]?.id : undefined;
           if (records.rows.some(tag =>

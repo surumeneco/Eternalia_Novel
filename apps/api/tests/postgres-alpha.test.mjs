@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { createNode, editNode, moveTip, publishNode, setVisibility, publicSeries, publicTree, toReader, reorderSiblings } from '@eternalia/contracts';
+import { createNode, editNode, moveTip, publishNode, setVisibility, publicSeries, publicTree, toReader, reorderSiblings, projectAdminEditorContext } from '@eternalia/contracts';
 
 const require = createRequire(import.meta.url);
 require('reflect-metadata');
@@ -171,6 +171,24 @@ test('PostgreSQL keeps homographic words distinct across languages and series', 
       await repository.mutate(db => publishNode(db, id, 1, now));
     }
     const library = await repository.read();
+    const read = { mode:'edit', seriesId:seriesA, kind:'word', id:wordA1 };
+    // The first sense may have a part of speech but no usable definition.
+    const original = library.nodes.find(node => node.id === wordA2);
+    const senses = JSON.parse(original.draft.details.meanings);
+    senses.unshift({ ...senses[0], id:randomUUID(), definition:' \t　' });
+    await repository.mutate(db => editNode(db, wordA2, original.revision, {
+      title:original.draft.title, details:{ meanings:JSON.stringify(senses) },
+    }, now + 1));
+    const { origins } = await repository.readWordInput(seriesA, languageA1, 'origins');
+    assert.deepEqual(origins.find(n => n.id === wordA2), {
+      id:wordA2, title:'同綴語', parentId:languageA2, definition:'言語A2の意味',
+    });
+    assert.ok(!origins.some(n => n.id === wordB1));
+    for (const context of [projectAdminEditorContext(await repository.read(), read), await repository.readAdminEditorContext(read)]) {
+      assert.deepEqual(context.find(n => n.id === wordA2).draft,
+        {title:'同綴語', details:{definition:'言語A2の意味'}});
+      assert.ok(!context.some(n => n.id === wordB1));
+    }
     const wordsA = publicTree(library, seriesA, now + 1).filter(node => node.kind === 'word');
     const wordsB = publicTree(library, seriesB, now + 1).filter(node => node.kind === 'word');
     assert.deepEqual(new Set(wordsA.map(node => node.id)), new Set([wordA1, wordA2]),

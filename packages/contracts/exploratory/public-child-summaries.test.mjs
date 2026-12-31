@@ -42,3 +42,31 @@ test('PB-19: independent maxima, stable ties, visible counts, empty groups and c
  const reversed=domain.publicChildSummaries([...tree].reverse());
  for(const name of ['volume','part','other-part','category','empty-category','language'])assert.deepEqual(reversed.get(ids[name]),summary.get(ids[name]));
 });
+
+test('PB-19: the author scope counts drafts but neither draft edits nor private children can set either public maximum',()=>{
+  const {db,ids}=fixture(),tree=publicTree(db,ids.series,1000);
+  const expanded=tree.slice();
+  for(const [kind,parent,source,latest] of [
+    ['chapter','part','chapter-public','chapter-update'],
+    ['tip','category','tip-a','tip-b'],
+    ['word','language','word-public','word-update'],
+  ]){
+    const seed=tree.find(n=>n.id===ids[source]);
+    expanded.push({...seed,id:'draft-'+kind,authorStatus:'unpublished',publicSince:990,publishedAt:990},
+      {...seed,id:'private-'+kind,authorStatus:'private',publicSince:null,publishedAt:999});
+    const rows=domain.publicChildSummaries(expanded);
+    const summary=rows.get(ids[parent]);
+    assert.equal(summary.count,kind==='chapter'?5:4);
+    assert.equal(summary.latestPublication.id,ids[source]);
+    assert.equal(summary.latestUpdate.id,ids[latest]);
+    if(kind==='chapter'){
+      assert.equal(rows.get(ids.volume).count,6);
+      assert.equal(rows.get(ids.volume).latestPublication.id,ids[source]);
+      assert.equal(rows.get(ids.volume).latestUpdate.id,ids['chapter-sole']);
+    }
+  }
+  expanded.push({...tree.find(n=>n.id===ids['tip-a']),id:'sole',parentId:ids['empty-category'],
+    authorStatus:'unpublished',publicSince:null,publishedAt:999});
+  assert.deepEqual(domain.publicChildSummaries(expanded).get(ids['empty-category']),
+    {count:1,latestPublication:null,latestUpdate:null});
+});

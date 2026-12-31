@@ -18,6 +18,14 @@ export type AuthorInputCode =
   | 'word-class-unpublished'
   | 'word-class-in-use';
 
+/** Author-only labels for a blocked catalog change. Never include memo bodies. */
+export interface TagUsage {
+  kind: 'tip' | 'memo';
+  title: string;
+  category: string | null;
+  draft: boolean;
+  published: boolean;
+}
 
 export function rejectAuthorInput(reason: AuthorInputCode, message:string): never {
   throw {code:'bad-request',reason,message};

@@ -16,23 +16,29 @@ export async function observeEditorRoute() {
     const page=await author.newPage(), anon=await anonymous.newPage();
     const read=async()=>{const r=await other.request.get(base+'/api/admin/nodes');assert.equal(r.status(),200);return await r.json();};
     const before=await read(), root='/admin/series/'+f.seriesA;
-    const cases=[['シリーズ','series',f.seriesA,null,null],['編','volume',f.volume,'stories/volumes',f.seriesA],['部','part',f.part,'stories/parts',f.volume],['章','chapter',f.chapter,'stories/chapters',f.part],['カテゴリ','category',f.category,'settings/categories',f.seriesA],['設定','tip',f.tip,'settings/tips',f.category],['設定項目','tipSection',f.section,'settings/sections',f.tip],['言語','language',f.language,'dictionaries/languages',f.seriesA],['単語','word',f.word,'dictionaries/words',f.language],['文法','grammar',f.grammar,'dictionaries/grammar',f.language],['年代区分','periodization',f.period,'timeline/periods',f.seriesA],['出来事','event',f.event,'timeline/events',f.period]];
+    const cases=[['シリーズ','series',f.seriesA,null,null],['編','volume',f.volume,'stories/volumes',f.seriesA],['部','part',f.part,'stories/parts',f.volume],['章','chapter',f.chapter,'stories/chapters',f.part],['カテゴリ','category',f.category,'settings/categories',f.seriesA],['設定','tip',f.tip,'settings/tips',f.category],['言語','language',f.language,'dictionaries/languages',f.seriesA],['単語','word',f.word,'dictionaries/words',f.language],['文法','grammar',f.grammar,'dictionaries/grammar',f.language],['年代区分','periodization',f.period,'timeline/periods',f.seriesA],['出来事','event',f.event,'timeline/events',f.period]];
     let edit=true,create=true;
     for(const [label,kind,id,group,parent] of cases){
       await page.goto(base+(group?root+'/'+group+'/'+id+'/edit':root+'/edit'));
       const title=before.find(n=>n.id===id).draft.title;
-      await page.getByRole('heading',{name:label+'：'+title,exact:true}).waitFor();
+      await page.getByRole('heading',{name:title+'を編集',exact:true}).waitFor();
       edit&&=await page.locator('.studio-editor input[data-field="title"]').first().inputValue()===title&&await page.locator('.studio-sidebar').count()===0;
       await page.goto(base+(parent?root+'/create/'+kind+'/'+parent:'/admin/series/create'));
       await page.locator('form.create-form').waitFor();
-      const actualKind=await page.locator('.create-kind').innerText();
+      const actualKind=await page.locator('.page-title h1').innerText();
+      assert.equal(await page.locator('.create-kind').count(),0);
       const sidebarCount=await page.locator('.studio-sidebar').count();
       // Only the form's own kind selector is prohibited. The nested reference
       // search panel retains its independent material-kind filter.
       const selectorCount=await page.locator('form.create-form > label').getByRole('combobox',{name:'種類',exact:true}).count();
-      if(actualKind!=='種類：'+label||sidebarCount!==0||selectorCount!==0)console.log('create scope mismatch',JSON.stringify({kind,label,actualKind,sidebarCount,selectorCount}));
-      create&&=actualKind==='種類：'+label&&sidebarCount===0&&selectorCount===0;
+      if(actualKind!==label+'を追加'||sidebarCount!==0||selectorCount!==0)console.log('create scope mismatch',JSON.stringify({kind,label,actualKind,sidebarCount,selectorCount}));
+      create&&=actualKind===label+'を追加'&&sidebarCount===0&&selectorCount===0;
     }
+    await page.goto(base+root+'/settings/tips/'+f.tip+'/edit?section='+f.section);
+    const child=page.locator('[data-child="'+f.section+'"] .section-draft');
+    edit&&=await child.locator('[data-field=title]').inputValue()===before.find(n=>n.id===f.section).draft.title;
+    await page.locator('.tip-section-list .child-add').click();
+    create&&=await page.locator('.section-draft [data-field=title]').inputValue()===''&&new URL(page.url()).pathname===root+'/settings/tips/'+f.tip+'/edit';
     let denied=true;
     for(const path of ['/admin/series/'+f.seriesB+'/settings/tips/'+f.tip+'/edit',root+'/stories/chapters/'+f.tip+'/edit',root+'/create/word/'+f.languageB,root+'/create/chapter/'+randomUUID()]){
       await page.goto(base+path);await page.getByText(/(存在しないか|正しくありません)/).first().waitFor();

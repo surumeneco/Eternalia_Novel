@@ -135,7 +135,7 @@ const results = computed(() => scopedTree.value
   .filter(node => !normalizedQuery.value || searchFields(node)
     .some(value => value.toLocaleLowerCase().includes(normalizedQuery.value)))
   .sort((a, b) => {
-    if (sortOrder.value === 'recent') return b.publishedAt - a.publishedAt || a.id.localeCompare(b.id);
+    if (sortOrder.value === 'recent') return (b.publishedAt ?? b.draftUpdatedAt ?? 0) - (a.publishedAt ?? a.draftUpdatedAt ?? 0) || a.id.localeCompare(b.id);
     return a.content.title.localeCompare(b.content.title, 'ja') || a.id.localeCompare(b.id);
   }));
 function itemLink(node: ReaderNode): string {
@@ -185,7 +185,7 @@ function parentNames(node: ReaderNode): string[] {
       </div>
       <template v-else>
         <div class="search-filters">
-          <label>{{ t('searchQueryLabel') }}
+          <label><i class="bi bi-search filter-icon" aria-hidden="true" />{{ t('searchQueryLabel') }}
             <input v-model="query" type="search" :placeholder="t('searchPlaceholder')" />
           </label>
           <label>{{ t('shellResourceTypes') }}
@@ -219,7 +219,7 @@ function parentNames(node: ReaderNode): string[] {
                 </template>
               </span>
               <p v-if="summaries.get(item.id)" class="result-summary">{{ summaries.get(item.id) }}</p>
-              <RecentUpdateDates :author-status="item.authorStatus" :published-at="item.publishedAt" />
+              <RecentUpdateDates :item="item" update-only />
             </li>
           </ul>
           <template v-else>
@@ -236,7 +236,7 @@ function parentNames(node: ReaderNode): string[] {
 .search-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(12rem, 100%),1fr)); gap:var(--space-field-group-gap); margin:1.2rem 0; }
 .search-filters label { display:block; min-width:0; }
 .search-result {
-  position:relative; isolation:isolate; min-width:0; padding:var(--space-card-padding); overflow-wrap:anywhere;
+  position:relative; isolation:isolate; min-width:0; padding:var(--space-card-padding) calc(var(--space-card-padding) / 2); overflow-wrap:anywhere;
   background:var(--color-background-soft); border:1px solid var(--color-border-base); border-radius:var(--radius-input);
 }
 .search-result .bi-chevron-right { margin-inline:var(--space-action-gap); }

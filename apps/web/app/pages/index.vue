@@ -35,7 +35,7 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
       <ul v-else-if="series?.length" class="reader-list card-grid row row-cols-1 row-cols-md-2">
         <li v-for="item in series" :key="item.id" class="col">
           <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="richContentPlainText(item.content.body??'')">
-            <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt" />
+            <RecentUpdateDates :item="item" />
           </CardLink>
         </li>
       </ul>
@@ -55,7 +55,7 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
           <span class="note">
             <NuxtLink class="recent-series-link" :to="'/series/' + item.seriesId">{{ item.seriesTitle }}</NuxtLink>
             - {{ kindNames[item.kind] ?? item.kind }}
-            <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt" />
+            <RecentUpdateDates :item="item" />
           </span>
         </li>
       </ol>
@@ -67,7 +67,7 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
 
 <style scoped>
  .reader-panel-spaced { margin-top: 1.2rem; }
-.recent-list li { display:grid; gap:.35rem; padding:var(--space-card-padding); background:var(--color-background-soft); border:1px solid var(--color-border-base); border-radius:var(--radius-input); overflow-wrap:anywhere; }
+.recent-list li { display:grid; gap:.35rem; padding:var(--space-card-padding) calc(var(--space-card-padding) / 2); background:var(--color-background-soft); border:1px solid var(--color-border-base); border-radius:var(--radius-input); overflow-wrap:anywhere; }
 .recent-list li > a { padding:0; background:transparent; border:0; text-decoration:underline; font-weight:650; }
 .reader-list .recent-series-link {
   display: inline; padding: 0; border: 0; background: transparent;

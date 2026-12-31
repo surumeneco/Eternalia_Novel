@@ -38,22 +38,22 @@ export async function observeBatchPublicationLanguage() {
     const check=id=>row(id).locator('input[type=checkbox]');
     const batch=page.locator('.batch-toolbar button').first();
     const dialog=page.locator('dialog.eternalia-dialog[open]');
-    const targets=[[first,'公開する','公開しました。'],[apply,'公開に反映する','公開予定の原稿を更新しました。'],[word,'非公開のまま反映する','非公開のまま反映しました。']];
+    const targets=[[first,'公開する','公開しました。'],[apply,'公開に反映する','公開予定の原稿を更新しました。'],[word,'非公開のまま原稿を反映','非公開のまま反映しました。']];
     await row(first).waitFor();
     const single=[];
-    for(const [id,label] of targets){await check(id).check();single.push((await batch.innerText()).includes(label));await check(id).uncheck();}
+    for(const [id,label] of targets){await check(id).check();single.push((await batch.innerText())===(id===word?label:'原稿を公開'));await check(id).uncheck();}
     out['出力.単一操作表示']=single.every(Boolean);
     for(const [id] of targets)await check(id).check();
     await row(other).locator('.publication-date summary').click();
     const dirty='2032-04-05T07:30';const otherDate=row(other).locator('input[type=datetime-local]');await otherDate.fill(dirty);
-    out['出力.混在操作表示']=(await batch.innerText()).includes('公開・反映');
+    out['出力.混在操作表示']=(await batch.innerText()).includes('原稿を公開（非公開の単語は原稿のみ反映）');
     const mutations=[];page.on('request',r=>{if(r.method()==='POST'&&/\/api\/admin\/nodes\/[^/]+\/publish$/.test(new URL(r.url()).pathname))mutations.push(new URL(r.url()).pathname.split('/').at(-2));});
     await batch.click();await dialog.waitFor();
     const descriptions=await dialog.locator('.dialog-targets li').allInnerTexts();
     assert.equal(await dialog.locator('.dialog-targets li:has(.bi-chevron-right)').count(),3);
     const gaps=await dialog.locator('.dialog-targets .bi-chevron-right').evaluateAll(arrows=>arrows.flatMap(e=>[getComputedStyle(e).marginInlineStart,getComputedStyle(e).marginInlineEnd]));
     assert.ok(gaps.length>=6&&gaps.every(gap=>gap==='6px'),JSON.stringify(gaps));
-    out['出力.対象別確認']=descriptions.length===3&&targets.every(([id,label])=>descriptions.some(d=>d.includes(before.get(id).draft.title)&&d.includes(label)&&d.includes('公開日時')&&d.includes(id===word?prefix+'-language':prefix+'-category')))&&descriptions.some(d=>d.includes(before.get(apply).draft.title)&&d.includes('2099'))&&(await dialog.locator('button.dialog-confirm').innerText()).includes('公開・反映');
+    out['出力.対象別確認']=descriptions.length===3&&targets.every(([id,label])=>descriptions.some(d=>d.includes(before.get(id).draft.title)&&d.includes(label)&&d.includes('公開日時')&&d.includes(id===word?prefix+'-language':prefix+'-category')))&&descriptions.some(d=>d.includes(before.get(apply).draft.title)&&d.includes('2099'))&&(await dialog.locator('button.dialog-confirm').innerText()).includes('原稿を公開（非公開の単語は原稿のみ反映）');
     await dialog.locator('button').first().click();await dialog.waitFor({state:'hidden'});
     out['出力.取消無変更']=mutations.length===0&&(await Promise.all(targets.map(([id])=>check(id).isChecked()))).every(Boolean)&&await otherDate.inputValue()===dirty&&JSON.stringify(await get(first))===JSON.stringify(before.get(first));
     await batch.click();await dialog.waitFor();await dialog.locator('button.dialog-confirm').click();

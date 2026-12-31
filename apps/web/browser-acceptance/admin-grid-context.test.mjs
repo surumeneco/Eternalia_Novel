@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { observeAdminGridContext } from './admin-grid-context-observer.mjs';
 
-test('A-IA02: all twelve management grids expose correct breadcrumbs and protect context', { timeout: 240000 }, async () => {
+test('A-IA02: all eleven management grids expose correct breadcrumbs and protect context', { timeout: 240000 }, async () => {
   assert.deepEqual(await observeAdminGridContext(), {
     '出力.現在地': '非リンク',
     '出力.祖先': '正規',

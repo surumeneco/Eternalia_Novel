@@ -11,7 +11,8 @@ export async function chooseCandidate(field,id) {
   await field.locator('[role="option"][data-candidate-id="'+id+'"]').click();
   const input=field.getByRole('combobox');
   assert.equal(await input.inputValue(),'');
-  assert.equal(await input.getAttribute('aria-expanded'),'false');
+  assert.equal(await input.getAttribute('aria-expanded'),'true');
+  assert.equal(await field.locator('[data-candidate-id="'+id+'"]').count(),0);
 }
 export async function candidateIds(field) {
   const rows=await openCandidates(field);

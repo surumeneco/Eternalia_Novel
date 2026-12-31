@@ -14,7 +14,7 @@ export async function observeManagementTableActions(){
   const grid=[
     ['/admin/series',f.seriesA],
     ...[['stories/volumes',f.volume],['stories/parts',f.part],['stories/chapters',f.chapter],
-      ['settings/categories',f.category],['settings/tips',f.tip],['settings/sections',f.section],
+      ['settings/categories',f.category],['settings/tips',f.tip],
       ['dictionaries',f.language],['dictionaries/words',f.word],['dictionaries/grammar',f.grammar],
       ['timeline/periods',f.period],['timeline/events',f.event]].map(([s,n])=>[root+'/'+s,n])
   ];
@@ -45,6 +45,7 @@ export async function observeManagementTableActions(){
       for(const [path,id,scrollSel,tableSel] of tables){
         await goto(path);
         const wrap=page.locator('main '+scrollSel).first(), table=page.locator('main '+tableSel).first();
+        if (tableSel === '.master-table') { await settle(page); await page.getByRole('button',{name:/新規入力$/}).click(); }
         await table.locator('tbody tr').first().waitFor();await settle(page);
         if(id)await table.locator('tbody th[scope="row"]').filter({hasText:byId.get(id).draft.title}).first().waitFor();
         const v=await wrap.evaluate(el=>{
@@ -52,13 +53,17 @@ export async function observeManagementTableActions(){
           const h=getComputedStyle(head),c=getComputedStyle(cell),w=getComputedStyle(el);
           const widths=[...table.querySelectorAll('thead th')].map(x=>({text:x.textContent.trim(),scope:x.scope}));
           const row=table.querySelector('tbody tr');
-          const labels=[...row.querySelectorAll('td')].map(td=>td.dataset.label);
+          const labels=[...row.querySelectorAll('td')].map((td,i)=>{
+            if(!td.classList.contains('grid-publication'))return td.dataset.label;
+            const label=widths[i+1]?.text;
+            return label&&!td.hasAttribute('data-label')&&td.getAttribute('aria-label')?.startsWith(label+' ')?label:null;
+          });
           const stacked=getComputedStyle(row).display==='grid' &&
             labels.length===widths.length-1 && labels.every((label,i)=>label && label===widths[i+1].text)
             && cell.getBoundingClientRect().top>=row.querySelector('th').getBoundingClientRect().bottom-1;
           const publication=table.matches('.publication-list') && getComputedStyle(row).display==='grid';
           const publicationFit=publication && ['.publication-summary','.publication-actions','.publication-date',
-            '.publication-own[data-label]','.publication-effective-status[data-label]'].every(selector=>{
+            '.publication-own[aria-label]:not([data-label])','.publication-effective-status[aria-label]:not([data-label])'].every(selector=>{
               const part=row.querySelector(selector)?.getBoundingClientRect(),box=el.getBoundingClientRect();
               return part && part.width>0 && part.height>0 && part.left>=box.left-1 && part.right<=box.right+1;
             });
@@ -118,14 +123,15 @@ export async function observeManagementTableActions(){
     await goto('/series/'+f.seriesA+'/settings/'+f.category+'/'+f.tip);await settle(page);
     const readerEdit=await recordAction(page.locator('main .author-edit-link'),'reader-edit');
     await goto(root+'/memos');await settle(page);
-    const memoNew=await recordAction(page.locator('main .memo-actions button').first(),'memo-create');
+    const memoNew=await recordAction(page.locator('main .memo-sidebar button:has(.bi-plus-square)'),'memo-create');
     await goto('/admin/masters/classifications');await settle(page);
+    await page.getByRole('button',{name:/新規入力$/}).click();
     const master=page.locator('main .master-table');
-    const create=master.locator('tbody tr').first(), add=create.getByRole('button',{name:'追加',exact:true});
+    const create=master.locator('tbody tr').first(), add=create.getByRole('button',{name:'保存',exact:true});
     const emptyDisabled=await add.isDisabled();
     const kind=create.locator('input').first(),name=create.locator('input').nth(1);
     await kind.fill('sample-kind');await name.fill('sample-name');await add.waitFor();
-    await page.waitForFunction(()=>!document.querySelector('.master-table tbody tr button')?.disabled);
+    await page.waitForFunction(()=>!document.querySelector('.master-table tbody tr .action-primary')?.disabled);
     const held=await name.inputValue()==='sample-name';
     const masterAdd=await recordAction(add,'master-create');
     await kind.fill('');await name.fill('');

@@ -88,7 +88,7 @@ function toggleFollowing(id: string) {
 .language-profile section { margin:1.5rem 0; }
 .language-table-wrap { width:100%;max-width:100%;overflow-x:auto;container-type:inline-size; }
 .language-table { border-collapse:collapse;width:100%; }
-.language-table th,.language-table td { padding:.55rem .7rem;text-align:start;border-bottom:1px solid var(--color-border-base);vertical-align:top; }
+.language-table th,.language-table td { padding:.55rem .35rem;text-align:start;border-bottom:1px solid var(--color-border-base);vertical-align:top; }
 .language-table th,.language-table td { overflow-wrap:anywhere; }
 .reader-following-panel {
   position:sticky;inset-inline-start:0;max-inline-size:calc(100cqi - 1.4rem);

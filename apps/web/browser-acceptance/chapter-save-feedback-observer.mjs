@@ -32,8 +32,8 @@ export async function observeChapterSaveFeedback(){
    const confirmation=page.locator('dialog.eternalia-dialog[open]');
    await confirmation.waitFor();
    const note=await confirmation.locator('#dialog-message').allTextContents();
-   const explanation=locale==='ja'?note.filter(t=>t.includes('下書き')&&t.includes('公開版')).length:note.filter(t=>/draft/i.test(t)&&/published version/i.test(t)).length;
-   const existingCondition=await schedule.isDisabled() && (locale==='ja'?note[0].includes('祖先'): /ancestor/i.test(note[0]));
+   const explanation=locale==='ja'?note.filter(t=>t.includes('保存済みの原稿')&&t.includes('未保存の変更は含みません')).length:note.filter(t=>/draft/i.test(t)&&/unsaved edits/i.test(t)).length;
+   const existingCondition=await schedule.isDisabled() && (locale==='ja'?note[0].includes('親の公開条件'): /parent visibility/i.test(note[0]));
    await confirmation.getByRole('button',{name:locale==='ja'?'キャンセル':'Cancel',exact:true}).click();
    await confirmation.waitFor({state:'hidden'});
    await page.route('**/api/admin/nodes/'+id,r=>r.request().method()==='PATCH'?r.abort('failed'):r.continue());

@@ -27,7 +27,7 @@ const areas=computed(()=>[
         <PageTitle :title="series.content.title">
           <template #actions><AuthorEditLink :title="series.content.title" :item-id="series.id" item-kind="series" :series-id="id" /></template>
         </PageTitle>
-        <RecentUpdateDates :author-status="series.authorStatus" :public-since="series.publicSince" :published-at="series.publishedAt" />
+        <RecentUpdateDates :item="series" />
         <RichContent v-if="series.content.body" :source="series.content.body" />
         <nav class="series-areas card-grid row row-cols-1 row-cols-md-2" :aria-label="t('readerSeriesAreas')">
           <div v-for="area in areas" :key="area.to" class="col"><CardLink :to="area.to" :title="area.label" /></div>

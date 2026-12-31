@@ -22,16 +22,16 @@ defineExpose({ reveal });
 <template>
   <nav ref="navigation" class="reading-pages" :data-position="props.position" tabindex="-1"
     :aria-label="t(props.position === 'top' ? 'readerPagesNavTop' : 'readerPagesNavBottom')">
-    <ActionButton ref="previous" class="page-control page-control-previous"
+    <ActionButton ref="previous" class="page-control page-control-previous" :aria-label="t('readerPreviousPage')"
       :disabled="props.currentPage === 0" @click="emit('move', -1)">
-      <i class="bi bi-chevron-left" aria-hidden="true" /> <span>{{ t('readerPreviousPage') }}</span>
+      <i class="bi bi-chevron-left" aria-hidden="true" />
     </ActionButton>
     <span class="reading-page-position" :aria-live="props.position === 'top' ? 'polite' : 'off'">
       {{ props.currentPage + 1 }} / {{ props.pageCount }}
     </span>
-    <ActionButton ref="next" class="page-control page-control-next"
+    <ActionButton ref="next" class="page-control page-control-next" :aria-label="t('readerNextPage')"
       :disabled="props.currentPage === props.pageCount - 1" @click="emit('move', 1)">
-      <span>{{ t('readerNextPage') }}</span> <i class="bi bi-chevron-right" aria-hidden="true" />
+      <i class="bi bi-chevron-right" aria-hidden="true" />
     </ActionButton>
   </nav>
 </template>
@@ -53,7 +53,7 @@ defineExpose({ reveal });
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .4rem;
+  font-size: var(--font-size-l);
   min-width: 0;
   min-height: 48px;
   padding: .5rem .75rem;
@@ -66,9 +66,6 @@ defineExpose({ reveal });
 .page-control:enabled:hover { background: var(--color-background-input); text-decoration: underline; }
 .page-control:enabled:active { background: var(--color-background-bold); }
 @media (max-width: 520px) {
-  .reading-pages {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: 'position position' 'previous next';
-  }
+  .reading-pages { gap: .5rem; }
 }
 </style>

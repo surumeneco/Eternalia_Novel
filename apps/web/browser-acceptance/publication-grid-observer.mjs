@@ -37,7 +37,7 @@ export async function observePublicationGrid(action) {
     const check=id=>row(id).locator('input[type="checkbox"]');
     const date=id=>row(id).locator('input[type="datetime-local"]');
     const hide=page.getByRole('button',{name:'選択項目を非公開にする',exact:true});
-    const show=page.getByRole('button',{name:'選択項目の公開設定を公開にする',exact:true});
+    const show=page.getByRole('button',{name:'公開に戻す',exact:true});
     const dialog=page.locator('dialog.eternalia-dialog[open]');
     await row(a).waitFor();
     const table=page.getByRole('table');

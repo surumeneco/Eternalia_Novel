@@ -199,12 +199,12 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
         <ActionButton v-if="narrow" icon class="reference-close" @click="closePanel" :aria-label="language==='en'?'Close':'閉じる'"><i class="bi bi-x-lg" aria-hidden="true" /></ActionButton>
       </header>
     <div class="reference-content" ref="pane">
-    <ActionButton v-if="active" class="reference-back" @click="backToResults">{{ language==='en'?'Back to results':'候補に戻る' }}</ActionButton>
+    <ActionButton v-if="active" class="reference-back" @click="backToResults"><i class="bi bi-arrow-left" aria-hidden="true" />{{ language==='en'?'Back to results':'候補に戻る' }}</ActionButton>
     <div v-show="!active">
     <div class="reference-filters">
       <label>{{ t('searchQueryLabel') }}
-        <input v-model="query" type="search" :placeholder="t('readerRefSearchPlaceholder')"
-          @compositionstart="composing=true" @compositionend="composing=false" @keydown.esc="escapeSearch" />
+        <span class="reference-query"><i class="bi bi-search" aria-hidden="true" /><input v-model="query" type="search" :placeholder="t('readerRefSearchPlaceholder')"
+          @compositionstart="composing=true" @compositionend="composing=false" @keydown.esc="escapeSearch" /></span>
       </label>
       <label>{{ t('readerRefKind') }}
         <select v-model="kindFilter">
@@ -241,10 +241,7 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
     <article v-if="active&&detail&&entryKey(detail)===entryKey(active)" class="reference-detail">
       <h4>{{ detail.title }}</h4>
       <p v-if="detail.kind==='memo'" class="note">{{ privateMemo[0] }}<PublicationStatus value="private">{{ t('readerRefMemoState') }}</PublicationStatus>{{ privateMemo[1] }}</p>
-      <p v-else class="note">
-        <template v-if="detail.hasSnapshot">{{ t('readerRefHasSnapshot') }}</template>
-        <PublicationStatus v-else value="unpublished">{{ t('studioUnpublished') }}</PublicationStatus>{{ t('readerRefDraft') }}
-      </p>
+      <p v-else class="note">{{ t('readerRefDraft') }}</p>
       <p v-if="detail.parentLabel" class="note">{{ detail.parentLabel }}</p>
       <dl v-if="detail.years" class="reference-sections">
         <div v-if="detail.kind==='periodization'"><dt>{{ detail.years.baseTitle }} - {{ t('readerTimelineBaseYear') }} ({{ t('readerPeriodZeroLabel') }})</dt><dd>{{ detail.years.offset ?? t('readerRefYearUnavailable') }}</dd></div>
@@ -279,6 +276,8 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
   .author-reference .reference-pane[open] {position:fixed;inset:0 0 0 auto;width:min(92vw,27rem);height:100dvh;}
   dialog::backdrop {background:var(--color-backdrop);}
 }
+.reference-query { display:flex;align-items:center;gap:var(--space-action-gap); }
+.reference-query input { min-inline-size:0; }
 .reference-filters { display:flex;gap:var(--space-field-group-gap);flex-wrap:wrap; }
 .reference-filters label { min-width:0;flex:1 1 9rem;font-weight:normal; }
 .reference-list { list-style:none;padding:0;display:flex;gap:.4rem;flex-wrap:wrap; }

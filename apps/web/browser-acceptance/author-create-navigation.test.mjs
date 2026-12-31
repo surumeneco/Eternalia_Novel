@@ -21,20 +21,19 @@ const titleLabels={series:'シリーズ名',volume:'編の題名',part:'部の�
 async function assertFixedKind(form,kind){
   await form.locator('input[required][data-field="title"]').waitFor();
   assert.equal(await form.getByRole('textbox',{name:titleLabels[kind],exact:true}).count(),1,kind);
-  assert.equal(await form.locator('.create-kind').innerText(),'種類：'+kindLabels[kind]);
+  assert.equal(await form.locator('.create-kind').count(),0);
+  assert.equal(await form.page().locator('.page-title h1').innerText(),kindLabels[kind]+'を追加');
   assert.equal(await form.locator(':scope > label').getByRole('combobox',{name:'種類',exact:true}).count(),0,
     'canonical creation must not offer a disabled or editable kind selector');
 }
 async function assertParentContext(page,kind,parents,create){
   if(!create)await page.locator('main .studio-editor').getByRole('textbox',{name:titleLabels[kind],exact:true}).waitFor();
-  if(kind==='event'){
-    assert.deepEqual(await page.locator('.timeline-year-editor .year-information').first().locator('dd').allTextContents(),parents.map(n=>n.draft.title));
-  }else if(kind==='tipSection'&&!create){
-    assert.equal(await page.locator('.tip-section-parent a').innerText(),'親設定の編集に戻る：'+parents[0].draft.title);
-  }else{
-    const selector=create?(['tip','tipSection'].includes(kind)?'.tip-create-parent':'.create-parent'):'.edit-parent';
-    assert.deepEqual(await page.locator(selector).allTextContents(),parents.map(n=>kindLabels[n.kind]+'：'+n.draft.title));
-  }
+  const crumbs=await page.locator('main .topic-path a').allTextContents();
+  const heading=await page.locator('.page-title h1').innerText();
+  assert.ok(!crumbs.includes(heading));
+  const expected=parents.map(n=>n.draft.title);
+  assert.deepEqual(crumbs.filter(value=>expected.includes(value)),expected);
+  assert.equal(await page.locator('.create-parent,.tip-create-parent,.edit-parent').count(),0);
   assert.equal(await page.locator('.studio-sidebar').count(),0);
 }
 
@@ -65,14 +64,14 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     await seriesCreate.waitFor();
     assert.equal(await seriesCreate.getAttribute('href'),'/admin/series/create');
     await seriesCreate.click();
-    await page.getByRole('heading',{name:'シリーズ：作成',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'シリーズを追加',exact:true}).waitFor();
     await assertFixedKind(page.locator('form.create-form'),'series');
     await assertParentContext(page,'series',[],true);
     const newSeries=fixture.prefix+'-created-from-home';
     await page.locator('form.create-form input[data-field="title"]').fill(newSeries);
     await page.locator('form.create-form').getByLabel('概要',{exact:true}).fill('シリーズ概要');
     await page.getByRole('button',{name:'作成',exact:true}).click();
-    await page.getByRole('heading',{name:'シリーズ：'+newSeries}).waitFor();
+    await page.getByRole('heading',{name:newSeries+'を編集'}).waitFor();
     const list=async()=>{
       const response=await context.request.get(base+'/api/admin/nodes');
       assert.equal(response.status(),200);
@@ -96,7 +95,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       const href=await link.getAttribute('href');
       assert.equal(new URL(href,base).pathname,'/admin/series/'+fixture.seriesA+'/create/'+expected.kind+'/'+fixture.seriesA,area);
       await link.click();
-      await page.getByRole('heading',{name:kindLabels[expected.kind]+'：作成',exact:true}).waitFor();
+      await page.getByRole('heading',{name:kindLabels[expected.kind]+'を追加',exact:true}).waitFor();
       await assertFixedKind(page.locator('form.create-form'),expected.kind);
       await assertParentContext(page,expected.kind,[],true);
       if(area==='stories'){
@@ -104,7 +103,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         await page.locator('form.create-form input[data-field="title"]').fill(newArc);
         await page.locator('form.create-form').getByLabel('概要',{exact:true}).fill('編概要');
         await page.getByRole('button',{name:'作成',exact:true}).click();
-        await page.getByRole('heading',{name:'編：'+newArc}).waitFor();
+        await page.getByRole('heading',{name:newArc+'を編集'}).waitFor();
         const item=(await list()).find(n=>n.draft.title===newArc);
         assert.ok(item);
         assert.equal(item.parentId,fixture.seriesA);
@@ -139,12 +138,11 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
     await assertParentContext(page,'word',[languageParent],true);
     await createForm.locator('input[data-field="title"]').fill(fixture.prefix+'-canonical-new-word');
     await createForm.getByRole('button',{name:'作成',exact:true}).click();
-    await page.getByRole('heading',{name:'単語：'+fixture.prefix+'-canonical-new-word'}).waitFor();
+    await page.getByRole('heading',{name:fixture.prefix+'-canonical-new-word'+'を編集'}).waitFor();
     const createdWord=(await list()).find(n=>n.draft.title===fixture.prefix+'-canonical-new-word');
     assert.ok(createdWord);
     assert.equal(createdWord.parentId,fixture.language);
     await page.waitForURL(url=>url.pathname==='/admin/series/'+fixture.seriesA+'/dictionaries/words/'+createdWord.id+'/edit');
-    await page.locator('.edit-parent').waitFor();
     await assertParentContext(page,'word',[languageParent],false);
     assert.equal((await context.request.get(base+'/api/public/items/'+createdWord.id)).status(),404);
     // Every remaining canonical child kind must create under its admitted parent,
@@ -154,7 +152,6 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       ['chapter',fixture.part,'stories/chapters'],
       ['category',fixture.seriesA,'settings/categories'],
       ['tip',fixture.category,'settings/tips'],
-      ['tipSection',fixture.tip,'settings/sections'],
       ['language',fixture.seriesA,'dictionaries/languages'],
       ['grammar',fixture.language,'dictionaries/grammar'],
       ['periodization',fixture.seriesA,'timeline/periods'],
@@ -208,9 +205,10 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         const managerLink=picker.getByRole('link',{name:'タグ管理',exact:true});await managerLink.scrollIntoViewIfNeeded();
         const scrollBefore=await page.evaluate(()=>window.scrollY);await managerLink.click();
         const manager=page.locator('dialog.tag-management-dialog[open]');
+        await manager.getByRole('button',{name:/新規入力$/}).click();
         assert.equal(await manager.getByLabel('新規タグ用途').inputValue(),'tip');
         await manager.getByRole('textbox',{name:'新規名称'}).fill(fixture.prefix+'-create-from-modal');
-        await manager.getByRole('button',{name:'追加',exact:true}).click();
+        await manager.getByRole('button',{name:'保存',exact:true}).click();
         await manager.getByText('項目を追加しました。',{exact:true}).waitFor();
         await manager.getByRole('button',{name:'編集に戻る',exact:true}).click();await manager.waitFor({state:'hidden'});
         const added=(await (await context.request.get(tagApi(fixture.seriesA))).json()).find(tag=>tag.name===fixture.prefix+'-create-from-modal');assert.ok(added);
@@ -225,16 +223,17 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         const {categoryA,categoryB,sharedTitle,a,b,foreign:foreignTip}=relationFixture;
         const relationSelect=form.locator('.related-add');
         const options=await openCandidates(relationSelect);
-        const values=await options.evaluateAll(els=>Object.fromEntries(els.map(el=>[el.dataset.candidateId,el.textContent.trim()])));
+        const values=await options.evaluateAll(els=>Object.fromEntries(els.map(el=>[el.dataset.candidateId,el.getAttribute('aria-label')])));
         assert.equal(values[foreignTip],undefined);
-        assert.equal(values[a],categoryA+' - '+sharedTitle);
-        assert.equal(values[b],categoryB+' - '+sharedTitle);
+        assert.equal(await options.locator('.bi-chevron-right').count(),await options.count());
+        assert.equal(values[a],categoryA+' › '+sharedTitle);
+        assert.equal(values[b],categoryB+' › '+sharedTitle);
         for(const id of [a,b]){
           await chooseCandidate(relationSelect,id);
           assert.ok(!(await candidateIds(relationSelect)).includes(id));
         }
         const selectedRelations=form.locator('.related-list li');
-        await selectedRelations.nth(1).getByRole('button',{name:categoryB+' - '+sharedTitle+'を上へ',exact:true}).click();
+        await selectedRelations.nth(1).getByRole('button',{name:categoryB+' › '+sharedTitle+'を上へ',exact:true}).click();
         assert.ok((await selectedRelations.nth(0).innerText()).includes(categoryB));
         assert.ok((await selectedRelations.nth(1).innerText()).includes(categoryA));
         assert.equal(await form.locator('input[data-field="title"]').inputValue(),title);
@@ -249,7 +248,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
       await page.waitForURL(url=>url.pathname==='/admin/series/'+fixture.seriesA+'/'+group+'/'+id+'/edit');
       // The creating Studio instance can briefly render the saved node before
       // the canonical editor mounts. Observe only the admitted edit page.
-      await page.locator('.admin-editor-page .page-title').getByRole('heading',{name:kindLabels[kind]+'：'+title,exact:true}).waitFor();
+      await page.locator('.admin-editor-page .page-title').getByRole('heading',{name:title+'を編集',exact:true}).waitFor();
       await assertParentContext(page,kind,expectedParents,false);
       const node=(await list()).find(n=>n.id===id);
       assert.equal(node?.kind,kind);
@@ -281,7 +280,9 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         const child=grammarList.locator('.section-draft');
         await child.locator('textarea').waitFor();
         assert.equal(await child.locator('textarea').inputValue(),'文法説明');
-        assert.equal(await child.locator('.jst-field').count(),1);
+        assert.equal(await child.locator('.jst-field:visible').count(),0);
+        await child.locator('button:has(.bi-calendar-plus)').click();
+        assert.equal(await child.locator('.jst-field:visible').count(),1);
         await grammarLink.click();await child.waitFor({state:'hidden'});
         const publish=async()=>{
           const current=(await list()).find(n=>n.id===id);

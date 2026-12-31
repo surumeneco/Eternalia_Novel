@@ -39,7 +39,7 @@ let mobileViewport: MediaQueryList | undefined;
 function activeOpener() { return navOpen.value ? navToggle.value : asideOpen.value ? asideToggle.value : null; }
 function activePanel() { return navOpen.value ? navPanel.value : asideOpen.value ? asidePanel.value : null; }
 function focusable(panel: HTMLElement | null): HTMLElement[] {
-  return Array.from(panel?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? [])
+  return Array.from(panel?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:enabled, [tabindex]:not([tabindex="-1"])') ?? [])
     .filter(element => element.getClientRects().length > 0);
 }
 async function closeMobileMenu(restore = true) {
@@ -301,7 +301,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
                 <span :id="'recent-aside-title-' + node.id" class="recent-aside-title">{{ node.content.title }}</span>
                 <span :id="'recent-aside-meta-' + node.id" class="recent-aside-meta note">
                   <span><span class="recent-series-name">{{ node.seriesTitle }}</span> - <span class="recent-kind">{{ recentKindNames[node.kind] ?? node.kind }}</span></span>
-                  <RecentUpdateDates :author-status="node.authorStatus" :public-since="node.publicSince" :published-at="node.publishedAt" />
+                  <RecentUpdateDates :item="node" />
                 </span>
               </NuxtLink>
             </li>
@@ -326,8 +326,22 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .header-actions { margin-left:auto; display:flex; align-items:center; gap:.5rem; }
 .icon-button { display:grid;place-items:center;width:var(--size-action-min);height:var(--size-action-min); border:1px solid currentColor;
   background:transparent;color:var(--color-action-bright-outline);flex:none; font-size:1.35rem; }
-.author-reader-switch {display:flex;align-items:center;gap:.35rem;min-height:44px;cursor:pointer;font-size:var(--font-size-s);}
-.author-reader-switch input {width:1.25rem;height:1.25rem;flex:none;}
+.author-reader-switch {
+  display:flex; align-items:center; gap:var(--space-action-gap); min-height:var(--size-action-min);
+  cursor:pointer; font-size:var(--font-size-s); color:var(--color-text-header);
+  --thumb-on:var(--color-background-header);
+}
+.author-reader-switch input {
+  appearance:none; flex:none; width:46px; height:26px; margin:0; padding:3px;
+  border:2px solid currentColor; border-radius:1rem; background:transparent;
+  color:inherit; box-sizing:border-box; cursor:pointer;
+}
+.author-reader-switch input::before {
+  content:""; display:block; width:16px; height:16px; border-radius:50%;
+  background:currentColor; transition:transform .16s ease;
+}
+.author-reader-switch input:checked { background:currentColor; }
+.author-reader-switch input:checked::before { transform:translateX(20px); background:var(--thumb-on); }
 .nav-toggle.icon-button,.aside-toggle.icon-button { display:none; }
 .locale-container { position:relative; }
 .icon-button:hover { box-shadow:inset 0 0 0 1px currentColor; }
@@ -343,16 +357,16 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .language-dropdown button:hover,.language-dropdown button[aria-pressed="true"] { background:var(--color-background-soft); }
 .recent-aside-list { list-style:none;padding:0;margin:0;display:grid;gap:.6rem; }
 .recent-aside-list li { border-bottom:1px solid var(--color-border-base);overflow-wrap:anywhere; }
-.recent-aside-item { display:grid;gap:.35rem;padding:.5rem;text-decoration:none; }
+.recent-aside-item { display:grid;gap:.35rem;padding:.5rem .25rem;text-decoration:none; }
 .recent-aside-item:hover,.recent-aside-item:focus-visible { background:var(--color-background-soft); }
 .recent-aside-title { text-decoration:underline; }
 .recent-aside-meta { display:grid;gap:.2rem;font-size:var(--font-size-s); }
 .mobile-menu-backdrop { position:fixed;inset:0;z-index:60;background:var(--color-backdrop);touch-action:none; }
 :global(body:has(.mobile-menu-backdrop)) { overflow:hidden; }
 @media(max-width:1100px) {
-  .author-reader-switch {display:flex;align-items:center;gap:.35rem;min-height:44px;cursor:pointer;font-size:var(--font-size-s);}
-.author-reader-switch input {width:1.25rem;height:1.25rem;flex:none;}
-.nav-toggle.icon-button,.aside-toggle.icon-button {
+  .author-reader-switch { color:var(--color-text-base); --thumb-on:var(--color-background-base); }
+  .author-reader-switch input:checked { color:var(--color-action-primary-outline); }
+  .nav-toggle.icon-button,.aside-toggle.icon-button {
     display:grid;min-width:44px;min-height:44px;padding:0;margin:0;line-height:1;
     touch-action:manipulation;
   }
@@ -364,7 +378,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
     position:fixed;z-index:70;top:var(--mobile-panel-top);bottom:0;
     width:min(19rem,85vw);max-height:calc(100dvh - var(--mobile-panel-top));
     overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
-    padding:1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom));
+    padding:1rem .5rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom));
     background:var(--color-background-base);box-shadow:0 8px 24px var(--color-shadow);
     border:1px solid var(--color-border-base);
   }
@@ -378,9 +392,9 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   .header-nav.is-open,.site-aside.is-open {
     visibility:visible; pointer-events:auto; transform:none; transition-delay:0s;
   }
-  .site-aside { left:0; padding-left:calc(1rem + env(safe-area-inset-left)); }
+  .site-aside { left:0; padding-left:calc(.5rem + env(safe-area-inset-left)); }
   .site-aside > .stone-panel { padding:0;border:0;box-shadow:none; }
-  .header-nav { right:0; padding-right:calc(1rem + env(safe-area-inset-right)); }
+  .header-nav { right:0; padding-right:calc(.5rem + env(safe-area-inset-right)); }
   .header-nav a,.header-nav button[data-author-logout] { min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere; }
   .header-nav a, .header-nav .nav-disabled, .header-nav button[data-author-logout] { color:var(--color-text-base); }
   .header-nav a:visited { color:var(--color-text-base); }
@@ -400,7 +414,12 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   .icon-button { width: clamp(44px, 25vw, 2.7rem); height: max(44px, 2rem); padding: 0; line-height: 1; margin: 0; }
   .language-dropdown { left: 50%; right: auto; transform: translateX(-50%); width: min(10rem, 100vw - 1rem); min-width: 0; }
 }
+@media (forced-colors:active) {
+  .author-reader-switch input, .author-reader-switch input:checked {
+    forced-color-adjust:none; color:ButtonText; --thumb-on:ButtonFace;
+  }
+}
 @media (prefers-reduced-motion:reduce) {
-  .header-nav,.site-aside,.menu-glyph span,.menu-glyph::before,.menu-glyph::after { transition:none; }
+  .header-nav,.site-aside,.menu-glyph span,.menu-glyph::before,.menu-glyph::after,.author-reader-switch input::before { transition:none; }
 }
 </style>

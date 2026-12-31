@@ -44,6 +44,7 @@ export async function observeFormControlConsistency(action) {
       await page.setViewportSize({width,height:900});
       for(const [path,scope] of routes){
         const response=await page.goto(base+path);assert.equal(response.status(),200,path);
+        if(scope === '.master-table') await page.getByRole('button',{name:/新規入力$/}).click();
         await page.locator('main '+scope).first().waitFor();
         await settle();
         const trigger=page.locator('main .reference-trigger');

@@ -1,13 +1,18 @@
 -- The previous groups were free text. Even a coincidentally matching string
 -- carries no authority to convert a private memo association into a setting.
 ALTER TABLE common_master_tags DROP CONSTRAINT common_master_tags_series_name_idx;
-ALTER TABLE common_master_tags ADD COLUMN legacy_unassigned boolean NOT NULL DEFAULT false;
-UPDATE common_master_tags SET group_name=NULL,legacy_unassigned=true,revision=revision+1;
+UPDATE common_master_tags SET group_name=NULL,revision=revision+1;
 
-ALTER TABLE common_master_tags ADD CONSTRAINT tag_purpose_required CHECK (
-  CASE WHEN legacy_unassigned THEN group_name IS NULL
-       ELSE group_name IS NOT NULL AND group_name IN ('tip','memo') END
-);
+-- The migration transaction rolls back the entire conversion on a collision.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM common_master_tags GROUP BY series_id,
+             btrim(name,E' \t\n\r\f\013' || U&'\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF')
+             HAVING count(*)>1) THEN
+    RAISE EXCEPTION 'Existing tag names in a series collide after trimming. Review duplicates before retrying.'
+      USING ERRCODE='23P01';
+  END IF;
+END $$;
 -- Fixed-width UUID and a delimiter before the unbounded name. Exclusion
 -- rechecks equality on collisions and works for very long author labels.
 ALTER TABLE common_master_tags ADD CONSTRAINT common_master_tags_series_name_idx

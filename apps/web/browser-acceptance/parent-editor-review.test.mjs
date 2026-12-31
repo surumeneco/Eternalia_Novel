@@ -1,0 +1,234 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { openFixture } from '../tests/generated/reader-contract-driver.mjs';
+
+async function fixture(run) {
+  const env=await openFixture();
+  try{
+    const series=await env.create('series',null,'author editor '+randomUUID());
+    const page=await env.author.newPage();
+    page.setDefaultTimeout(10000);
+    await page.setViewportSize({width:1440,height:850});
+    await run({...env,page,series,root:env.base+'/admin/series/'+series});
+  }finally{await env.browser.close();}
+}
+
+async function expireSession(page,author){
+  await author.clearCookies();
+  await Promise.all([
+    page.waitForResponse(r=>r.url().endsWith('/api/auth/me')),
+    page.evaluate(()=>{
+      window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+      window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    }),
+  ]);
+  await page.locator('[data-author-logout]').waitFor({state:'detached'});
+}
+
+for(const kind of ['tipSection','grammar']){
+  test(kind+' row actions and conflict comparison preserve both drafts',{timeout:90000},()=>fixture(async({create,page,series,root,request,get})=>{
+    const setting=kind==='tipSection';
+    const parent=setting?await create('category',series,'所属'):series;
+    const owner=await create(setting?'tip':'language',parent,'親');
+    const one=await create(kind,owner,'同名','保存済み');
+    const two=await create(kind,owner,'同名','そのまま');
+    await page.goto(root+(setting?'/settings/tips/':'/dictionaries/languages/')+owner+'/edit');
+    const first=page.locator('[data-child="'+one+'"]'),second=page.locator('[data-child="'+two+'"]');
+    await second.waitFor();
+    for(const icon of ['arrow-up','arrow-down','trash3']){
+      const button=row=>row.locator('.child-row button:has(.bi-'+icon+')');
+      assert.ok(await button(first).isVisible(),icon);
+      assert.notEqual(await button(first).getAttribute('aria-label'),await button(second).getAttribute('aria-label'),icon);
+      if(icon==='trash3'){
+        const row=await first.locator('.child-row').boundingBox(),trash=await button(first).boundingBox();
+        assert.ok(Math.abs(row.x+row.width-trash.x-trash.width)<2);
+      }
+    }
+    const outer=page.locator('.studio-editor form > label input[data-field=title]');
+    await outer.fill('親の未保存');
+    await first.locator('.child-name').click();
+    const draft=first.locator('fieldset.section-draft');
+    await draft.waitFor();
+    assert.equal(await first.locator('.jst-field:visible').count(),0);
+    assert.ok(await draft.locator('.bi-broadcast').isVisible());
+    assert.ok(await draft.locator('.bi-ban').isVisible());
+    await draft.locator('button:has(.bi-calendar-plus)').click();
+    const date=first.locator('.jst-field input[type=text]');
+    await date.fill('2099-11-10 10:01:09');
+    for(const name of ['日付をリセット','今すぐ公開','公開予約']){
+      const button=first.getByRole('button',{name});
+      assert.equal(await button.count(),1);
+      assert.ok((await button.getAttribute('aria-label')).includes('同名'));
+      assert.equal(await page.getByRole('button',{name,exact:true}).count(),1);
+    }
+    const reset=await first.getByRole('button',{name:'日付をリセット'}).boundingBox();
+    assert.ok(Math.abs(reset.x-(await date.boundingBox()).x)<2);
+    const body=draft.locator('textarea');
+    await body.fill('手元の本文');
+    for(const action of [second.locator('.child-name'),first.locator('.child-name'),page.locator('.page-title button:has(.bi-arrow-clockwise)')]){
+      await action.click();
+      const dialog=page.locator('dialog[open]');
+      const discarded=await dialog.locator('.dialog-targets').innerText();
+      assert.ok(discarded.includes('親')&&discarded.includes('同名 (#1)'),discarded);
+      await dialog.press('Escape');
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(await body.inputValue(),'手元の本文');
+      assert.equal(await outer.inputValue(),'親の未保存');
+    }
+    const initial=await get(one);
+    await request('PATCH','/api/admin/nodes/'+one,{expectedRevision:initial.revision,content:{...initial.draft,body:'別画面の本文'}});
+    await draft.getByRole('button',{name:setting?'この項目を保存':'文法を保存'}).click();
+    const alert=draft.getByRole('alert');await alert.waitFor();
+    assert.match(await alert.innerText(),/同名.*保存できません/);
+    const review=draft.getByRole('button',{name:'最新の下書きを確認'});
+    await review.click();
+    const dialog=page.locator('dialog[open]');
+    assert.match(await dialog.innerText(),/別画面の本文/);
+    assert.match(await dialog.innerText(),/手元の本文/);
+    await dialog.getByRole('button',{name:'入力を保持して戻る'}).click();
+    assert.equal(await body.inputValue(),'手元の本文');
+    assert.equal(await outer.inputValue(),'親の未保存');
+    assert.equal((await get(one)).draft.body,'別画面の本文');
+    await review.click();
+    await dialog.locator('.dialog-confirm').click();
+    await draft.getByRole('status').filter({hasText:'保存しました'}).waitFor();
+    assert.equal((await get(one)).draft.body,'手元の本文');
+    assert.equal((await get(two)).draft.body,'そのまま');
+    assert.equal((await get(owner)).draft.title,'親');
+    assert.equal(await date.inputValue(),'2099-11-10 10:01:09');
+    await first.getByRole('button',{name:'日付をリセット'}).click();
+    await first.locator('button:has(.bi-broadcast)').click();
+    await dialog.locator('.dialog-confirm').click();
+    await page.locator('.tip-section-list .status-success,.language-grammar-list .status-success').waitFor();
+    const row=first.locator('.child-row');
+    assert.deepEqual(await row.locator('.publication-status').allInnerTexts(),['公開','不可']);
+    assert.equal(await row.locator('.scheduled-edition').count(),0);
+    await first.locator('button:has(.bi-ban)').click();
+    await dialog.locator('.dialog-confirm').click();
+    await row.locator('[data-state=private]').waitFor();
+    await first.locator('button:has(.bi-broadcast)').click();
+    assert.match(await dialog.locator('#dialog-message').innerText(),/保存済みの原稿を公開/);
+    await dialog.locator('.dialog-confirm').click();
+    await row.locator('[data-state=public]').waitFor();
+    assert.equal(await outer.inputValue(),'親の未保存');
+  }));
+
+  test(kind+' displays its own status, reader status and both schedules under a private parent',{timeout:90000},()=>fixture(async({create,page,series,root,publish,request,get})=>{
+    const setting=kind==='tipSection';
+    const parent=setting?await create('category',series,'所属'):series;
+    const owner=await create(setting?'tip':'language',parent,'親');
+    const one=await create(kind,owner,'初回'),two=await create(kind,owner,'次稿');
+    for(const id of new Set([series,parent,owner,two]))await publish(id);
+    for(const id of [one,two])await request('POST','/api/admin/nodes/'+id+'/publish',{
+      expectedRevision:(await get(id)).revision,publicSince:Date.parse('2099-01-02T23:45:09+09:00'),reservation:true,
+    });
+    await request('POST','/api/admin/nodes/'+owner+'/visibility',{expectedRevision:(await get(owner)).revision,isPublic:false,publicSince:null});
+    await page.goto(root+(setting?'/settings/tips/':'/dictionaries/languages/')+owner+'/edit');
+    for(const [id,state,when] of [[one,'未公開','初回予約'],[two,'公開','次稿予約']]){
+      const row=page.locator('[data-child="'+id+'"] .child-row');
+      await row.waitFor();
+      assert.deepEqual(await row.locator('.publication-status').allInnerTexts(),[state,'不可']);
+      const text=await row.innerText();
+      assert.ok(text.includes('親による非公開')&&text.includes(when)&&text.includes('2099-01-02 23:45:09 JST'),text);
+    }
+    assert.deepEqual(await page.locator('.publication-editor .publication-status').allInnerTexts(),['非公開','不可']);
+    assert.ok(await page.locator('.publication-editor .bi-ban').count()===0);
+  }));
+}
+
+test('same-title chapter deletion identifies the owning volume, part and saved chapter number',{timeout:90000},()=>fixture(async({create,page,series,root,get})=>{
+  const volume=await create('volume',series,'第一編');
+  const part=await create('part',volume,'第一部');
+  const nextVolume=await create('volume',series,'第二編');
+  const nextPart=await create('part',nextVolume,'第一部');
+  const otherVolume=await create('volume',series,'第一編');
+  const otherPart=await create('part',otherVolume,'第一部');
+  const first=await create('chapter',part,'同じ章題','最初');
+  const second=await create('chapter',part,'同じ章題','続き');
+  const third=await create('chapter',nextPart,'同じ章題','別の編');
+  const fourth=await create('chapter',otherPart,'同じ章題','同名の編');
+  const targets=new Set();
+  for(const id of [first,second,third,fourth]){
+    const before=await get(id);
+    const parent=await get(before.parentId),ancestor=await get(parent.parentId);
+    const owner=ancestor.draft.title+' (#'+(ancestor.order+1)+') › '+parent.draft.title+' (#'+(parent.order+1)+')';
+    await page.goto(root+'/stories/chapters/'+id+'/edit');
+    const button=page.locator('.page-title button:has(.bi-trash3)');
+    await button.waitFor();
+    const name=await button.getAttribute('aria-label');
+    const title='同じ章題 (#'+(before.order+1)+')';
+    assert.ok(name.includes(owner+' › '+title+' - '),name);
+    await button.click();
+    const dialog=page.locator('dialog[open]');
+    const target=await dialog.locator('.admin-target').textContent();
+    assert.ok(target.includes(owner)&&target.includes(title),target);
+    assert.ok(!targets.has(target),target);
+    targets.add(target);
+    await dialog.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.deepEqual(await get(id),before);
+  }
+}));
+
+test('restoring conflicting setting input twice keeps review mandatory and hides comparisons on session loss',{timeout:90000},()=>fixture(async({create,page,series,root,get,request,author})=>{
+  const category=await create('category',series,'所属');
+  const owner=await create('tip',category,'親');
+  const id=await create('tipSection',owner,'詳細','作成時の本文');
+  await page.goto(root+'/settings/tips/'+owner+'/edit?section='+id);
+  const section=page.locator('.tip-section-list'), field=section.locator('textarea');
+  const dialog=page.locator('dialog.eternalia-dialog[open]');
+  await field.fill('手元の本文');
+  const initial=await get(id);
+  await request('PATCH','/api/admin/nodes/'+id,{expectedRevision:initial.revision,content:{...initial.draft,body:'最新の本文'}});
+  const review=section.getByRole('button',{name:'最新の下書きを確認'});
+  for(let attempt=0;attempt<2;attempt++){
+    await page.reload();
+    await section.getByRole('button',{name:'入力を復元',exact:true}).click();
+    await dialog.getByRole('button',{name:'復元',exact:true}).click();
+    await review.waitFor();
+    assert.equal(await field.inputValue(),'手元の本文');
+    assert.ok(await section.getByRole('button',{name:'この項目を保存'}).isDisabled());
+  }
+  await review.click();
+  const text=await dialog.innerText();
+  assert.ok(text.includes('最新の本文')&&text.includes('手元の本文'));
+  assert.equal((await get(id)).draft.body,'最新の本文');
+  await expireSession(page,author);
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await review.isDisabled());
+  assert.equal(await field.inputValue(),'手元の本文');
+}));
+
+for(const pending of [false,true]){
+  test('setting editor closes '+(pending?'pending':'open')+' comparisons on session loss without erasing local input',{timeout:90000},()=>fixture(async({author,create,page,series,root,get,request})=>{
+    const category=await create('category',series,'地形');
+    const owner=await create('tip',category,'海辺','初稿');
+    await page.goto(root+'/settings/tips/'+owner+'/edit');
+    const field=page.locator('.studio-editor form > label input[data-field=title]');
+    await field.fill('手元の題');
+    const initial=await get(owner);
+    await request('PATCH','/api/admin/nodes/'+owner,{expectedRevision:initial.revision,content:{...initial.draft,title:'別の画面での変更'}});
+    await page.getByRole('button',{name:'下書きを保存',exact:true}).click();
+    const review=page.locator('.draft-conflict button'), dialog=page.locator('dialog.eternalia-dialog[open]');
+    await review.waitFor();
+    const intercepted=Promise.withResolvers(), release=Promise.withResolvers();
+    if(pending)await page.route('**/api/admin/editor-context?*',async route=>{
+      const response=await route.fetch();
+      intercepted.resolve();
+      await release.promise;
+      await route.fulfill({response});
+    });
+    try{
+      await review.click();
+      if(pending)await intercepted.promise;
+      else assert.match(await dialog.innerText(),/別の画面での変更/);
+      await expireSession(page,author);
+    }finally{release.resolve();}
+    await page.waitForFunction(()=>!document.querySelector('.page-title button:has(.bi-arrow-clockwise)')?.disabled);
+    await dialog.waitFor({state:'hidden'});
+    assert.ok(await review.isDisabled());
+    assert.equal(await page.getByText('別の画面での変更',{exact:false}).count(),0);
+    assert.equal(await field.inputValue(),'手元の題');
+  }));
+}

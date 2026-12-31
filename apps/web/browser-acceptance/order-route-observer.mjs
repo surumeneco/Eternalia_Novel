@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
-import { selectSiblings, orderTitles, orderApply, gridPath } from './inline-order.mjs';
+import { expectedSiblings, selectSiblings, orderTitles, orderApply, gridPath } from './inline-order.mjs';
 export async function observeOrderRoute() {
   assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
   const base=process.env.HTTP_BASE_URL; assert.match(base??'',/^http:\/\/127\.0\.0\.1:\d+$/);
@@ -20,14 +20,27 @@ export async function observeOrderRoute() {
     let scoped=true, roundtrip=true, denied=true;
     const retired=[];
     for(const [kind,parent] of scopes){
-      const grid=gridPath(f.seriesA,kind);
+      const grid=gridPath(f.seriesA,kind,parent);
       const response=await page.goto(base+grid);assert.equal(response.status(),200);
-      await selectSiblings(page,parent);
-      const expected=before.filter(n=>n.kind===kind&&n.parentId===parent).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id)).map(n=>n.draft.title);
+      if(kind==='tipSection')await page.locator('.tip-section-list .child-name').first().waitFor();
+      else await selectSiblings(page,parent);
+      const {names,labels:expected}=expectedSiblings(before,kind,parent);
       const titles=orderTitles(page);
       scoped&&=JSON.stringify(await titles.allInnerTexts())===JSON.stringify(expected);
+      if(kind==='tipSection'){
+        const moves=page.locator('.tip-section-list .adjacent-order-actions button');
+        assert.equal(await moves.count(),expected.length*2);
+        assert.ok(await moves.first().isDisabled()&&await moves.last().isDisabled());
+        if(expected.length>1){
+          await moves.nth(1).click();
+          await page.locator('dialog[open]').getByRole('button',{name:'キャンセル'}).click();
+        }
+        roundtrip&&=new URL(page.url()).pathname===grid&&JSON.stringify(await titles.allInnerTexts())===JSON.stringify(expected);
+        retired.push(root+'/order/'+kind+'/'+parent);
+        continue;
+      }
       const search=page.locator('.grid-filters input[type=search]');
-      const unique=expected.find(name=>expected.filter(s=>s.toLowerCase().includes(name.toLowerCase())).length===1);
+      const unique=names.find(name=>names.filter(s=>s.toLowerCase().includes(name.toLowerCase())).length===1);
       if(expected.length>1&&unique){
         await search.fill(unique);
         assert.deepEqual(await titles.allInnerTexts(),[unique],kind);

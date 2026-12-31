@@ -74,7 +74,7 @@ export class AuthorMemosService implements OnModuleDestroy {
     if (!ids.length) return;
     const result = await client.query<{ id: string }>(
       `SELECT id FROM common_master_tags WHERE id=ANY($1::uuid[]) AND series_id = $2::uuid
-       AND (group_name='memo' OR (legacy_unassigned AND id=ANY($3::uuid[])))`, [ids,scope,previous]);
+       AND (group_name='memo' OR (group_name IS NULL AND id=ANY($3::uuid[])))`, [ids,scope,previous]);
     if (result.rows.length !== ids.length) {
       throw invalidInput('tag-unavailable','未登録のタグIDをメモへ指定できません。');
     }

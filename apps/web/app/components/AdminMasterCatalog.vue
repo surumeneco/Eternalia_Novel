@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { localizeApiError, localizeMutationError } from '~/utils/api-error-localization';
+import { localizeApiError } from '~/utils/api-error-localization';
+import MasterRowResult, { type MasterResult } from './MasterRowResult.vue';
 
 type MasterType = 'tags' | 'classifications';
 interface MasterRow {
@@ -14,7 +15,13 @@ const { data: auth, refresh: refreshAuth } = await useFetch<{authenticated:boole
 const rows = ref<MasterRow[]>([]);
 const baseline = reactive<Record<string, MasterRow>>({});
 const latest = reactive<Record<string, MasterRow>>({});
-const removingId = ref<string | null>(null);
+const results = shallowReactive(new Map<string, MasterResult>());
+const loading = ref(true);
+const writing = (id: string) => results.get(id) === 'saving' || results.get(id) === 'deleting';
+const pending = computed(() => loading.value || [...results.keys()].some(writing));
+function clearResult(id: string) {
+  if (!writing(id)) results.delete(id);
+}
 function dirty(row: MasterRow): boolean {
   const saved = baseline[row.id];
   return !!saved && ((row.group ?? '') !== (saved.group ?? '') || row.kind !== saved.kind ||
@@ -30,20 +37,26 @@ function reconcile(incoming: MasterRow[]) {
   const next = incoming.map(item => {
     latest[item.id] = {...item};
     const row = existing.get(item.id);
-    if (row && dirty(row)) return row;
+    if (row && (dirty(row) || writing(row.id))) return row;
+    if (row && item.revision !== row.revision) clearResult(item.id);
     baseline[item.id] = {...item};
     return {...item};
   });
   for (const row of rows.value) {
     if (ids.has(row.id)) continue;
     delete latest[row.id];
-    if (dirty(row)) next.push(row);
-    else delete baseline[row.id];
+    if (dirty(row) || writing(row.id)) next.push(row);
+    else {
+      delete baseline[row.id];
+      clearResult(row.id);
+      expanded.delete(row.id);
+    }
   }
   rows.value = next;
 }
 async function discard(row: MasterRow) {
-  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'), [targetName(row)], 'discard')) return;
+  if (loading.value || writing(row.id) || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'), [targetName(row)], 'discard')) return;
+  clearResult(row.id);
   const saved = latest[row.id];
   if (saved) {
     baseline[row.id] = {...saved};
@@ -54,8 +67,25 @@ async function discard(row: MasterRow) {
   }
 }
 const expanded=reactive(new Set<string>());
-const createName=ref<HTMLInputElement|null>(null);
-function focusNew(){createName.value?.focus();}
+const creating = ref(false);
+const createButton = ref<{focus: (options?: FocusOptions) => void} | null>(null);
+const createName = ref<HTMLInputElement | null>(null);
+async function focusNew() {
+  creating.value = true;
+  await nextTick();
+  createName.value?.focus();
+}
+async function cancelNew() {
+  if (writing('new')) return;
+  if (newRowDirty.value && !await showConfirmation(
+    wording('新規項目の未保存入力を破棄しますか？','Discard the new entry?'),
+    [newRow.name || title.value], 'discard')) return;
+  Object.assign(newRow, newRowBaseline.value);
+  clearResult('new');
+  creating.value = false;
+  await nextTick();
+  createButton.value?.focus();
+}
 function toggle(row:MasterRow) {
   if(expanded.has(row.id))expanded.delete(row.id);
   else expanded.add(row.id);
@@ -79,7 +109,7 @@ const newRowDirty = computed(() => Object.keys(newRow).some(key => {
 }));
 const dirtyRows = computed(() => rows.value.filter(dirty));
 const hasUnsavedChanges = computed(() => dirtyRows.value.length > 0 || newRowDirty.value);
-const pending = ref(false);
+
 const errorText = ref('');
 const statusText = ref('');
 const isTag = computed(() => props.type === 'tags');
@@ -92,6 +122,7 @@ const recovery=useAuthorRecovery(()=>hasUnsavedChanges.value?{
   fresh:{...newRow},changes:dirtyRows.value.map(row=>({row,base:baseline[row.id]!}))
 }:null, draft=>{
   for(const field of Object.keys(newRow) as (keyof typeof newRow)[])Object.assign(newRow,{[field]:draft.fresh[field]});
+  creating.value = newRowDirty.value;
   for(const {row,base} of draft.changes){
     if(row.id!==base.id || !Object.hasOwn(latest,row.id))continue;
     const found=rows.value.find(item=>item.id===row.id);
@@ -123,45 +154,70 @@ function beforeUnload(event: BeforeUnloadEvent) {
 }
 onMounted(() => window.addEventListener('beforeunload', beforeUnload));
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
-async function load(): Promise<boolean> {
+// Concurrent row writes may complete out of order. Only reconcile the most recent read.
+let readGeneration = 0;
+async function load(manual = true): Promise<boolean> {
   if (!auth.value?.authenticated || !api.value) return false;
-  pending.value = true;
+  const generation = ++readGeneration;
+  if (manual) loading.value = true;
   errorText.value = '';
   try {
-    reconcile(await $fetch<MasterRow[]>(api.value));
+    const items = await $fetch<MasterRow[]>(api.value);
+    if (generation !== readGeneration) return false;
+    reconcile(items);
     return true;
   } catch (error: unknown) {
-    errorText.value = localizeApiError(error, language.value, t, t('studioLibraryLoadError'));
+    if (generation === readGeneration) errorText.value = localizeApiError(error, language.value, t, t('studioLibraryLoadError'));
     return false;
-  } finally { pending.value = false; }
+  } finally { if (manual) loading.value = false; }
+}
+async function rejectRow(id: string, error: unknown) {
+  const failure = error as {status?: number; data?: {code?: string}};
+  // Keep the original target through a conflict read, including a failed
+  // deletion where there may be no unsaved fields to retain the row.
+  if (failure.status === 409 && !failure.data?.code) await load(false);
+  results.set(id, {error});
 }
 async function create() {
-  if (pending.value || !api.value) return;
-  pending.value = true;
-  errorText.value = ''; statusText.value = '';
+  if (loading.value || writing('new') || !api.value || !creating.value) return;
+  results.set('new', 'saving');
+  statusText.value = '';
   const sent = {...newRow};
   try {
-    await $fetch(api.value, {method:'POST',body:sent});
+    const created = await $fetch<MasterRow>(api.value, {method:'POST',body:sent});
+    if (!baseline[created.id]) {
+      baseline[created.id] = {...created};
+      latest[created.id] = {...created};
+      rows.value.push(created);
+    }
+    results.set(created.id, 'saving');
     newRowBaseline.value = { ...sent, name: '', value: '', order: 0 };
     if (newRow.name === sent.name && newRow.value === sent.value && newRow.order === sent.order &&
         newRow.group === sent.group && newRow.kind === sent.kind) {
-      newRow.name = ''; newRow.value = ''; newRow.order = 0;
+      Object.assign(newRow, newRowBaseline.value);
+      creating.value = false;
     }
-    if (await load()) statusText.value = wording('項目を追加しました。','Entry created.');
+    await load(false);
+    results.delete('new');
+    results.set(created.id, 'created');
+    if (!creating.value && document.activeElement === document.body) {
+      await nextTick();
+      createButton.value?.focus({preventScroll:true});
+    }
   } catch (error: unknown) {
-    errorText.value = localizeMutationError(error, language.value, t, t('studioSaveError'), t('apiMutationResultUnknown'));
-  } finally { pending.value = false; }
+    results.set('new', {error});
+  }
 }
 async function save(row: MasterRow) {
-  if (pending.value || !api.value || conflicted(row)) return;
+  if (loading.value || writing(row.id) || !api.value || conflicted(row)) return;
   if(isTag.value && !baseline[row.id]?.group){
     const purpose=purposeName(row.group);
     if(!await showConfirmation(wording('元のタグを「'+purpose+'」用にしますか？','Keep the original tag for '+purpose+'?'),
       [row.name,wording('両方で使用中なら、もう一方には同名のタグを作り、その用途の関連だけを移します。','If both use it, create a separate tag with the same name and transfer only the other references.')],
       {accept:wording('用途を設定','Assign purpose'),cancel:t('dialogCancel')}))return;
   }
-  pending.value = true;
-  errorText.value = ''; statusText.value = '';
+  results.set(row.id, 'saving');
+  statusText.value = '';
   const sent = {...row};
   try {
     const saved = await $fetch<MasterRow>(api.value + '/' + encodeURIComponent(row.id), {
@@ -178,13 +234,14 @@ async function save(row: MasterRow) {
     baseline[row.id] = {...saved};
     latest[row.id] = {...saved};
     Object.assign(row, working);
-    if (await load()) statusText.value = wording('更新しました。','Updated.');
+    await load(false);
+    results.set(row.id, 'saved');
   } catch (error: unknown) {
-    errorText.value = localizeMutationError(error, language.value, t, t('studioSaveError'), t('apiMutationResultUnknown'));
-  } finally { pending.value = false; }
+    await rejectRow(row.id, error);
+  }
 }
 async function remove(row: MasterRow) {
-  if (pending.value || !api.value || conflicted(row)) return;
+  if (loading.value || writing(row.id) || !api.value || conflicted(row)) return;
   const saved = latest[row.id];
   if (!saved) return;
   const details = [isTag.value
@@ -193,25 +250,31 @@ async function remove(row: MasterRow) {
   if (!isTag.value) details.push(wording('値：','Value: ') + (saved.value ?? ''));
   if (dirty(row)) details.push(wording('この行の未保存入力も失われます。','Unsaved changes to this row will also be discarded.'));
   const message = isTag.value
-    ? wording('タグ「' + saved.name + '」を削除しますか？使用中のタグは削除できません。', 'Delete tag "' + saved.name + '"? Tags in use cannot be deleted.')
+    ? wording('タグ「' + saved.name + '」を削除しますか？', 'Delete tag "' + saved.name + '"?')
     : wording('区分「' + saved.name + '」を削除しますか？', 'Delete division "' + saved.name + '"?');
-  if (!await showConfirmation(message, details, 'delete')) return;
-  if (pending.value || !api.value || conflicted(row) || latest[row.id]?.revision !== saved.revision) return;
-  pending.value = true;
-  removingId.value = row.id;
-  errorText.value = ''; statusText.value = '';
+  if (!await showConfirmation(message + ' ' + t('studioDeleteEffect'), details, 'delete')) return;
+  if (loading.value || writing(row.id) || !api.value || conflicted(row) || latest[row.id]?.revision !== saved.revision) return;
+  results.set(row.id, 'deleting');
+  statusText.value = '';
   try {
     await $fetch(api.value + '/' + encodeURIComponent(row.id), {
       method:'DELETE',body:{expectedRevision:saved.revision},
     });
     rows.value = rows.value.filter(item => item.id !== row.id);
     delete baseline[row.id]; delete latest[row.id];
-    if (await load()) statusText.value = wording('削除しました。','Deleted.');
+    expanded.delete(row.id);
+    statusText.value = wording('削除しました。','Deleted.');
+    await load(false);
+    results.delete(row.id);
   } catch (error: unknown) {
-    errorText.value = localizeMutationError(error, language.value, t, t('studioSaveError'), t('apiMutationResultUnknown'));
-  } finally { pending.value = false; removingId.value = null; }
+    await rejectRow(row.id, error);
+  }
 }
-onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && await load())await recovery.start('masters:'+api.value+':'+(props.purpose??'all')); });
+onMounted(async () => {
+  await refreshAuth();
+  if (!auth.value?.authenticated || !api.value) { loading.value = false; return; }
+  if (await load()) await recovery.start('masters:'+api.value+':'+(props.purpose??'all'));
+});
 </script>
 
 <template>
@@ -219,12 +282,13 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
     <PageTitle :title="title">
       <template #tools>
         <ActionButton v-if="auth?.authenticated && api" icon
-          :aria-label="t('studioReload')" :title="t('studioReload')" :disabled="pending" @click="load">
+          :aria-label="t('studioReload')" :title="t('studioReload')" :disabled="pending" @click="load()">
           <i class="bi bi-arrow-clockwise" aria-hidden="true" />
         </ActionButton>
       </template>
       <template #actions>
         <ActionButton v-if="auth?.authenticated && api" variant="solid" icon
+          ref="createButton" :disabled="loading || creating || writing('new')" :aria-expanded="creating"
           :aria-label="title+' '+wording('新規入力','New entry')" @click="focusNew"><i class="bi bi-plus-square" aria-hidden="true" /></ActionButton>
       </template>
     </PageTitle>
@@ -236,7 +300,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
       <p v-else class="note">{{ wording('共通マスタはシリーズを横断する選択肢です。作品・資料の所属や公開状態は変更しません。',
         'This catalog supplies options across series; it does not change content ownership or publication.') }}</p>
       <AuthorRecoveryNotice :recovery="recovery" :disabled="pending" />
-        <p v-if="errorText" role="alert" class="error-text">{{ errorText }}</p>
+      <p v-if="errorText" role="alert" class="error-text">{{ errorText }}</p>
       <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
       <div class="master-table-wrap management-table-scroll" tabindex="0" role="region" :aria-label="title">
         <table class="master-table management-table">
@@ -248,7 +312,7 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
             <th scope="col">{{ wording('操作','Actions') }}</th>
           </tr></thead>
           <tbody>
-            <tr>
+            <tr v-if="creating" class="expanded master-new" @input="clearResult('new')">
               <td><label v-if="isTag" class="master-field"><span class="master-field-name">{{ wording('用途','Purpose') }}</span><select v-model="newRow.group" :disabled="!!purpose" required :aria-label="wording('新規タグ用途','New tag purpose')">
                     <option value="" disabled>{{ wording('用途を選択','Choose purpose') }}</option>
                     <option v-for="use in ['tip','memo']" :key="use" :value="use">{{ purposeName(use) }}</option>
@@ -257,9 +321,13 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
               <td :data-label="wording('名称','Name')"><label class="master-field"><span class="master-field-name">{{ wording('名称','Name') }}</span><input ref="createName" v-model="newRow.name" :aria-label="wording('新規名称','New name')" required /></label></td>
               <td v-if="!isTag"><label class="master-field"><span class="master-field-name">{{ wording('値','Value') }}</span><input v-model="newRow.value" :aria-label="wording('新規区分値','New division value')" /></label></td>
               <td><label class="master-field"><span class="master-field-name">{{ wording('表示順','Order') }}</span><input v-model.number="newRow.order" type="number" min="0" step="1" :aria-label="wording('新規表示順','New order')" /></label></td>
-              <td><ActionButton variant="solid" :disabled="pending || (isTag && !newRow.group) || !newRow.name.trim() || (!isTag && !newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</ActionButton></td>
+              <td class="master-actions">
+                <ActionButton :disabled="writing('new')" @click="cancelNew">{{ t('dialogCancel') }}</ActionButton>
+                <ActionButton variant="solid" :disabled="loading || writing('new') || (isTag && !newRow.group) || !newRow.name.trim() || (!isTag && !newRow.kind.trim())" @click="create">{{ wording('保存','Save') }}</ActionButton>
+                <MasterRowResult :result="results.get('new')" :dirty="newRowDirty" />
+              </td>
             </tr>
-            <tr v-for="row in rows" :key="row.id" :data-master="row.id" :class="{expanded:expanded.has(row.id)}">
+            <tr v-for="row in rows" :key="row.id" :data-master="row.id" @input="clearResult(row.id)" :class="{expanded:expanded.has(row.id)}">
               <td :colspan="expanded.has(row.id)?1:2">
                 <button type="button" class="master-toggle" :aria-expanded="expanded.has(row.id)" @click="toggle(row)">
                   <i :class="expanded.has(row.id)?'bi bi-chevron-up':'bi bi-chevron-down'" aria-hidden="true" />
@@ -267,33 +335,32 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
                   <span class="compact-master-name">{{ baseline[row.id]?.name || row.name }}</span>
                 </button>
                 <template v-if="expanded.has(row.id)">
-                  <label v-if="isTag" class="master-field"><span class="master-field-name">{{ wording('用途','Purpose') }}</span><select v-model="row.group" :disabled="!!purpose || removingId===row.id" :aria-label="wording('タグ用途','Tag purpose')">
+                  <label v-if="isTag" class="master-field"><span class="master-field-name">{{ wording('用途','Purpose') }}</span><select v-model="row.group" :disabled="!!purpose || results.get(row.id)==='deleting'" :aria-label="wording('タグ用途','Tag purpose')">
                     <option :value="null" disabled>{{ purposeName(null) }}</option>
                     <option v-for="use in ['tip','memo']" :key="use" :value="use">{{ purposeName(use) }}</option>
                   </select></label>
-                  <label v-else class="master-field"><span class="master-field-name">{{ wording('種別','Kind') }}</span><input v-model="row.kind" :disabled="removingId===row.id" :aria-label="wording('区分種別','Division kind')" /></label>
+                  <label v-else class="master-field"><span class="master-field-name">{{ wording('種別','Kind') }}</span><input v-model="row.kind" :disabled="results.get(row.id)==='deleting'" :aria-label="wording('区分種別','Division kind')" /></label>
                 </template>
               </td>
-              <td v-if="expanded.has(row.id)" :data-label="wording('名称','Name')"><label class="master-field"><span class="master-field-name">{{ wording('名称','Name') }}</span><input v-model="row.name" :disabled="removingId===row.id" :aria-label="wording('名称','Name')" /></label>
+              <td v-if="expanded.has(row.id)" :data-label="wording('名称','Name')"><label class="master-field"><span class="master-field-name">{{ wording('名称','Name') }}</span><input v-model="row.name" :disabled="results.get(row.id)==='deleting'" :aria-label="wording('名称','Name')" /></label>
               </td>
-              <td v-if="!isTag"><label v-if="expanded.has(row.id)" class="master-field"><span class="master-field-name">{{ wording('値','Value') }}</span><input v-model="row.value" :disabled="removingId===row.id" :aria-label="wording('値','Value')" /></label><span v-else>{{ row.value }}</span></td>
-              <td><label v-if="expanded.has(row.id)" class="master-field"><span class="master-field-name">{{ wording('表示順','Order') }}</span><input v-model.number="row.order" type="number" min="0" step="1" :aria-label="wording('表示順','Order')" /></label><span v-else>{{ row.order }}</span></td>
+              <td v-if="!isTag"><label v-if="expanded.has(row.id)" class="master-field"><span class="master-field-name">{{ wording('値','Value') }}</span><input v-model="row.value" :disabled="results.get(row.id)==='deleting'" :aria-label="wording('値','Value')" /></label><span v-else>{{ row.value }}</span></td>
+              <td><label v-if="expanded.has(row.id)" class="master-field"><span class="master-field-name">{{ wording('表示順','Order') }}</span><input v-model.number="row.order" :disabled="results.get(row.id)==='deleting'" type="number" min="0" step="1" :aria-label="wording('表示順','Order')" /></label><span v-else>{{ row.order }}</span></td>
               <td class="master-actions">
-                <ActionButton v-if="expanded.has(row.id)" :disabled="pending"
+                <ActionButton v-if="expanded.has(row.id)" :disabled="loading || writing(row.id)"
                   :tone="dirty(row)||conflicted(row) ? 'danger' : undefined" :aria-label="targetName(row,cancelName(row))"
                   @click="dirty(row)||conflicted(row)?discard(row):toggle(row)">{{ cancelName(row) }}</ActionButton>
-                <ActionButton tone="danger" icon :disabled="pending || conflicted(row)"
+                <ActionButton tone="danger" icon :disabled="loading || writing(row.id) || conflicted(row)"
                   :aria-label="targetName(row,wording('削除','Delete'))" @click="remove(row)"><i class="bi bi-trash3" aria-hidden="true" /></ActionButton>
                 <ActionButton v-if="expanded.has(row.id)" variant="solid"
-                  :disabled="pending || conflicted(row) || (isTag && !row.group)" :aria-label="targetName(row,wording('保存','Save'))" @click="save(row)">{{ wording('保存','Save') }}</ActionButton>
-                <span v-if="conflicted(row)" role="alert">{{ wording('保存版が変更・削除されました。未保存入力を保持しています。','The saved row changed. Your edits have been kept.') }}</span>
-                <span v-else-if="dirty(row)">{{ wording('未保存','Unsaved') }}</span>
+                  :disabled="loading || writing(row.id) || conflicted(row) || (isTag && !row.group)" :aria-label="targetName(row,wording('保存','Save'))" @click="save(row)">{{ wording('保存','Save') }}</ActionButton>
+                <MasterRowResult :result="results.get(row.id)" :dirty="dirty(row)" :conflict="conflicted(row)" :target="targetName(row)" />
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p v-if="!rows.length && !pending" class="note">{{ t('studioEmpty') }}</p>
+      <p v-if="!rows.length && !creating && !pending && !errorText" class="note">{{ t('studioEmpty') }}</p>
     </template>
   </ReaderPanel>
 </template>
@@ -305,18 +372,19 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
 .master-toggle small {min-width:0;overflow-wrap:anywhere;}
 .master-toggle { display:flex; justify-content:space-between; align-items:center; gap:var(--space-action-gap); padding:.4rem; min-height:44px; width:100%; color:inherit; background:transparent; border:0; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
 .master-actions { text-align:right; }
-.master-actions span { display:block; }
+
 .master-actions button { margin:.15rem; }
 @container(max-width:48rem) {
   .master-table,tbody { display:block; }
   thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
   tr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; border-bottom:1px solid var(--color-border-base); padding:.5rem 0; }
   .master-table td { border:0; padding:.2rem 0; }
-  tr:first-child td,.expanded td { grid-column:1/-1; }
+  tr:has(.master-actions > :is(div, p)) { grid-template-columns:minmax(0,1fr); }
+  .expanded td { grid-column:1/-1; }
   .compact-master-name {order:0;}
   .master-toggle small {order:1;}
   tr[data-master]:not(.expanded) td:not(:first-child,:last-child) { display:none; }
-  tr:first-child td:last-child,.expanded .master-actions { text-align:right; }
+  .expanded .master-actions { text-align:right; }
   .master-field-name { display:block; font-size:var(--font-size-s); color:var(--color-text-note); }
 }
 </style>
