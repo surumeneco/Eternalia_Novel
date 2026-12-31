@@ -26,6 +26,18 @@ test('C27-4: author reference identities use saved sibling positions, independen
   assert.deepEqual(authorReferenceSummaries(rows,'language','海','l'),[selected('ll')]);
   assert.deepEqual(authorReferenceSummaries(rows,'grammar','(#2)'),[],'numbers are display-only');
 });
+test('C01-6: display collisions propagate through literal suffixes without changing stored titles or lookup scope',()=>{
+  const names=['場所','場所','場所 (#2)','場所 (#2) (#5)','ガラス','カ\u3099ラス','川の  ほとり','川の ほとり','港 (#1)'];
+  const rows=names.map((title,i)=>({id:String(i),kind:'language',parentId:'s',title,
+    order:i<2?i:i+2,body:'',details:{},hasSnapshot:false}));
+  const result=authorReferenceSummaries([...rows].reverse(),'language','');
+  const entry=i=>result.find(r=>r.id===String(i));
+  assert.deepEqual(names.map((_,i)=>entry(i).position),[1,2,5,6,7,8,9,10,undefined]);
+  assert.deepEqual(names.map((_,i)=>entry(i).title),names);
+  assert.deepEqual(authorReferenceSummaries(rows,'language','川の  ほとり'),[entry(6)]);
+  assert.deepEqual(authorReferenceSummaries(rows,'language','(#5)'),[entry(3)]);
+});
+
 const symbol = glyph => ({id:randomUUID(), glyph, canStart:true, canEnd:true, nextIds:[]});
 const pos = name => ({id:randomUUID(), name});
 for (const [label,entry,parse] of [['glyph',symbol,parseLanguageCharacters],['part of speech',pos,parseLanguageWordClasses]]) {

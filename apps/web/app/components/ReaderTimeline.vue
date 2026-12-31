@@ -227,6 +227,45 @@ function showEvent(item:ReaderScreenNode,e:MouseEvent){
   if(context)void eventDialog.value?.show(e,item,seriesId.value,scrollArea.value,context);
 }
 
+// Store view controls on the timeline entry as well as its detail entry.
+// The body and comparison always come from the current reader projection.
+const initialDocument=useNuxtApp().isHydrating;
+function rememberTimeline(){
+  const view={
+    path:route.fullPath, all:allControl.value, ids:selectedPeriodIds.value?.slice()??null,
+    base:selectedBaseId.value, query:eventQuery.value, y:window.scrollY,
+    top:scrollArea.value?.scrollTop??0, left:scrollArea.value?.scrollLeft??0,
+  };
+  history.replaceState({...history.state,eternaliaTimeline:view},'');
+}
+function replayEvent(){
+  const state=history.state;
+  if(props.eventId||!state?.eternaliaTimelineEvent||state.eternaliaTimeline?.path!==route.fullPath)return;
+  const item=tree.value?.find(n=>n.kind==='event'&&n.id===state.eternaliaEvent);
+  if(!item||typeof item.content.body!=='string')return;
+  const context=comparisonFor(item);
+  const opener=document.getElementById('timeline-event-'+item.id)??scrollArea.value;
+  if(context&&opener)void eventDialog.value?.present(opener,item,seriesId.value,scrollArea.value,context);
+}
+onMounted(async()=>{
+  if(props.eventId)return;
+  window.addEventListener('popstate',replayEvent);
+  const view=history.state?.eternaliaTimeline;
+  if(view?.path!==route.fullPath)return;
+  // A normal reload of the closed timeline must still start unfiltered.
+  const navigation=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;
+  if(initialDocument&&!history.state.eternaliaTimelineEvent&&navigation?.type==='reload')return;
+  allControl.value=view.all;
+  selectedPeriodIds.value=view.ids;
+  selectedBaseId.value=view.base;
+  eventQuery.value=view.query;
+  await nextTick();
+  scrollArea.value?.scrollTo({top:view.top,left:view.left,behavior:'instant'});
+  window.scrollTo({top:view.y,behavior:'instant'});
+  replayEvent();
+});
+onBeforeUnmount(()=>window.removeEventListener('popstate',replayEvent));
+
 // A deep link has no opener or synthetic history entry. Replace only that
 // detail URL, then bring the corresponding link into view on the timeline.
 function closeDirect(){
@@ -339,7 +378,7 @@ onMounted(()=>{
                 </tr></tbody>
               </table>
             </div>
-            <ReaderEventDialog ref="eventDialog" :initial="direct" @dismiss-direct="closeDirect" />
+            <ReaderEventDialog ref="eventDialog" :initial="direct" @before-open="rememberTimeline" @dismiss-direct="closeDirect" />
             <section v-if="comparison.unplaced.length"  class="timeline-unplaced">
               <h2 class="section-heading">{{ t('readerUnplacedTimeline') }}</h2>
               <section v-for="group in comparison.unplaced" :key="group.period.id" class="period-group">

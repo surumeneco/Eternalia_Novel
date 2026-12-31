@@ -6,7 +6,7 @@ import { publicAreaRoute, publicNodeRoute } from '~/utils/public-node-route';
 type Comparison = { period:string; base:string; year:string };
 type Detail = Comparison & { item:ReaderScreenNode; seriesId:string };
 const props=defineProps<{initial?:Detail|null}>();
-const emit=defineEmits<{dismissDirect:[]}>();
+const emit=defineEmits<{dismissDirect:[]; beforeOpen:[]}>();
 const { t }=useUiLocale();
 const { readerRoot,checkReaderResponse }=useReaderScope();
 const route=useRoute();
@@ -78,11 +78,17 @@ async function load(node:ReaderScreenNode,seriesId:string){
   }
 }
 
-async function show(e:MouseEvent,node:ReaderScreenNode,seriesId:string,area?:HTMLElement|null,comparison?:Comparison){
+function show(e:MouseEvent,node:ReaderScreenNode,seriesId:string,area?:HTMLElement|null,comparison?:Comparison){
   if(node.kind!=='event'||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
   e.preventDefault();
   if(selected.value)return;
-  const opener=e.currentTarget as HTMLElement;
+  emit('beforeOpen');
+  history.pushState({...history.state,eternaliaEvent:node.id,eternaliaTimelineEvent:!!comparison},'',location.href);
+  return present(e.currentTarget as HTMLElement,node,seriesId,area,comparison);
+}
+// Replaying an existing history entry must not append a new one.
+async function present(opener:HTMLElement,node:ReaderScreenNode,seriesId:string,area?:HTMLElement|null,comparison?:Comparison){
+  if(selected.value)return;
   const top=area?.scrollTop??0,left=area?.scrollLeft??0,y=window.scrollY;
   restorePosition=()=>{
     if(!opener.isConnected||selected.value)return;
@@ -91,14 +97,13 @@ async function show(e:MouseEvent,node:ReaderScreenNode,seriesId:string,area?:HTM
     opener.focus({preventScroll:true});
   };
   selected.value=node.id;
-  history.pushState({...history.state,eternaliaEvent:node.id},'',location.href);
   window.addEventListener('popstate',restore);
   if (comparison) detail.value={item:node,seriesId,...comparison};
   else void load(node,seriesId);
   await nextTick();
   if(selected.value===node.id)dialog.value?.showModal();
 }
-defineExpose({ show });
+defineExpose({ show, present });
 </script>
 
 <template>

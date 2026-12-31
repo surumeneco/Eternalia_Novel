@@ -336,8 +336,10 @@ export class PostgresLibraryService implements OnModuleDestroy {
       ) SELECT id,parent_id AS "parentId",title,definition,sort_order FROM choices ORDER BY sort_order,id
     `,[seriesId,languageId]);
     if (!result.rows.length) return null;
-    // Only equal language names need a position. Deleted languages can leave gaps.
-    const duplicates=duplicateTitleIds(result.rows.filter(n=>n.parentId===seriesId), n=>n.title);
+    // Only ambiguous language names need a position. Deleted languages can leave gaps.
+    const languages=result.rows.filter(n=>n.parentId===seriesId)
+      .map(({id,title,sort_order})=>({id,title,order:sort_order}));
+    const duplicates=duplicateTitleIds(languages,n=>n.title);
     return {origins:result.rows.map(({definition, sort_order, ...choice}) => ({
       ...choice,
       ...(duplicates.has(choice.id) ? {position:sort_order+1} : {}),

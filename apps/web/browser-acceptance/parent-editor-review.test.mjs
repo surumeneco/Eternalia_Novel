@@ -258,6 +258,95 @@ test('R1 category move identifies both the current and selected same-name catego
   assert.ok(await move.isDisabled());
 }));
 
+// Native options and accessible names can collapse spaces. Compare what the
+// author can distinguish, and separately verify the actual persisted target.
+const titles=['場所','場所','場所 (#2)','ガラス','カ\u3099ラス','川の  ほとり','川の ほとり'];
+const labels=['場所 (#1)','場所 (#2)','場所 (#2) (#3)','ガラス (#4)','ガラス (#5)','川の ほとり (#6)','川の ほとり (#7)'];
+const rendered=value=>value.normalize('NFC').replace(/\s+/g,' ').trim();
+async function namedSiblings(create,kind,series){
+  const ids=[];
+  for(const title of titles)ids.push(await create(kind,series,title));
+  return ids;
+}
+
+test('C01-6 display collisions: category choices and breadcrumbs survive moving and reopening at 390px',()=>fixture(async({create,page,series,root,get,ready})=>{
+  const categories=await namedSiblings(create,'category',series);
+  const tip=await create('tip',categories[0],'灯台');
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(root+'/settings/tips/'+tip+'/edit');
+  const select=page.getByRole('combobox',{name:'移動先カテゴリ'});
+  const crumb=page.locator('.topic-path a[href*="/settings/categories/"]');
+  await select.waitFor();
+  assert.deepEqual((await select.locator('option').allTextContents()).map(rendered),labels);
+  for(const [i,id] of categories.entries()){
+    if(i){
+      await select.selectOption(id);
+      await page.getByRole('button',{name:'カテゴリを変更'}).click();
+      await page.getByText('下書きのカテゴリを移動しました。',{exact:false}).waitFor();
+      assert.equal((await get(tip)).parentId,id);
+      await page.reload();await ready(page);
+    }
+    assert.equal(await select.inputValue(),id);
+    assert.equal(rendered(await select.locator(':checked').innerText()),labels[i]);
+    assert.equal(rendered(await crumb.innerText()),labels[i]);
+    assert.equal((await get(id)).draft.title,titles[i]);
+  }
+}));
+
+test('C01-6 display collisions: related and reference controls retain their parent identities through selection and search',()=>fixture(async({create,page,series,root,get,ready})=>{
+  const categories=await namedSiblings(create,'category',series);
+  const tip=await create('tip',categories[0],'灯台');
+  const ids=[];
+  for(const id of categories)ids.push(await create('tip',id,'岬'));
+  await page.setViewportSize({width:1366,height:844});
+  await page.goto(root+'/settings/tips/'+tip+'/edit');await ready(page);
+  const input=page.locator('.related-add input');
+  await input.fill('岬');
+  for(const [i,id] of ids.entries()){
+    const target=page.locator('.related-add [data-candidate-id="'+id+'"]');
+    assert.equal(rendered(await target.getAttribute('aria-label')),labels[i]+' › 岬');
+    assert.equal(rendered(await target.innerText()),labels[i]+'岬');
+    await target.click();
+  }
+  await input.press('Escape');
+  const rows=page.locator('.related-list li');
+  for(const [i,id] of ids.entries()){
+    const row=rows.nth(i);
+    assert.equal(await row.getAttribute('data-related-id'),id);
+    assert.equal(rendered(await row.locator('.related-label small').innerText()),labels[i]);
+    assert.deepEqual((await row.locator('button').evaluateAll(items=>items.map(b=>b.getAttribute('aria-label')))).map(rendered),
+      ['を上へ','を下へ','との関連を解除'].map(suffix=>labels[i]+' › 岬'+suffix));
+  }
+  await page.getByRole('button',{name:'下書きを保存',exact:true}).click();
+  await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
+  assert.deepEqual(JSON.parse((await get(tip)).draft.details.relatedTipIds),ids);
+  const panel=page.locator('aside.reference-pane');
+  await panel.locator('input[type=search]').fill('岬');
+  await panel.locator('.reference-count').getByText('7 / 7',{exact:true}).waitFor();
+  for(const [i,id] of ids.entries()){
+    const button=panel.locator('[data-reference="tip:'+id+'"]');
+    assert.equal(rendered(await button.getAttribute('aria-label')),'設定：岬 - '+labels[i]);
+    assert.equal(rendered(await button.locator('.reference-parent').innerText()),labels[i]);
+  }
+}));
+
+test('C01-6 display collisions: etymology languages agree on new and existing words',()=>fixture(async({create,page,series,root,ready})=>{
+  const ids=await namedSiblings(create,'language',series);
+  const word=await create('word',ids[0],'sky','',{meanings:'[]'});
+  await page.setViewportSize({width:390,height:844});
+  for(const path of ['/create/word/'+ids[0],'/dictionaries/words/'+word+'/edit']){
+    await page.goto(root+path);await ready(page);
+    if(path.endsWith('/edit'))await page.getByRole('button',{name:'意味を追加'}).first().click();
+    await page.getByRole('button',{name:/語源を追加$/}).first().click();
+    const select=page.locator('.word-origin select');
+    await select.selectOption(ids[2]);
+    assert.deepEqual((await select.locator('option').allTextContents()).slice(1).map(rendered),labels);
+    assert.equal(await select.inputValue(),ids[2]);
+    assert.equal(rendered(await select.locator(':checked').innerText()),labels[2]);
+    await page.locator('.word-origin .full-selection').getByText(labels[2],{exact:true}).waitFor();
+  }
+}));
+
 test('R2 related settings keep saved names across filtering, selection, reordering and removal',()=>fixture(async({create,page,series,root,get})=>{
   const left=await create('category',series,'場所'),right=await create('category',series,'場所');
   const source=await create('tip',left,'港'),peer=await create('tip',left,'港');

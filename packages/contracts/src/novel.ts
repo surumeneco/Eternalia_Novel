@@ -359,21 +359,32 @@ function referenceSummary(row:AuthorReferenceRow,byId:Map<string,AuthorReference
   const parent=row.parentId?byId.get(row.parentId):undefined;
   return {id:row.id,kind:row.kind as MaterialReferenceKind,title:row.title,parentLabel:parent&&parent.kind!=='series'?parent.title:''};
 }
-/** Memo queries already contain a single kind and parent. Material queries
- * include ancestors, so their sibling groups must be distinguished too. */
-export function duplicateTitleIds<T extends {id:string;kind?:Kind;parentId?:string|null}>(
+export function numberedTitle(title:string, position?:number):string {
+  return position===undefined ? title : title+' (#'+position+')';
+}
+
+/** Compare visible sibling names before filtering. Never rewrite the source
+ * title, or use normalized strings as IDs, search criteria or stored values. */
+export function duplicateTitleIds<T extends {id:string;kind?:Kind;parentId?:string|null;order:number}>(
   rows:Iterable<T>, title:(row:T)=>string,
 ):Set<string> {
-  const first=new Map<string,string>(),repeated=new Set<string>();
+  const key=(row:T,label:string)=>JSON.stringify([row.parentId,row.kind,label.normalize('NFC').replace(/\s+/gu,' ').trim()]);
+  const first=new Map<string,T>(),numbered=new Set<T>();
   for(const row of rows){
-    const key=JSON.stringify([row.parentId,row.kind,title(row)]);
-    const previous=first.get(key);
+    const name=key(row,title(row));
+    const previous=first.get(name);
     if(previous!==undefined){
-      repeated.add(previous);
-      repeated.add(row.id);
-    }else first.set(key,row.id);
+      numbered.add(previous);
+      numbered.add(row);
+    }else first.set(name,row);
   }
-  return repeated;
+  // The suffix itself can be part of a literal title. Set iteration visits
+  // newly added rows too, so even a chain of collisions is handled once per row.
+  for(const row of numbered){
+    const literal=first.get(key(row,numberedTitle(title(row),row.order+1)));
+    if(literal)numbered.add(literal);
+  }
+  return new Set(Array.from(numbered,row=>row.id));
 }
 function referenceYears(row:AuthorReferenceRow,byId:Map<string,AuthorReferenceRow>):NonNullable<AuthorReferenceDetail['years']>{
   const period=row.kind==='periodization'?row:byId.get(row.parentId??'');

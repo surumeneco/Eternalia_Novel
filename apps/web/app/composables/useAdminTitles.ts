@@ -1,11 +1,9 @@
-import { duplicateTitleIds, type AdminManagementNode } from '@eternalia/contracts';
+import { duplicateTitleIds, numberedTitle, type AdminManagementNode } from '@eternalia/contracts';
 import { publicationDraftAncestry } from '~/utils/publication-action';
 
 type NamedNode = Pick<AdminManagementNode, 'id'|'kind'|'parentId'|'draft'|'order'>;
 
-export function numberedTitle(title:string, position?:number) {
-  return position===undefined ? title : title+' (#'+position+')';
-}
+export { numberedTitle };
 
 /** Use saved positions so that filtering and a pending reorder cannot rename a target. */
 export function useAdminTitles(byId: ComputedRef<ReadonlyMap<string, NamedNode>>) {
