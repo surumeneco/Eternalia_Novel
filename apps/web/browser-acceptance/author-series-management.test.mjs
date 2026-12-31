@@ -122,6 +122,8 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     assert.deepEqual(await selected(),['甲','乙','丙']);
     await title.fill(mark+'-edited');await body.fill('未保存の本文');
     await picker.getByRole('button',{name:'乙を解除',exact:true}).click();
+    // An outside press finishes before the continuous candidate list closes.
+    await select.locator('[role="combobox"][aria-expanded="false"]').waitFor();
     await chooseCandidate(select,tags[1].id);
     assert.deepEqual(await selected(),['甲','丙','乙']);
     const candidateBefore=await options();
@@ -216,6 +218,8 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
         }
         assert.deepEqual(await selected(),['甲','乙','丙']);
         await picker.getByRole('button',{name:'乙を解除',exact:true}).click();
+        // An outside press finishes before the continuous candidate list closes.
+        await select.locator('[role="combobox"][aria-expanded="false"]').waitFor();
         await chooseCandidate(select,tags[1].id);
         assert.deepEqual(await selected(),['甲','丙','乙']);
         await chooseCandidate(form.locator('.related-add'),related);

@@ -10,6 +10,16 @@ export async function selectSiblings(page,parent){
   if(parent&&await select.count())await select.selectOption(parent);
   assert.equal(await retired.count(),0);
 }
+// The API returns raw titles. The grid identifies repeated sibling names by
+// their saved positions, even while a different order is being previewed.
+export function expectedSiblings(nodes,kind,parent) {
+  const siblings=nodes.filter(n=>n.kind===kind&&n.parentId===parent)
+    .sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
+  const names=siblings.map(n=>n.draft.title);
+  const labels=siblings.map(({draft:{title},order})=>
+    names.indexOf(title)===names.lastIndexOf(title) ? title : title+' (#'+(order+1)+')');
+  return {names,labels};
+}
 export const orderTitles=page=>page.locator('.admin-node-grid .record-name > :first-child, .tip-section-list .child-name');
 export const orderApply=page=>page.locator('.grid-tools .action-primary');
 export async function moveRow(page,label){
