@@ -91,7 +91,8 @@ test('DS-04 management lists show a reduced-motion skeleton only during loading'
       } finally { resolve(); }
       if (path === '/memos') {
         const sidebar = page.locator('main .memo-sidebar');
-        await sidebar.locator('.memo-list button').or(sidebar.getByText('該当するメモはありません。', { exact: true })).first().waitFor();
+        await sidebar.locator('.memo-list button').or(sidebar.getByText('メモはまだありません。', { exact: true })).first().waitFor();
+        assert.equal(await sidebar.getByText('条件に一致するメモはありません。', { exact: true }).count(), 0);
       } else {
         await page.locator('main ' + loaded).first().waitFor();
       }
