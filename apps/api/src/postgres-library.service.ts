@@ -7,7 +7,7 @@ import { invalidInput } from './author-input-error';
  */
 import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
-import { adminEditorAnchorKinds, adminEditorContextDetailKeys, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode, publicScreenPlan, type PublicRead, type PublicReadLibrary, type PublicReadNode, parseTipRelationIds, parseWordMeanings } from '@eternalia/contracts';
+import { duplicateTitleIds, adminEditorAnchorKinds, adminEditorContextDetailKeys, type AdminEditorRead, type AdminEditorNode, matchesAdminEditorEntry, ancestorsOf, publicAncestorsOf, parseTipTagIds, adminGridKinds, adminGridDetailKeys, adminOrderParentKind, authorReferenceProjection, type AuthorReferenceRead, type AuthorReferenceRow, type AdminChapterPreview, type AdminManagementNode, type AdminOrderScope, type AdminGridNode, type Kind, type Content, type Library, type NovelNode, publicScreenPlan, type PublicRead, type PublicReadLibrary, type PublicReadNode, parseTipRelationIds, parseWordMeanings } from '@eternalia/contracts';
 
 type StorageRow = {
   id: string;
@@ -323,7 +323,7 @@ export class PostgresLibraryService implements OnModuleDestroy {
         ${admission}`,[seriesId,languageId]);
       return result.rows[0] ?? null;
     }
-    const result=await this.requirePool().query<{id:string;parentId:string;title:string;definition:string|null}>(`
+    const result=await this.requirePool().query<{id:string;parentId:string;title:string;definition:string|null;sort_order:number}>(`
       WITH languages AS (
         SELECT id,parent_id,sort_order,draft_content->>'title' AS title FROM content_nodes
         WHERE kind='language' AND deleted_at IS NULL AND parent_id=$1::uuid
@@ -333,10 +333,16 @@ export class PostgresLibraryService implements OnModuleDestroy {
         UNION ALL
         SELECT w.id,w.parent_id,w.sort_order,w.draft_content->>'title',${originDefinition('w')} FROM content_nodes w
           JOIN languages l ON w.parent_id=l.id WHERE w.kind='word' AND w.deleted_at IS NULL
-      ) SELECT id,parent_id AS "parentId",title,definition FROM choices ORDER BY sort_order,id
+      ) SELECT id,parent_id AS "parentId",title,definition,sort_order FROM choices ORDER BY sort_order,id
     `,[seriesId,languageId]);
-    return result.rows.length ? {origins:result.rows.map(({definition, ...choice}) =>
-      definition ? {...choice, definition} : choice)} : null;
+    if (!result.rows.length) return null;
+    // Only equal language names need a position. Deleted languages can leave gaps.
+    const duplicates=duplicateTitleIds(result.rows.filter(n=>n.parentId===seriesId), n=>n.title);
+    return {origins:result.rows.map(({definition, sort_order, ...choice}) => ({
+      ...choice,
+      ...(duplicates.has(choice.id) ? {position:sort_order+1} : {}),
+      ...(definition ? {definition} : {}),
+    }))};
   }
 
   async readAdminEditorContext(read: AdminEditorRead): Promise<AdminEditorNode[]> {

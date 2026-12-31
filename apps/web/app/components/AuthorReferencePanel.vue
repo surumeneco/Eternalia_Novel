@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AuthorReferenceKind, AuthorReferenceSummary, AuthorReferenceDetail, MaterialReferenceFilter } from '@eternalia/contracts';
 import { compareAuthorReferences, materialReferenceKinds } from '@eternalia/contracts';
+import { numberedTitle } from '~/composables/useAdminTitles';
 const { t,language } = useUiLocale();
 const props=defineProps<{seriesId:string;selectedId:string}>();
 const query=ref('');
@@ -97,6 +98,8 @@ const root=computed(()=>'/api/admin/series/'+encodeURIComponent(props.seriesId)+
 const wantsMaterials=computed(()=>kindFilter.value!=='memo');
 const wantsMemos=computed(()=>kindFilter.value==='all'||kindFilter.value==='memo');
 const entryKey=(entry:AuthorReferenceSummary)=>entry.kind+':'+entry.id;
+const entryTitle=(entry:AuthorReferenceSummary)=>numberedTitle(entry.title,entry.position);
+const parentTitle=(entry:AuthorReferenceSummary)=>numberedTitle(entry.parentLabel,entry.parentPosition);
 const entries=computed(()=>[...materialEntries.value,...memoEntries.value].sort(compareAuthorReferences));
 const resultsReady=computed(()=>(!wantsMaterials.value||materialStatus.value==='ready')&&(!wantsMemos.value||memoStatus.value==='ready'));
 const hasMore=computed(()=>materialOffset.value<materialTotal.value||memoOffset.value<memoTotal.value);
@@ -225,10 +228,10 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
     <ul v-if="entries.length" class="reference-list">
       <li v-for="entry in entries" :key="entryKey(entry)">
         <ActionButton :data-reference="entryKey(entry)" :aria-pressed="highlightedKey===entryKey(entry)"
-          :aria-label="labels[entry.kind]+'：'+entry.title+(entry.parentLabel?' - '+entry.parentLabel:'')"
+          :aria-label="labels[entry.kind]+'：'+entryTitle(entry)+(entry.parentLabel?' - '+parentTitle(entry):'')"
           @click="choose(entry,$event)">
-          {{ labels[entry.kind] }}：{{ entry.title }}
-        <span v-if="entry.parentLabel" class="note reference-parent">{{ entry.parentLabel }}</span></ActionButton>
+          {{ labels[entry.kind] }}：{{ entryTitle(entry) }}
+        <span v-if="entry.parentLabel" class="note reference-parent">{{ parentTitle(entry) }}</span></ActionButton>
       </li>
     </ul>
     <ActionButton v-if="hasMore" class="reference-more" :disabled="!resultsReady" @click="loadMore">{{ t('readerRefMore') }}</ActionButton>
@@ -239,10 +242,10 @@ const labels=computed<Record<AuthorReferenceKind,string>>(()=>({tip:t('readerKin
     </p>
     <p v-else-if="active&&detailStatus==='ready'&&!detail" class="note">{{ t('apiErrorNotFound') }}</p>
     <article v-if="active&&detail&&entryKey(detail)===entryKey(active)" class="reference-detail">
-      <h4>{{ detail.title }}</h4>
+      <h4>{{ detail.title===active.title ? entryTitle(active) : detail.title }}</h4>
       <p v-if="detail.kind==='memo'" class="note">{{ privateMemo[0] }}<PublicationStatus value="private">{{ t('readerRefMemoState') }}</PublicationStatus>{{ privateMemo[1] }}</p>
       <p v-else class="note">{{ t('readerRefDraft') }}</p>
-      <p v-if="detail.parentLabel" class="note">{{ detail.parentLabel }}</p>
+      <p v-if="detail.parentLabel" class="note">{{ detail.parentLabel===active.parentLabel ? parentTitle(active) : detail.parentLabel }}</p>
       <dl v-if="detail.years" class="reference-sections">
         <div v-if="detail.kind==='periodization'"><dt>{{ detail.years.baseTitle }} - {{ t('readerTimelineBaseYear') }} ({{ t('readerPeriodZeroLabel') }})</dt><dd>{{ detail.years.offset ?? t('readerRefYearUnavailable') }}</dd></div>
         <template v-else>

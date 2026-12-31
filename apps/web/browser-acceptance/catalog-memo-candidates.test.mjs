@@ -106,6 +106,156 @@ test('C33 create and edit expose a definition for each origin choice without aut
   });
 });
 
+test('R4: new and existing words use saved language positions, including gaps, without changing the reference', async () => {
+  await scenario(async ({ series, open, create, request }) => {
+    const first = await create('language', series, '沿岸語');
+    const deleted = await create('language', series, '削除');
+    const second = await create('language', series, '沿岸語');
+    await request('POST', '/api/admin/nodes/' + deleted + '/soft-delete', { expectedRevision: 1 });
+    const target = await create('language', series, '内陸語');
+    const source = await create('word', second, 'al', '', { meanings:'[]' });
+    const word = await create('word', target, 'sky', '', { meanings:'[]' });
+    for (const suffix of ['/create/word/' + target, '/dictionaries/words/' + word + '/edit']) {
+      const page = await open(suffix);
+      if (suffix.endsWith('/edit')) await page.getByRole('button', { name:'意味を追加' }).first().click();
+      await page.getByRole('button', { name:/語源を追加$/ }).first().click();
+      const row = page.locator('.word-origin');
+      await page.setViewportSize({ width:320, height:844 });
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Page.setFontSizes', { fontSizes:{ standard:32 } });
+      const language = row.locator('select');
+      await language.selectOption(second);
+      assert.deepEqual(await language.locator('option').evaluateAll(opts => opts.map(o => [o.value, o.text])), [
+        ['', '参照なし'], [first, '沿岸語 (#1)'], [second, '沿岸語 (#3)'], [target, '内陸語'],
+      ]);
+      await row.locator('textarea').fill('空');
+      const input = row.locator('input');
+      await input.fill('al');
+      await row.getByRole('option', { name:'al' }).click();
+      assert.equal(await input.getAttribute('data-selected-id'), source);
+      assert.equal(await language.locator(':checked').innerText(), '沿岸語 (#3)');
+      await row.locator('.full-selection').getByText('沿岸語 (#3)', {exact:true}).waitFor();
+      await language.selectOption(first);
+      assert.equal(await input.getAttribute('data-selected-id'), null);
+      assert.equal(await row.locator('textarea').inputValue(), '空');
+      await row.locator('.full-selection').getByText('沿岸語 (#1)', {exact:true}).waitFor();
+      assert.equal((await row.locator('.full-selection').innerText()).trim(), '沿岸語 (#1)');
+    }
+  });
+});
+
+test('R5: etymology fields and clear actions identify their meaning and origin in both locales', async () => {
+  await scenario(async ({ series, open, create, author, base }) => {
+    const pos = randomUUID();
+    const language = await create('language', series, '沿岸語', '', {
+      wordClasses: JSON.stringify([{ id:pos, name:'noun', description:'' }]),
+    });
+    const wordId = await create('word', language, 'al', '', { meanings:'[]' });
+    const origin = () => ({ id:randomUUID(), languageId:language, wordId, note:'空' });
+    const meanings = ['空', '青空'].map(definition => ({ id:randomUUID(), definition, partOfSpeechId:pos,
+      etymologies:[origin(), { ...origin(), note:'天' }] }));
+    const target = await create('word', language, 'sky', '', { meanings:JSON.stringify(meanings) });
+    for (const locale of ['ja','en']) {
+      await author.addCookies([{ name:'eternalia-ui-language', value:locale, url:base }]);
+      const page = await open('/dictionaries/words/' + target + '/edit');
+      const rows = page.locator('.word-origin');
+      await rows.nth(3).waitFor();
+      for (let i = 0; i < 4; i++) {
+        const m = Math.floor(i / 2) + 1, n = i % 2 + 1, ja = locale === 'ja';
+        const context = ja ? '意味 ' + m + ' 語源 ' + n : 'Meaning ' + m + ' Etymology ' + n;
+        for (const [role, field] of [
+          ['combobox', ja ? '参照する言語' : 'Source language'],
+          ['combobox', ja ? '参照する単語' : 'Source word'],
+          ['textbox', ja ? '語源の説明' : 'Etymology note'],
+          ['button', ja ? '参照する単語を解除' : 'Source word - Clear'],
+        ]) assert.equal(await rows.nth(i).getByRole(role, { name:context + ' - ' + field, exact:true }).count(), 1, context + ' ' + field);
+      }
+      await rows.nth(2).locator('.candidate-field button').click();
+      assert.deepEqual(await rows.locator('input').evaluateAll(els => els.map(el => el.dataset.selectedId || null)), [wordId,wordId,null,wordId]);
+      assert.equal(await rows.nth(2).locator('textarea').inputValue(), '空');
+    }
+  });
+});
+
+test('R5: simultaneous word input failures identify and retry only the requested lookup', async () => {
+  await scenario(async ({ series, open, create }) => {
+    const language = await create('language', series, '沿岸語');
+    const page = await open('/create/word/' + language);
+    const calls = { characters:0, origins:0 };
+    await page.route('**/word-input/*', route => {
+      const key = route.request().url().split('/').at(-1);
+      return ++calls[key] === 1 ? route.fulfill({ status:503 }) : route.continue();
+    });
+    await page.locator('.create-form [data-field=title]').fill('al');
+    await page.getByRole('button', { name:/語源を追加$/ }).first().click();
+    await page.locator('.create-form [role=alert] button').nth(1).waitFor();
+    for (const [name, key] of [['語源の参照候補を再読込','origins'],['音韻規則を再読込','characters']]) {
+      const button = page.getByRole('button', { name, exact:true });
+      assert.equal(await button.count(), 1, name);
+      await button.click();
+      await button.waitFor({ state:'detached' });
+      assert.equal(calls[key], 2);
+      if (key === 'origins') assert.equal(calls.characters, 1);
+    }
+    assert.equal(await page.locator('.create-form [data-field=title]').inputValue(), 'al');
+  });
+});
+
+test('R6: at 320px native fields keep short values legible and expose full long selections without wrapping the row', async () => {
+  await scenario(async ({ series, open, create }) => {
+    const pos = randomUUID();
+    const language = await create('language', series, '沿岸語', '', {
+      wordClasses:JSON.stringify([{ id:pos, name:'noun', description:'' }]),
+    });
+    const names = ['沿岸語', 'アルヴェリア沿岸地域共通語'];
+    const spellings = ['al', 'aldae-miliana-saralén'];
+    const origins = [];
+    for (const [i, name] of names.entries()) {
+      const languageId = i ? await create('language', series, name) : language;
+      const wordId = await create('word', languageId, spellings[i], '', { meanings:'[]' });
+      origins.push({ id:randomUUID(), languageId, wordId, note:'空' });
+    }
+    const target = await create('word', language, 'sky', '', {
+      meanings:JSON.stringify([{ id:randomUUID(), partOfSpeechId:pos, definition:'空', etymologies:origins }]),
+    });
+    const page = await open('/dictionaries/words/' + target + '/edit', true);
+    const cdp = await page.context().newCDPSession(page);
+    const rows = page.locator('.origin-fields');
+    await rows.nth(1).waitFor();
+    for (const standard of [16, 24, 32]) {
+      await cdp.send('Page.setFontSizes', { fontSizes:{ standard } });
+      const state = await rows.first().evaluate(async row => {
+        await document.fonts.ready;
+        const controls = [...row.querySelectorAll('select,input,textarea')];
+        const bounds = controls.map(control => control.getBoundingClientRect());
+        const room = controls.map(control => {
+          const css = getComputedStyle(control);
+          return control.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+        });
+        return { size:getComputedStyle(document.documentElement).fontSize, room,
+          fit:document.documentElement.scrollWidth <= innerWidth && controls[1].scrollWidth <= controls[1].clientWidth,
+          inline:bounds[0].right <= bounds[1].left && bounds[1].right <= bounds[2].left &&
+            Math.max(...bounds.map(r => r.top)) < Math.min(...bounds.map(r => r.bottom)),
+          values:[controls[0].selectedOptions[0].text, controls[1].value, controls[2].value] };
+      });
+      assert.equal(state.size, standard + 'px');
+      assert.deepEqual(state.values, ['沿岸語','al','空']);
+      // Three 16px ideographs and the native arrow must fit together.
+      assert.ok(state.inline && state.fit && state.room[0] >= 64 && state.room[1] >= 44, JSON.stringify(state));
+      for (const value of [names[1],spellings[1]]) {
+        const text = rows.nth(1).locator('.full-selection').getByText(value, { exact:true });
+        await text.waitFor();
+        assert.ok(await text.evaluate(el => {
+          const row = el.parentElement.getBoundingClientRect();
+          const lines = [...el.getClientRects()];
+          return lines.length > 0 && lines.every(r => r.width > 0 && r.left >= row.left - 1 && r.right <= row.right + 1
+            && r.top >= row.top - 1 && r.bottom <= row.bottom + 1);
+        }));
+      }
+    }
+  });
+});
+
 test('C35 initial empty state, cancel and filtered notes keep different actions', async () => {
   await scenario(async ({ open, request, api }) => {
     const page = await open('/memos');

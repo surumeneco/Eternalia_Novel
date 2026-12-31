@@ -198,7 +198,7 @@ test('CM-09: author-only home and area creation paths use validated canonical cr
         const own=await ownResponse.json(),foreign=await foreignResponse.json();
         const picker=form.locator('.tag-picker');const select=picker.locator('.tag-add');
         await form.locator('textarea[data-field="body"]').fill('creation summary');
-        await picker.getByRole('button',{name:'再読込',exact:true}).click();
+        await picker.getByRole('button',{name:'タグ候補を再読込',exact:true}).click();
         assert.ok((await candidateIds(select)).includes(own.id));
         assert.ok(!(await candidateIds(select)).includes(foreign.id));
         await chooseCandidate(select,own.id);

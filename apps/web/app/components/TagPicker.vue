@@ -61,7 +61,8 @@ async function requestClose() {
     <div class="tag-add">
       <CandidateSearch continuous :key="seriesId + '-' + resetKey" :choices="availableTags" :disabled="loading || !seriesId"
         :label="text('タグを検索','Search tags')" @choose="addTag" />
-      <ActionButton :disabled="!seriesId || loading" @click="refreshCatalog()">{{ t('studioReload') }}</ActionButton>
+      <ActionButton :disabled="!seriesId || loading" :aria-label="text('タグ候補を再読込','Reload tag suggestions')"
+        @click="refreshCatalog()">{{ t('studioReload') }}</ActionButton>
     </div>
     <p v-if="loading" role="status" class="note">{{ t('loading') }}</p>
     <p v-else-if="loadError" role="alert" class="error-text">{{ text('タグマスタを取得できません。','Could not load tag catalog.') }}</p>

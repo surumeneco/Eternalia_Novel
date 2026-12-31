@@ -4,7 +4,7 @@ import {
   OnModuleDestroy, ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { compareAuthorReferences, referenceNeedle, referenceMatches, type AuthorReferenceSummary, type AuthorReferenceDetail } from '@eternalia/contracts';
+import { compareAuthorReferences, duplicateTitleIds, referenceNeedle, referenceMatches, type AuthorReferenceSummary, type AuthorReferenceDetail } from '@eternalia/contracts';
 import { Pool, type PoolClient } from 'pg';
 import { requireLiveSeries } from './series-catalog-scope';
 
@@ -97,9 +97,11 @@ export class AuthorMemosService implements OnModuleDestroy {
       WHERE s.id=$1::uuid AND s.kind='series' AND s.parent_id IS NULL AND s.deleted_at IS NULL
         AND m.deleted_at IS NULL ORDER BY m.updated_at DESC,m.id
     `,[seriesId,!!needle]);
-    return result.rows.filter(m=>referenceMatches([m.title,m.body],needle))
-      .map(m=>({id:m.id,kind:'memo' as const,title:m.title,parentLabel:''}))
-      .sort(compareAuthorReferences);
+    // Use the unfiltered memo list order (updated_at DESC, id), not the search rank.
+    const duplicates=duplicateTitleIds(result.rows,m=>m.title);
+    return result.rows.flatMap((m,index)=>referenceMatches([m.title,m.body],needle)
+      ? [{id:m.id,kind:'memo' as const,title:m.title,parentLabel:'',...(duplicates.has(m.id)?{position:index+1}:{})}]
+      : []).sort(compareAuthorReferences);
   }
   async readReference(seriesId:string,id:string):Promise<AuthorReferenceDetail|null> {
     const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

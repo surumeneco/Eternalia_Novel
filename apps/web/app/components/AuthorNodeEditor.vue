@@ -2,7 +2,7 @@
 import { fetchEditorSnapshot } from '~/utils/admin-editor-snapshot';
 import { snapshotActionMessages, visibilityActionMessages, individualPublicationActions, publicationTargetParents } from '~/utils/publication-action';
 import { useId } from 'vue';
-import { useAdminTitles } from '~/composables/useAdminTitles';
+import { numberedTitle, useAdminTitles } from '~/composables/useAdminTitles';
 import TipSectionDrafts from '~/components/TipSectionDrafts.vue';
 import { matchesPublication, publicationSuccess, planPublication, savedSchedule, type PublicationResult } from '~/utils/publication-update';
 import { formatJstDisplay,formatJstSeconds,parseJstLocalDateTime } from '~/utils/jst-publication-time';
@@ -98,6 +98,8 @@ function resetDate() {
 }
 watch(() => selected.value?.id, resetDate, {immediate:true});
 const publicationWords=(ja:string,en:string)=>language.value==='en'?en:ja;
+const reloadLabel=computed(()=>selected.value?.kind==='tip'
+  ? publicationWords('設定を再読込','Reload setting') : t('studioReload'));
 const previousDate=computed(()=>{
   const item=selected.value, now=authorityNow.value;
   if(!item?.published || item.publicSince===null || now===null)return null;
@@ -701,11 +703,12 @@ const wordLanguage = computed(() => {
   return id ? byId.value.get(id) : undefined;
 });
 const activeWordLanguages = computed(() => {
-  if (creatingWord.value) return originChoices.value.filter(n=>n.parentId===selectedSeriesId.value);
+  if (creatingWord.value) return originChoices.value.filter(n=>n.parentId===selectedSeriesId.value)
+    .map(n=>({id:n.id,title:numberedTitle(n.title,n.position)}));
   const language = wordLanguage.value;
   return language?.kind === 'language'
     ? nodes.value.filter(node => node.kind === 'language' && node.parentId === language.parentId)
-        .map(node => ({id:node.id,title:node.draft.title}))
+        .map(node => ({id:node.id,title:displayTitle(node)}))
     : [];
 });
 const activeWordClasses = computed(() => {
@@ -1361,7 +1364,7 @@ async function softDeleteSelected() {
         </template>
         <template #tools>
           <ActionButton v-if="editorOrigin && !createOpen" :to="editorOrigin.source"><i class="bi bi-arrow-left" aria-hidden="true" />{{ language==='en'?'Back':'戻る' }}</ActionButton>
-          <ActionButton v-if="auth?.authenticated && selected && !createOpen" :disabled="busy || autosavingChapter" icon :title="t('studioReload')" :aria-label="t('studioReload')" @click="reloadNodes"><i class="bi bi-arrow-clockwise" aria-hidden="true" /></ActionButton>
+          <ActionButton v-if="auth?.authenticated && selected && !createOpen" :disabled="busy || autosavingChapter" icon :title="reloadLabel" :aria-label="reloadLabel" @click="reloadNodes"><i class="bi bi-arrow-clockwise" aria-hidden="true" /></ActionButton>
           <ActionButton v-if="chapterPreviewPath" :to="chapterPreviewPath"
             icon :aria-label="t('studioDraftPreview')" :title="t('studioDraftPreview')"
             :aria-disabled="busy || autosavingChapter || composingBody ? 'true' : undefined"><i class="bi bi-eye" aria-hidden="true" /></ActionButton>
@@ -1409,7 +1412,7 @@ async function softDeleteSelected() {
               </fieldset>
               <CategoryPresetEditor v-if="createKind==='category'" v-model="createCategoryPresets" />
               <TipLinksEditor v-if="createKind==='tip'" :key="createGeneration" v-model:tags="createTipTags" v-model:related-tip-ids="createTipRelatedIds"
-                :parent-id="createParentId ?? undefined" :nodes="nodes">
+                :parent-id="createParentId ?? undefined" :nodes="nodes" :title-for="displayTitle">
                 <template #sections>
                   <p v-if="createPresets===null" class="error-text" role="alert">{{ t('presetParseError') }}</p>
                   <section v-else-if="createPresets.length" class="preset-preview">
@@ -1429,10 +1432,10 @@ async function softDeleteSelected() {
                   <li v-for="warning in spellingWarnings" :key="warning.code">{{ warning.message }}</li>
                 </ul>
                 <p v-if="rulesFailed" role="alert">{{ t('wordRulesLoadFailed') }}
-                  <ActionButton @click="retryRules">{{ t('studioReload') }}</ActionButton>
+                  <ActionButton :aria-label="publicationWords('音韻規則を再読込','Reload sound rules')" @click="retryRules">{{ t('studioReload') }}</ActionButton>
                 </p>
                 <p v-if="originsFailed" role="alert">{{ t('wordOriginsLoadFailed') }}
-                  <ActionButton @click="retryOrigins">{{ t('studioReload') }}</ActionButton>
+                  <ActionButton :aria-label="publicationWords('語源の参照候補を再読込','Reload etymology choices')" @click="retryOrigins">{{ t('studioReload') }}</ActionButton>
                 </p>
                 <WordMeaningsEditor ref="wordMeaningsField" v-model="createMeanings" creating
                   :languages="activeWordLanguages" :words="activeWordReferences" :word-classes="activeWordClasses">
@@ -1493,7 +1496,7 @@ async function softDeleteSelected() {
                 <CategoryPresetEditor v-if="selected.kind === 'category'" v-model="categoryPresets" />
                 <TipLinksEditor v-if="selected.kind === 'tip'"
                   v-model:tags="tipTags" v-model:related-tip-ids="tipRelatedTipIds"
-                  :selected-id="selected.id" :nodes="nodes">
+                  :selected-id="selected.id" :nodes="nodes" :title-for="displayTitle">
                   <template #sections>
                     <TipSectionDrafts v-if="selectedSeriesId" ref="sectionDrafts" :key="selected.id"
                       :series-id="selectedSeriesId" kind="tipSection" :now="authorityNow" :owner-id="selected.id" :owner-path="editorPath(selected)" :focus-id="focusedSection" :sections="currentTipSections" @refreshed="refreshChildren"
@@ -1518,7 +1521,7 @@ async function softDeleteSelected() {
               <div v-if="selected.kind === 'tip' && movableCategories.length > 1" class="move-category-controls">
                 <label>{{ t('studioCategoryTarget') }}
                   <select v-model="moveCategoryTarget" :disabled="busy">
-                    <option v-for="category in movableCategories" :key="category.id" :value="category.id">{{ category.draft.title }}</option>
+                    <option v-for="category in movableCategories" :key="category.id" :value="category.id">{{ displayTitle(category) }}</option>
                   </select>
                 </label>
                 <ActionButton

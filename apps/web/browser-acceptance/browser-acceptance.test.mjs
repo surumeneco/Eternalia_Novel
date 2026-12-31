@@ -649,13 +649,13 @@ test('author memo browser persists tags and acknowledges committed saves indepen
     const confirmed=(await confirmedResponse.json()).find(memo=>memo.id===created.id);
     assert.equal(confirmed.body,'未保存のメモ変更');
     assert.equal(confirmed.revision,created.revision+1);
-    await page.locator('.memo-editor > .heading-actions').getByRole('button',{name:'再読込',exact:true}).click();
+    await page.locator('.memo-editor > .heading-actions').getByRole('button',{name:'メモを再読込',exact:true}).click();
     await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor();
     assert.equal(await editor.inputValue(),'未保存のメモ変更','failed explicit readback must not discard the acknowledged edit');
     assert.equal(await page.locator('dialog[open]').count(),0,'acknowledged edits are not dirty');
 
     await page.unroute(('**/api/admin/series/'+fixture.seriesA+'/memos'));
-    await page.locator('.memo-editor > .heading-actions').getByRole('button', { name: '再読込', exact: true }).click();
+    await page.locator('.memo-editor > .heading-actions').getByRole('button', { name: 'メモを再読込', exact: true }).click();
     await page.getByText('最新のメモ一覧を取得できませんでした。表示は前回取得時の内容です。',{exact:true}).waitFor({state:'hidden'});
     await page.waitForFunction(()=>document.querySelector('.memo-editor button[type=submit]')?.disabled===false);
     assert.equal(await editor.inputValue(), '未保存のメモ変更',

@@ -232,3 +232,95 @@ for(const pending of [false,true]){
     assert.equal(await field.inputValue(),'手元の題');
   }));
 }
+
+test('R1 category move identifies both the current and selected same-name categories',()=>fixture(async({create,page,series,root,get})=>{
+  const first=await create('category',series,'場所');
+  const second=await create('category',series,'場所');
+  const third=await create('category',series,'場所');
+  const unique=await create('category',series,'人物');
+  const tip=await create('tip',first,'白い塔');
+  await page.goto(root+'/settings/tips/'+tip+'/edit');
+  const destination=page.getByRole('combobox',{name:'移動先カテゴリ'});
+  const current=page.locator('.topic-path a[href*="/settings/categories/"]');
+  const move=page.getByRole('button',{name:'カテゴリを変更'});
+  await destination.waitFor();
+  assert.deepEqual(await destination.locator('option').evaluateAll(items=>items.map(o=>[o.value,o.text])),
+    [[first,'場所 (#1)'],[second,'場所 (#2)'],[third,'場所 (#3)'],[unique,'人物']]);
+  assert.equal(await destination.inputValue(),first);
+  assert.ok(await move.isDisabled());
+  await destination.selectOption({label:'場所 (#2)'});
+  assert.equal(await current.innerText(),'場所 (#1)');
+  assert.equal(await destination.inputValue(),second);
+  await move.click();
+  await page.getByText('下書きのカテゴリを移動しました。',{exact:false}).waitFor();
+  assert.equal((await get(tip)).parentId,second);
+  assert.equal(await current.innerText(),'場所 (#2)');
+  assert.ok(await move.isDisabled());
+}));
+
+test('R2 related settings keep saved names across filtering, selection, reordering and removal',()=>fixture(async({create,page,series,root,get})=>{
+  const left=await create('category',series,'場所'),right=await create('category',series,'場所');
+  const source=await create('tip',left,'港'),peer=await create('tip',left,'港');
+  const one=await create('tip',left,'白い塔'),two=await create('tip',left,'白い塔');
+  const other=await create('tip',right,'白い塔');
+  const choices=page.locator('.related-add');
+  const input=choices.getByRole('combobox');
+  const option=name=>choices.getByRole('option',{name,exact:true});
+  const a='場所 (#1) › 白い塔 (#3)',b='場所 (#1) › 白い塔 (#4)',c='場所 (#2) › 白い塔';
+  for(const path of ['/create/tip/'+left,'/settings/tips/'+source+'/edit']){
+    await page.goto(root+path);
+    await input.fill('白い塔');
+    assert.equal(await choices.getByRole('option').count(),3);
+    for(const [id,name] of [[one,a],[two,b],[other,c]]){
+      assert.equal(await option(name).getAttribute('data-candidate-id'),id);
+      assert.equal(await option(name).textContent(),name.replace(' › ',''));
+    }
+  }
+  await input.fill('港');
+  assert.equal(await choices.getByRole('option').count(),1);
+  assert.equal(await option('場所 (#1) › 港 (#2)').getAttribute('data-candidate-id'),peer);
+  await input.fill('白い塔 (#3)');
+  await input.press('Enter');
+  assert.equal(await option(a).count(),0);
+  await option(b).click();
+  await option(c).click();
+  await input.press('Escape');
+  const rows=page.locator('.related-list li');
+  const action=name=>rows.getByRole('button',{name,exact:true});
+  const ids=()=>rows.evaluateAll(items=>items.map(item=>item.dataset.relatedId));
+  assert.deepEqual(await ids(),[one,two,other]);
+  assert.deepEqual(await rows.locator('.related-label small').allTextContents(),['場所 (#1)','場所 (#1)','場所 (#2)']);
+  assert.deepEqual(await rows.locator('.related-label span').allTextContents(),['白い塔 (#3)','白い塔 (#4)','白い塔']);
+  await action(a+'を下へ').click();
+  assert.deepEqual(await ids(),[two,one,other]);
+  await action(c+'を上へ').click();
+  await action(a+'との関連を解除').click();
+  assert.deepEqual(await ids(),[two,other]);
+  await input.fill('白い塔');
+  assert.equal(await option(a).getAttribute('data-candidate-id'),one);
+  await input.press('Escape');
+  await page.getByRole('button',{name:'下書きを保存',exact:true}).click();
+  await page.getByText('下書きを保存しました。',{exact:true}).waitFor();
+  assert.deepEqual(JSON.parse((await get(source)).draft.details.relatedTipIds),[two,other]);
+  assert.ok(await action(b+'との関連を解除').isVisible());
+}));
+
+test('R5 setting and note reloads are distinct from reloading tag suggestions in both languages',()=>fixture(async({create,page,series,root,author,base})=>{
+  const category=await create('category',series,'場所');
+  const tip=await create('tip',category,'塔');
+  for(const locale of ['ja','en']){
+    const en=locale==='en';
+    await author.addCookies([{name:'eternalia-ui-language',value:locale,url:base}]);
+    for(const memo of [false,true]){
+      await page.goto(root+(memo?'/memos':'/settings/tips/'+tip+'/edit'));
+      if(memo)await page.getByRole('button',{name:en?'New note':'新規メモ'}).click();
+      const tagReload=page.locator('.tag-add button');
+      await tagReload.waitFor();
+      const mainReload=page.locator(memo?'.memo-editor > .heading-actions':'.page-title');
+      const name=memo?(en?'Reload notes':'メモを再読込'):(en?'Reload setting':'設定を再読込');
+      assert.equal(await mainReload.getByRole('button',{name,exact:true}).count(),1);
+      assert.equal(await page.getByRole('button',{name:en?'Reload tag suggestions':'タグ候補を再読込',exact:true}).count(),1);
+      assert.equal(await tagReload.innerText(),en?'Reload':'再読込');
+    }
+  }
+}));
