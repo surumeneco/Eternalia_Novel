@@ -379,7 +379,7 @@ watch(snapshotStatus,async status=>{
       </p>
       <div v-if="!pending&&!error&&(!scopedSections||selectedParent)" class="grid-controls">
         <AuthorRecoveryNotice v-if="sortable&&gridReady&&records.length" :recovery="recovery" :disabled="orderLocked" />
-        <fieldset class="grid-filters" :disabled="ordering || !!orderDraft">
+        <fieldset class="grid-filters" :disabled="!gridReady || ordering || !!orderDraft">
           <label v-if="kind==='chapter'">{{ parentHeading('volume') }}
             <select v-model="upperFilter" data-parent-filter="volume">
               <option value="">{{ t('studioFilterAll') }}</option>
@@ -409,7 +409,7 @@ watch(snapshotStatus,async status=>{
               </select>
             </label>
           </template>
-          <details ref="dates" class="advanced-filters">
+          <details ref="dates" class="advanced-filters" :inert="!gridReady">
             <summary>{{ wording('詳細条件','More filters') }}<span v-if="dateField"> - {{ t(dateLabels[dateField]) }} {{ formatJstSeconds(rangeStart) }} – {{ formatJstSeconds(rangeEnd) }} JST</span></summary>
             <div class="date-fields">
           <label>{{ t('gridDateField') }}

@@ -613,11 +613,24 @@ test('UI review 06/12: cancel new setting restores its caller and focus, retaini
       await page.waitForURL(from);
       await navigation.locator('[aria-current=page]').waitFor();
     }
+    // A query entered before hydration would disappear when the client refreshes the grid.
+    const list=root+'/settings/tips';
+    const ssr=await ctx.request.get(list);
+    assert.equal(ssr.status(),200);
+    assert.deepEqual(await page.evaluate(html=>{
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      return [doc.querySelector('.grid-filters input[type=search]')?.matches(':disabled'),
+        doc.querySelector('.grid-filters .advanced-filters')?.inert];
+    },await ssr.text()),[true,true]);
     // The second return must still reach the original, filtered grid.
-    await page.goto(root+'/settings/tips');
+    await page.goto(list);
+    await page.locator('.admin-node-grid[data-ready="true"]').waitFor();
     const search=page.locator('.grid-filters input[type=search]');
     const edit=page.locator('[data-editor="'+fixture.tip+'"]');
+    await page.locator('.advanced-filters summary').click();
+    await page.locator('.advanced-filters[open]').waitFor();
     await search.fill('visible-setting');
+    assert.equal(await search.inputValue(),'visible-setting');
     await edit.click();
     await page.locator('.add-category-tip').click();
     await cancel.click();
@@ -626,6 +639,7 @@ test('UI review 06/12: cancel new setting restores its caller and focus, retaini
     await page.waitForURL(root+'/settings/tips');
     await page.locator('[data-editor="'+fixture.tip+'"]:focus').waitFor();
     assert.equal(await search.inputValue(),'visible-setting');
+    assert.equal(await page.locator('.advanced-filters[open]').count(),1);
     await page.goto(destination);
     await cancel.click();
     await page.waitForURL(root+'/settings/tips');
