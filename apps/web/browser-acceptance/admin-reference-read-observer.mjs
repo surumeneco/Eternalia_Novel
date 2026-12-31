@@ -69,7 +69,7 @@ export async function observeAdminReferenceRead(){
         await panel.locator('aside.reference-pane').waitFor();
         await panel.locator('select').selectOption('tip');
         await panel.locator('input[type="search"]').fill('section-only-'+marker);
-        const button=panel.getByRole('button',{name:'設定：'+marker+'-tip',exact:true});await button.waitFor();await button.click();
+        const button=panel.getByRole('button',{name:'設定：'+marker+'-tip - '+marker+'-category',exact:true});await button.waitFor();await button.click();
         await panel.locator('.reference-detail').getByText('section-only-'+marker,{exact:true}).waitFor();
         const first=await panel.locator('.reference-body').innerText();
         await panel.locator('.reference-back').click();

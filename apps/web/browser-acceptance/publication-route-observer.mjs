@@ -28,7 +28,7 @@ export async function observePublicationRoute() {
     const expected=before.filter(n=>n.kind!=='series'&&owner(n)===f.seriesA).map(n=>n.id).sort();
     const ids=async()=> (await page.locator('.publication-row input[type=checkbox]').evaluateAll(els=>els.map(e=>e.value))).sort();
     out['出力.正規所属限定']=JSON.stringify(await ids())===JSON.stringify(expected)&&await page.getByLabel('シリーズを選択',{exact:true}).count()===0&&await row(f.seriesA).count()===0&&await row(f.languageB).count()===0;
-    const editLink=await row(f.word).locator('.publication-actions a').getAttribute('href');
+    const editLink=await row(f.word).locator('.publication-summary a').getAttribute('href');
     out['出力.正規往復']=editLink===root+'/dictionaries/words/'+f.word+'/edit'&&(await page.getByRole('link',{name:'シリーズ管理へ戻る',exact:true}).getAttribute('href'))===root;
     await page.getByRole('link',{name:'シリーズ管理へ戻る',exact:true}).click();await page.waitForURL(base+root);
     await page.locator('a[href="'+path+'"]').waitFor();

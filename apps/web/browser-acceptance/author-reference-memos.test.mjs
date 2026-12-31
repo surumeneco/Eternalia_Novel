@@ -51,6 +51,7 @@ test('G12: private same-series memo reference works in chapter, Tip, word and ev
         await button.click();
         assert.equal(await panel.locator('.reference-body').innerText(),body);
         assert.equal(await panel.getByText('作者専用の保存済みメモ（非公開）',{exact:true}).count(),1);
+        assert.equal(await panel.locator('[data-state=private]').evaluate(el=>getComputedStyle(el).color),'rgb(255, 186, 140)');
         assert.equal(await title.inputValue(),expected,group+' input retained');
         assert.deepEqual(writes,[],group+' must not write when referencing');
         if(await panel.locator('.reference-close').isVisible())await panel.locator('.reference-close').click();
@@ -330,7 +331,11 @@ test('C25/27: mobile chapter reference restores selection, scroll and query afte
     const ctx=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}});
     await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'}]);
     const page=await ctx.newPage();
-    await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+fixture.chapter+'/edit');
+    const chapter=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},data:{
+      kind:'chapter',parentId:fixture.part,content:{title:'資料参照と原稿の位置',body:'本文の途中です\n'.repeat(100),details:{}},
+    }});
+    assert.equal(chapter.status(),201);
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+(await chapter.json()).id+'/edit');
     const text=page.locator('textarea.manuscript-body');
     const trigger=page.locator('.reference-trigger'), dialog=page.locator('dialog.reference-pane');
     const query=dialog.locator('input[type=search]');
@@ -341,7 +346,15 @@ test('C25/27: mobile chapter reference restores selection, scroll and query afte
         const contact=new Touch({identifier:1,target,clientX:x,clientY:160});
         target.dispatchEvent(new TouchEvent(type,{bubbles:true,touches:type==='touchstart'?[contact]:[],changedTouches:[contact]}));
       };
-      send('touchstart',a);send('touchend',b);
+      send('touchstart',a);
+      // The touch itself can collapse the original selection before touchend.
+      if(a>b){
+        const field=document.querySelector('textarea.manuscript-body');
+        field.setSelectionRange(0,0);
+        field.scrollTop=field.scrollLeft=0;
+        field.blur();
+      }
+      send('touchend',b);
     },[a,b]);
     for(const width of [390,320]){
       await page.setViewportSize({width,height:844});
@@ -349,12 +362,15 @@ test('C25/27: mobile chapter reference restores selection, scroll and query afte
       const title=page.locator('.studio-editor form input[data-field=title]');
       const gap=(await text.boundingBox()).y-(await title.boundingBox()).y-(await title.boundingBox()).height;
       assert.ok(gap>=0&&gap<260,'only the chapter controls separate title and body: '+gap);
-      assert.equal(await trigger.evaluate(el=>getComputedStyle(el).position),'fixed');
-      await text.evaluate(el=>{el.focus();el.setSelectionRange(1,4);el.scrollIntoView({block:'center',behavior:'instant'});});
-      const state=()=>text.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd,window.scrollY,document.activeElement===el]);
+      assert.deepEqual(await trigger.evaluate(el=>{
+        const style=getComputedStyle(el);
+        return [style.position,style.backgroundColor,style.color];
+      }),['fixed','rgb(127, 223, 255)','rgb(0, 28, 38)']);
+      await text.evaluate(el=>{el.focus();el.setSelectionRange(1,4,'backward');el.scrollIntoView({block:'center',behavior:'instant'});});
+      const state=()=>text.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd,window.scrollY,document.activeElement===el,el.selectionDirection,el.scrollTop,el.scrollLeft]);
       const prior=await state();
       assert.ok(prior[4]);
-      for(const method of ['escape','button','backdrop','swipe']){
+      for(const method of ['escape','query-escape','button','backdrop','swipe']){
         if(method==='swipe')await swipe(width-8,40);else await trigger.tap();
         await dialog.waitFor();
         if(method==='escape')await query.fill('visible-setting');
@@ -366,12 +382,55 @@ test('C25/27: mobile chapter reference restores selection, scroll and query afte
           await dialog.locator('.reference-back').click();
           assert.ok(await result.evaluate(el=>document.activeElement===el));
           await page.keyboard.press('Escape');
+        }else if(method==='query-escape'){
+          await query.focus();
+          await query.dispatchEvent('keydown',{key:'Escape',isComposing:true});
+          assert.ok(await dialog.isVisible());
+          await query.press('Escape');
+          assert.ok(!await dialog.isVisible(),'Escape must close in one stroke without clearing the query');
         }else if(method==='button')await dialog.locator('.reference-close').tap();
         else if(method==='backdrop')await page.touchscreen.tap(3,200);
         else await swipe(55,width-12);
         await dialog.waitFor({state:'hidden'});
         assert.deepEqual(await state(),prior,width+'px '+method);
       }
+      await text.evaluate(el=>{el.setSelectionRange(241,244,'backward');el.scrollTop=800;});
+      const scrolled=await state();
+      assert.ok(scrolled[6]>0);
+      await swipe(width-8,40);
+      await dialog.waitFor();
+      await swipe(55,width-12);
+      await dialog.waitFor({state:'hidden'});
+      assert.deepEqual(await state(),scrolled,width+'px scrolled manuscript');
     }
+  }finally{await browser.close();}
+});
+
+test('UI review 04/09: the English reference heading clears the measured header and results name their parent', async()=>{
+  const browser=await chromium.launch();
+  try{
+    const ctx=await browser.newContext({viewport:{width:1101,height:700}});
+    await ctx.addCookies([{name:'eternalia_author',value:fixture.authorToken,url:base,httpOnly:true,sameSite:'Lax'},
+      {name:'eternalia-ui-language',value:'en',url:base}]);
+    const page=await ctx.newPage();
+    await page.goto(base+'/admin/series/'+fixture.seriesA+'/stories/chapters/'+fixture.chapter+'/edit');
+    await page.locator('html[lang=en] aside.reference-pane h3').waitFor();
+    for(const [width,size] of [[1101,100],[1120,100],[1280,100],[1101,125],[1120,125]]){
+      await page.setViewportSize({width,height:700});
+      await page.evaluate(size=>{document.documentElement.style.fontSize=size+'%';},size);
+      await page.evaluate(()=>window.scrollTo({top:425,behavior:'instant'}));
+      await page.waitForFunction(()=>Math.abs(parseFloat(document.documentElement.style.getPropertyValue('--header-height'))-document.querySelector('.site-header').getBoundingClientRect().height)<1);
+      const metrics=await page.locator('aside.reference-pane').evaluate(pane=>{
+        const header=document.querySelector('.site-header').getBoundingClientRect();
+        const r=pane.getBoundingClientRect(),h=pane.querySelector('h3').getBoundingClientRect();
+        return {gap:r.top-header.bottom,height:r.height,available:window.innerHeight-header.bottom,
+          hit:pane.contains(document.elementFromPoint(h.left+2,h.top+1))};
+      });
+      assert.ok(metrics.gap>=-1&&metrics.hit&&metrics.height<=metrics.available+1,width+'px '+JSON.stringify(metrics));
+    }
+    const result=page.locator('.reference-list button').filter({has:page.locator('.reference-parent')}).first();
+    const parent=await result.locator('.reference-parent').innerText();
+    assert.ok(parent.length>0);
+    assert.ok(await page.locator('.reference-list').getByRole('button',{name:parent}).count());
   }finally{await browser.close();}
 });

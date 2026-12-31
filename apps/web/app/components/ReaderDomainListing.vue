@@ -1,8 +1,8 @@
 <script setup lang="ts">
-const {readerRoot}=useReaderScope();
+const {readerRoot,includePrivate}=useReaderScope();
 import type { ReaderScreenNode, ReaderKind } from '~/types/reader';
 import { parseTipTags, publicChildSummaries } from '@eternalia/contracts';
-import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
+import { richContentPlainText } from '~/utils/rich-content-tokenizer';
 import { createDictionarySpellingComparator, dictionaryCharacters } from '~/utils/dictionary-order';
 import { publicAreaRoute, publicNodeRoute, belongsToPublicSeries } from '~/utils/public-node-route';
 const props=defineProps<{ seriesId:string; area:'stories'|'settings'|'dictionaries'; parentId?:string }>();
@@ -148,11 +148,9 @@ function itemSummary(node:ReaderScreenNode){
   if(node.kind==='word'){
     const all=matchingMeanings(node,query.value.trim().toLocaleLowerCase());
     if(!all.length)return t('readerMeaningUnregistered');
-    const summaries=all.slice(0,3).map(m=>(m.partOfSpeech?'['+m.partOfSpeech+'] ':'')+richContentExcerpt(m.definition??''));
-    if(all.length>3)summaries.push(t('readerMoreMeanings')+' '+(all.length-3));
-    return summaries.join('\n');
+    return all.map(m=>(m.partOfSpeech?'['+m.partOfSpeech+'] ':'')+richContentPlainText(m.definition??'')).join('\n');
   }
-  const description=richContentExcerpt(node.content.body??'');
+  const description=richContentPlainText(node.content.body??'');
   const usagePeriod=node.kind==='language'?node.content.details.usagePeriod:'';
   const category=across.value&&node.parentId?categories.value.get(node.parentId):'';
   return [category,usagePeriod?t('languageUsagePeriod')+'：'+usagePeriod:'',description].filter(Boolean).join('\n');
@@ -219,6 +217,39 @@ const grammar=computed(()=>props.area==='dictionaries'&&props.parentId?
   (tree.value??[]).filter(n=>n.kind==='grammar'&&n.parentId===props.parentId):[]);
 const dictionary = computed(() => props.area==='dictionaries' && !!props.parentId);
 const showGrammar = computed(() => dictionary.value && grammar.value.length>0 && route.query.view==='grammar');
+const wordFilters = computed(() => ({ q:query.value || undefined, pos:speech.value || undefined }));
+function itemLink(item:ReaderScreenNode) {
+  const path = publicNodeRoute(tree.value??[],item.id);
+  if (!path) return '#';
+  return item.kind==='word' || item.kind==='grammar' ? {path, query:wordFilters.value} : path;
+}
+
+// A link back to the list creates a new history entry, with no saved browser scroll.
+// Keep only the last position inside this dictionary and this reader scope.
+const wordPosition = useWordPosition();
+function rememberWords(to: Pick<typeof route,'path'|'query'>, from: Pick<typeof route,'path'|'query'>) {
+  if (!dictionary.value || !inScope(from)) return;
+  if (!showGrammar.value && (to.path.startsWith(from.path+'/') || (to.path===from.path && to.query.view==='grammar'))) {
+    wordPosition.value = {path:from.path,q:query.value,pos:speech.value,top:window.scrollY};
+  }
+}
+onBeforeRouteLeave(rememberWords);
+onBeforeRouteUpdate(rememberWords);
+function restoreWords(){
+  if (!dictionary.value || !hasContent.value || showGrammar.value) return;
+  const saved = wordPosition.value;
+  wordPosition.value = null;
+  if (!saved || saved.path!==filterPath.value) return;
+  // Nuxt applies the route's initial scroll on the first frame after mounting.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (router.currentRoute.value.path===saved.path && !showGrammar.value && hasContent.value &&
+        saved.q===query.value && saved.pos===speech.value) {
+      window.scrollTo({top:saved.top,behavior:'instant'});
+    }
+  }));
+}
+onMounted(restoreWords);
+watch([showGrammar,hasContent],restoreWords,{flush:'post'});
 </script>
 <template>
   <div>
@@ -227,7 +258,7 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
       <ReadingSkeleton v-if="revalidating||pending" :label="t('loading')" />
       <div v-else-if="error||!valid" role="alert">
         <PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
-        <button v-if="!unavailable" type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button>
+        <ActionButton v-if="!unavailable" variant="solid" @click="refresh()">{{ t('retry') }}</ActionButton>
       </div>
       <template v-else>
         <PageTitle :title="title">
@@ -238,16 +269,16 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
             <AuthorCreateLink v-else-if="area==='settings'" kind="tip" :parent-id="parentId" :series-id="seriesId" :label="title+' - '+t('tipAddInCategory')" />
           </template>
         </PageTitle>
-        <NuxtLink v-if="settingsRoot" class="inline-action settings-scope"
-          :to="{path:route.path,query:across?{}:{scope:'tips'}}">{{ t(across?'readerCategoryIndex':'readerSettingsAcross') }}</NuxtLink>
+        <ActionButton v-if="settingsRoot" class="settings-scope"
+          :to="{path:route.path,query:across?{}:{scope:'tips'}}">{{ t(across?'readerCategoryIndex':'readerSettingsAcross') }}</ActionButton>
         <RecentUpdateDates :author-status="current.authorStatus" v-if="parentId&&current" :public-since="current.publicSince" :published-at="current.publishedAt" />
         <RichContent v-if="parentId&&area!=='dictionaries'&&current?.content.body" :source="current.content.body" />
         <nav v-if="dictionary" class="dictionary-views" :aria-label="t('dictionaries')">
-          <NuxtLink class="inline-action" :to="route.path+'/details'">{{ t('readerKindLanguage') }} - {{ t('readerDetails') }}</NuxtLink>
-          <NuxtLink v-if="grammar.length" class="inline-action" :aria-current="showGrammar?'page':undefined"
-            :to="{path:route.path,query:{...route.query,view:'grammar'}}">{{ t('readerKindGrammar') }}</NuxtLink>
-          <NuxtLink class="inline-action" :aria-current="!showGrammar?'page':undefined"
-            :to="{path:route.path,query:{...route.query,view:undefined}}">{{ t('readerKindWord') }}</NuxtLink>
+          <ActionButton :to="{path:route.path+'/details',query:wordFilters}">{{ t('readerKindLanguage') }} - {{ t('readerDetails') }}</ActionButton>
+          <ActionButton v-if="grammar.length" :aria-current="showGrammar?'page':undefined"
+            :to="{path:route.path,query:{...route.query,...wordFilters,view:'grammar'}}">{{ t('readerKindGrammar') }}</ActionButton>
+          <ActionButton :aria-current="!showGrammar?'page':undefined"
+            :to="{path:route.path,query:{...route.query,...wordFilters,view:undefined}}">{{ t('readerKindWord') }}</ActionButton>
         </nav>
         <template v-if="!showGrammar">
         <div v-if="dictionary" class="domain-filters">
@@ -272,20 +303,20 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
         </div>
         <div v-if="showsFilters" class="domain-results">
           <p class="note" data-result-count aria-live="polite">{{ t('readerResultCount') }}：{{ filtered.length }}</p>
-          <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters">{{ t('readerClearFilters') }}</button>
+          <ActionButton v-if="hasFilters" @click="clearFilters">{{ t('readerClearFilters') }}</ActionButton>
         </div>
         <ul v-if="filtered.length" class="reader-list domain-list card-grid row row-cols-1"
           :class="{ 'row-cols-md-2': !parentId }">
           <li v-for="item in filtered" :key="item.id" class="col reader-record"
             :class="{ 'with-publication-summary': summaries.has(item.id) }">
-            <CardLink :to="publicNodeRoute(tree??[],item.id)??'#'" :title="item.content.title"
+            <CardLink :to="itemLink(item)" :title="item.content.title"
               :description="itemSummary(item)">
               <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt"
                 :tags="item.kind==='tip'?tipTags(item):undefined" />
             </CardLink>
             <div v-if="summaries.has(item.id) && (item.kind==='category'||latestRows(item.id).length)"
               class="public-child-summary" :data-reader-summary="item.id">
-              <p v-if="item.kind==='category'" data-public-setting-count>{{ t('readerPublishedSettingCount') }}：{{ summaries.get(item.id)?.count }}</p>
+              <p v-if="item.kind==='category'" data-public-setting-count>{{ t(includePrivate?'readerVisibleSettingCount':'readerPublishedSettingCount') }}：{{ summaries.get(item.id)?.count }}</p>
               <ul v-if="latestRows(item.id).length">
                 <li v-for="row in latestRows(item.id)" :key="row.node.id">
                   <span>{{ row.label }}: <NuxtLink :to="publicNodeRoute(tree??[],row.node.id)??'#'">{{ row.node.content.title }}</NuxtLink></span>
@@ -300,7 +331,7 @@ const showGrammar = computed(() => dictionary.value && grammar.value.length>0 &&
         <section v-else>
           <h2 class="section-heading">{{ t('readerKindGrammar') }}</h2>
           <ul class="reader-list"><li v-for="g in grammar" :key="g.id">
-            <CardLink :to="publicNodeRoute(tree??[],g.id)??'#'" :title="g.content.title" :description="richContentExcerpt(g.content.body??'')">
+            <CardLink :to="itemLink(g)" :title="g.content.title" :description="richContentPlainText(g.content.body??'')">
               <RecentUpdateDates :author-status="g.authorStatus" :public-since="g.publicSince" :published-at="g.publishedAt" />
             </CardLink>
           </li></ul>

@@ -129,13 +129,13 @@ function moveClass(index: number, direction: -1 | 1) {
             <label>{{ t('langGlyph') }}
               <input :id="glyphId(symbol.id)" :aria-invalid="glyphError(symbol) ? 'true' : undefined" :aria-describedby="glyphError(symbol) ? glyphId(symbol.id) + '-error' : undefined" @invalid.prevent="validateRequiredFields()" v-model="symbol.glyph" data-field="glyph" :aria-label="t('langGlyph') + ' ' + (index + 1)" required /><p v-if="glyphError(symbol)" :id="glyphId(symbol.id) + '-error'" role="alert" class="error-text">{{ symbol.glyph.trim() ? (language==='en' ? 'This character already exists in this language.' : 'この言語には同じ字形の文字があります。') : t('studioRequiredField').replace('{field}', t('langGlyph')) }}</p>
             </label>
-            <button type="button" class="inline-action" :aria-expanded="selectedSymbolId === symbol.id"
+            <ActionButton :aria-expanded="selectedSymbolId === symbol.id"
               :aria-controls="selectedSymbolId === symbol.id ? fieldPrefix + '-following-' + symbol.id : undefined"
               :aria-label="characterLabel(symbol,index) + ' - ' + t('langFollowing') + ' (' + symbol.nextIds.length + ')'"
               @click="selectedSymbolId = selectedSymbolId === symbol.id ? null : symbol.id">
               <i class="bi" :class="selectedSymbolId === symbol.id ? 'bi-chevron-down' : 'bi-chevron-right'" aria-hidden="true" />
               {{ t('langFollowingShort') }} ({{ symbol.nextIds.length }})
-            </button>
+            </ActionButton>
             <div class="class-order-actions">
               <AdjacentOrderButtons :index="index" :count="symbols.length"
                 :target-label="characterLabel(symbol,index)" @move="moveSymbol(index, $event)" />

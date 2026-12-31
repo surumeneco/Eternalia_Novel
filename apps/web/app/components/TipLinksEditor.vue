@@ -120,9 +120,9 @@ function removeRelated(id: string) {
       <li v-for="(node, index) in relatedNodes" :key="node.id" :data-related-id="node.id">
         <div class="related-label"><small>{{ categoryTitle(node) }} - </small><span>{{ node.draft.title }}</span></div>
         <div class="action-row">
-          <button class="inline-action action-icon" type="button" :disabled="index === 0" :aria-label="relatedLabel(node) + t('tipUpSuffix')" @click="moveRelated(index, -1)"><i class="bi bi-arrow-up" aria-hidden="true" /></button>
-          <button class="inline-action action-icon" type="button" :disabled="index === relatedNodes.length - 1" :aria-label="relatedLabel(node) + t('tipDownSuffix')" @click="moveRelated(index, 1)"><i class="bi bi-arrow-down" aria-hidden="true" /></button>
-          <button class="inline-action" type="button" :aria-label="relatedLabel(node) + t('tipRemoveSuffix')" @click="removeRelated(node.id)">{{ t('tipRemove') }}</button>
+          <ActionButton icon :disabled="index === 0" :aria-label="relatedLabel(node) + t('tipUpSuffix')" @click="moveRelated(index, -1)"><i class="bi bi-arrow-up" aria-hidden="true" /></ActionButton>
+          <ActionButton icon :disabled="index === relatedNodes.length - 1" :aria-label="relatedLabel(node) + t('tipDownSuffix')" @click="moveRelated(index, 1)"><i class="bi bi-arrow-down" aria-hidden="true" /></ActionButton>
+          <ActionButton :aria-label="relatedLabel(node) + t('tipRemoveSuffix')" @click="removeRelated(node.id)">{{ t('tipRemove') }}</ActionButton>
         </div>
       </li>
     </ol>

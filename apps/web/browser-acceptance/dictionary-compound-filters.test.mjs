@@ -109,7 +109,10 @@ test('AC-67: language, part of speech and meaning filters combine without leakin
     assert.equal(await wordLink(wordCName).count(), 0, 'another language is not in this language home');
     await part.selectOption('名詞');
     assert.equal(await wordLink(wordAName).count(), 1);
-    assert.ok((await wordLink(wordAName).getAttribute('href'))?.endsWith('/dictionaries/' + languageA + '/words/' + wordA));
+    const aUrl=new URL(await wordLink(wordAName).getAttribute('href'),base);
+    assert.equal(aUrl.pathname,'/series/'+series+'/dictionaries/'+languageA+'/words/'+wordA);
+    assert.equal(aUrl.searchParams.get('q'),'海の意味');
+    assert.equal(aUrl.searchParams.get('pos'),'名詞');
     await part.selectOption('動詞');
     assert.equal(await wordLink(wordAName).count(), 0,
       'the queried sense must have the selected part of speech');
@@ -125,7 +128,10 @@ test('AC-67: language, part of speech and meaning filters combine without leakin
     await page.getByLabel('単語を検索').fill('海の意味');
     await wordLink(wordCName).waitFor();
     assert.equal(await wordLink(wordAName).count(), 0);
-    assert.ok((await wordLink(wordCName).getAttribute('href'))?.endsWith('/dictionaries/' + languageB + '/words/' + wordC));
+    const cUrl=new URL(await wordLink(wordCName).getAttribute('href'),base);
+    assert.equal(cUrl.pathname,'/series/'+series+'/dictionaries/'+languageB+'/words/'+wordC);
+    assert.equal(cUrl.searchParams.get('q'),'海の意味');
+    assert.equal(cUrl.searchParams.get('pos'),null);
     const visible = await page.locator('main').innerText();
     for (const secret of [hiddenName, unpublishedName, foreignName, '海の秘密', '海の未公開']) {
       assert.ok(!visible.includes(secret), 'private, draft-only or other-series information leaked: ' + secret);

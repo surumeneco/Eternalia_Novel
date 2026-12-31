@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import ReaderEventDialog from '~/components/ReaderEventDialog.vue';
+const eventDialog=ref<InstanceType<typeof ReaderEventDialog>|null>(null);
 const {readerRoot}=useReaderScope();
 import { publicNodeRoute } from '~/utils/public-node-route';
 import type { ReaderScreenNode } from '~/types/reader';
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
-const { t,language } = useUiLocale();
+const { t } = useUiLocale();
 import { compareEventsWithinPeriod, timelineYearIn, parseRelativeYear } from '@eternalia/contracts';
 
 const route = useRoute();
@@ -192,43 +194,16 @@ function localYear(internalYear:string,period:ReaderScreenNode):string {
   const offset = parseRelativeYear(period.content.details.relativeYears);
   return offset === null ? '—' : String(BigInt(internalYear)-BigInt(offset));
 }
-const eventDialog=ref<HTMLDialogElement|null>(null);
-const selectedEventId=ref('');
-const eventItem=computed(()=>hasContent.value?tree.value?.find(n=>n.kind==='event'&&n.id===selectedEventId.value):null);
-const eventPeriod=computed(()=>periods.value.find(n=>n.id===eventItem.value?.parentId));
-const eventYear=computed(()=>timelineYearIn(eventPeriod.value?.content.details.relativeYears,eventItem.value?.content.details.year));
 const scrollArea=ref<HTMLElement|null>(null);
-let opener:HTMLElement|null=null;
-let saved={top:0,left:0,y:0};
-async function showEvent(item:ReaderScreenNode,e:MouseEvent){
-  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
-  e.preventDefault();
-  opener=e.currentTarget as HTMLElement;
-  saved={top:scrollArea.value?.scrollTop??0,left:scrollArea.value?.scrollLeft??0,y:window.scrollY};
-  selectedEventId.value=item.id;
-  history.pushState({...history.state,eternaliaEvent:item.id},'',location.href);
-  await nextTick();
-  if(eventItem.value)eventDialog.value?.showModal();
-}
-function restoreEvent(){
-  if(!selectedEventId.value)return;
-  eventDialog.value?.close();
-  selectedEventId.value='';
-  const target=opener;opener=null;
-  requestAnimationFrame(()=>{
-    if(!target?.isConnected)return;
-    scrollArea.value?.scrollTo({left:saved.left,top:saved.top,behavior:'instant'});
-    window.scrollTo({top:saved.y,behavior:'instant'});
-    target.focus({preventScroll:true});
+function showEvent(item:ReaderScreenNode,e:MouseEvent){
+  const period=periods.value.find(n=>n.id===item.parentId);
+  const base=displayBase.value;
+  if(!base||!period)return;
+  const year=timelineYearIn(period.content.details.relativeYears,item.content.details.year);
+  void eventDialog.value?.show(e,item,seriesId.value,scrollArea.value,{
+    period:period.content.title,base:base.content.title,year:year===null?'—':localYear(year,base),
   });
 }
-function dismissEvent(){
-  if(history.state?.eternaliaEvent===selectedEventId.value)history.back();
-  else restoreEvent();
-}
-onMounted(()=>window.addEventListener('popstate',restoreEvent));
-onBeforeUnmount(()=>window.removeEventListener('popstate',restoreEvent));
-watch(hasContent,ok=>{if(!ok)restoreEvent();});
 </script>
 
 <template>
@@ -242,7 +217,7 @@ watch(hasContent,ok=>{if(!ok)restoreEvent();});
       <ReadingSkeleton v-if="revalidating || pending" :label="t('readerLoadingTimeline')" />
       <div v-else-if="error || !series" role="alert">
         <PageTitle :title="t(unavailable?'readerErrorNotPublic':'readerLoadFailure')" />
-        <button v-if="!unavailable" type="button" class="inline-action action-primary" @click="refresh()">{{ t('retry') }}</button>
+        <ActionButton v-if="!unavailable" variant="solid" @click="refresh()">{{ t('retry') }}</ActionButton>
       </div>
       <template v-else>
         <PageTitle :title="t('timeline')">
@@ -315,18 +290,7 @@ watch(hasContent,ok=>{if(!ok)restoreEvent();});
                 </tr></tbody>
               </table>
             </div>
-            <dialog ref="eventDialog" class="timeline-modal" aria-labelledby="timeline-modal-title"
-              @cancel.prevent="dismissEvent" @click.self="dismissEvent">
-              <article v-if="eventItem">
-                <div class="event-heading">
-                  <h2 id="timeline-modal-title">{{ eventItem.content.title }}</h2>
-                  <button class="inline-action action-icon" type="button" :aria-label="language==='en'?'Close':'閉じる'" autofocus @click="dismissEvent"><i class="bi bi-x-lg" aria-hidden="true" /></button>
-                </div>
-                <p>{{ eventPeriod?.content.title }} - {{ parseRelativeYear(eventItem.content.details.year)??'—' }}</p>
-                <p>{{ displayBase.content.title }} - {{ eventYear===null?'—':localYear(eventYear,displayBase) }}</p>
-                <RichContent :source="eventItem.content.body??''" />
-              </article>
-            </dialog>
+            <ReaderEventDialog ref="eventDialog" />
             <section v-if="comparison.unplaced.length"  class="timeline-unplaced">
               <h2 class="section-heading">{{ t('readerUnplacedTimeline') }}</h2>
               <section v-for="group in comparison.unplaced" :key="group.period.id" class="period-group">
@@ -350,12 +314,6 @@ watch(hasContent,ok=>{if(!ok)restoreEvent();});
 </template>
 
 <style scoped>
-.timeline-modal {padding:0;width:min(36rem,94vw);max-height:85dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;background:var(--color-background-base);color:var(--color-text-base);border:1px solid var(--color-border-base);}
-.timeline-modal article {padding:1rem;}
-.timeline-modal::backdrop {background:var(--color-backdrop);}
-.event-heading {display:flex;align-items:center;justify-content:space-between;gap:1rem;}
-.event-heading h2 {margin:0;min-width:0;}
-
 .period-filter { min-width:0; border:0; margin:1.25rem 0; padding:0; }
 .period-filter legend { font-weight:600; margin-bottom:.5rem; }
 .period-filter-actions,.period-options { display:flex; flex-wrap:wrap; gap:.5rem; }

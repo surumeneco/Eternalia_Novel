@@ -2,13 +2,15 @@
 import type { AdminEditorNode, AdminEditorTarget } from '@eternalia/contracts';
 import { canSoftDeleteOwnState } from '@eternalia/contracts';
 import { matchesPublication, planPublication, publicationSuccess, savedSchedule, type PublicationResult } from '~/utils/publication-update';
-import { parseJstLocalDateTime, formatJstLocalDateTime } from '~/utils/jst-publication-time';
+import type { publicationTone } from '~/utils/author-publication-status';
+import { parseJstLocalDateTime, formatJstSeconds } from '~/utils/jst-publication-time';
 import { adjacentMove } from '~/utils/grid-order';
 import { localizeMutationError } from '~/utils/api-error-localization';
 
 const props = defineProps<{
   seriesId:string; ownerId:string; kind:'tipSection'|'grammar'; now:number|null; sections:AdminEditorNode[];
   disabled:boolean; statusFor:(section:AdminEditorNode)=>string;
+  toneFor:(section:AdminEditorNode)=>ReturnType<typeof publicationTone>;
 }>();
 const emit = defineEmits<{saved:[section:AdminEditorNode]; refreshed:[children:AdminEditorNode[]]}>();
 const { t, language } = useUiLocale();
@@ -225,8 +227,7 @@ async function publish(action:'immediate'|'reserve'|'hide'){
   <section :class="grammar?'language-grammar-list':'tip-section-list'">
     <div class="child-heading">
       <h3>{{ t(grammar?'readerKindGrammar':'tipSections') }}</h3>
-      <button type="button" class="inline-action action-icon action-primary child-add" :aria-label="addLabel" :title="addLabel"
-        :disabled="locked||newItem" @click="open($event)"><i class="bi bi-plus-square" aria-hidden="true" /></button>
+      <CollectionAddButton class="child-add" :label="addLabel" :disabled="locked||newItem" @click="open($event)" />
     </div>
     <AuthorRecoveryNotice :recovery="recovery" :disabled="locked" />
     <p v-if="!opened&&error" class="error-text" role="alert">{{ error }}</p>
@@ -237,11 +238,11 @@ async function publish(action:'immediate'|'reserve'|'hide'){
         <div v-if="section" class="child-row">
           <button class="child-name" type="button" :aria-expanded="section.id===source?.id" :disabled="locked"
             @click="open($event,section.id)"><i class="bi" :class="section.id===source?.id?'bi-chevron-up':'bi-chevron-down'" aria-hidden="true" />{{ section.draft.title }}</button>
-          <small>{{ statusFor(section) }}</small>
+          <small><PublicationStatus :value="toneFor(section)">{{ statusFor(section) }}</PublicationStatus></small>
           <AdjacentOrderButtons :index="index" :count="sections.length" :target-label="section.draft.title"
             :disabled="locked||dirty||changedElsewhere" @move="move(section,$event)" />
         </div>
-        <fieldset v-if="opened&&section?.id===source?.id" class="section-draft" :disabled="locked">
+        <fieldset v-if="opened&&section?.id===source?.id" class="section-draft collection-content" :disabled="locked">
           <legend class="visually-hidden">{{ source?.draft.title??addLabel }}</legend>
           <label>{{ grammar?t('readerKindGrammar'):t('presetName') }}
             <input :ref="fieldRef" v-model="title" data-field="title" aria-required="true" @keydown.enter="preventSubmit"
@@ -254,32 +255,32 @@ async function publish(action:'immediate'|'reserve'|'hide'){
           <p v-if="error||changedElsewhere" class="error-text" role="alert">{{ error||t('apiErrorConflict') }}</p>
           <p v-else-if="saved" role="status">{{ grammar?label('文法を保存しました。','Grammar saved.'):t('sectionSaved') }}</p>
           <div class="section-actions">
-            <button type="button" class="inline-action" @click="close">{{ t('sectionClose') }}</button>
-            <button v-if="source&&canSoftDeleteOwnState(source)" class="inline-action action-icon action-danger" type="button"
-              :aria-label="source.draft.title+' '+t('studioSoftDelete')" :disabled="dirty||changedElsewhere" @click="remove"><i class="bi bi-trash3" aria-hidden="true" /></button>
-            <button type="button" class="inline-action action-primary" :disabled="!contentDirty||changedElsewhere||unconfirmed"
-              @click="save">{{ grammar?label('文法を保存','Save grammar'):t('sectionSave') }}</button>
+            <ActionButton @click="close">{{ t('sectionClose') }}</ActionButton>
+            <ActionButton v-if="source&&canSoftDeleteOwnState(source)" tone="danger" icon
+              :aria-label="source.draft.title+' '+t('studioSoftDelete')" :disabled="dirty||changedElsewhere" @click="remove"><i class="bi bi-trash3" aria-hidden="true" /></ActionButton>
+            <ActionButton variant="solid" :disabled="!contentDirty||changedElsewhere||unconfirmed"
+              @click="save">{{ grammar?label('文法を保存','Save grammar'):t('sectionSave') }}</ActionButton>
           </div>
           <template v-if="source">
             <h4>{{ label('公開日時','Publication date') }}</h4>
             <p v-if="source.published&&source.publicSince!==null&&now!==null&&(source.publicSince<=now||source.live)">
-              {{ label('前回の公開日時','Previous publication') }}
-              {{ formatJstLocalDateTime(source.publicSince>now&&source.live?source.live.since:source.publicSince)?.replace('T',' ').padEnd(19,':00') }} JST
+              {{ label('前回の公開日時：','Previous publication:') }}
+              {{ formatJstSeconds(source.publicSince>now&&source.live?source.live.since:source.publicSince) }} JST
             </p>
             <JstDateTimeField v-model="calendar" :label="source.draft.title+' '+t('studioPublicStartDate')+' JST'" @invalid="invalid=$event" />
             <p v-if="invalid" role="alert">{{ t('studioPublicationDateFormat') }}</p>
             <div class="section-actions">
-              <button type="button" class="inline-action" :disabled="!timeDirty" @click="calendar=savedSchedule(source);invalid=false">{{ label('日付をリセット','Reset date') }}</button>
-              <button v-if="source.isPublic" type="button" class="inline-action" :disabled="invalid||contentDirty||changedElsewhere" @click="publish('hide')">{{ t('studioHide') }}</button>
-              <button type="button" class="inline-action" :disabled="invalid||contentDirty||changedElsewhere||!!(timeDirty&&calendar)" @click="publish('immediate')">{{ label('今すぐ公開','Publish now') }}</button>
-              <button type="button" class="inline-action" :disabled="contentDirty||changedElsewhere||!reservable" @click="publish('reserve')">{{ label('公開予約','Schedule publication') }}</button>
+              <ActionButton :disabled="!timeDirty" @click="calendar=savedSchedule(source);invalid=false">{{ label('日付をリセット','Reset date') }}</ActionButton>
+              <ActionButton v-if="source.isPublic" tone="danger" :disabled="invalid||contentDirty||changedElsewhere" @click="publish('hide')">{{ t('studioHide') }}</ActionButton>
+              <ActionButton :variant="!reservable ? 'solid' : 'outline'" :disabled="invalid||contentDirty||changedElsewhere||!!(timeDirty&&calendar)" @click="publish('immediate')">{{ label('今すぐ公開','Publish now') }}</ActionButton>
+              <ActionButton :variant="reservable ? 'solid' : 'outline'" :disabled="contentDirty||changedElsewhere||!reservable" @click="publish('reserve')">{{ label('公開予約','Schedule publication') }}</ActionButton>
             </div>
           </template>
         </fieldset>
       </li>
     </ol>
-    <button type="button" class="inline-action child-end" :aria-label="addLabel+label('（末尾）',' at end')"
-      :disabled="locked||newItem" @click="open($event)"><i class="bi bi-plus-square" aria-hidden="true" /></button>
+    <CollectionAddButton v-if="sections.length" append class="child-end" :label="addLabel+label('（末尾）',' at end')"
+      :disabled="locked||newItem" @click="open($event)" />
   </section>
 </template>
 
@@ -287,11 +288,11 @@ async function publish(action:'immediate'|'reserve'|'hide'){
 .tip-section-list,.language-grammar-list {margin-block:1rem;min-width:0;border-top:1px solid var(--color-border-base);}
 .child-heading,.child-row,.section-actions {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;}
 .child-row {padding-block:.25rem;}
-.child-name {display:flex;gap:.4rem;align-items:center;min-height:44px;min-width:0;flex:1 1 9rem;background:transparent;color:inherit;border:0;text-align:left;overflow-wrap:anywhere;cursor:pointer;}
+.child-name {display:flex;gap:var(--space-action-gap);align-items:center;min-height:44px;min-width:0;flex:1 1 9rem;background:transparent;color:inherit;border:0;text-align:left;overflow-wrap:anywhere;cursor:pointer;}
 .child-end {display:flex;width:100%;justify-content:center;}
 ol {padding:0;list-style:none;}
 li {overflow-wrap:anywhere;border-top:1px solid var(--color-border-base);}
 .section-actions {justify-content:flex-end;}
-.section-draft {min-width:0;margin:.5rem 0;padding:0;border:0;}
+.section-draft {width:100%;}
 label {display:block;margin-block:.75rem;}
 </style>

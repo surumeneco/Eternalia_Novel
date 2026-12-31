@@ -208,21 +208,15 @@ test('author ordering UI fixed text uses typed Japanese fallback keys', () => {
     "orderReloadFailed": "順序変更の送信後、最新状態を取得できませんでした。再読込して確認してください。",
     "orderSaveFailed": "並べ替えに失敗しました。",
     "orderDiscard": "未反映の並べ替えを破棄しますか？",
-    "orderScopedDescription": "同じ親・同じ種類の項目の表示順を変更します。",
-    "orderAuthNotConfigured": "作者認証が設定されていません。",
-    "orderLoginRequired": "作者としてログインしてください。",
-    "orderParentLabel": "親となる項目",
-    "orderKindLabel": "項目の種類",
-    "orderLoading": "項目を取得しています。",
-    "orderEmpty": "この階層に項目はありません。",
     "orderMoveUpSuffix": "を上へ移動",
     "orderMoveDownSuffix": "を下へ移動",
-    "orderUp": "上へ",
-    "orderDown": "下へ",
     "orderUndo": "変更を取り消す",
     "orderReload": "サーバーから再読込",
+    "orderCheck": "サーバーの表示順を確認",
+    "orderVerified": "サーバーの表示順は指定した順序と一致しています。",
+    "orderNotApplied": "サーバーの表示順は変更前のままです。手元の順序を確認し、反映または取消を選んでください。",
+    "orderDiscardReload": "手元の順序を破棄して再読込",
     "orderApply": "表示順を反映",
-    "orderBackToGrid": "管理一覧に戻る"
 };
   for (const [key, expected] of Object.entries(labels)) {
     assert.equal(translateUiMessage(key, 'ja'), expected, key);

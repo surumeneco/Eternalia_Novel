@@ -43,7 +43,7 @@ function reconcile(incoming: MasterRow[]) {
   rows.value = next;
 }
 async function discard(row: MasterRow) {
-  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'), [row.name], 'discard')) return;
+  if (pending.value || !await showConfirmation(wording('この行の未保存入力を破棄しますか？','Discard unsaved edits in this row?'), [targetName(row)], 'discard')) return;
   const saved = latest[row.id];
   if (saved) {
     baseline[row.id] = {...saved};
@@ -62,6 +62,14 @@ function toggle(row:MasterRow) {
 }
 function purposeName(group?:string|null) {
   return group==='tip'?wording('設定','Settings'):group==='memo'?wording('メモ','Memos'):wording('未設定','Unassigned');
+}
+function targetName(row:MasterRow,action?:string) {
+  const saved=baseline[row.id]??row;
+  const identity=[isTag.value?purposeName(saved.group):saved.kind,saved.name].join(' - ');
+  return action ? identity+' - '+action : identity;
+}
+function cancelName(row:MasterRow) {
+  return dirty(row)||conflicted(row)?wording('未保存入力を破棄','Discard unsaved edits'):t('dialogCancel');
 }
 const newRow = reactive({ group:props.purpose as string||'', kind:'', name:'', value:'', order:0 });
 const newRowBaseline = ref({ ...newRow });
@@ -209,9 +217,15 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
 <template>
   <ReaderPanel>
     <PageTitle :title="title">
+      <template #tools>
+        <ActionButton v-if="auth?.authenticated && api" icon
+          :aria-label="t('studioReload')" :title="t('studioReload')" :disabled="pending" @click="load">
+          <i class="bi bi-arrow-clockwise" aria-hidden="true" />
+        </ActionButton>
+      </template>
       <template #actions>
-        <button v-if="auth?.authenticated && api" type="button" class="inline-action action-icon action-primary"
-          :aria-label="title+' '+wording('新規入力','New entry')" @click="focusNew"><i class="bi bi-plus-square" aria-hidden="true" /></button>
+        <ActionButton v-if="auth?.authenticated && api" variant="solid" icon
+          :aria-label="title+' '+wording('新規入力','New entry')" @click="focusNew"><i class="bi bi-plus-square" aria-hidden="true" /></ActionButton>
       </template>
     </PageTitle>
     <p v-if="!auth?.authenticated" role="alert">{{ t('studioLoginRequired') }}</p>
@@ -224,7 +238,6 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
       <AuthorRecoveryNotice :recovery="recovery" :disabled="pending" />
         <p v-if="errorText" role="alert" class="error-text">{{ errorText }}</p>
       <p v-if="statusText" class="status-success" role="status">{{ statusText }}</p>
-      <button type="button" class="inline-action" :disabled="pending" @click="load">{{ t('studioReload') }}</button>
       <div class="master-table-wrap management-table-scroll" tabindex="0" role="region" :aria-label="title">
         <table class="master-table management-table">
           <thead><tr>
@@ -236,42 +249,43 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
           </tr></thead>
           <tbody>
             <tr>
-              <td><select v-if="isTag" v-model="newRow.group" :disabled="!!purpose" required :aria-label="wording('新規タグ用途','New tag purpose')">
+              <td><label v-if="isTag" class="master-field"><span class="master-field-name">{{ wording('用途','Purpose') }}</span><select v-model="newRow.group" :disabled="!!purpose" required :aria-label="wording('新規タグ用途','New tag purpose')">
                     <option value="" disabled>{{ wording('用途を選択','Choose purpose') }}</option>
                     <option v-for="use in ['tip','memo']" :key="use" :value="use">{{ purposeName(use) }}</option>
-                  </select>
-                  <input v-else v-model="newRow.kind" :aria-label="wording('新規区分種別','New division kind')" required /></td>
-              <td :data-label="wording('名称','Name')"><input ref="createName"  v-model="newRow.name" :aria-label="wording('新規名称','New name')" required /></td>
-              <td v-if="!isTag"><input v-model="newRow.value" :aria-label="wording('新規区分値','New division value')" /></td>
-              <td><input v-model.number="newRow.order" type="number" min="0" step="1" :aria-label="wording('新規表示順','New order')" /></td>
-              <td><button class="inline-action action-primary" type="button" :disabled="pending || (isTag && !newRow.group) || !newRow.name.trim() || (!isTag && !newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</button></td>
+                  </select></label>
+                  <label v-else class="master-field"><span class="master-field-name">{{ wording('種別','Kind') }}</span><input v-model="newRow.kind" :aria-label="wording('新規区分種別','New division kind')" required /></label></td>
+              <td :data-label="wording('名称','Name')"><label class="master-field"><span class="master-field-name">{{ wording('名称','Name') }}</span><input ref="createName" v-model="newRow.name" :aria-label="wording('新規名称','New name')" required /></label></td>
+              <td v-if="!isTag"><label class="master-field"><span class="master-field-name">{{ wording('値','Value') }}</span><input v-model="newRow.value" :aria-label="wording('新規区分値','New division value')" /></label></td>
+              <td><label class="master-field"><span class="master-field-name">{{ wording('表示順','Order') }}</span><input v-model.number="newRow.order" type="number" min="0" step="1" :aria-label="wording('新規表示順','New order')" /></label></td>
+              <td><ActionButton variant="solid" :disabled="pending || (isTag && !newRow.group) || !newRow.name.trim() || (!isTag && !newRow.kind.trim())" @click="create">{{ wording('追加','Add') }}</ActionButton></td>
             </tr>
             <tr v-for="row in rows" :key="row.id" :data-master="row.id" :class="{expanded:expanded.has(row.id)}">
               <td :colspan="expanded.has(row.id)?1:2">
                 <button type="button" class="master-toggle" :aria-expanded="expanded.has(row.id)" @click="toggle(row)">
                   <i :class="expanded.has(row.id)?'bi bi-chevron-up':'bi bi-chevron-down'" aria-hidden="true" />
-                  <small>{{ isTag?purposeName(row.group):row.kind }}</small>
+                  <small>{{ isTag?purposeName((baseline[row.id]??row).group):(baseline[row.id]??row).kind }}</small>
                   <span class="compact-master-name">{{ baseline[row.id]?.name || row.name }}</span>
                 </button>
                 <template v-if="expanded.has(row.id)">
-                  <select v-if="isTag" v-model="row.group" :disabled="!!purpose || removingId===row.id" :aria-label="wording('タグ用途','Tag purpose')">
+                  <label v-if="isTag" class="master-field"><span class="master-field-name">{{ wording('用途','Purpose') }}</span><select v-model="row.group" :disabled="!!purpose || removingId===row.id" :aria-label="wording('タグ用途','Tag purpose')">
                     <option :value="null" disabled>{{ purposeName(null) }}</option>
                     <option v-for="use in ['tip','memo']" :key="use" :value="use">{{ purposeName(use) }}</option>
-                  </select>
-                  <input v-else v-model="row.kind" :disabled="removingId===row.id" :aria-label="wording('区分種別','Division kind')" />
+                  </select></label>
+                  <label v-else class="master-field"><span class="master-field-name">{{ wording('種別','Kind') }}</span><input v-model="row.kind" :disabled="removingId===row.id" :aria-label="wording('区分種別','Division kind')" /></label>
                 </template>
               </td>
-              <td v-if="expanded.has(row.id)" :data-label="wording('名称','Name')"><input v-model="row.name"  :disabled="removingId===row.id" :aria-label="wording('名称','Name')" />
+              <td v-if="expanded.has(row.id)" :data-label="wording('名称','Name')"><label class="master-field"><span class="master-field-name">{{ wording('名称','Name') }}</span><input v-model="row.name" :disabled="removingId===row.id" :aria-label="wording('名称','Name')" /></label>
               </td>
-              <td v-if="!isTag"><input v-if="expanded.has(row.id)" v-model="row.value" :disabled="removingId===row.id" :aria-label="wording('値','Value')" /><span v-else>{{ row.value }}</span></td>
-              <td><input v-if="expanded.has(row.id)" v-model.number="row.order" type="number" min="0" step="1" :aria-label="wording('表示順','Order')" /><span v-else>{{ row.order }}</span></td>
+              <td v-if="!isTag"><label v-if="expanded.has(row.id)" class="master-field"><span class="master-field-name">{{ wording('値','Value') }}</span><input v-model="row.value" :disabled="removingId===row.id" :aria-label="wording('値','Value')" /></label><span v-else>{{ row.value }}</span></td>
+              <td><label v-if="expanded.has(row.id)" class="master-field"><span class="master-field-name">{{ wording('表示順','Order') }}</span><input v-model.number="row.order" type="number" min="0" step="1" :aria-label="wording('表示順','Order')" /></label><span v-else>{{ row.order }}</span></td>
               <td class="master-actions">
-                <button v-if="expanded.has(row.id)" class="inline-action" type="button" :disabled="pending"
-                  @click="dirty(row)||conflicted(row)?discard(row):toggle(row)">{{ dirty(row)||conflicted(row)?wording('未保存入力を破棄','Discard unsaved edits'):t('dialogCancel') }}</button>
-                <button class="inline-action action-icon action-danger" type="button" :disabled="pending || conflicted(row)"
-                  :aria-label="row.name+' '+wording('削除','Delete')" @click="remove(row)"><i class="bi bi-trash3" aria-hidden="true" /></button>
-                <button v-if="expanded.has(row.id)" class="inline-action action-primary" type="button"
-                  :disabled="pending || conflicted(row) || (isTag && !row.group)" @click="save(row)">{{ wording('保存','Save') }}</button>
+                <ActionButton v-if="expanded.has(row.id)" :disabled="pending"
+                  :tone="dirty(row)||conflicted(row) ? 'danger' : undefined" :aria-label="targetName(row,cancelName(row))"
+                  @click="dirty(row)||conflicted(row)?discard(row):toggle(row)">{{ cancelName(row) }}</ActionButton>
+                <ActionButton tone="danger" icon :disabled="pending || conflicted(row)"
+                  :aria-label="targetName(row,wording('削除','Delete'))" @click="remove(row)"><i class="bi bi-trash3" aria-hidden="true" /></ActionButton>
+                <ActionButton v-if="expanded.has(row.id)" variant="solid"
+                  :disabled="pending || conflicted(row) || (isTag && !row.group)" :aria-label="targetName(row,wording('保存','Save'))" @click="save(row)">{{ wording('保存','Save') }}</ActionButton>
                 <span v-if="conflicted(row)" role="alert">{{ wording('保存版が変更・削除されました。未保存入力を保持しています。','The saved row changed. Your edits have been kept.') }}</span>
                 <span v-else-if="dirty(row)">{{ wording('未保存','Unsaved') }}</span>
               </td>
@@ -284,11 +298,12 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
   </ReaderPanel>
 </template>
 <style scoped>
-.master-table-wrap { container-type:inline-size; }
+.master-field { display:block; margin:0; min-width:0; font-weight:normal; }
+.master-field-name { display:none; }
 .master-table input,.master-table select { min-width:0; width:100%; }
 .compact-master-name {flex:1;min-width:0;text-align:start;overflow-wrap:anywhere;}
 .master-toggle small {min-width:0;overflow-wrap:anywhere;}
-.master-toggle { display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.4rem; min-height:44px; width:100%; color:inherit; background:transparent; border:0; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
+.master-toggle { display:flex; justify-content:space-between; align-items:center; gap:var(--space-action-gap); padding:.4rem; min-height:44px; width:100%; color:inherit; background:transparent; border:0; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
 .master-actions { text-align:right; }
 .master-actions span { display:block; }
 .master-actions button { margin:.15rem; }
@@ -302,6 +317,6 @@ onMounted(async () => { await refreshAuth(); if (auth.value?.authenticated && aw
   .master-toggle small {order:1;}
   tr[data-master]:not(.expanded) td:not(:first-child,:last-child) { display:none; }
   tr:first-child td:last-child,.expanded .master-actions { text-align:right; }
-  tr:first-child td:nth-child(2)::before,.expanded td:nth-child(2)::before { content:attr(data-label); }
+  .master-field-name { display:block; font-size:var(--font-size-s); color:var(--color-text-note); }
 }
 </style>

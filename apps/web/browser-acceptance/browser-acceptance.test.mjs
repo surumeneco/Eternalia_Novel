@@ -11,6 +11,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
+import { selectSiblings, orderTitles, orderApply } from './inline-order.mjs';
 
 const fixture = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8'));
 const base = process.env.HTTP_BASE_URL;
@@ -334,7 +335,7 @@ test('anonymous mobile reading and browser-based author draft/publish workflow',
     const adminViews = await author.newPage();
     for (const [path, heading] of [
       [('/admin/series/'+fixture.seriesA+'/memos'), 'メモ'],
-      ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '並べ替え'],
+      ['/admin/series/' + fixture.seriesA + '/stories/volumes', '編'],
       ['/admin/series/' + fixture.seriesA + '/publication', '公開管理'],
     ]) {
       await adminViews.goto(base + path);
@@ -686,16 +687,17 @@ test('author browser reorders only sibling chapters and protects unapplied chang
     const first = await create('chapter', part, 'first');
     const second = await create('chapter', part, 'second');
     const page = await author.newPage();
-    const orderPath='/admin/series/'+series+'/order/chapter/'+part;
+    const orderPath='/admin/series/'+series+'/stories/chapters';
     await page.goto(base + orderPath);
-    const list = page.locator('.order-list li');
-    await list.first().waitFor();
+    const list = page.locator('.admin-node-grid tbody tr');
+    await selectSiblings(page,part);
     assert.ok((await list.nth(0).innerText()).includes(prefix + '-first'));
     assert.ok((await list.nth(1).innerText()).includes(prefix + '-second'));
     await list.nth(0).getByRole('button', { name: '下へ' }).click();
+    await orderApply(page).waitFor();
     assert.ok((await list.nth(0).innerText()).includes(prefix + '-second'));
 
-    await page.getByRole('link', { name: '管理一覧に戻る' }).click();
+    await page.locator('.kind-navigation a[href$="/stories/parts"]').click();
     await respondToAppDialog(page, false);
     assert.equal(new URL(page.url()).pathname, orderPath,
       'cancelling the discard dialog must retain unapplied ordering');
@@ -900,7 +902,7 @@ test('anonymous browser cannot access author workspace data or editing controls'
     for (const [path, privateSelector] of [
       ['/admin/series/' + fixture.seriesA + '/edit', '.studio-editor textarea'],
       [('/admin/series/'+fixture.seriesA+'/memos'), '.memo-editor'],
-      ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '.order-list'],
+      ['/admin/series/' + fixture.seriesA + '/stories/volumes', '.admin-node-grid'],
       ['/admin/series/' + fixture.seriesA + '/publication', '.publication-list'],
     ]) {
       await page.goto(base + path);
@@ -1942,14 +1944,14 @@ test('author references unpublished settings and words without losing unsaved ma
     const reference = page.locator('.author-reference');
     if(await reference.locator('.reference-trigger').isVisible())await reference.locator('.reference-trigger').click();
     await reference.getByLabel('検索').fill(prefix + '-tip');
-    await reference.getByRole('button', { name: '設定：' + prefix + '-tip', exact: true }).click();
+    await reference.getByRole('button', { name: '設定：' + prefix + '-tip - ' + prefix + '-category', exact: true }).click();
     assert.ok((await reference.locator('.reference-detail').innerText()).includes('作者限定の設定本文'));
     assert.equal(await manuscript.inputValue(), unsaved, 'setting lookup must not replace manuscript buffer');
 
     await reference.locator('.reference-back').click();
     await reference.getByLabel('種類').selectOption('word');
     await reference.getByLabel('検索').fill(prefix + '-word');
-    await reference.getByRole('button', { name: '単語：' + prefix + '-word', exact: true }).click();
+    await reference.getByRole('button', { name: '単語：' + prefix + '-word - ' + prefix + '-language', exact: true }).click();
     await reference.locator('.meaning-definition').filter({hasText:'作者限定の語義'}).waitFor();
     assert.equal(await reference.locator('.reference-body').count(),0);
     assert.equal(await manuscript.inputValue(), unsaved, 'dictionary lookup must not replace manuscript buffer');
@@ -2235,14 +2237,16 @@ test('AC-02: author reorders sibling volumes and renames one without changing id
     const first = await create('volume', series, firstTitle);
     const second = await create('volume', series, secondTitle);
     const page = await author.newPage();
-    await page.goto(base + '/admin/series/'+series+'/order/volume/'+series);
+    await page.goto(base + '/admin/series/'+series+'/stories/volumes');
+    await selectSiblings(page,series);
     await page.getByRole('button', { name: firstTitle + 'を下へ移動' }).waitFor();
-    assert.deepEqual(await page.locator('.order-list li > span').allInnerTexts(), [firstTitle, secondTitle]);
+    assert.deepEqual(await orderTitles(page).allInnerTexts(), [firstTitle, secondTitle]);
     await page.getByRole('button', { name: firstTitle + 'を下へ移動' }).click();
-    assert.deepEqual(await page.locator('.order-list li > span').allInnerTexts(), [secondTitle, firstTitle]);
+    await orderApply(page).waitFor();
+    assert.deepEqual(await orderTitles(page).allInnerTexts(), [secondTitle, firstTitle]);
     await page.getByRole('button', { name: '表示順を反映' }).click();
     await respondToAppDialog(page, true);
-    await page.getByRole('status').getByText('順序を反映しました。').waitFor();
+    await page.getByRole('status').filter({hasText:'順序を反映しました。'}).waitFor();
 
     let nodes = await (await author.request.get(base + '/api/admin/nodes')).json();
     let firstNode = nodes.find(node => node.id === first);
@@ -2253,7 +2257,7 @@ test('AC-02: author reorders sibling volumes and renames one without changing id
     assert.equal(secondNode.parentId, series);
     await page.reload();
     await page.getByRole('button', { name: secondTitle + 'を下へ移動' }).waitFor();
-    assert.deepEqual(await page.locator('.order-list li > span').allInnerTexts(), [secondTitle, firstTitle]);
+    assert.deepEqual(await orderTitles(page).allInnerTexts(), [secondTitle, firstTitle]);
 
     await page.goto(await adminEditorUrl(page, base, first));
     await page.getByRole('textbox', { name: '編の題名', exact: true }).fill(prefix + '-volume-A-renamed');
@@ -2850,14 +2854,15 @@ test('AC-02: part ordering and part/chapter renames preserve identity and ancest
     const second = await create('part', volume, 'part-B');
     const chapter = await create('chapter', first, 'chapter');
     const page = await author.newPage();
-    await page.goto(base + '/admin/series/'+series+'/order/part/'+volume);
-    const list = page.locator('.order-list li > span');
+    await page.goto(base + '/admin/series/'+series+'/stories/parts');
+    await selectSiblings(page,volume);
+    const list = orderTitles(page);
     await page.getByRole('button', { name: prefix + '-part-Aを下へ移動' }).waitFor();
     assert.deepEqual(await list.allInnerTexts(), [prefix + '-part-A', prefix + '-part-B']);
     await page.getByRole('button', { name: prefix + '-part-Aを下へ移動' }).click();
     await page.getByRole('button', { name: '表示順を反映' }).click();
     await respondToAppDialog(page, true);
-    await page.getByRole('status').getByText('順序を反映しました。').waitFor();
+    await page.getByRole('status').filter({hasText:'順序を反映しました。'}).waitFor();
     await page.reload();
     await page.getByRole('button', { name: prefix + '-part-Bを下へ移動' }).waitFor();
     assert.deepEqual(await list.allInnerTexts(), [prefix + '-part-B', prefix + '-part-A']);
@@ -3048,7 +3053,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       await currentRow.getByLabel('表示順', { exact: true }).fill('0');
       if (!isTag) await currentRow.getByLabel('値', { exact: true }).fill('updated');
       const saveResponse = page.waitForResponse(r => r.url() === api + '/' + created.id && r.request().method() === 'PATCH');
-      await currentRow.getByRole('button', { name: '保存', exact: true }).click();
+      await currentRow.getByRole('button', { name:/^.+ - .+ - 保存$/ }).click();
       assert.equal((await saveResponse).status(), 200);
       await page.getByText('更新しました。', { exact: true }).waitFor();
       let saved = await read();
@@ -3066,7 +3071,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
       saved = await external.json();
       await currentRow.getByLabel('名称', { exact: true }).fill('旧改訂の変更');
       const staleResponse = page.waitForResponse(r => r.url() === api + '/' + created.id && r.request().method() === 'PATCH');
-      await currentRow.getByRole('button', { name: '保存', exact: true }).click();
+      await currentRow.getByRole('button', { name:/^.+ - .+ - 保存$/ }).click();
       assert.equal((await staleResponse).status(), 409);
       await page.locator('main [role="alert"]').first().waitFor();
       assert.equal(await currentRow.getByLabel('名称', { exact: true }).inputValue(), '旧改訂の変更');
@@ -3081,7 +3086,7 @@ test('common master catalog UI preserves stable IDs, revision conflicts and refe
         const memo = await memoResponse.json();
         await currentRow.getByLabel('名称', { exact: true }).fill('参照中の改名');
         const renameResponse = page.waitForResponse(r => r.url() === api + '/' + created.id && r.request().method() === 'PATCH');
-        await currentRow.getByRole('button', { name: '保存', exact: true }).click();
+        await currentRow.getByRole('button', { name:/^.+ - .+ - 保存$/ }).click();
         assert.equal((await renameResponse).status(), 409);
         await page.locator('main [role="alert"]').first().waitFor();
         await page.reload();

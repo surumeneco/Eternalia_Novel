@@ -3,17 +3,17 @@ const props = defineProps<{ position: 'top' | 'bottom'; currentPage: number; pag
 const emit = defineEmits<{ move: [delta: -1 | 1] }>();
 const { t } = useUiLocale();
 const navigation = ref<HTMLElement | null>(null);
-const previous = ref<HTMLButtonElement | null>(null);
-const next = ref<HTMLButtonElement | null>(null);
+const previous = ref<InstanceType<typeof import('./ActionButton.vue').default> | null>(null);
+const next = ref<InstanceType<typeof import('./ActionButton.vue').default> | null>(null);
 
 // Move reading position to the start of the new page. Preserve the direction
 // of repeated operations when possible; never place focus on a disabled button.
 function reveal(delta: -1 | 1) {
   const preferred = delta < 0 ? previous.value : next.value;
   const alternative = delta < 0 ? next.value : previous.value;
-  const target = preferred && !preferred.disabled ? preferred : alternative;
+  const target = preferred && !preferred.element?.matches(':disabled') ? preferred : alternative;
   navigation.value?.scrollIntoView({ block: 'start', behavior: 'instant' });
-  if (target && !target.disabled) target.focus({ preventScroll: true });
+  if (target && !target.element?.matches(':disabled')) target.focus({ preventScroll: true });
   else navigation.value?.focus({ preventScroll: true });
 }
 defineExpose({ reveal });
@@ -22,17 +22,17 @@ defineExpose({ reveal });
 <template>
   <nav ref="navigation" class="reading-pages" :data-position="props.position" tabindex="-1"
     :aria-label="t(props.position === 'top' ? 'readerPagesNavTop' : 'readerPagesNavBottom')">
-    <button ref="previous" type="button" class="inline-action page-control page-control-previous"
+    <ActionButton ref="previous" class="page-control page-control-previous"
       :disabled="props.currentPage === 0" @click="emit('move', -1)">
       <i class="bi bi-chevron-left" aria-hidden="true" /> <span>{{ t('readerPreviousPage') }}</span>
-    </button>
+    </ActionButton>
     <span class="reading-page-position" :aria-live="props.position === 'top' ? 'polite' : 'off'">
       {{ props.currentPage + 1 }} / {{ props.pageCount }}
     </span>
-    <button ref="next" type="button" class="inline-action page-control page-control-next"
+    <ActionButton ref="next" class="page-control page-control-next"
       :disabled="props.currentPage === props.pageCount - 1" @click="emit('move', 1)">
       <span>{{ t('readerNextPage') }}</span> <i class="bi bi-chevron-right" aria-hidden="true" />
-    </button>
+    </ActionButton>
   </nav>
 </template>
 

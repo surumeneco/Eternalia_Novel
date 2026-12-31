@@ -35,8 +35,10 @@ export type ManualOrderKind = keyof typeof manualOrderParentKind;
 export function isManualOrderKind(kind:string):kind is ManualOrderKind {
   return Object.hasOwn(manualOrderParentKind,kind);
 }
-export function adminOrderPath(seriesId:string|null,kind:ManualOrderKind,parentId:string|null):string {
-  if(kind==='series'&&seriesId===null&&parentId===null)return '/admin/series/order';
-  if(kind==='series'||!seriesId||!parentId)throw new Error('invalid order scope');
-  return '/admin/series/'+encodeURIComponent(seriesId)+'/order/'+kind+'/'+encodeURIComponent(parentId);
-}
+
+export const adminKindLabel = {
+  series:'studioKindSeries',volume:'readerKindVolume',part:'readerKindPart',chapter:'readerKindChapter',
+  category:'readerKindCategory',tip:'readerKindTip',tipSection:'readerKindTipSection',
+  language:'readerKindLanguage',word:'readerKindWord',grammar:'readerKindGrammar',
+  periodization:'readerKindPeriodization',event:'readerKindEvent',
+} as const satisfies Record<ReaderKind,string>;

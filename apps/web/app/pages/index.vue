@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import ReaderEventDialog from '~/components/ReaderEventDialog.vue';
+const eventDialog=ref<InstanceType<typeof ReaderEventDialog>|null>(null);
 const {readerRoot}=useReaderScope();
-import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
+import { richContentPlainText } from '~/utils/rich-content-tokenizer';
 import type { ReaderNode, RecentReaderNode } from '~/types/reader';
 const { t } = useUiLocale();
 const { data: series, pending, error, refresh, clear: clearSeries } = await useReaderFetch<ReaderNode[]>('home',()=>readerRoot.value+'/series');
@@ -28,11 +30,11 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
       <ReadingSkeleton v-if="revalidating || pending" :label="t('loading')" />
       <div v-else-if="error" role="alert">
         <p class="error-text">{{ t('seriesLoadError') }}</p>
-        <button class="inline-action action-primary" type="button" @click="refresh()">{{ t('retry') }}</button>
+        <ActionButton variant="solid" @click="refresh()">{{ t('retry') }}</ActionButton>
       </div>
       <ul v-else-if="series?.length" class="reader-list card-grid row row-cols-1 row-cols-md-2">
         <li v-for="item in series" :key="item.id" class="col">
-          <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="richContentExcerpt(item.content.body??'')">
+          <CardLink :to="'/series/' + item.id" :title="item.content.title" :description="richContentPlainText(item.content.body??'')">
             <RecentUpdateDates :author-status="item.authorStatus" :public-since="item.publicSince" :published-at="item.publishedAt" />
           </CardLink>
         </li>
@@ -44,11 +46,12 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
       <ReadingSkeleton v-if="revalidating || recentPending" :label="t('readerLoadingRecent')" />
       <div v-else-if="recentError" role="alert">
         <p class="error-text">{{ t('recentLoadError') }}</p>
-        <button class="inline-action action-primary" type="button" @click="refreshRecent()">{{ t('retry') }}</button>
+        <ActionButton variant="solid" @click="refreshRecent()">{{ t('retry') }}</ActionButton>
       </div>
       <ol v-else-if="recent?.length" class="reader-list recent-list">
         <li v-for="item in recent" :key="item.id">
-          <NuxtLink :to="contentLink(item)">{{ item.content.title }}</NuxtLink>
+          <NuxtLink :to="contentLink(item)" :aria-haspopup="item.kind==='event'?'dialog':undefined"
+            @click.capture="eventDialog?.show($event,item,item.seriesId)">{{ item.content.title }}</NuxtLink>
           <span class="note">
             <NuxtLink class="recent-series-link" :to="'/series/' + item.seriesId">{{ item.seriesTitle }}</NuxtLink>
             - {{ kindNames[item.kind] ?? item.kind }}
@@ -57,6 +60,7 @@ const kindNames = computed<Partial<Record<ReaderNode['kind'], string>>>(() => ({
         </li>
       </ol>
       <p v-else>{{ t('recentEmpty') }}</p>
+      <ReaderEventDialog v-if="!revalidating && recent?.length" ref="eventDialog" />
     </ReaderPanel>
   </div>
 </template>

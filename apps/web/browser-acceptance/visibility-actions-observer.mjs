@@ -46,7 +46,7 @@ export async function observeVisibilityActions() {
     const row=id=>page.locator('.publication-row').filter({has:page.locator('input[type=checkbox][value="'+id+'"]')});
     const check=id=>row(id).locator('input[type=checkbox]');
     await row(a).waitFor();
-    const show=row(a).getByRole('button',{name:'公開に戻す',exact:true});
+    const show=row(a).getByRole('button',{name:/^公開に戻す - .+/});
     await show.click();await dialog.waitFor();const showInfo=await dialog.innerText();
     out['出力.個別確認']&&=showInfo.includes(before.get(a).draft.title)&&showInfo.includes(before.get(p).draft.title)&&showInfo.includes('2099')&&showInfo.includes('保存済みの下書き')&&showInfo.includes('祖先の公開条件')&&(await dialog.locator('button.dialog-confirm').innerText())==='公開に戻す';
     await dialog.locator('button.dialog-confirm').click();await page.getByText('公開を予約しました。',{exact:true}).waitFor();

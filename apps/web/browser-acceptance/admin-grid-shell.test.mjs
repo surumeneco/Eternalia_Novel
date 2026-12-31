@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { selectSiblings, orderTitles, orderApply, moveRow } from './inline-order.mjs';
 assert.equal(process.env.HTTP_ACCEPTANCE_DISPOSABLE_DB,'1');
 assert.notEqual(process.env.NODE_ENV,'production');
 const fixture=JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE,'utf8'));
@@ -58,7 +59,7 @@ test('W04: each canonical management grid opens its own existing editor', {timeo
         const draftIndex=headers.indexOf('下書き更新日時'), publishedIndex=headers.indexOf('公開版更新日時');
         assert.ok(draftIndex>0&&publishedIndex>draftIndex);
         const node=byId.get(id);
-        const format=stamp=>new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(stamp);
+        const format=stamp=>new Date(stamp+9*60*60*1000).toISOString().slice(0,19).replace('T',' ');
         assert.ok(Object.hasOwn(node,'draftUpdatedAt'));
         assert.equal(await row.locator('th,td').nth(draftIndex).innerText(),node.draftUpdatedAt===null?'記録なし':format(node.draftUpdatedAt));
         assert.equal(await row.locator('th,td').nth(publishedIndex).innerText(),node.published?format(node.published.publishedAt):'公開版なし');
@@ -384,8 +385,8 @@ const scrollCases=[
   ['settings/tips',fixture.tip],
   ['dictionaries/words',fixture.word],
 ];
-async function scrollGrid(page,group,id){
-  const grid=root+'/'+(group==='dictionaries/languages'?'dictionaries':group), edit=root+'/'+group+'/'+id+'/edit';
+async function scrollGrid(page,group,id,owner=root){
+  const grid=owner+'/'+(group==='dictionaries/languages'?'dictionaries':group), edit=owner+'/'+group+'/'+id+'/edit';
   await page.goto(base+grid);await ready(page);
   const scroller=page.locator('main .admin-grid-scroller');
   const link=scroller.locator('a[href="'+edit+'"]');
@@ -541,7 +542,7 @@ test('C14–18: inline sibling changes stay in one parent and restore the callin
     const down=aRow.locator('.adjacent-order-actions button').last();
     assert.deepEqual(await names(),['前編','後編','別の章']);
     assert.ok(await page.locator('.page-title button:disabled').count());
-    assert.deepEqual((await group.locator('option').allTextContents()).slice(1),['一編 - 同名','二編 - 同名']);
+    assert.deepEqual((await group.locator('option').allTextContents()).slice(1),['一編 › 同名','二編 › 同名']);
     await search.fill('前編');
     assert.ok(await down.isDisabled());
     await search.fill('');
@@ -570,10 +571,14 @@ test('C14–18: inline sibling changes stay in one parent and restore the callin
     await page.waitForFunction(()=>document.querySelector('.grid-filters input[type=search]')?.value==='後編');
     assert.equal(await group.inputValue(),p1);
     assert.deepEqual(await names(),['後編']);
-    await page.locator('.page-title .grid-create a').click();
+    const create=page.locator('.page-title .grid-create a');
+    await create.focus();
+    await create.press('Enter');
     await page.locator('form.create-form').getByRole('button',{name:'キャンセル'}).click();
     await page.waitForURL(url=>url.pathname===path);
     await page.waitForFunction(()=>document.querySelector('.grid-filters input[type=search]')?.value==='後編');
+    await page.waitForFunction(()=>document.activeElement?.matches('.page-title .grid-create a'));
+    assert.equal(await group.inputValue(),p1);
   } finally { await browser.close(); }
 });
 
@@ -605,4 +610,153 @@ test('C16-4: phone layouts keep names, attributes, reordering and editing on scr
       }
     }
   } finally {await browser.close();}
+});
+
+test('C16/17/18: a full sibling set is required for recovery and successful read-back', {timeout:60000},async()=>{
+  const browser=await chromium.launch();
+  try{
+    const ctx=await authorContext(browser);
+    const add=async(kind,parentId,title)=>{
+      const response=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},
+        data:{kind,parentId,content:{title,body:'',details:{}}}});
+      assert.equal(response.status(),201,await response.text());
+      return (await response.json()).id;
+    };
+    const series=await add('series',null,'recovery-'+crypto.randomUUID());
+    const first=await add('volume',series,'甲'),second=await add('volume',series,'乙');
+    const page=await ctx.newPage();page.setDefaultTimeout(7000);
+    const grid=base+'/admin/series/'+series+'/stories/volumes';
+    let writes=0;
+    page.on('request',req=>{if(req.method()==='POST'&&req.url()===base+'/api/admin/order')writes++;});
+    await page.goto(grid);await selectSiblings(page,series);
+    await moveRow(page,'甲を下へ移動');
+    await page.reload();await selectSiblings(page,series);
+    const search=page.locator('.grid-filters input[type=search]');
+    const restore=page.getByRole('button',{name:'入力を復元',exact:true});
+    await search.fill('不一致');
+    assert.equal(await restore.count(),0);
+    assert.equal(await page.locator('.adjacent-order-actions,.grid-tools button').count(),0);
+    await search.fill('甲');
+    await restore.click();
+    await page.locator('.grid-tools [role=alert]').waitFor();
+    assert.deepEqual(await orderTitles(page).allInnerTexts(),['甲']);
+    assert.equal(await orderApply(page).count(),0);
+    assert.equal(writes,0);
+    await search.fill('');
+    await restore.click();
+    await orderApply(page).waitFor();
+    assert.deepEqual(await orderTitles(page).allInnerTexts(),['乙','甲']);
+    const endpoint=base+'/api/admin/grid/volume?seriesId='+series;
+    await page.route(endpoint,route=>route.fulfill({status:503,body:'unavailable'}));
+    await orderApply(page).click();
+    const dialog=page.locator('dialog[open]');
+    await dialog.locator('.dialog-confirm').click();
+    await page.locator('.grid-tools [role=alert]').filter({hasText:'最新状態を取得できませんでした'}).waitFor();
+    assert.equal(await page.locator('.grid-tools .status-success').count(),0);
+    assert.deepEqual(await orderTitles(page).allInnerTexts(),['乙','甲']);
+    assert.ok(await search.isDisabled());
+    assert.ok(await orderApply(page).isDisabled());
+    assert.equal(await page.locator('.adjacent-order-actions button:enabled').count(),0);
+    const reload=page.getByRole('button',{name:'手元の順序を破棄して再読込',exact:true});
+    const check=page.getByRole('button',{name:'サーバーの表示順を確認',exact:true});
+    await reload.click();await dialog.locator('button').first().click();
+    assert.ok(await search.isDisabled());
+    // Even a confirmed reload must retain the input when the read itself fails.
+    const failedRead=page.waitForResponse(r=>r.url()===endpoint&&r.status()===503);
+    await reload.click();await dialog.locator('.dialog-confirm').click();await failedRead;
+    await page.waitForFunction(()=>[...document.querySelectorAll('.grid-tools button')].some(b=>b.textContent==='サーバーの表示順を確認'&&!b.disabled));
+    assert.ok(await orderApply(page).isDisabled());
+    assert.deepEqual(await orderTitles(page).allInnerTexts(),['乙','甲']);
+    await page.unroute(endpoint);
+    await check.click();
+    await page.locator('.grid-tools .status-success').waitFor();
+    assert.ok(await search.isEnabled());
+    assert.deepEqual(await orderTitles(page).allInnerTexts(),['乙','甲']);
+    assert.deepEqual(await page.locator('[data-editor]').evaluateAll(a=>a.map(el=>el.dataset.editor)),[second,first]);
+    assert.equal(await restore.count(),0);
+    assert.equal(writes,1);
+    // A transport error before the server receives the write must not permit
+    // resubmission until an explicit GET establishes the unchanged baseline.
+    const api=base+'/api/admin/order';
+    await page.route(api,route=>route.abort('failed'));
+    await moveRow(page,'乙を下へ移動');
+    await orderApply(page).click();await dialog.locator('.dialog-confirm').click();
+    await check.waitFor();assert.ok(await orderApply(page).isDisabled());
+    await page.unroute(api);
+    await check.click();
+    await page.locator('.grid-tools [role=alert]').filter({hasText:'変更前のまま'}).waitFor();
+    assert.deepEqual(await orderTitles(page).allInnerTexts(),['甲','乙']);
+    assert.equal(writes,2);
+    assert.ok(await orderApply(page).isEnabled());
+    // A successful HTTP read with the previous ranks is also unverified.
+    const stale=await ctx.request.get(endpoint);
+    await page.route(endpoint,route=>route.fulfill({response:stale}));
+    await orderApply(page).click();await dialog.locator('.dialog-confirm').click();
+    await check.waitFor();assert.ok(await orderApply(page).isDisabled());
+    await page.unroute(endpoint);
+    await check.click();await page.locator('.grid-tools .status-success').waitFor();
+    assert.deepEqual(await orderTitles(page).allInnerTexts(),['甲','乙']);
+    assert.equal(writes,3);
+  }finally{await browser.close();}
+});
+
+test('C16/17/21/23: grid names, actions and dates stay legible at narrow desktop and phone widths', {timeout:90000},async()=>{
+  const browser=await chromium.launch();
+  try{
+    const ctx=await authorContext(browser);
+    const page=await ctx.newPage();page.setDefaultTimeout(7000);
+    const create=async(kind,parentId,title,details={})=>{
+      const response=await ctx.request.post(base+'/api/admin/nodes',{headers:{Origin:base},
+        data:{kind,parentId,content:{title,body:'',details}}});
+      assert.equal(response.status(),201,await response.text());
+      return (await response.json()).id;
+    };
+    const series=await create('series',null,'layout-'+crypto.randomUUID()),owner='/admin/series/'+series;
+    const period=await create('periodization',series,'long-period-name-'.repeat(7),{relativeYears:'0'});
+    const event=await create('event',period,'event',{year:'12'});
+    const category=await create('category',series,'場所'),tip=await create('tip',category,'港');
+    for(const [language,width] of [['ja',320],['ja',390],['en',769],['en',1101],['ja',1366],['en',1366],['en',1680]]){
+      await ctx.addCookies([{name:'eternalia-ui-language',value:language,url:base}]);
+      await page.setViewportSize({width,height:840});
+      for(const [group,id,scope] of [['stories/chapters',fixture.chapter,root],['timeline/events',event,owner]]){
+        const {scroller}=await scrollGrid(page,group,id,scope);
+        await page.locator('html[lang="'+language+'"]').waitFor();
+        const advanced=page.locator('.advanced-filters summary');
+        await advanced.click();
+        await page.locator('[data-grid-date-field]').selectOption('created');
+        await page.locator('[data-grid-range-start]').fill('2000-02-03 00:00:00');
+        await page.locator('[data-grid-range-end]').fill('2099-04-05 23:59:07');
+        await advanced.click();
+        assert.match(await advanced.innerText(),/2000-02-03 00:00:00 .*2099-04-05 23:59:07 JST/);
+        await page.evaluate(()=>document.fonts.ready);
+        const size=await gridGeometry(scroller);
+        assert.ok(size.documentScroll<=size.documentWidth+1&&size.scroll<=size.width+1&&size.left===0,JSON.stringify({language,width,group,size}));
+        const controls=await scroller.evaluate(table=>{
+          const {left,right}=table.getBoundingClientRect();
+          const items=[...table.querySelectorAll('[data-editor], .adjacent-order-actions button')];
+          return {count:items.length,clipped:items.filter(item=>{
+            const rect=item.getBoundingClientRect();
+            return rect.width<44||rect.height<44||rect.left<Math.max(left,0)-1||rect.right>Math.min(right,innerWidth)+1;
+          }).map(item=>item.getAttribute('aria-label'))};
+        });
+        assert.ok(controls.count>=3);
+        assert.deepEqual(controls.clipped,[],JSON.stringify({language,width,group}));
+      }
+    }
+    await ctx.addCookies([{name:'eternalia-ui-language',value:'ja',url:base}]);
+    await page.setViewportSize({width:390,height:840});
+    const {link}=await scrollGrid(page,'settings/tips',tip,owner);
+    const gap=await link.evaluate(a=>a.getBoundingClientRect().left-a.previousElementSibling.getBoundingClientRect().right);
+    assert.equal(gap,6);
+    const colour=(row,state)=>row.locator('[data-state="'+state+'"]').evaluate(el=>getComputedStyle(el).color);
+    const short=link.locator('xpath=ancestor::tr');
+    assert.equal(await colour(short,'unpublished'),'rgb(204, 204, 204)');
+    assert.equal(await colour(short,'restricted'),'rgb(255, 186, 140)');
+    await scrollGrid(page,'settings/tips',fixture.tip);
+    const live=page.locator('tr').filter({has:page.locator('[data-editor="'+fixture.tip+'"]')});
+    assert.equal(await colour(live,'public'),'rgb(127, 223, 255)');
+    assert.equal(await colour(live,'readable'),'rgb(127, 223, 255)');
+    const hidden=await scrollGrid(page,'settings/categories',fixture.hiddenCategory);
+    assert.equal(await colour(hidden.link.locator('xpath=ancestor::tr'),'private'),'rgb(255, 186, 140)');
+  }finally{await browser.close();}
 });

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { selectSiblings, orderTitles } from './inline-order.mjs';
 
 const fixture = JSON.parse(await readFile(process.env.HTTP_FIXTURE_FILE, 'utf8'));
 const base = process.env.HTTP_BASE_URL;
@@ -41,25 +42,37 @@ test('AUTHOR-L10N-01/02: author management type labels follow live locale withou
       assert.match(await kindLabel.innerText(), /^設定$/,
         'published content type must react to en→ja');
 
-      const orderPath='/admin/series/'+fixture.seriesA+'/order/volume/'+fixture.seriesA;
+      const orderPath='/admin/series/'+fixture.seriesA+'/stories/volumes';
       const nodesResponse=await context.request.get(base+'/api/admin/nodes');
       assert.equal(nodesResponse.status(),200);
       const parentTitle=(await nodesResponse.json()).find(n=>n.id===fixture.seriesA).draft.title;
       await page.goto(base+orderPath);
-      const scope=page.locator('.order-scope');
-      await scope.waitFor();
-      assert.equal(await scope.innerText(), `親となる項目: ${parentTitle} - 項目の種類: 編`);
-      const titles=page.locator('.order-list li > span');await titles.first().waitFor();
+      await selectSiblings(page,fixture.seriesA);
+      const scope=page.locator('main .topic-path a[href="/admin/series/'+fixture.seriesA+'"]');
+      const active=page.locator('.kind-navigation a[aria-current=page]');
+      const series=page.locator('main .topic-path a[href="/admin/series"]');
+      const down=page.locator('.adjacent-order-actions button').nth(1);
+      assert.equal(await scope.innerText(),parentTitle);
+      assert.equal(await active.innerText(),'編');
+      assert.equal(await series.innerText(),'シリーズ');
+      assert.match(await down.getAttribute('aria-label'),/を下へ移動$/);
+      const titles=orderTitles(page);
       const before=await titles.allInnerTexts();
-      assert.equal(await page.locator('main select').count(),0,'scope is fixed by the route');
+      assert.equal(await page.locator('main select[data-parent-filter]').count(),0,'scope is fixed by the route');
       await selectUiLanguage(page,'en');
-      await page.getByRole('heading',{name:'Reorder',exact:true}).waitFor();
-      assert.equal(await scope.innerText(), `Parent item: ${parentTitle} - Item type: Arc`);
+      await page.getByRole('heading',{name:'Arc',exact:true}).waitFor();
+      assert.equal(await scope.innerText(),parentTitle);
+      assert.equal(await active.innerText(),'Arc');
+      assert.equal(await series.innerText(),'Series');
+      assert.match(await down.getAttribute('aria-label'),/ move down$/);
       assert.equal(new URL(page.url()).pathname,orderPath,'locale switch must preserve series, parent and kind');
       assert.deepEqual(await titles.allInnerTexts(),before,'locale switch must preserve sibling identities and order');
       await selectUiLanguage(page,'ja');
-      await page.getByRole('heading',{name:'並べ替え',exact:true}).waitFor();
-      assert.equal(await scope.innerText(), `親となる項目: ${parentTitle} - 項目の種類: 編`);
+      await page.getByRole('heading',{name:'編',exact:true}).waitFor();
+      assert.equal(await scope.innerText(),parentTitle);
+      assert.equal(await active.innerText(),'編');
+      assert.equal(await series.innerText(),'シリーズ');
+      assert.match(await down.getAttribute('aria-label'),/を下へ移動$/);
       assert.deepEqual(await titles.allInnerTexts(),before);
       await context.close();
     } finally { await browser.close(); }
@@ -73,7 +86,7 @@ test('AUTHOR-DOM-01: anonymous visits to author management routes render auth bo
       const context = await browser.newContext();
       for (const [path, expectedPath, heading] of [
         ['/admin/series/' + fixture.seriesA + '/publication', '/login', 'ログイン'],
-        ['/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA, '/login', 'ログイン'],
+        ['/admin/series/' + fixture.seriesA + '/stories/volumes', '/login', 'ログイン'],
       ]) {
         // Both canonical admin routes redirect unauthenticated visitors.
         const page = await context.newPage();
@@ -85,8 +98,8 @@ test('AUTHOR-DOM-01: anonymous visits to author management routes render auth bo
         await panel.getByRole('link', { name: 'Discordでログイン', exact: true }).waitFor();
         assert.equal(await page.locator('main.site-main nav.topic-path[aria-label]').count(), 1);
         assert.equal(await page.locator('main.site-main section.stone-panel').count(), 1);
-        assert.equal(await page.locator('.publication-filters, .order-scope').count(), 0);
-        assert.equal(await page.locator('.publication-row, .order-list > li').count(), 0);
+        assert.equal(await page.locator('.publication-filters, .grid-filters').count(), 0);
+        assert.equal(await page.locator('.publication-row, .admin-node-grid tbody tr').count(), 0);
         assert.ok(!(await page.locator('main').innerText()).includes(privateTip),
           path + ' must not disclose author node titles');
         await page.close();
@@ -108,10 +121,10 @@ test('AUTHOR-DOM-02: publication and ordering screens compose shell/panel and fi
         url: base, httpOnly: true, sameSite: 'Lax',
       }]);
       const page = await context.newPage();
-      for (const path of ['/admin/series/' + fixture.seriesA + '/publication', '/admin/series/' + fixture.seriesA + '/order/volume/' + fixture.seriesA]) {
+      for (const path of ['/admin/series/' + fixture.seriesA + '/publication', '/admin/series/' + fixture.seriesA + '/stories/volumes']) {
         const response = await page.goto(base + path);
         assert.equal(response?.status(), 200);
-        const data = path.endsWith('publication') ? '.publication-row' : '.order-list li';
+        const data = path.endsWith('publication') ? '.publication-row' : '.admin-node-grid tbody tr';
         await page.locator(data).first().waitFor();
         const dom = await page.evaluate(() => {
           const main = document.querySelector('main.site-main');

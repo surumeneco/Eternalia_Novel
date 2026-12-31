@@ -12,7 +12,7 @@ const selectedPageBody = computed<string>({
   set: value => { const pages = chapterPages.value.slice(); pages[selectedPage.value] = value; chapterPages.value = pages; },
 });
 const pageTools = ref<HTMLElement | null>(null);
-const opener = ref<HTMLButtonElement | null>(null);
+const opener = ref<InstanceType<typeof import('./ActionButton.vue').default> | null>(null);
 const menuId = useId();
 const expanded = ref(false);
 const atEnd = computed(() => selectedPage.value === chapterPages.value.length - 1);
@@ -136,40 +136,40 @@ function insertRuby() {
 <template>
   <div class="manuscript-toolbar" role="group" :aria-label="t('studioManuscriptToolbar')">
     <nav class="page-controls" :aria-label="t('studioPageControls')">
-      <button type="button" class="inline-action action-icon" :disabled="busy || composingBody || selectedPage === 0"
+      <ActionButton icon :disabled="busy || composingBody || selectedPage === 0"
         :aria-label="t('studioPagePrevious')" :title="t('studioPagePrevious')" @click="jumpPage(selectedPage - 1)">
         <i class="bi bi-chevron-left" aria-hidden="true" />
-      </button>
+      </ActionButton>
       <label><span class="visually-hidden">{{ t('studioPageSelect') }}</span>
         <select :value="selectedPage" :disabled="busy || composingBody" @change="jumpPage(Number(($event.target as HTMLSelectElement).value))">
           <option v-for="(_, index) in chapterPages" :key="index" :value="index">{{ index + 1 }} / {{ chapterPages.length }}</option>
         </select>
       </label>
-      <button type="button" class="inline-action action-icon" :disabled="busy || composingBody || atEnd"
+      <ActionButton icon :disabled="busy || composingBody || atEnd"
         :aria-label="t('studioPageNext')" :title="t('studioPageNext')" @click="jumpPage(selectedPage + 1)">
         <i class="bi bi-chevron-right" aria-hidden="true" />
-      </button>
+      </ActionButton>
     </nav>
     <div class="manuscript-actions">
-      <button type="button" class="inline-action" :disabled="busy || composingBody" :aria-label="t('studioRubyButton')"
-        :title="t('studioRubyButton')" @mousedown.prevent @click="insertRuby()">{{ language === 'en' ? 'Ruby' : 'ルビ' }}</button>
-      <button type="button" class="inline-action action-icon" :disabled="busy || composingBody || selectedPage === 0"
+      <ActionButton :disabled="busy || composingBody" :aria-label="t('studioRubyButton')"
+        :title="t('studioRubyButton')" @mousedown.prevent @click="insertRuby()">{{ language === 'en' ? 'Ruby' : 'ルビ' }}</ActionButton>
+      <ActionButton icon :disabled="busy || composingBody || selectedPage === 0"
         :aria-label="t('studioPageMoveUp')" :title="t('studioPageMoveUp')" @click="reorderPage(-1)">
         <i class="bi bi-arrow-up" aria-hidden="true" />
-      </button>
-      <button type="button" class="inline-action action-icon" :disabled="busy || composingBody || atEnd"
+      </ActionButton>
+      <ActionButton icon :disabled="busy || composingBody || atEnd"
         :aria-label="t('studioPageMoveDown')" :title="t('studioPageMoveDown')" @click="reorderPage(1)">
         <i class="bi bi-arrow-down" aria-hidden="true" />
-      </button>
+      </ActionButton>
       <div ref="pageTools" class="page-tools" @keydown.esc="escape">
-        <button ref="opener" type="button" class="inline-action action-icon action-accent" :disabled="busy || composingBody"
+        <ActionButton ref="opener" tone="accent" icon :disabled="busy || composingBody"
           :aria-label="menuLabel" :title="menuLabel" :aria-expanded="expanded" :aria-controls="menuId" @click="expanded = !expanded">
           <i class="bi bi-plus-square" aria-hidden="true" />
-        </button>
+        </ActionButton>
         <div v-show="expanded" :id="menuId" class="page-insert" role="group" :aria-label="menuLabel">
-          <button type="button" class="inline-action" :disabled="busy || composingBody" @click="insertPage('after')">{{ t('studioPageButton') }}</button>
-          <button type="button" class="inline-action" :disabled="busy || composingBody || atEnd" @click="insertPage('end')">{{ t('studioPageAppend') }}</button>
-          <button type="button" class="inline-action" :disabled="busy || composingBody" @mousedown.prevent @click="insertPage('cursor')">{{ t('studioPageSplit') }}</button>
+          <ActionButton :disabled="busy || composingBody" @click="insertPage('after')">{{ t('studioPageButton') }}</ActionButton>
+          <ActionButton :disabled="busy || composingBody || atEnd" @click="insertPage('end')">{{ t('studioPageAppend') }}</ActionButton>
+          <ActionButton :disabled="busy || composingBody" @mousedown.prevent @click="insertPage('cursor')">{{ t('studioPageSplit') }}</ActionButton>
         </div>
       </div>
     </div>

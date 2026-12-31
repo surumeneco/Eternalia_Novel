@@ -13,9 +13,10 @@ export async function observeDictionaryFilterHistory(action){
   const senses=entries=>JSON.stringify(entries.map(([c,definition])=>({id:randomUUID(),partOfSpeechId:c.id,definition,etymologies:[]})));
   const a=await create('word',l,'alpha','',{meanings:senses([[noun,'sea blue'],[verb,'run'],[noun,'sky']])});
   const b=await create('word',l,'beta','',{meanings:senses([[verb,'sea motion'],[noun,'mountain']])});
+  const grammar=await create('grammar',l,p+'-grammar','grammar body');
   const hidden=await create('word',l,'hidden','',{meanings:senses([[noun,'sea hidden']])});
   const foreign=await create('word',other,'gamma','',{meanings:senses([[noun,'sea other']])});
-  for(const id of [series,l,other,a,b,hidden,foreign])await publish(id);
+  for(const id of [series,l,other,a,b,grammar,hidden,foreign])await publish(id);
   await request('POST','/api/admin/nodes/'+hidden+'/visibility',{expectedRevision:(await get(hidden)).revision,isPublic:false,publicSince:null});
   const path='/series/'+series+'/dictionaries/'+l,detail=path+'/words/'+a,otherPath='/series/'+series+'/dictionaries/'+other;
   for(const width of [320,1280]){
@@ -39,8 +40,35 @@ export async function observeDictionaryFilterHistory(action){
    await q.fill('sea');await pos.selectOption('名詞');const settled=await waitTitles(['alpha']);
    const url=await waitUrl('sea','名詞');
    assert.ok(settled&&await link().count()===1,JSON.stringify({stage:'before detail',url:page.url(),query:await q.inputValue(),pos:await pos.inputValue(),titles:await titles()}));
-   await link().click();await page.waitForURL(base+detail);
+   await page.setViewportSize({width,height:300});
+   const languageDetails=page.locator('.dictionary-views').getByRole('link',{name:'言語 - 詳細'});
+   await languageDetails.evaluate(el=>window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top-100,behavior:'instant'}));
+   const scroll=await page.evaluate(()=>window.scrollY);
+   assert.ok(scroll>0);
+   await languageDetails.click();
+   const backToWords=page.getByRole('link',{name:'単語一覧へ戻る'});await backToWords.waitFor();
+   assert.equal(new URL(page.url()).searchParams.get('q'),'sea');
+   assert.equal(new URL(page.url()).searchParams.get('pos'),'名詞');
+   await backToWords.click();await q.waitFor();
+   assert.ok(await waitUrl('sea','名詞') && await checkFilters());
+   await page.waitForFunction(y=>Math.abs(window.scrollY-y)<=1,scroll);
+   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+   assert.ok(Math.abs((await page.evaluate(()=>window.scrollY))-scroll)<=1);
+   await page.locator('.dictionary-views').getByRole('link',{name:'文法',exact:true}).click();
+   await page.locator('.dictionary-views').getByRole('link',{name:'単語',exact:true}).click();
+   await q.waitFor();
+   assert.ok(await checkFilters());
+   await page.locator('.dictionary-views').getByRole('link',{name:'文法',exact:true}).click();
+   await page.locator('main .reader-list').getByRole('link',{name:p+'-grammar',exact:true}).click();
+   await page.getByRole('link',{name:'言語詳細へ戻る'}).click();
+   await backToWords.click();await q.waitFor();
+   assert.ok(await waitUrl('sea','名詞') && await checkFilters());
+   await page.setViewportSize({width,height:844});
+   await link().click();await page.waitForURL(u=>u.pathname===detail&&u.searchParams.get('q')==='sea'&&u.searchParams.get('pos')==='名詞');
    const defs=page.locator('.meaning-list .meaning-definition');await defs.first().waitFor();
+   assert.deepEqual(await page.locator('.meaning-list').evaluate(el=>{
+     const css=getComputedStyle(el);return [css.listStyleType,css.paddingInlineStart];
+   }),['none','0px']);
    const detailOrder=equal(await defs.allTextContents(),['sea blue','run','sky'])&&equal(await page.locator('.meaning-list .meaning-class').allTextContents(),['名詞','動詞','名詞']);
    await page.goBack();await page.waitForURL(u=>u.pathname===path);await q.waitFor();await ready(page);
    const snapshot = async () => {
@@ -66,6 +94,14 @@ export async function observeDictionaryFilterHistory(action){
    await q.fill('sea');await pos.selectOption('名詞');await waitTitles(['alpha']);
    await clear.click();const cleared=await q.inputValue()===''&&await pos.inputValue()===''&&await waitTitles(expected);const urlCleared=await waitUrl('','');
    if (action === '条件解除') return await snapshot();
+   await page.setViewportSize({width,height:300});
+   await languageDetails.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+   await languageDetails.click();
+   await page.locator('.topic-path').getByRole('link',{name:'辞書',exact:true}).click();
+   await page.locator('main .domain-list').getByRole('link',{name:p+'-language',exact:true}).click();
+   await q.waitFor();
+   await page.waitForFunction(()=>window.scrollY===0);
+   assert.ok(await waitUrl('','')&&await waitTitles(expected));
    await page.goto(base+otherPath);await q.waitFor();await ready(page);const isolated=await q.inputValue()===''&&await pos.inputValue()===''&&await waitTitles(['gamma']);
    if (action === '別言語へ移動') return await snapshot();
    rows.push({width,initial,composite,summaryCorrect,sameSense,spelling,url,detailOrder,back,reload,direct,confidential,cleared,urlCleared,isolated});

@@ -223,8 +223,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
           <aside class="memo-sidebar">
             <div class="memo-actions heading-actions">
               <h2>{{ localized('メモ一覧','Note list') }}</h2>
-              <button type="button" class="inline-action action-primary action-icon" :disabled="busy || loading" @click="startNew"
-                :aria-label="t('memoNew')" :title="t('memoNew')"><i class="bi bi-plus-square" aria-hidden="true" /></button>
+              <ActionButton variant="solid" icon :disabled="busy || loading" @click="startNew"
+                :aria-label="t('memoNew')" :title="t('memoNew')"><i class="bi bi-plus-square" aria-hidden="true" /></ActionButton>
             </div>
             <label>{{ t('memoSearch') }}
               <input v-model="search" type="search" :placeholder="t('memoSearchPlaceholder')" />
@@ -232,32 +232,32 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
             <ReadingSkeleton v-if="loading" :label="t('loading')" />
             <ul v-else class="memo-list">
               <li v-for="memo in visibleMemos" :key="memo.id">
-                <button class="inline-action" type="button" :disabled="busy || loading" :aria-pressed="selectedId === memo.id && !newMemo" @click="selectMemo(memo.id)">
+                <ActionButton :disabled="busy || loading" :aria-pressed="selectedId === memo.id && !newMemo" @click="selectMemo(memo.id)">
                   {{ memo.title }}
-                  <time class="note" :datetime="memo.updatedAt"><i class="bi bi-clock" aria-hidden="true" />{{ new Date(memo.updatedAt).toLocaleDateString(language==='en'?'en-US':'ja-JP') }}</time>
-                  <span v-if="memo.tags.length" class="note"><i class="bi bi-tag" aria-hidden="true" /> {{ memo.tags.map(memoTagName).join(' ') }}</span>
-                </button>
+                  <time class="note memo-meta" :datetime="memo.updatedAt"><i class="bi bi-clock" aria-hidden="true" /><span class="visually-hidden">{{ localized('更新日','Updated') }}</span>{{ new Date(memo.updatedAt).toLocaleDateString(language==='en'?'en-US':'ja-JP') }}</time>
+                  <span v-if="memo.tags.length" class="note memo-meta"><i class="bi bi-tag" aria-hidden="true" /><span class="visually-hidden">{{ localized('タグ','Tags') }}</span>{{ memo.tags.map(memoTagName).join(' ') }}</span>
+                </ActionButton>
               </li>
             </ul>
-            <div v-if="tagLoadError" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><button type="button" class="inline-action action-primary" :disabled="tagLoading" @click="refreshTagCatalog">{{ t('retry') }}</button></div>
+            <div v-if="tagLoadError" role="alert" class="error-text"><p>{{ t('gridTagLoadError') }}</p><ActionButton variant="solid" :disabled="tagLoading" @click="refreshTagCatalog">{{ t('retry') }}</ActionButton></div>
             <p v-if="tagSearchIncomplete" role="status" class="note">{{ localized('タグ名による検索結果は未確認です。','Tag-name search results are not yet confirmed.') }}</p>
             <p v-if="loadedOnce && !loading && !visibleMemos.length && !tagSearchIncomplete" class="note">{{ t('memoEmpty') }}</p>
           </aside>
           <section class="memo-editor">
             <div class="heading-actions">
               <h2>{{ newMemo ? t('memoNew') : selected?.title || t('memoEdit') }}</h2>
-              <button type="button" class="inline-action action-icon" :disabled="loading || busy" @click="reload"
-                :aria-label="t('studioReload')" :title="t('studioReload')"><i class="bi bi-arrow-clockwise" aria-hidden="true" /></button>
-              <button v-if="selected && !newMemo" type="button" class="inline-action action-danger action-icon"
+              <ActionButton icon :disabled="loading || busy" @click="reload"
+                :aria-label="t('studioReload')" :title="t('studioReload')"><i class="bi bi-arrow-clockwise" aria-hidden="true" /></ActionButton>
+              <ActionButton v-if="selected && !newMemo" tone="danger" icon
                 :disabled="busy || loading" :aria-label="selected.title+' - '+localized('メモを削除','Delete note')"
-                :title="localized('メモを削除','Delete note')" @click="removeMemo"><i class="bi bi-trash3" aria-hidden="true" /></button>
+                :title="localized('メモを削除','Delete note')" @click="removeMemo"><i class="bi bi-trash3" aria-hidden="true" /></ActionButton>
             </div>
             <form v-if="newMemo || selected" @submit.prevent="save">
               <label>{{ t('studioTitleLabel') }} <input v-model="title" data-field="title" required /></label>
               <label>{{ t('memoBody') }} <textarea v-model="body" data-field="body" rows="14" /></label>
               <TagPicker purpose="memo" v-model="tagIds" class="memo-tag-selector" :catalog="tagCatalog" :series-id="seriesId"
                 :reset-key="tagPickerGeneration" :load-error="tagLoadError" :loading="tagLoading" :refresh-catalog="refreshTagCatalog" />
-              <button type="submit" class="inline-action action-primary" :disabled="busy || loading">{{ t('memoSave') }}</button>
+              <ActionButton type="submit" variant="solid" :disabled="busy || loading">{{ t('memoSave') }}</ActionButton>
             </form>
             <p v-else>{{ t('memoChoose') }}</p>
           </section>
@@ -282,4 +282,5 @@ textarea { min-height:10rem;resize:vertical; }
 @media (max-width:800px) { .memo-grid { grid-template-columns:minmax(0,1fr); } }
 .memo-list button[aria-pressed=true] .note { color:var(--color-text-selected-note); }
 .memo-editor button[type=submit] { display:flex; margin-inline-start:auto; }
+.memo-meta .bi {margin-inline-end:var(--space-action-gap);}
 </style>

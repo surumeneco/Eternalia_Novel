@@ -40,6 +40,15 @@ export function formatJstLocalDateTime(timestamp: number): string | null {
   return iso.endsWith(':00') ? iso.slice(0, 16) : iso;
 }
 
+// Preserve incomplete input, but always show seconds for a valid author date.
+export function formatJstSeconds(value: string | number | null): string {
+  if (value === null || value === '') return '';
+  const iso = typeof value === 'number' ? formatJstLocalDateTime(value) : value;
+  if (!iso) return '';
+  if (parseJstLocalDateTime(iso) === null) return iso;
+  return iso.replace('T',' ') + (iso.length === 16 ? ':00' : '');
+}
+
 /** The author filters select whole seconds. Stored instants retain their milliseconds. */
 export function parseJstRangeEnd(input: string): number | null {
   const second = parseJstLocalDateTime(input);

@@ -81,10 +81,10 @@ test('UI6-ROUTE-02: relative Vue imports resolve by actual path, never same base
 
 test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normative source observation', async () => {
   const report = await inspectAppRouteComposition('apps/web/app');
-  assert.equal(report.pageCount, 63);
+  assert.equal(report.pageCount, 61);
   assert.equal(report.layoutCount, 1);
-  assert.equal(report.sourceCount, 65);
-  assert.equal(report.componentCount, 41);
+  assert.equal(report.sourceCount, 63);
+  assert.equal(report.componentCount, 44);
   for(const path of ['pages/admin/series/create.vue','pages/admin/series/[id]/create/[kind]/[parentId].vue']) {
     const owner=report.owners.find(item=>item.source===path);
     assert.ok(owner, path);
@@ -93,7 +93,7 @@ test('UI6-ROUTE-04/05: current series-first pages and layout retain non-normativ
     assert.ok(!owner.staticVueImports.some(item=>item.specifier==='~/pages/studio.vue'),path);
   }
   for(const source of ['pages/admin/series/order.vue','pages/admin/series/[id]/order/[kind]/[parentId].vue']) {
-    assert.ok(report.owners.find(item=>item.source===source)?.localComponents.includes('AdminSiblingOrder'),source);
+    assert.equal(report.owners.some(item=>item.source===source),false,source);
   }
   assert.ok(report.owners.find(item => item.source === 'pages/index.vue')?.localComponents.includes('ReaderPanel'));
   for (const source of ['pages/[...missing].vue','pages/admin/index.vue','pages/admin/series/[id]/index.vue','pages/series/[id]/index.vue']) {

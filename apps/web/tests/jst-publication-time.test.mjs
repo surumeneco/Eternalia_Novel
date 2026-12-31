@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseJstLocalDateTime, formatJstLocalDateTime, formatJstDisplay } from '../app/utils/jst-publication-time.ts';
+import { parseJstLocalDateTime, formatJstSeconds, formatJstLocalDateTime, formatJstDisplay } from '../app/utils/jst-publication-time.ts';
 
 test('PB-05: datetime-local is ALWAYS JST (+09) even if browser/Node TZ is different',()=>{
  const original = process.env.TZ;
@@ -47,4 +47,12 @@ test('PB-05: published date display is JST independent of browser timezone',()=>
     assert.equal(en,formatJstDisplay(ms,'en'));
    }
  }finally{if(original===undefined)delete process.env.TZ;else process.env.TZ=original}
+});
+
+test('JST summaries include zero seconds and preserve incomplete input', () => {
+  assert.equal(formatJstSeconds('2031-12-01T14:21'),'2031-12-01 14:21:00');
+  assert.equal(formatJstSeconds(Date.parse('2031-12-01T05:21:01Z')),'2031-12-01 14:21:01');
+  assert.equal(formatJstSeconds('2031-02-30T14:21'),'2031-02-30T14:21');
+  assert.equal(formatJstSeconds('2031-02-'),'2031-02-');
+  assert.equal(formatJstSeconds(null),'');
 });

@@ -77,11 +77,10 @@ export async function observeManagementTableActions(){
           keyboard=await wrap.evaluate(e=>e.scrollLeft>0);
           if(!keyboard){try{await page.waitForFunction(sel=>document.querySelector(sel)?.scrollLeft>0,scrollSel,{timeout:1500});keyboard=true}catch{}}
         }
-        records.push({path,width,flow:tableSel==='.master-table'&&width===320,compact:tableSel==='.admin-node-grid'&&width===320,...v,keyboard,focus});
+        records.push({path,width,flow:tableSel==='.master-table'&&width===320,compact:tableSel==='.admin-node-grid'&&v.stacked,...v,keyboard,focus});
       }
     }
-    // Exercise pinned focus above the stacked breakpoint on a wide table.
-    // At phone widths each labelled record must fit without lateral scrolling.
+    // Both rails can leave too little space for a table even at tablet widths.
     const narrow=await browser.newContext({locale:'ja-JP',viewport:{width:800,height:844},deviceScaleFactor:2,reducedMotion:'reduce'});
     let partialFocusVisible=false;
     try{
@@ -101,7 +100,7 @@ export async function observeManagementTableActions(){
         const target=a.getBoundingClientRect();
         return {left:target.left,right:target.right,edge:w.right,scroll:s.scrollLeft};
       });
-      assert.ok(initial.scroll>0 && initial.right<=initial.edge,JSON.stringify(initial));
+      assert.ok(initial.scroll===0 && initial.right<=initial.edge+1,JSON.stringify(initial));
       await p.keyboard.press('Tab');
       const focused=await link.evaluate(a=>{
         const r=a.getBoundingClientRect(),s=a.closest('.admin-grid-scroller').getBoundingClientRect();
@@ -147,8 +146,8 @@ export async function observeManagementTableActions(){
     const buttonShape=x=>JSON.stringify([x.radius,x.line]);
     const adds=[gridAdd,readerAdd,memoNew,masterAdd];
     const result={
-      '出力.表の外観統一':shapes.size===1&&publicationShapes.size===1&&compactShapes.size===1&&compact.length===grid.length&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
-      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus)&&publication.every(r=>r.publicationFit&&!r.canScroll)&&records.filter(r=>r.width===320).every(r=>r.compact?r.stacked&&!r.canScroll:(r.flow||r.publication)&&!r.canScroll),
+      '出力.表の外観統一':shapes.size===1&&publicationShapes.size===1&&compactShapes.size===1&&compact.filter(r=>r.width===320).length===grid.length&&records.every(r=>r.header[4]==='2px'&&contrast(r.headerBorder,r.headerBackground)>=3&&contrast(r.headerText,r.headerBackground)>=4.5&&r.headers.every(h=>h.scope==='col')),
+      '出力.表内スクロールと操作':partialFocusVisible&&records.every(r=>r.region&&r.confined&&r.keyboard&&r.focus&&!r.canScroll)&&publication.every(r=>r.publicationFit&&!r.canScroll)&&records.filter(r=>r.width===320).every(r=>r.compact?r.stacked&&!r.canScroll:(r.flow||r.publication)&&!r.canScroll),
       '出力.追加操作面統一':adds.every(a=>a.height>=44&&a.width>=44&&a.primary&&(!a.icon||a.width===a.height))&&new Set(adds.map(buttonShape)).size===1,
       '出力.操作階層と状態':gridAdd.bg!==readerEdit.bg&&gridAdd.weight!==readerEdit.weight&&!readerEdit.primary&&readerEdit.height>=44&&emptyDisabled&&adds.every(a=>a.name.length>0),
       '出力.対象と入力維持':gridAdd.href==='/admin/series/create'&&readerAdd.href===gridAdd.href&&readerEdit.href===root+'/settings/tips/'+f.tip+'/edit'&&held&&partial&&cleared

@@ -1,5 +1,5 @@
 import {authorPublicationStatus} from '~/utils/author-publication-status';
-import {formatJstLocalDateTime} from '~/utils/jst-publication-time';
+import {formatJstSeconds} from '~/utils/jst-publication-time';
 import type { AdminManagementNode } from '@eternalia/contracts';
 type PublicationRow=Pick<AdminManagementNode,'id'|'kind'|'parentId'|'draft'|'published'|'live'|'isPublic'|'publicSince'>;
 export function usePublicationLabels<T extends PublicationRow>(
@@ -14,13 +14,15 @@ export function usePublicationLabels<T extends PublicationRow>(
     const visible=state.label==='pubVisible';
     const scheduled=node.published&&node.isPublic&&node.publicSince!==null&&now.value!==null&&node.publicSince>now.value;
     const first=scheduled&&!node.live;
-    const own=!node.published||first?word('未公開','Unpublished'):node.isPublic?t('pubPublic'):t('pubPrivate');
+    const ownState:'public'|'private'|'unpublished'=!node.published||first?'unpublished':node.isPublic?'public':'private';
+    const own=ownState==='unpublished'?word('未公開','Unpublished'):ownState==='public'?t('pubPublic'):t('pubPrivate');
     const value=state.label==='gridStatusUnavailable'?'—':visible?word('可','Yes'):word('不可','No');
     const reason=state.label==='pubAncestorPrivate'?t(state.label)+' '+(state.ancestor.published?.value.title??state.ancestor.draft.title)
       :['pubDateUnset','gridStatusUnavailable'].includes(state.label)?t(state.label):'';
-    const at=scheduled?formatJstLocalDateTime(node.publicSince!)?.replace('T',' ').padEnd(19,':00'):'';
+    const at=scheduled?formatJstSeconds(node.publicSince):'';
     const timing=scheduled?(first?word('初回予約','First publication'):word('次稿予約','Next edition'))+' '+at+' JST':'';
-    return {own,value,visible,live:!!node.published&&node.isPublic&&!first,reason,timing,
+    const readState:'readable'|'restricted'|undefined=state.label==='gridStatusUnavailable'?undefined:visible?'readable':'restricted';
+    return {ownState,readState,own,value,visible,live:!!node.published&&node.isPublic&&!first,reason,timing,
       name:readerColumn.value+' '+value+' '+t(state.label)};
   }
   const publicationRows=computed(()=>new Map([...byId.value].map(([id,node])=>[id,labels(node)])));

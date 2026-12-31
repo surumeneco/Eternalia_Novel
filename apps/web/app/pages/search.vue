@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ReaderEventDialog from '~/components/ReaderEventDialog.vue';
+const eventDialog=ref<InstanceType<typeof ReaderEventDialog>|null>(null);
 const {readerRoot,checkReaderResponse}=useReaderScope();
 import type { ReaderKind, ReaderNode } from '~/types/reader';
 import { richContentExcerpt } from '~/utils/rich-content-tokenizer';
@@ -140,11 +142,16 @@ function itemLink(node: ReaderNode): string {
   return publicNodeRoute(scopedTree.value,node.id) ?? '/jump/' + encodeURIComponent(node.id);
 }
 const summaries = computed(() => new Map(results.value.map(node => [node.id, richContentExcerpt(node.content.body ?? '')])));
-function parentName(node: ReaderNode): string {
-  const parent = node.parentId ? byId.value.get(node.parentId) : null;
-  if (!parent || parent.kind === 'series') return '';
-  const volume = parent.kind === 'part' && parent.parentId ? byId.value.get(parent.parentId) : null;
-  return [volume?.content.title, parent.content.title].filter(Boolean).join(' - ');
+function parentNames(node: ReaderNode): string[] {
+  const names: string[] = [];
+  const seen = new Set([node.id]);
+  let parent = node.parentId ? byId.value.get(node.parentId) : null;
+  while (parent && parent.kind !== 'series' && !seen.has(parent.id)) {
+    seen.add(parent.id);
+    names.unshift(parent.content.title);
+    parent = parent.parentId ? byId.value.get(parent.parentId) : null;
+  }
+  return names;
 }
 </script>
 
@@ -156,7 +163,7 @@ function parentName(node: ReaderNode): string {
       <ReadingSkeleton v-if="revalidationPending || seriesPending" :label="t('loading')" />
       <div v-else-if="seriesError" role="alert">
         <p class="error-text">{{ t('seriesLoadError') }}</p>
-        <button type="button" class="inline-action action-primary" @click="refreshSeries()">{{ t('retry') }}</button>
+        <ActionButton variant="solid" @click="refreshSeries()">{{ t('retry') }}</ActionButton>
       </div>
       <template v-else-if="!selectedSeriesId">
         <p v-if="!series?.length" class="note">{{ t('seriesEmpty') }}</p>
@@ -196,15 +203,20 @@ function parentName(node: ReaderNode): string {
         <ReadingSkeleton v-if="treePending" :label="t('searchLoading')" />
         <div v-else-if="treeError" role="alert">
           <p class="error-text">{{ t('searchLoadError') }}</p>
-          <button type="button" class="inline-action action-primary" @click="refreshTree()">{{ t('retry') }}</button>
+          <ActionButton variant="solid" @click="refreshTree()">{{ t('retry') }}</ActionButton>
         </div>
         <template v-else>
           <p role="status" class="note">{{ selectedSeries.content.title }}：{{ results.length }} {{ t('searchResultsUnit') }}</p>
+          <ReaderEventDialog ref="eventDialog" />
           <ul v-if="results.length" class="reader-list">
             <li v-for="item in results" :key="item.id" class="search-result">
-              <NuxtLink :to="itemLink(item)" :aria-describedby="'result-context-' + item.id">{{ item.content.title }}</NuxtLink>
+              <NuxtLink :to="itemLink(item)" :aria-describedby="'result-context-' + item.id"
+                :aria-haspopup="item.kind==='event'?'dialog':undefined"
+                @click.capture="eventDialog?.show($event,item,selectedSeriesId)">{{ item.content.title }}</NuxtLink>
               <span :id="'result-context-' + item.id" class="note"> - {{ kindLabels[item.kind] }}
-                <template v-if="parentName(item)"> - {{ parentName(item) }}</template>
+                <template v-for="(name,index) in parentNames(item)" :key="index">
+                  <i v-if="index" class="bi bi-chevron-right" aria-hidden="true" /><template v-else> - </template>{{ name }}
+                </template>
               </span>
               <p v-if="summaries.get(item.id)" class="result-summary">{{ summaries.get(item.id) }}</p>
               <RecentUpdateDates :author-status="item.authorStatus" :published-at="item.publishedAt" />
@@ -212,7 +224,7 @@ function parentName(node: ReaderNode): string {
           </ul>
           <template v-else>
             <p>{{ t(hasFilters ? 'searchEmpty' : 'searchInitialEmpty') }}</p>
-            <button v-if="hasFilters" type="button" class="inline-action" @click="clearFilters">{{ t('readerClearFilters') }}</button>
+            <ActionButton v-if="hasFilters" @click="clearFilters">{{ t('readerClearFilters') }}</ActionButton>
           </template>
         </template>
       </template>
@@ -227,6 +239,7 @@ function parentName(node: ReaderNode): string {
   position:relative; isolation:isolate; min-width:0; padding:var(--space-card-padding); overflow-wrap:anywhere;
   background:var(--color-background-soft); border:1px solid var(--color-border-base); border-radius:var(--radius-input);
 }
+.search-result .bi-chevron-right { margin-inline:var(--space-action-gap); }
 .search-result > a { display:inline; padding:0; border:0; background:none; font-weight:650; }
 /* Only the title is announced as the link name. There is one destination per result. */
 .search-result > a::after { content:""; position:absolute; inset:0; z-index:1; border-radius:var(--radius-input); }

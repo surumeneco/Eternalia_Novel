@@ -61,24 +61,24 @@ async function requestClose() {
     <div class="tag-add">
       <CandidateSearch :key="seriesId + '-' + resetKey" :choices="availableTags" :disabled="loading || !seriesId"
         :label="text('タグを検索','Search tags')" @choose="addTag" />
-      <button type="button" class="inline-action" :disabled="!seriesId || loading" @click="refreshCatalog()">{{ t('studioReload') }}</button>
+      <ActionButton :disabled="!seriesId || loading" @click="refreshCatalog()">{{ t('studioReload') }}</ActionButton>
     </div>
     <p v-if="loading" role="status" class="note">{{ t('loading') }}</p>
     <p v-else-if="loadError" role="alert" class="error-text">{{ text('タグマスタを取得できません。','Could not load tag catalog.') }}</p>
     <p v-else-if="!availableTags.length" class="note">{{ text('選択できるタグがありません。','No tags are available.') }}</p>
     <p v-if="seriesId" class="note">
-      <a :href="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`" aria-haspopup="dialog" class="inline-action action-icon" :title="t('tagMaster')" :aria-label="t('tagMaster')" @click.prevent="openManager"><i class="bi bi-gear" aria-hidden="true" /></a>
+      <ActionButton :href="`/admin/series/${encodeURIComponent(seriesId)}/masters/tags`" aria-haspopup="dialog" icon :title="t('tagMaster')" :aria-label="t('tagMaster')" @click.prevent="openManager"><i class="bi bi-gear" aria-hidden="true" /></ActionButton>
     </p>
     <ul v-if="modelValue.length" class="tag-list">
       <li v-for="(id, index) in modelValue" :key="id">
         <span>{{ selectedName(id, index) }}</span>
-        <button type="button" class="inline-action" :aria-label="selectedName(id, index) + t('tipRemoveSuffix')" @click="removeTag(id)">{{ t('tipRemove') }}</button>
+        <ActionButton :aria-label="selectedName(id, index) + t('tipRemoveSuffix')" @click="removeTag(id)">{{ t('tipRemove') }}</ActionButton>
       </li>
     </ul>
     <Teleport v-if="managerOpen" to="body">
       <dialog ref="dialog" class="tag-management-dialog" :aria-label="t('tagMaster')" @cancel.prevent="requestClose">
         <div class="tag-management-actions">
-          <button type="button" class="inline-action" :disabled="closing" autofocus @click="requestClose">{{ text('編集に戻る','Return to editor') }}</button>
+          <ActionButton :disabled="closing" autofocus @click="requestClose">{{ text('編集に戻る','Return to editor') }}</ActionButton>
         </div>
         <div class="tag-management-content" role="region" :aria-label="t('tagMaster')" tabindex="0">
           <Suspense>

@@ -18,8 +18,8 @@ const dates = computed(() => [
 }));
 </script>
 <template>
-  <span v-if="dates.length || tags?.length" class="recent-dates note">
-    <strong v-if="authorStatus">{{ authorStatus==='private'?t('pubPrivate'):(language==='en'?'Unpublished':'未公開') }}</strong>
+  <span v-if="dates.length || tags?.length || authorStatus" class="recent-dates note">
+    <PublicationStatus v-if="authorStatus" :value="authorStatus">{{ t(authorStatus==='private'?'pubPrivate':'studioUnpublished') }}</PublicationStatus>
     <span v-for="date in dates" :key="date.key" :class="date.className" :title="date.label">
       <i class="bi" :class="date.icon" aria-hidden="true" />
       <span class="visually-hidden">{{ date.label }}</span>

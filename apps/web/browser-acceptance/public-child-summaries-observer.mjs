@@ -62,6 +62,38 @@ export async function observePublicChildSummaries(){
     await visit(settings,prefix+'-category');const tipOk=await check(cat,tipA,tipB);
     const count=summary(cat).locator('[data-public-setting-count]'),zero=summary(empty).locator('[data-public-setting-count]');
     const countOk=await count.count()===1&&await count.innerText()==='公開設定数：2'&&await zero.count()===1&&await zero.innerText()==='公開設定数：0'&&await summary(empty).locator('a').count()===0;
+    const studio=await author.newPage();studio.setDefaultTimeout(8000);
+    await studio.goto(base+settings);
+    const includePrivate=studio.getByRole('switch',{name:'未公開・非公開も表示'});
+    const categoryCount=studio.locator('[data-reader-summary="'+cat+'"] [data-public-setting-count]');
+    await categoryCount.getByText('公開設定数：2',{exact:true}).waitFor();
+    await includePrivate.check();
+    await categoryCount.getByText('表示対象の設定数：4',{exact:true}).waitFor();
+    await studio.locator('main .card-link[href="'+settings+'/'+cat+'"]').click();
+    for(const [status,label,color] of [['private','非公開','rgb(255, 186, 140)'],['unpublished','未公開','rgb(204, 204, 204)']]){
+      const state=studio.locator('main .domain-list .publication-status[data-state="'+status+'"]').first();
+      await state.waitFor();
+      assert.equal(await state.innerText(),label);
+      assert.equal(await state.evaluate(el=>getComputedStyle(el).color),color);
+    }
+    await studio.goBack();
+    await categoryCount.getByText('表示対象の設定数：4',{exact:true}).waitFor();
+    await includePrivate.uncheck();
+    await categoryCount.getByText('公開設定数：2',{exact:true}).waitFor();
+    await studio.goto(base+'/admin');
+    const main=studio.locator('main');
+    assert.equal(await main.getByRole('link',{name:'シリーズ管理',exact:true}).getAttribute('href'),'/admin/series');
+    await studio.goto(base+'/admin/series/'+s);
+    for(const [name,path] of [['ストーリー','stories'],['設定集','settings'],['辞書','dictionaries'],['年表','timeline']]){
+      const href=await main.getByRole('link',{name:name+'管理',exact:true}).getAttribute('href');
+      assert.equal(href,'/admin/series/'+s+'/'+path);
+      assert.equal(await studio.locator('header').getByRole('link',{name,exact:true}).getAttribute('href'),root+'/'+path);
+    }
+    await visit('/search?series='+s+'&q='+prefix+'-chapter-publication',prefix+'-chapter-publication');
+    const context=page.locator('#result-context-'+a);
+    const arrow=context.locator('i.bi-chevron-right');
+    assert.deepEqual(await arrow.evaluate(el=>[getComputedStyle(el).marginLeft,getComputedStyle(el).marginRight]),['6px','6px']);
+    assert.ok((await context.textContent()).includes(prefix+'-book')&&(await context.textContent()).includes(prefix+'-part'));
     await visit(dict,prefix+'-language');const wordOk=await check(language,wordA,wordB);
     await visit(part,prefix+'-chapter-publication');const chapterList=page.locator('.domain-list > li').filter({has:page.locator('.card-link[href="'+pathFor(a)+'"]')});
     const listDates=await chapterList.locator('time[datetime]').evaluateAll(ts=>ts.map(t=>t.getAttribute('datetime')));

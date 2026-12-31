@@ -98,6 +98,23 @@ test('AC-55: home recent links navigate for all six published item types',
           assert.equal(await link.getAttribute('href'), '/jump/' + id,
             'new-post jump must target the published reader by stable ID');
           await link.click();
+          if(id===eventId){
+            const modal=page.getByRole('dialog',{name:title,exact:true});
+            await modal.getByText('published:'+title,{exact:true}).waitFor();
+            assert.equal(page.url(),base+'/');
+            await page.keyboard.press('Escape');
+            await modal.waitFor({state:'hidden'});
+            await page.locator('.aside-toggle').click();
+            const aside=page.locator('#updates-aside .recent-aside-item[href="/jump/'+id+'"]');
+            await aside.click();
+            await modal.getByText('published:'+title,{exact:true}).waitFor();
+            await page.keyboard.press('Escape');
+            await modal.waitFor({state:'hidden'});
+            await page.waitForFunction(()=>document.activeElement?.matches('#updates-aside .recent-aside-item'));
+            assert.ok(await aside.evaluate(link=>link===document.activeElement));
+            assert.equal(await page.locator('.aside-toggle').getAttribute('aria-expanded'),'true');
+            await page.goto(base+'/jump/'+id);
+          }
           await page.waitForURL(url => url.pathname === path);
           await page.getByRole('heading', { name: title, exact: true }).waitFor();
           await page.getByText('published:' + title, { exact: true }).waitFor();
