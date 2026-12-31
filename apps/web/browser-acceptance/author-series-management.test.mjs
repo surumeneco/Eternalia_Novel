@@ -158,7 +158,7 @@ test('MT06: narrow memo return preserves scroll, unsaved edits and ordered tags 
     assert.deepEqual(await options(),candidateBefore);
     assert.deepEqual(await request('GET',memoApi+'/'+memo.id),before);
     await page.unrouteAll({behavior:'wait'});
-    await picker.getByRole('button',{name:'再読込',exact:true}).click();
+    await picker.getByRole('button',{name:'タグ候補を再読込',exact:true}).click();
     assert.ok((await candidateIds(select)).includes(created.id));
     assert.deepEqual(await selected(),['甲','丙','乙']);
     assert.equal(await picker.getByText('タグマスタを取得できません。',{exact:true}).count(),0);
@@ -264,7 +264,7 @@ test('MT06: Tip create and edit retain ordered tags and draft through failed man
         assert.deepEqual(await get(tip),before);
         if(creating)assert.ok(!(await request('GET','/api/admin/nodes')).some(n=>n.draft.title===mark+'-create'));
         await page.unrouteAll({behavior:'wait'});
-        await picker.getByRole('button',{name:'再読込',exact:true}).click();
+        await picker.getByRole('button',{name:'タグ候補を再読込',exact:true}).click();
         assert.ok((await candidateIds(select)).includes(added.id));
         assert.equal(await picker.getByText('タグマスタを取得できません。',{exact:true}).count(),0);
         await retained();
@@ -313,7 +313,7 @@ test('W09 MT06: tag catalog failure never exposes internal identifiers or loses 
       await page.goto(base+root+(isMemo?'/memos':'/settings/tips/'+tip+'/edit'));await ready(page);
       if(isMemo)await page.locator('.memo-list button').first().click();
       const picker=page.locator('.tag-picker'),selected=picker.locator('.tag-list li span');
-      const retry=picker.getByRole('button',{name:'再読込',exact:true});
+      const retry=picker.getByRole('button',{name:'タグ候補を再読込',exact:true});
       const error=picker.getByText('タグマスタを取得できません。',{exact:true});
       await error.waitFor();
       const ensureNoIds=async()=>{

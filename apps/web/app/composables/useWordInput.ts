@@ -1,4 +1,4 @@
-type OriginLabel = {id:string; parentId:string; title:string; definition?:string};
+type OriginLabel = {id:string; parentId:string; title:string; position?:number; definition?:string};
 
 // Each optional lookup is scoped to one admitted language. Replacing a route or
 // removing the last origin must also retire the previous request and its results.

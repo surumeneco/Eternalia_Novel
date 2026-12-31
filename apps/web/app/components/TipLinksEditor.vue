@@ -8,6 +8,7 @@ const props = defineProps<{
   selectedId?: string;
   parentId?: string;
   nodes: AdminEditorNode[];
+  titleFor: (node: AdminEditorNode) => string;
   tags: string;
   relatedTipIds: string;
 }>();
@@ -51,7 +52,8 @@ function changeTags(ids: string[]) { emit('update:tags', JSON.stringify(ids)); }
 const relationIds = computed(() => parseOrEmpty(props.relatedTipIds || '[]', parseTipRelationIds));
 const relatedNodes = computed(() => relationIds.value
   .map(id => byId.value.get(id))
-  .filter((node): node is AdminEditorNode => !!node));
+  .filter((node): node is AdminEditorNode => !!node)
+  .map(relatedChoice));
 const seriesId = computed(() => {
   let node = byId.value.get(contextId.value);
   const seen = new Set<string>();
@@ -81,12 +83,12 @@ const choices = computed(() => props.nodes
   .filter(node => node.kind === 'tip' && node.id !== props.selectedId &&
     !relationIds.value.includes(node.id) && belongsToSeries(node))
   .sort((a, b) => a.draft.title.localeCompare(b.draft.title, 'ja'))
-  .map(node => ({ id: node.id, title: node.draft.title, category: categoryTitle(node) })));
-function relatedLabel(node: AdminEditorNode) {
-  return [categoryTitle(node), node.draft.title].filter(Boolean).join(' › ');
-}
-function categoryTitle(node: AdminEditorNode): string {
-  return node.parentId ? byId.value.get(node.parentId)?.draft.title ?? '' : '';
+  .map(relatedChoice));
+function relatedChoice(node: AdminEditorNode) {
+  const parent = node.parentId ? byId.value.get(node.parentId) : undefined;
+  const category = parent ? props.titleFor(parent) : '';
+  const title = props.titleFor(node);
+  return { id: node.id, title, category, label: [category, title].filter(Boolean).join(' › ') };
 }
 function changeRelations(ids: string[]) {
   emit('update:relatedTipIds', JSON.stringify(ids));
@@ -119,12 +121,12 @@ function removeRelated(id: string) {
     <ol v-else class="related-list">
       <li v-for="(node, index) in relatedNodes" :key="node.id" :data-related-id="node.id">
         <div class="related-label">
-          <small v-if="categoryTitle(node)">{{ categoryTitle(node) }}<i class="bi bi-chevron-right" aria-hidden="true" /></small><span>{{ node.draft.title }}</span>
+          <small v-if="node.category">{{ node.category }}<i class="bi bi-chevron-right" aria-hidden="true" /></small><span>{{ node.title }}</span>
         </div>
         <div class="action-row">
-          <ActionButton icon :disabled="index === 0" :aria-label="relatedLabel(node) + t('tipUpSuffix')" @click="moveRelated(index, -1)"><i class="bi bi-arrow-up" aria-hidden="true" /></ActionButton>
-          <ActionButton icon :disabled="index === relatedNodes.length - 1" :aria-label="relatedLabel(node) + t('tipDownSuffix')" @click="moveRelated(index, 1)"><i class="bi bi-arrow-down" aria-hidden="true" /></ActionButton>
-          <ActionButton icon :aria-label="relatedLabel(node) + (language === 'en' ? ' - Remove link' : 'との関連を解除')"
+          <ActionButton icon :disabled="index === 0" :aria-label="node.label + (language === 'en' ? ' - ' : '') + t('tipUpSuffix')" @click="moveRelated(index, -1)"><i class="bi bi-arrow-up" aria-hidden="true" /></ActionButton>
+          <ActionButton icon :disabled="index === relatedNodes.length - 1" :aria-label="node.label + (language === 'en' ? ' - ' : '') + t('tipDownSuffix')" @click="moveRelated(index, 1)"><i class="bi bi-arrow-down" aria-hidden="true" /></ActionButton>
+          <ActionButton icon :aria-label="node.label + (language === 'en' ? ' - Remove link' : 'との関連を解除')"
             :title="t('tipRemove')" @click="removeRelated(node.id)"><i class="bi bi-x-lg" aria-hidden="true" /></ActionButton>
         </div>
       </li>

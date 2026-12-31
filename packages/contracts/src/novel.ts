@@ -290,7 +290,11 @@ export type MaterialReferenceKind = (typeof materialReferenceKinds)[number];
 export type MaterialReferenceFilter = MaterialReferenceKind | 'materials';
 export type AuthorReferenceKind = MaterialReferenceKind | 'memo';
 export type AuthorReferenceFilter = MaterialReferenceFilter | 'memo';
-export interface AuthorReferenceSummary { id: string; kind: AuthorReferenceKind; title: string; parentLabel: string }
+export interface AuthorReferenceSummary {
+  id: string; kind: AuthorReferenceKind; title: string; parentLabel: string;
+  /** One-based positions for ambiguous names only, before search and pagination. */
+  position?: number; parentPosition?: number;
+}
 export interface AuthorReferenceDetail extends AuthorReferenceSummary {
   body?: string;
   hasSnapshot: boolean;
@@ -355,6 +359,22 @@ function referenceSummary(row:AuthorReferenceRow,byId:Map<string,AuthorReference
   const parent=row.parentId?byId.get(row.parentId):undefined;
   return {id:row.id,kind:row.kind as MaterialReferenceKind,title:row.title,parentLabel:parent&&parent.kind!=='series'?parent.title:''};
 }
+/** Memo queries already contain a single kind and parent. Material queries
+ * include ancestors, so their sibling groups must be distinguished too. */
+export function duplicateTitleIds<T extends {id:string;kind?:Kind;parentId?:string|null}>(
+  rows:Iterable<T>, title:(row:T)=>string,
+):Set<string> {
+  const first=new Map<string,string>(),repeated=new Set<string>();
+  for(const row of rows){
+    const key=JSON.stringify([row.parentId,row.kind,title(row)]);
+    const previous=first.get(key);
+    if(previous!==undefined){
+      repeated.add(previous);
+      repeated.add(row.id);
+    }else first.set(key,row.id);
+  }
+  return repeated;
+}
 function referenceYears(row:AuthorReferenceRow,byId:Map<string,AuthorReferenceRow>):NonNullable<AuthorReferenceDetail['years']>{
   const period=row.kind==='periodization'?row:byId.get(row.parentId??'');
   const bases=[...byId.values()].filter(n=>n.kind==='periodization'&&n.parentId===period?.parentId&&n.details.timelineBase==='true');
@@ -378,6 +398,7 @@ export function authorReferenceLabelIds(rows:AuthorReferenceRow[],id:string):str
 }
 export function authorReferenceSummaries(rows:AuthorReferenceRow[],kind:MaterialReferenceFilter,query:string,excludeId?:string):AuthorReferenceSummary[]{
   const byId=new Map(rows.map(n=>[n.id,n])),needle=referenceNeedle(query);
+  const duplicates=duplicateTitleIds(rows,n=>n.title);
   const sectionMatches=new Set<string>();
   if(needle) for(const row of rows){
     if(row.kind==='tipSection' && row.parentId && referenceMatches([row.title,row.body],needle))sectionMatches.add(row.parentId);
@@ -393,7 +414,13 @@ export function authorReferenceSummaries(rows:AuthorReferenceRow[],kind:Material
     }
     if(n.kind==='tip' && sectionMatches.has(n.id))return true;
     return referenceMatches(fields,needle);
-  }).map(n=>referenceSummary(n,byId)).sort(compareAuthorReferences);
+  }).map(n=>{
+    const summary=referenceSummary(n,byId);
+    const parent=n.parentId?byId.get(n.parentId):undefined;
+    if(duplicates.has(n.id))summary.position=n.order+1;
+    if(parent&&duplicates.has(parent.id))summary.parentPosition=parent.order+1;
+    return summary;
+  }).sort(compareAuthorReferences);
 }
 // Equal titles need a stable tie-breaker across requests, including private memos.
 export function compareAuthorReferences(a:AuthorReferenceSummary,b:AuthorReferenceSummary):number {

@@ -3,10 +3,11 @@ import { useId } from 'vue';
 type Choice = { id: string; title: string; category?: string; definition?: string };
 const props = defineProps<{
   label: string; choices: Choice[]; selectedId?: string; disabled?: boolean;
-  continuous?: boolean;
+  continuous?: boolean; context?: string;
 }>();
 const emit = defineEmits<{ choose: [id: string]; clear: [] }>();
 const { language } = useUiLocale();
+const accessibleName = computed(() => props.context ? props.context + ' - ' + props.label : props.label);
 const input = ref<HTMLInputElement | null>(null);
 const container = ref<HTMLElement | null>(null);
 const listId = useId();
@@ -106,17 +107,17 @@ async function keydown(event: KeyboardEvent) {
       <!-- Leave composing keydown to the IME. Chromium can still emit a keypress
            that would submit the surrounding form instead of confirming text. -->
       <input ref="input" :id="listId + '-input'" type="search" autocomplete="off" role="combobox"
-        :aria-label="label" :aria-expanded="expanded" :aria-controls="listId" aria-autocomplete="list"
+        :aria-label="accessibleName" :aria-expanded="expanded" :aria-controls="listId" aria-autocomplete="list"
         :aria-activedescendant="expanded && current ? listId + '-' + active : undefined"
         :disabled="disabled" :data-selected-id="selectedId || undefined" :value="expanded ? query : selected?.title ?? ''"
         @focus="input?.select()" @click="expanded = true" @input="onInput" @blur="!outsidePress && dismiss()"
         @compositionstart="composing = true" @compositionend="composing = false" @keydown="keydown" @keypress.enter.prevent />
       <ActionButton v-if="selectedId" icon :disabled="disabled"
-        :aria-label="label + (language === 'en' ? ' - Clear' : 'を解除')" @click="emit('clear'); dismiss(); input?.focus()">
+        :aria-label="accessibleName + (language === 'en' ? ' - Clear' : 'を解除')" @click="emit('clear'); dismiss(); input?.focus()">
         <i class="bi bi-x-lg" aria-hidden="true" />
       </ActionButton>
     </div>
-    <ul v-show="expanded" :id="listId" role="listbox" :aria-label="label + (language === 'en' ? ' - Choices' : 'の候補')">
+    <ul v-show="expanded" :id="listId" role="listbox" :aria-label="accessibleName + (language === 'en' ? ' - Choices' : 'の候補')">
       <li v-for="(choice, index) in expanded ? matches : []" :key="choice.id"
         role="option" :data-candidate-id="choice.id" :id="listId + '-' + index" :aria-selected="active === index"
         :aria-label="choice.category ? choice.category + ' › ' + choice.title : undefined"

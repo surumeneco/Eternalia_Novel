@@ -50,9 +50,9 @@ export async function observeMutationFeedback() {
     }
     await p.close();
     p=await open();await p.locator('.memo-list button').filter({hasText:original.title}).click();const currentBody=await body(p).inputValue();await blockGet(p);
-    await p.locator('.memo-editor > .heading-actions').getByRole('button',{name:'再読込',exact:true}).click();await alert(p).first().waitFor();
+    await p.locator('.memo-editor > .heading-actions').getByRole('button',{name:'メモを再読込',exact:true}).click();await alert(p).first().waitFor();
     stale=await formMatches(p,original.title,currentBody)&&(await alert(p).allTextContents()).join(' ').includes('前回取得時の内容');
-    await p.unroute(api);await p.locator('.memo-editor > .heading-actions').getByRole('button',{name:'再読込',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('main.site-main .memo-editor > .heading-actions button')?.disabled);
+    await p.unroute(api);await p.locator('.memo-editor > .heading-actions').getByRole('button',{name:'メモを再読込',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('main.site-main .memo-editor > .heading-actions button')?.disabled);
     const recovered=await formMatches(p,original.title,currentBody)&&await alert(p).count()===0;
     await p.close();
     // 503 / connection uncertainty is not proof of a conflict. Inject at the HTTP boundary.

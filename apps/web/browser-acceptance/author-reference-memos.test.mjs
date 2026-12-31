@@ -194,6 +194,43 @@ test('W09 ST-02/PB-14: inline section drafts save independently of the parent an
   } finally {await browser.close();}
 });
 
+test('R3: saved positions distinguish reference targets and parents before filtering and after returning', async()=>{
+  const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
+  const {base,author,browser,request,create,ready}=await openFixture();
+  try {
+    const series=await create('series',null,'reference-'+randomUUID());
+    const left=await create('category',series,'場所'),right=await create('category',series,'場所');
+    const source=await create('tip',left,'開いている設定');
+    await create('tip',left,'港');
+    const one=await create('tip',left,'白い塔','入口'),two=await create('tip',left,'白い塔','頂上');
+    const other=await create('tip',right,'白い塔','対岸');
+    const root='/api/admin/series/'+series+'/references';
+    // A lone hit still has its original numbers. Neither the edited item nor a
+    // matching body may affect the unfiltered set of equal sibling titles.
+    const single=await request('GET',root+'?'+new URLSearchParams({kind:'tip',q:'頂上',excludeId:one}));
+    assert.deepEqual(single,[{id:two,kind:'tip',title:'白い塔',parentLabel:'場所',position:4,parentPosition:1}]);
+    const page=await author.newPage();page.setDefaultTimeout(6000);
+    await page.goto(base+'/admin/series/'+series+'/settings/tips/'+source+'/edit');await ready(page);
+    const panel=page.locator('aside.reference-pane');
+    const search=panel.locator('input[type=search]');
+    await search.fill('白い塔');
+    await panel.locator('.reference-count').getByText('3 / 3',{exact:true}).waitFor();
+    for(const [id,name,parent] of [[one,'白い塔 (#3)','場所 (#1)'],[two,'白い塔 (#4)','場所 (#1)'],[other,'白い塔','場所 (#2)']]){
+      const item=panel.getByRole('button',{name:'設定：'+name+' - '+parent,exact:true});
+      assert.equal(await item.getAttribute('data-reference'),'tip:'+id);
+      assert.equal((await item.innerText()).replace(/\s+/g,' ').trim(),'設定：'+name+' '+parent);
+    }
+    const target=panel.getByRole('button',{name:'設定：白い塔 (#4) - 場所 (#1)',exact:true});
+    await target.click();
+    assert.equal(await panel.locator('.reference-body').innerText(),'頂上');
+    assert.equal(await panel.locator('.reference-detail h4').innerText(),'白い塔 (#4)');
+    await panel.locator('.reference-detail').getByText('場所 (#1)',{exact:true}).waitFor();
+    await panel.locator('.reference-back').click();
+    assert.equal(await search.inputValue(),'白い塔');
+    assert.ok(await target.evaluate(el=>document.activeElement===el));
+  }finally{await browser.close();}
+});
+
 test('W09: reference results after the first hundred stay reachable, scoped and read-only', {timeout:90000}, async()=>{
   const {openFixture}=await import('../tests/generated/reader-contract-driver.mjs');
   const {base,author,anon,browser,request,create,ready}=await openFixture();
@@ -216,7 +253,9 @@ test('W09: reference results after the first hundred stay reachable, scoped and 
       assert.equal(first.headers()['x-total-count'],'101');
       const a=await first.json(),b=await request('GET',search(kind,100));
       assert.equal(a.length,100);assert.equal(b.length,1);
+      const saved=kind==='tip' ? [tip,...ids.tip] : (await request('GET',root+'/memos')).map(m=>m.id);
       assert.deepEqual([...a,...b].map(row=>row.id),ids[kind].sort());
+      for(const row of [...a,...b])assert.equal(row.position,saved.indexOf(row.id)+1);
       assert.ok(!JSON.stringify([...a,...b]).includes('秘密の本文'));
       assert.deepEqual(await request('GET',search(kind,101)),[]);
     }
@@ -235,12 +274,23 @@ test('W09: reference results after the first hundred stay reachable, scoped and 
     await panel.locator('.reference-count').getByText('202 / 202',{exact:true}).waitFor();
     const rows=panel.locator('.reference-list button');
     assert.equal(await rows.count(),202);
+    const names=new Map(await rows.evaluateAll(buttons=>buttons.map(b=>[b.dataset.reference,b.getAttribute('aria-label')])));
+    assert.equal(new Set(names.values()).size,202,'same-title targets on both pages remain distinct');
+    const scrollTop=()=>panel.locator('.reference-content').evaluate(el=>el.scrollTop);
+    await rows.last().scrollIntoViewIfNeeded();
+    const before=await scrollTop();
+    assert.ok(before>0);
     await rows.last().click();
     await panel.locator('.reference-body').filter({hasText:'秘密の本文'}).waitFor();
     await panel.locator('.reference-back').click();
+    assert.equal(await scrollTop(),before);
+    assert.ok(await rows.last().evaluate(el=>document.activeElement===el));
     await input.fill('秘密の本文 100');
     await panel.locator('.reference-count').getByText('2 / 2',{exact:true}).waitFor();
     assert.equal(await rows.count(),2);
+    for(const row of await rows.all()){
+      assert.equal(await row.getAttribute('aria-label'),names.get(await row.getAttribute('data-reference')));
+    }
     assert.equal(await panel.locator('.reference-more').count(),0);
     assert.equal(await body.inputValue(),'執筆中');
   }finally{await browser.close();}

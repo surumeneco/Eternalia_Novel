@@ -3,7 +3,29 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createNode, editNode, newLibrary, parseLanguageCharacters, parseLanguageWordClasses,
   parsePresets, parseTipRelationIds, validateChapterPages, publicTree, publicSeries, toReader, publishNode,
-  setVisibility } from '../dist/index.js';
+  setVisibility, authorReferenceSummaries } from '../dist/index.js';
+
+test('C27-4: author reference identities use saved sibling positions, independent of kind, filtering and exclusions',()=>{
+  const row=(kind,id,parentId,title,order)=>({kind,id,parentId,title,order,body:'',details:{},hasSnapshot:false});
+  const rows=[
+    row('language','l','s','海',1),row('language','ll','s','海',3),
+    row('grammar','g','l','格',0),row('grammar','gg','l','格',6),
+    row('grammar','other','ll','格',1),row('word','w','ll','格',5),
+    row('periodization','p','s','海',2),row('periodization','pp','s','海',4),
+    row('event','e','p','出帆',1),row('event','ee','p','出帆',3),
+    row('category','cat','s','海',7),row('tip','tip','cat','格',1),
+  ];
+  const result=authorReferenceSummaries(rows,'materials','');
+  const selected=id=>result.find(r=>r.id===id);
+  assert.deepEqual(selected('gg'),{id:'gg',kind:'grammar',title:'格',parentLabel:'海',position:7,parentPosition:2});
+  assert.deepEqual(selected('other'),{id:'other',kind:'grammar',title:'格',parentLabel:'海',parentPosition:4});
+  assert.deepEqual(selected('w'),{id:'w',kind:'word',title:'格',parentLabel:'海',parentPosition:4});
+  assert.deepEqual(selected('p'),{id:'p',kind:'periodization',title:'海',parentLabel:'',position:3});
+  assert.deepEqual(selected('ee'),{id:'ee',kind:'event',title:'出帆',parentLabel:'海',position:4,parentPosition:3});
+  assert.deepEqual(selected('tip'),{id:'tip',kind:'tip',title:'格',parentLabel:'海'});
+  assert.deepEqual(authorReferenceSummaries(rows,'language','海','l'),[selected('ll')]);
+  assert.deepEqual(authorReferenceSummaries(rows,'grammar','(#2)'),[],'numbers are display-only');
+});
 const symbol = glyph => ({id:randomUUID(), glyph, canStart:true, canEnd:true, nextIds:[]});
 const pos = name => ({id:randomUUID(), name});
 for (const [label,entry,parse] of [['glyph',symbol,parseLanguageCharacters],['part of speech',pos,parseLanguageWordClasses]]) {

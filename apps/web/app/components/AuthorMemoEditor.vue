@@ -58,6 +58,7 @@ function memoTagName(id: string, index: number) {
     unresolvedTagLabel(index, language.value, tagLoading.value, tagLoadError.value);
 }
 const localized = (ja: string, en: string) => language.value === 'en' ? en : ja;
+const reloadLabel = computed(() => localized('メモを再読込', 'Reload notes'));
 async function refreshTagCatalog() {
   const api = tagApi.value;
   const id = props.seriesId;
@@ -356,7 +357,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload',beforeUnload));
             <div class="heading-actions">
               <h2>{{ newMemo ? t('memoNew') : selected?.title || t('memoEdit') }}</h2>
               <ActionButton icon :disabled="loading || busy" @click="reload"
-                :aria-label="t('studioReload')" :title="t('studioReload')"><i class="bi bi-arrow-clockwise" aria-hidden="true" /></ActionButton>
+                :aria-label="reloadLabel" :title="reloadLabel"><i class="bi bi-arrow-clockwise" aria-hidden="true" /></ActionButton>
               <ActionButton v-if="selected && !newMemo" tone="danger" icon
                 :disabled="busy || loading" :aria-label="selected.title+' - '+localized('メモを削除','Delete note')"
                 :title="localized('メモを削除','Delete note')" @click="removeMemo"><i class="bi bi-trash3" aria-hidden="true" /></ActionButton>
