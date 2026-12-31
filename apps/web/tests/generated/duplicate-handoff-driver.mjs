@@ -49,7 +49,7 @@ export async function observeHandoff(entry,condition){
       visibility=page.getByRole('checkbox',{name:'新規単語を公開設定で作成'});await visibility.uncheck();
       button=page.getByRole('button',{name:'作成',exact:true});
     }else{
-      await page.getByRole('heading',{name:'単語：'+mark+'-source',exact:true}).waitFor();
+      await page.getByRole('heading',{name:mark+'-sourceを編集',exact:true}).waitFor();
       title=page.getByRole('textbox',{name:'綴り',exact:true});
       if(!empty){
         definition=page.locator('.word-meaning').first().getByRole('textbox',{name:'意味・説明'});
