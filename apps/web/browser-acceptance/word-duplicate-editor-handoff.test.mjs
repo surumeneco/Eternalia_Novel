@@ -699,3 +699,75 @@ test('W09 N08: lost readback protects new edits and reopens the created word wit
     assert.equal((await get(id)).draft.title,'sent');
   }finally{await browser.close();}
 });
+
+test('C33-3: composing an origin never implicitly creates the word or changes the reference', {timeout:60000},async()=>{
+  const {browser,author,create,ready,request,get}=await openFixture();
+  try {
+    const series=await create('series',null,'IME-'+randomUUID());
+    const noun=randomUUID();
+    const language=await create('language',series,'Target','',{
+      wordClasses:JSON.stringify([{id:noun,name:'noun',description:''}]),
+    });
+    const other=await create('language',series,'Source');
+    const spelling='語源'+('long-spelling-かな'.repeat(5));
+    const id=await create('word',other,spelling,'',{meanings:'[]'});
+    const page=await author.newPage();
+    await page.setViewportSize({width:320,height:650});
+    const cdp=await author.newCDPSession(page);
+    const writes=[];
+    page.on('request',req=>{if(req.method()!=='GET'&&new URL(req.url()).pathname.startsWith('/api/admin/'))writes.push(req.method());});
+    const path=base+'/admin/series/'+series+'/create/word/'+language;
+    await page.goto(path);await ready(page);
+    const form=page.locator('form.create-form');
+    await form.locator('input[data-field=title]').fill('original');
+    const meaning=form.locator('.word-meaning').first();
+    await meaning.locator('select').first().selectOption(noun);
+    await meaning.locator('textarea[data-field=description]').fill('意味を維持');
+    await form.getByRole('button',{name:/語源を追加$/}).first().click();
+    const origin=form.locator('.origin-fields').first();
+    await origin.locator('select').selectOption(other);
+    const note=origin.locator('textarea');
+    await note.fill('説明を維持');
+    const word=origin.getByRole('combobox',{name:'参照する単語'});
+    await word.focus();
+    // dispatchEvent alone cannot exercise the default implicit submit in Chromium.
+    await page.evaluate(()=>{
+      window.originEvents={composing:false,submits:0};
+      document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.isComposing)window.originEvents.composing=true;},true);
+      document.addEventListener('submit',()=>window.originEvents.submits++,true);
+    });
+    await cdp.send('Input.imeSetComposition',{text:'語源',selectionStart:2,selectionEnd:2});
+    await word.press('ArrowDown');await word.press('Enter');
+    assert.deepEqual(await page.evaluate(()=>window.originEvents),{composing:true,submits:0});
+    assert.equal(await word.getAttribute('data-selected-id'),null);
+    assert.equal(await word.evaluate(el=>el===document.activeElement),true);
+    await cdp.send('Input.insertText',{text:'語源'});
+    await word.press('ArrowDown');await word.press('Enter');
+    assert.equal(await word.getAttribute('data-selected-id'),id);
+    assert.equal(await word.inputValue(),spelling);
+    assert.equal(await note.inputValue(),'説明を維持');
+    assert.equal(await origin.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await origin.locator('.candidate-field button').click();
+    assert.equal(await word.getAttribute('data-selected-id'),null);
+    assert.equal(await note.inputValue(),'説明を維持');
+    assert.equal(await page.evaluate(()=>window.originEvents.submits),0);
+    assert.equal(await form.locator('input[data-field=title]').inputValue(),'original');
+    assert.equal(await meaning.locator('textarea[data-field=description]').inputValue(),'意味を維持');
+    assert.equal(page.url(),path);
+    assert.deepEqual(writes,[]);
+    assert.equal((await request('GET','/api/admin/nodes')).some(n=>n.kind==='word'&&n.parentId===language),false);
+    // The same valid draft must be persisted exactly once by the explicit action.
+    const created=page.waitForResponse(r=>r.url()===base+'/api/admin/nodes'&&r.request().method()==='POST');
+    await form.locator('button[type=submit]').click();
+    const response=await created;
+    assert.equal(response.status(),201,await response.text());
+    const saved=await get((await response.json()).id);
+    const [sense]=JSON.parse(saved.draft.details.meanings);
+    assert.equal(saved.draft.title,'original');
+    assert.equal(sense.partOfSpeechId,noun);
+    assert.equal(sense.definition,'意味を維持');
+    assert.deepEqual(sense.etymologies.map(o=>[o.languageId,o.wordId,o.note]),[[other,undefined,'説明を維持']]);
+    assert.deepEqual(writes,['POST']);
+  }finally{await browser.close();}
+});
