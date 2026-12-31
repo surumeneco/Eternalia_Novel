@@ -512,7 +512,7 @@ function validateWordClassIds(library: Library, languageId: string, content: Con
       rejectAuthorInput('word-class-invalid', '品詞は所属言語の品詞マスタから選択してください。');
     }
     if (publishedIds && !publishedIds.has(meaning.partOfSpeechId)) {
-      rejectAuthorInput('word-class-unpublished', '単語で使用している品詞が言語の公開版にありません。先に言語の公開版を更新してください。');
+      rejectAuthorInput('word-class-unpublished', 'この単語の品詞はまだ公開されていません。先に言語の変更を公開してください。');
     }
   }
 }
@@ -832,7 +832,7 @@ function validateTimelinePublication(library: Library, seriesId: string | null):
     if (!period.published || period.publicSince === null ||
         parseRelativeYear(period.published.value.details.relativeYears) === null ||
         (period.published.value.details.timelineBase === 'true') !== (period.id === base.id)) {
-      domainError('bad-request', '年代区分の公開版が不正です。');
+      domainError('bad-request', '年代区分の公開内容が正しくありません。');
     }
     if (period.id === base.id) {
       if (period.published.value.details.relativeYears !== '0') domainError('bad-request', '基準年代区分の公開年数が不正です。');
@@ -879,7 +879,7 @@ export function setVisibility(library: Library, id: string, expectedRevision: nu
   if (expectedRevision !== item.revision) domainError('conflict', '変更が競合しています。');
   if (typeof isPublic !== 'boolean') domainError('bad-request', '公開設定が不正です。');
   validatePublicSince(publicSince);
-  if (isPublic && item.published === null) domainError('bad-request', '公開版がありません。先に公開版を作成してください。');
+  if (isPublic && item.published === null) domainError('bad-request', '未公開です。先に原稿を公開してください。');
   // PB-18: re-publication is explicit publication of the current saved draft.
   // Changing only the date of an already-public item must not refresh its snapshot.
   if (isPublic && !item.isPublic) capturePublishedSnapshot(next, item, now);
