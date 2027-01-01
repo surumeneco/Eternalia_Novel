@@ -219,13 +219,21 @@ const navigation = computed(() => {
     ['/stories', t('stories')], ['/settings', t('tips')],
     ['/dictionaries', t('dictionaries')], ['/timeline', t('timeline')],
   ] as const;
-  return [
+  const links: { to:string|null; label:string; startsAreas?:boolean; search?:boolean }[] = [
     { to: '/', label: t('home') },
     { to: '/series', label: t('readerKindSeries') },
-    ...areas.map(([path, label]) => ({ to:root ? root + path : null, label })),
-    { to: root ? '/search?series=' + root.slice('/series/'.length) : '/search', label:t('shellSearch') },
+    ...areas.map(([path, label]) => ({ to:root ? root + path : null, label, startsAreas:path === '/stories' })),
+    { to: root ? '/search?series=' + root.slice('/series/'.length) : '/search', label:t('shellSearch'), search:true },
     ...(auth.value?.authenticated === true ? [{ to: '/admin', label:t('adminHome') }] : []),
   ];
+  // The area link is more specific than /series on chapter and reference pages.
+  const path = route.path.replace(/\/$/, '') || '/';
+  const targets = links.map(link => link.to?.split('?')[0]);
+  const active = targets.findLastIndex(target => target && (path === target || path.startsWith(target + '/')));
+  return links.map((link, index) => ({
+    ...link,
+    current: index === active ? (path === targets[index] ? 'page' : 'location') : undefined,
+  } as const));
 });
 function recentLink(node: RecentReaderNode) {
   return '/jump/' + encodeURIComponent(node.id);
@@ -252,8 +260,12 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
         <NuxtLink class="brand" to="/" :inert="overlayOpen">Eternalia</NuxtLink>
         <nav ref="navPanel" id="global-navigation" tabindex="-1" :inert="asideOpen" :aria-label="t('shellGlobalNav')" class="header-nav" :class="{ 'is-open': navOpen }">
           <template v-for="link in navigation" :key="link.label">
-            <NuxtLink v-if="link.to" :to="link.to" @click="followMobileLink()">{{ link.label }}</NuxtLink>
+            <span v-if="link.startsAreas" class="nav-divider" aria-hidden="true" />
+            <NuxtLink v-if="link.to" :to="link.to" :aria-current="link.current" :class="{ 'nav-search': link.search }" @click="followMobileLink()">
+              <i v-if="link.search" class="bi bi-search" aria-hidden="true" />{{ link.label }}
+            </NuxtLink>
             <span v-else role="link" aria-disabled="true" class="nav-disabled">{{ link.label }}</span>
+            <span v-if="link.search" class="nav-divider" aria-hidden="true" />
           </template>
           <label v-if="auth?.authenticated" class="author-reader-switch">
             <input type="checkbox" role="switch" v-model="includePrivate" :disabled="!clientReady" />
@@ -267,7 +279,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
             <button ref="localeToggle" type="button" class="locale-switch icon-button" :disabled="!clientReady"
               :aria-label="t('selectLanguage')" :aria-expanded="languageOpen" aria-controls="language-list"
               @click="toggleLanguageMenu()">
-              <i class="bi bi-translate" aria-hidden="true" />
+              <i class="bi bi-globe" aria-hidden="true" />
             </button>
             <div v-if="languageOpen" id="language-list" class="language-dropdown" role="group" :aria-label="t('selectLanguage')">
               <button type="button" :aria-pressed="language === 'ja'" @click="selectLanguage('ja')">日本語</button>
