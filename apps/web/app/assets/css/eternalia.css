@@ -581,6 +581,11 @@ button:disabled { cursor: not-allowed; }
     width:6px; height:6px; left:50%; bottom:calc(50% - 19px); transform:translateX(-50%) rotate(45deg);
     box-shadow:0 0 0 2px var(--header-band);
   }
+  @media (forced-colors:active) {
+    .header-nav a[aria-current]::before, .header-nav a[aria-current]::after {
+      forced-color-adjust:none; background:LinkText; --header-band:Canvas;
+    }
+  }
   .header-nav:has(.author-reader-switch) { --nav-inset:clamp(.15rem, calc(2.5vw - 1.55rem), .6rem); }
   /* Keep the full English author labels and the same minimum target height. */
   .header-nav:lang(en):has(.author-reader-switch) {

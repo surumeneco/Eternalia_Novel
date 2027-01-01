@@ -292,6 +292,15 @@ test('W05: F1 uses the full header height and keeps the current mark through hov
       await page.mouse.up();
       await page.locator('#language-list').waitFor({state:'hidden'});
     }
+
+    await page.emulateMedia({forcedColors:'active'});
+    const visibleInk=el=>el.evaluate(item=>{
+      const surface=getComputedStyle(item.closest('.site-header')).backgroundColor;
+      return ['::before','::after'].every(part=>getComputedStyle(item,part).backgroundColor!==surface);
+    });
+    assert.ok(await visibleInk(row.locator('.nav-toggle .menu-glyph')),'menu strokes survive forced colors');
+    await page.setViewportSize({width:1366,height:844});
+    assert.ok(await visibleInk(current),'the rule and diamond survive forced colors');
   }finally{await browser.close()}
 });
 

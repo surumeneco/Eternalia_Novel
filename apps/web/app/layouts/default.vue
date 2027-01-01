@@ -449,6 +449,7 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   .language-dropdown { left: 50%; right: auto; transform: translateX(-50%); width: min(10rem, 100vw - 1rem); min-width: 0; }
 }
 @media (forced-colors:active) {
+  .menu-glyph { forced-color-adjust:none; color:ButtonText; }
   .author-reader-switch input, .author-reader-switch input:checked {
     forced-color-adjust:none; color:ButtonText; --thumb-on:ButtonFace;
   }
