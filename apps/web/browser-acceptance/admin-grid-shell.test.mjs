@@ -166,7 +166,7 @@ test('W05: 320px and desktop shell labels, locale and Escape behavior', {timeout
       for(const label of labels){
         const button=page.getByRole('button',{name:label,exact:true});
         await button.waitFor();
-        assert.equal(await button.locator(label==='表示言語を選択'?'i.bi[aria-hidden="true"]':'.menu-glyph[aria-hidden="true"]').count(),1);
+        assert.equal(await button.locator(label==='表示言語を選択'?'i.bi.bi-globe[aria-hidden="true"]':'.menu-glyph[aria-hidden="true"]').count(),1);
       }
       const locale=page.getByRole('button',{name:'表示言語を選択'});
       const header=page.locator('.site-header');
@@ -190,6 +190,63 @@ test('W05: 320px and desktop shell labels, locale and Escape behavior', {timeout
       await page.locator('html[lang="en"]').waitFor();
       assert.ok((await page.locator('main').innerText()).includes(fixture.prefix+'-world-A'));
       await context.close();
+    }
+  }finally{await browser.close()}
+});
+
+test('W05: the desktop header marks one section and keeps search with the account tools', {timeout:60000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  try {
+    const page=await browser.newPage({viewport:{width:1366,height:844}});
+    const series='/series/'+fixture.seriesA;
+    const nav=page.locator('#global-navigation');
+    for(const [url,href,state] of [
+      [series+'/stories', series+'/stories', 'page'],
+      [series+'/stories/'+fixture.volume+'/parts/'+fixture.part+'/chapters/'+fixture.chapter, series+'/stories', 'location'],
+      [series+'/settings/'+fixture.category+'/'+fixture.tip, series+'/settings', 'location'],
+      ['/search?series='+fixture.seriesA, '/search?series='+fixture.seriesA, 'page']
+    ]){
+      await page.goto(base+url);
+      await page.locator('button.locale-switch:enabled').waitFor();
+      const current=nav.locator('a[aria-current]');
+      assert.equal(await current.count(),1,url);
+      assert.equal(await current.getAttribute('href'),href);
+      assert.equal(await current.getAttribute('aria-current'),state);
+      const marks=await current.evaluate(el=>{
+        const rule=getComputedStyle(el,'::before'), diamond=getComputedStyle(el,'::after');
+        return parseFloat(rule.width)>parseFloat(rule.height) && parseFloat(rule.height)>0 &&
+          diamond.width===diamond.height && parseFloat(diamond.width)>0 && diamond.transform!=='none';
+      });
+      assert.ok(marks,'current section has both the rule and the diamond');
+    }
+    const timeline=await nav.locator('a[href$="/timeline"]').boundingBox();
+    const search=await nav.locator('a[href^="/search"]').boundingBox();
+    const login=await nav.locator('a[href="/login"]').boundingBox();
+    assert.ok(search.x-(timeline.x+timeline.width)>login.x-(search.x+search.width));
+    await page.goto(base+'/');
+    assert.equal(await nav.locator('[aria-disabled=true]').count(),4);
+    assert.equal(await nav.locator('a[aria-current]').getAttribute('href'),'/');
+  }finally{await browser.close()}
+});
+
+test('W05: the author header fits one row in both languages above the drawer breakpoint', {timeout:60000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  try {
+    const context=await authorContext(browser,{viewport:{width:1101,height:844}});
+    const page=await context.newPage();
+    await page.goto(base+'/series/'+fixture.seriesA+'/stories');
+    await page.locator('#global-navigation [data-author-logout]').waitFor();
+    for(const lang of ['ja','en']){
+      if(lang==='en'){
+        await page.locator('button.locale-switch:enabled').click();
+        await page.locator('#language-list').getByText('English',{exact:true}).click();
+      }
+      await page.locator('html[lang='+lang+']').waitFor();
+      await page.evaluate(()=>document.fonts.ready);
+      const centers=await page.locator('.header-nav a, .header-nav label, .header-nav button, button.locale-switch')
+        .evaluateAll(items=>items.map(item=>{const r=item.getBoundingClientRect();return r.y+r.height/2}));
+      assert.ok(Math.max(...centers)-Math.min(...centers)<1,lang+' header wraps');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
   }finally{await browser.close()}
 });
