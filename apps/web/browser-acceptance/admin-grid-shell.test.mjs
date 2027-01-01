@@ -322,6 +322,14 @@ test('W05: the author header fits one row in both languages above the drawer bre
         .evaluateAll(items=>items.map(item=>{const r=item.getBoundingClientRect();return r.y+r.height/2}));
       assert.ok(Math.max(...centers)-Math.min(...centers)<1,lang+' header wraps');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      const logout=page.locator('[data-author-logout]');
+      const row=await page.locator('.header-inner').boundingBox();
+      const button=await logout.boundingBox();
+      for(const y of [row.y+1,row.y+row.height-1]){
+        await page.mouse.move(button.x+button.width/2,y);
+        assert.ok(await logout.evaluate(el=>el.matches(':hover') &&
+          getComputedStyle(el,'::before').backgroundColor==='rgb(153, 229, 255)'),lang+' logout hit area');
+      }
     }
   }finally{await browser.close()}
 });

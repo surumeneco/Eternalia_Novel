@@ -272,7 +272,9 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
             {{ language==='en'?'Include unpublished and private':'未公開・非公開も表示' }}
           </label>
           <NuxtLink v-if="!auth?.authenticated" class="login-link"  to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
-          <ActionButton v-else data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</ActionButton>
+          <div v-else class="logout-slot">
+            <ActionButton data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</ActionButton>
+          </div>
         </nav>
         <div class="header-actions">
           <div ref="localeContainer" class="locale-container">

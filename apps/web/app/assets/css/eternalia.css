@@ -531,6 +531,7 @@ button:disabled { cursor: not-allowed; }
 .header-nav .nav-disabled { text-decoration:line-through; cursor:not-allowed; font-weight:400; }
 .header-nav a:visited { color: var(--color-text-header); }
 .header-nav button[data-author-logout] { border-color:currentColor; background:transparent; text-align:left; cursor:pointer; }
+.header-nav .logout-slot { display:contents; }
 .header-nav .nav-divider { display:none; }
 .header-nav .nav-search { gap:var(--space-action-gap); }
 /* 01-A / C / F1. Share the old gap between adjacent targets. Only the
@@ -550,28 +551,28 @@ button:disabled { cursor: not-allowed; }
   }
   .header-nav .nav-search { margin-inline-start:auto; }
   .header-nav .author-reader-switch { align-self:center; margin-inline-end:.25rem; }
+  /* Keep the outlined button centered. Its hit area extends to the edges of the slot. */
+  .header-nav .logout-slot { display:flex; align-items:center; position:relative; isolation:isolate; }
   .header-nav button[data-author-logout]:enabled {
-    position:relative; border-color:transparent;
+    --header-band:transparent;
     --action-hover:var(--color-text-header); --action-pressed:var(--color-text-header);
     box-shadow:none;
   }
   .header-nav button[data-author-logout]:enabled::before {
-    content:""; position:absolute; inset-inline:-1px; top:50%; transform:translateY(-50%);
-    height:var(--size-action-min); border:1px solid currentColor; pointer-events:none;
+    content:""; position:absolute; inset:0; z-index:-1; background:var(--header-band);
   }
-  .header-nav :is(a,button[data-author-logout]:enabled) {
-    --header-band:var(--color-background-header); background:var(--header-band);
-  }
-  .header-nav :is(a,button[data-author-logout]:enabled):focus-visible {
-    --header-band:var(--color-action-bright);
+  .header-nav a { --header-band:var(--color-background-header); background:var(--header-band); }
+  .header-nav :is(a,button[data-author-logout]:enabled):focus-visible { --header-band:var(--color-action-bright); }
+  .header-nav button[data-author-logout]:enabled:focus-visible { outline:none; }
+  .header-nav a:focus-visible, .header-nav button[data-author-logout]:enabled:focus-visible::before {
     outline:2px solid var(--color-focus-ring); outline-offset:-2px;
   }
   @media (hover:hover) {
     .header-nav :is(a,button[data-author-logout]:enabled):hover { --header-band:var(--color-action-bright-hover); }
-    .header-nav button[data-author-logout]:enabled:hover::before { border-color:transparent; }
+    .header-nav button[data-author-logout]:enabled:hover { border-color:transparent; }
   }
   .header-nav :is(a,button[data-author-logout]:enabled):active { --header-band:var(--color-action-bright-pressed); }
-  .header-nav button[data-author-logout]:enabled:is(:focus-visible,:active)::before { border-color:transparent; }
+  .header-nav button[data-author-logout]:enabled:is(:focus-visible,:active) { border-color:transparent; }
   .header-nav a[aria-current] { font-weight:700; }
   .header-nav a[aria-current]::before, .header-nav a[aria-current]::after {
     content:""; position:absolute; pointer-events:none; background:currentColor;
