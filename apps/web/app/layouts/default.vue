@@ -272,7 +272,9 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
             {{ language==='en'?'Include unpublished and private':'未公開・非公開も表示' }}
           </label>
           <NuxtLink v-if="!auth?.authenticated" class="login-link"  to="/login" @click="followMobileLink()">{{ t('loginTitle') }}</NuxtLink>
-          <ActionButton v-else data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</ActionButton>
+          <div v-else class="logout-slot">
+            <ActionButton data-author-logout :disabled="!clientReady || logoutBusy" @click="signOut">{{ t('studioLogout') }}</ActionButton>
+          </div>
         </nav>
         <div class="header-actions">
           <div ref="localeContainer" class="locale-container">
@@ -335,9 +337,34 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   </div>
 </template>
 <style scoped>
-.header-actions { margin-left:auto; display:flex; align-items:center; gap:.5rem; }
-.icon-button { display:grid;place-items:center;width:var(--size-action-min);height:var(--size-action-min); border:1px solid currentColor;
-  background:transparent;color:var(--color-action-bright-outline);flex:none; font-size:1.35rem; }
+.header-actions { margin-left:auto; display:flex; align-self:stretch; gap:.5rem; }
+.locale-container { position:relative; display:flex; }
+.icon-button {
+  position:relative; display:grid; place-items:center; align-self:stretch; flex:none;
+  width:var(--size-action-min); min-height:var(--size-action-min); padding:0; border:0;
+  color:var(--color-action-bright-outline); background:transparent; font-size:1.35rem;
+}
+.icon-button::before {
+  content:""; position:absolute; width:var(--size-action-min); height:var(--size-action-min);
+  border:1px solid currentColor; pointer-events:none;
+}
+.icon-button:is(:focus-visible,:active,[aria-expanded=true])::before { border-color:transparent; }
+.icon-button:enabled:focus-visible {
+  background:var(--color-action-bright); outline:2px solid var(--color-focus-ring); outline-offset:-2px;
+}
+@media (hover:hover) {
+  .icon-button:enabled:hover { background:var(--color-action-bright-hover); }
+  .icon-button:enabled:hover::before { border-color:transparent; }
+}
+.icon-button:enabled:active { background:var(--color-action-bright-pressed); }
+.icon-button:enabled[aria-expanded=true] {
+  --color-focus-ring:var(--color-focus-dark);
+  background:var(--color-background-menu); color:var(--color-text-menu);
+}
+@media (hover:hover) {
+  .icon-button:enabled[aria-expanded=true]:hover { background:var(--color-background-nav); }
+}
+.icon-button:enabled[aria-expanded=true]:active { background:var(--color-action-primary-pressed); }
 .author-reader-switch {
   display:flex; align-items:center; gap:var(--space-action-gap); min-height:var(--size-action-min);
   cursor:pointer; font-size:var(--font-size-s); color:var(--color-text-header);
@@ -355,9 +382,6 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 .author-reader-switch input:checked { background:currentColor; }
 .author-reader-switch input:checked::before { transform:translateX(20px); background:var(--thumb-on); }
 .nav-toggle.icon-button,.aside-toggle.icon-button { display:none; }
-.locale-container { position:relative; }
-.icon-button:hover { box-shadow:inset 0 0 0 1px currentColor; }
-.icon-button[aria-expanded=true],.icon-button:active { background:var(--color-background-menu);color:var(--color-text-menu); }
 .menu-glyph { display:grid; gap:5px; }
 .menu-glyph span,.menu-glyph::before,.menu-glyph::after { content:""; width:22px; height:2px; background:currentColor; transition:transform .18s ease; }
 [aria-expanded=true] .menu-glyph span { transform:scaleX(0); }
@@ -385,7 +409,6 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
 
 
   .header-inner { flex-wrap:nowrap;gap:clamp(.3rem,2vw,1.2rem);padding-inline:.75rem; }
-  .header-actions { margin-left:auto; }
   .header-nav,.site-aside {
     position:fixed;z-index:70;top:var(--mobile-panel-top);bottom:0;
     width:min(19rem,85vw);max-height:calc(100dvh - var(--mobile-panel-top));
@@ -423,10 +446,12 @@ useHead({ htmlAttrs: { lang: computed(() => language.value === 'en' ? 'en' : 'ja
   }
   .brand { grid-area: 1 / 1 / 2 / -1; line-height: 1.2; overflow-wrap: anywhere; }
   .header-actions { display: contents; }
+  .locale-container { align-self:stretch; }
   .icon-button { width: clamp(44px, 25vw, 2.7rem); height: max(44px, 2rem); padding: 0; line-height: 1; margin: 0; }
   .language-dropdown { left: 50%; right: auto; transform: translateX(-50%); width: min(10rem, 100vw - 1rem); min-width: 0; }
 }
 @media (forced-colors:active) {
+  .menu-glyph { forced-color-adjust:none; color:ButtonText; }
   .author-reader-switch input, .author-reader-switch input:checked {
     forced-color-adjust:none; color:ButtonText; --thumb-on:ButtonFace;
   }
