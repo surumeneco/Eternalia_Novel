@@ -229,6 +229,72 @@ test('W05: the desktop header marks one section and keeps search with the accoun
   }finally{await browser.close()}
 });
 
+test('W05: F1 uses the full header height and keeps the current mark through hover, focus and press', {timeout:60000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:1366,height:844}});
+    await page.goto(base+'/series/'+fixture.seriesA+'/stories');
+    await page.locator('.locale-switch:enabled').waitFor();
+    const row=page.locator('.header-inner');
+    const nav=page.locator('#global-navigation');
+    const current=nav.locator('a[aria-current]');
+    const colors=async el=>el.evaluate(item=>{
+      const style=getComputedStyle(item);
+      return {bg:style.backgroundColor,fg:style.color,ring:style.outline,
+        mark:getComputedStyle(item,'::after').boxShadow};
+    });
+    const header=await row.boundingBox();
+    const box=await current.boundingBox();
+    const plain=await colors(current);
+    const x=box.x+box.width/2;
+    for(const y of [header.y+1,header.y+header.height-1]){
+      await page.mouse.move(x,y);
+      const hover=await colors(current);
+      assert.equal(hover.bg,'rgb(153, 229, 255)');
+      assert.equal(hover.fg,plain.fg);
+      assert.ok(hover.mark.includes(hover.bg),'diamond cutout matches the band');
+    }
+    await page.mouse.move(1,100);
+    await nav.locator('a[href="/series"]').focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await current.evaluate(el=>el.matches(':focus-visible')));
+    const focus=await colors(current);
+    assert.equal(focus.bg,'rgb(127, 223, 255)');
+    assert.equal(focus.ring,'rgb(0, 42, 51) solid 2px');
+    await page.mouse.move(x,header.y+1);
+    assert.equal((await colors(current)).ring,focus.ring);
+    await page.mouse.down();
+    const pressed=await colors(current);
+    assert.equal(pressed.bg,'rgb(114, 219, 255)');
+    assert.equal(pressed.fg,plain.fg);
+    assert.ok(pressed.mark.includes(pressed.bg));
+    assert.deepEqual(await row.boundingBox(),header);
+    await page.mouse.move(1,100);
+    await page.mouse.up();
+
+    for(const width of [1101,1100,390,320]){
+      await page.setViewportSize({width,height:844});
+      const controls=width>1100?'.header-nav a,.icon-button:visible':'.icon-button:visible';
+      const items=row.locator(controls);
+      assert.ok(await items.count()>=(width>1100?9:3));
+      assert.ok(await items.evaluateAll(nodes=>nodes.every(el=>{
+        const r=el.getBoundingClientRect(),h=el.closest('.header-inner').getBoundingClientRect();
+        return r.top===h.top && r.bottom===h.bottom;
+      })),`${width}px controls fill the row`);
+      const globe=page.locator('button.locale-switch');
+      await globe.hover({position:{x:20,y:1}});
+      assert.equal((await colors(globe)).bg,'rgb(153, 229, 255)');
+      await globe.click({position:{x:20,y:1}});
+      await page.locator('#language-list').waitFor();
+      assert.equal((await colors(globe)).bg,'rgb(0, 95, 127)');
+      await page.mouse.down();
+      assert.equal((await colors(globe)).bg,'rgb(0, 76, 102)');
+      await page.mouse.up();
+      await page.locator('#language-list').waitFor({state:'hidden'});
+    }
+  }finally{await browser.close()}
+});
+
 test('W05: the author header fits one row in both languages above the drawer breakpoint', {timeout:60000}, async()=>{
   const browser=await chromium.launch({headless:true});
   try {
